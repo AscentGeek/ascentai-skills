@@ -68,7 +68,7 @@ trap 'rm -rf "$WORK"' EXIT
 # 경로 구조는 admin sync 잡이 기대하는 dist/ · examples/ 를 따른다
 #   (backend/jobs/sync_skills.py 가 sparse-checkout 으로 이 둘만 받아간다)
 # 매니페스트에서 빠진 스킬은 public 쪽에서도 지운다 (공개 철회 반영)
-rm -rf "$WORK/dist" "$WORK/examples"
+rm -rf "$WORK/dist" "$WORK/examples" "$WORK/templates"
 mkdir -p "$WORK/dist"
 for e in "${ENTRIES[@]}"; do
   name="${e%%$'\t'*}"
@@ -93,6 +93,16 @@ for e in "${ENTRIES[@]}"; do
     fi
   fi
 done
+# ── 스킬 개발 스타터 키트 ──
+#   dist/ 바로 아래가 아니라 dist/templates/ 다. 어드민 sync 잡은 dist/*.zip 을
+#   전부 **스킬로 등록**하므로 한 칸 위에 두면 카탈로그에 스타터가 뜬다.
+#   sync 는 dist/* · examples/* 만 sparse-checkout 하니 한 단계 안쪽은 안 받아간다.
+if [[ -d "$REPO_ROOT/dist/templates" ]]; then
+  mkdir -p "$WORK/templates"
+  cp "$REPO_ROOT/dist/templates"/* "$WORK/templates/"
+  echo "  ✓ templates/ · $(ls "$REPO_ROOT/dist/templates" | wc -l | tr -d ' ')개"
+fi
+
 # 옛 평평한 구조로 올렸던 zip 잔재 제거
 find "$WORK" -maxdepth 1 -name '*.zip' -delete
 cp "$MANIFEST" "$WORK/PUBLISHED.json"
