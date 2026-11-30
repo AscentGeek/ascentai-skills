@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Google 検索広告 キーワード設定</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* === design-tokens.css === */
+/**
+ * 디자인 시스템 - 일관된 CSS 규칙
+ * 타이포그래피, 색상, 간격, Border Radius, Border Width
+ */
+
+/* Font imports handled by globals.css */
+
+/* ========== CSS Custom Properties (Design Tokens) ========== */
+:root {
+  /* ----- Font Family ----- */
+  --font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, Sans-serif;
+
+  /* ----- Typography (폰트 굵기 / 줄높이 / 크기) ----- */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+  --font-weight-black: 900;
+  --line-height-snug: 1.3;
+  --line-height-normal: 1.5;
+  --line-height-tight: 1.4;
+  --font-size-display: 48px;  /* Display */
+  --font-size-headline1: 32px;
+  --font-size-headline2: 28px;
+  --font-size-headline3: 24px;
+  --font-size-headline4: 20px;
+  --font-size-headline5: 18px;
+  --font-size-b1: 16px;
+  --font-size-b2: 14px;
+  --font-size-b3: 13px;
+  --font-size-b4: 12px;
+  --font-size-cap: 11px;      /* Cap */
+
+  /* ----- Brand Colors ----- */
+  --brand-coral-lightest: #FFF0F6;
+  --brand-coral-main:     #FF247A;   /* LM Coral Pink  PANTONE 2039C */
+  --brand-coral-darker:   #A81650;
+
+  --brand-magenta-lightest: #F8E6F4;
+  --brand-magenta-main:     #CD3197;  /* LM Magenta  PANTONE 3527C */
+  --brand-magenta-darker:   #821E60;
+
+  --brand-purple-lightest: #FEF9FF;
+  --brand-purple-lighter:  #F5E6FA;
+  --brand-purple-main:     #AA18CC;  /* LM Purple  PANTONE 254C */
+  --brand-purple-darker:   #7A1194;
+
+  --brand-violet-lightest: #EDE6FF;
+  --brand-violet-main:     #7F18FF;  /* LM Violet  PANTONE 2091C */
+  --brand-violet-darker:   #5A10B8;
+
+  --brand-gradient: linear-gradient(135deg, #FF247A 0%, #CD3197 100%);
+
+  /* ----- Grayscale (블루그레이) ----- */
+  --white: #FFFFFF;
+  --gray-50: #F9FAFB;
+  --gray-100: #F7F8FA;
+  --gray-200: #E3E8F2;
+  --gray-300: #D1D9E6;
+  --gray-400: #AAB4C4;
+  --gray-500: #7A8699;
+  --gray-600: #586882;
+  --gray-700: #3B4A60;
+  --gray-800: #1E2A3A;
+  --gray-900: #101828;
+  --black: #000000;
+
+  /* ----- System Colors ----- */
+  /* PayPal (DEPRECATED — 정리 Phase에서 결제 페이지 sync 후 일괄 제거) */
+  --paypal-primary: #0070ba;
+  --paypal-primary-dark: #005ea6;
+  --paypal-logo-light: #c2e0f4;
+
+  --success-light: #EDF9F6;
+  --success-main: #1ABC9C;
+  --success-dark: #148F77;
+  --error-lightest: #FFF0F6;
+  --error-lighter:  #FFF0F6;
+  --error-light:    #FFAED0;
+  --error-main:     var(--brand-coral-main);
+  --error-dark:     var(--brand-coral-darker);
+  --error-darker:   #7A0F38;
+  --warning-lighter: #FFFBE6;
+  --warning-main: #FBBD08;
+  --warning-dark: #8A6600;
+
+  /* ----- Overlay Colors (반투명 레이어용 — rgba 직접 사용 금지) ----- */
+  --overlay-dark-72: rgba(16, 24, 40, 0.72);    /* gray-900@72% — 미디어 그라디언트 */
+  --overlay-dark-0: rgba(16, 24, 40, 0);         /* gray-900@0%  — 그라디언트 끝 투명 */
+  --overlay-white-82: rgba(255, 255, 255, 0.82); /* white@82%   — 히어로 설명 텍스트 */
+  --overlay-white-25: rgba(255, 255, 255, 0.25); /* white@25%   — 미디어 카드 버튼 hover */
+  --overlay-backdrop: rgba(16, 24, 40, 0.45);    /* gray-900@45% — 모바일 사이드바 백드롭 */
+
+  /* ----- Layout Tokens (컴포넌트 치수 — 8px 그리드 외 설계 고정값) ----- */
+  --sidebar-width: 280px;
+  --sidebar-width-collapsed: 53px;
+  --process-panel-width: 320px;
+  --process-panel-width-desktop: 420px;
+  --page-header-height: 56px;
+  --wizard-tab-bar-height: 48px; /* 모바일 setup wizard 탭바 높이 */
+  /*
+   * 본문 min-height(calc(100vh − 헤더 − 아래 값))용 푸터 예약 높이(대략값).
+   * 런타임에 SiteFooter(shared/layout/SiteFooter.tsx)가 실제 offsetHeight 를 측정해 덮어씀.
+   * 아래 정적 값은 SSR / 측정 전 fallback.
+   */
+  --site-footer-reserved-height: 180px;
+  --site-footer-compact-reserved-height: 72px;
+  --settings-bar-height: calc(var(--spacing-5xl) - var(--spacing-2xs)); /* 46px */
+  --btn-height-xl: 52px;
+  --process-panel-action-bar-height: 56px;
+  --process-panel-sheet-height: 65vh;
+
+  /* ----- Spacing (8px 기반) ----- */
+  --spacing-none: 0;
+  --spacing-3xs: 1px;      /* 0.0625rem */
+  --spacing-2xs: 2px;      /* 0.125rem */
+  --spacing-xs: 4px;       /* 0.25rem */
+  --spacing-sm: 8px;       /* 0.5rem */
+  --spacing-md: 12px;      /* 0.75rem */
+  --spacing-lg: 16px;      /* 1rem */
+  --spacing-xl: 20px;      /* 1.25rem */
+  --spacing-2xl: 24px;     /* 1.5rem */
+  --spacing-3xl: 32px;     /* 2rem */
+  --spacing-4xl: 40px;     /* 2.5rem */
+  --spacing-5xl: 48px;     /* 3rem */
+  --spacing-6xl: 64px;     /* 4rem */
+  --spacing-7xl: 80px;     /* 5rem */
+  --spacing-8xl: 96px;     /* 6rem */
+  --spacing-9xl: 112px;    /* 7rem */
+
+  /* ----- Border Radius ----- */
+  --radius-none: 0;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-full: 9999px;
+
+  /* ----- Border Width ----- */
+  --border-none: 0;
+  --border-thin: 1px;           /* 0.0625rem */
+  --border-default: 2px;        /* 0.125rem */
+  --border-thick: 3px;          /* 0.1875rem */
+  --border-extra-thick: 4px;    /* 0.25rem */
+
+  /* ----- Transition ----- */
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.2s ease;
+  --transition-slow: 0.35s ease;
+
+  /* ----- Z-Index Scale ----- */
+  --z-base: 1;
+  --z-header: 10;
+  --z-sidebar: 100;
+  --z-dropdown: 200;
+  --z-backdrop: 290;
+  --z-sidebar-mobile: 300; /* 모바일 오버레이 사이드바 — 백드롭(290) 위에 위치 */
+  --z-process-sheet: 310;
+  --z-modal: 500;
+  --z-modal-dropdown: 600;
+  --z-toast: 700;
+
+  /* ----- Breakpoints (media query 기준값 — CSS 변수 미지원, 숫자 그대로 사용)
+     Mobile : max-width 767px
+     Tablet : 768px ~ 1279px
+     Desktop: min-width 1280px
+  ----- */
+
+  /* ----- Shadow (Figma Shadow Scale 참조) ----- */
+  /* 중요도·계층에 맞게 적용. 색상: gray-800 기반 rgba */
+  --shadow-none: none;
+  --shadow-xs: 0 1px 2px rgba(30, 42, 58, 0.04);                                    /* 미세한 깊이감, 구분선 */
+  --shadow-sm: 0 1px 3px rgba(30, 42, 58, 0.06), 0 1px 2px rgba(30, 42, 58, 0.04);  /* 미세한 깊이감, 구분선 */
+  --shadow-md: 0 4px 6px -1px rgba(30, 42, 58, 0.08), 0 2px 4px -2px rgba(30, 42, 58, 0.05);  /* 카드, 드롭다운 */
+  --shadow-lg: 0 10px 15px -3px rgba(30, 42, 58, 0.08), 0 4px 6px -4px rgba(30, 42, 58, 0.05); /* 모달, 팝오버 */
+  --shadow-xl: 0 20px 25px -5px rgba(30, 42, 58, 0.1), 0 8px 10px -6px rgba(30, 42, 58, 0.06); /* 다이얼로그, 드로어 */
+  --shadow-2xl: 0 25px 50px -12px rgba(30, 42, 58, 0.15);                            /* 최상위 레이어 */
+}
+
+html[lang="en"] {
+  --font-family: var(--font-noto-sans, 'Noto Sans'), -apple-system, BlinkMacSystemFont, Sans-serif;
+}
+
+html[lang="ja"] {
+  --font-family: var(--font-noto-sans-jp, 'Noto Sans JP'), -apple-system, BlinkMacSystemFont, Sans-serif;
+}
+
+/* ========== Base / Reset ----- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:focus:not(:focus-visible) { outline: none; }
+:focus-visible { outline: 2px solid var(--gray-400); outline-offset: 2px; }
+
+
+body {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: var(--font-size-b1);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+  color: var(--gray-900);
+  background-color: var(--white);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ========== Border Radius Utility Classes ----- */
+.radius-none   { border-radius: var(--radius-none); }
+.radius-sm     { border-radius: var(--radius-sm); }
+.radius-md     { border-radius: var(--radius-md); }
+.radius-lg     { border-radius: var(--radius-lg); }
+.radius-xl     { border-radius: var(--radius-xl); }
+.radius-2xl    { border-radius: var(--radius-2xl); }
+.radius-full   { border-radius: var(--radius-full); }
+
+/* ========== Border Width Utility Classes ----- */
+.border-none         { border-width: var(--border-none); }
+
+
+/* ========== Color Utility Classes (배경/텍스트) ----- */
+.bg-white       { background-color: var(--white); }
+.text-disabled  { color: var(--gray-500); }
+.text-error     { color: var(--error-main); }
+
+/* ========== Global Scrollbar ========== */
+* { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.is-scrolling { scrollbar-color: var(--gray-300) transparent; }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: transparent; border-radius: var(--radius-sm); }
+.is-scrolling::-webkit-scrollbar-thumb { background: var(--gray-300); }
+
+/* ========== Scroll Utilities ========== */
+.scroll-y { overflow-y: auto; }
+.scroll   { overflow: auto; }
+
+
+
+/* === search-ad.css === */
+/* search-ad · 인텐트 그룹 페이지 (다크 · 사용자 화면 모드가 라이트면 라이트) · 템플릿 templates/search-ad.html 의 클래스만 쓴다
+   design-tokens.css 뒤에 붙는다 · body 글꼴·배경은 여기서 덮어쓴다 */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --surface2:#f1f3f6; --line:#e2e5ea; --text:#1b1e24; --muted:#5b6370; --faint:#8a919c;
+  --accent:#a84cc2; --on-accent:#ffffff; --bad:#d14343;
+  --c-vol:#c95fe0; --c-eff:#8A4FA0; --c-low:#4a7fcc; --c-sea:#c99325;
+  --shadow:rgba(20,24,32,.12); --backdrop:rgba(15,18,24,.35);
+  color-scheme:light;
+}
+/* 기본은 라이트 · 사용자 화면 모드가 다크면 다크 테마 (세 스킬 같은 값) */
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111317; --surface:#1a1d23; --surface2:#22262e; --line:#2e333c; --text:#e8eaee; --muted:#9aa2b0; --faint:#6b7280;
+    --accent:#D46BEB; --on-accent:#0d1220; --bad:#f07a7a;
+    --c-vol:#D46BEB; --c-eff:#8A4FA0; --c-low:#5C8FD6; --c-sea:#D9A441;
+    --shadow:rgba(0,0,0,.4); --backdrop:rgba(15,18,24,.45);
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 "Noto Sans KR",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+html:lang(ja) body{font-family:"Noto Sans JP",system-ui,sans-serif}
+html:lang(en) body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+html:lang(ko) body{word-break:keep-all;overflow-wrap:anywhere}
+html:lang(ja) body{word-break:normal;line-break:strict;overflow-wrap:anywhere}
+html:lang(en) body{overflow-wrap:anywhere;hyphens:auto}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 16px 64px}
+.top{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.eyebrow{font-size:13px;color:var(--muted)}
+h1{font-size:22px;margin:2px 0 0;font-weight:700}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);border-radius:8px;padding:8px 14px;font-weight:500}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px}
+.lbl{font-size:12px;color:var(--muted)}
+.grps{display:flex;gap:4px;margin-top:16px;box-shadow:inset 0 -1px 0 var(--line);overflow-x:auto}
+.grps:empty{display:none}
+.gt{border:0;background:none;padding:10px 16px 12px;border-bottom:2px solid transparent;text-align:left;white-space:nowrap;color:var(--muted);font:inherit;cursor:pointer}
+.gt:hover{color:var(--text)}
+.gt[aria-pressed="true"]{border-bottom-color:var(--text);color:var(--text)}
+.gt b{font-size:15px;font-weight:500}
+.gt[aria-pressed="true"] b{font-weight:700}
+.seg{margin-top:20px;display:flex;justify-content:space-between;align-items:baseline;gap:8px 24px;flex-wrap:wrap}
+.seg b{font-size:16px}
+.seg .meta{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.gp{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.gp-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.gp .sp{font-size:12px;font-weight:700;color:#202124}
+.gp .u{font-size:13px;color:#202124;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gp .t{font-size:18px;color:#1a0dab;margin:4px 0 2px;line-height:1.35}
+.gp .d{font-size:13px;color:#4d5156}
+.pv-vp{position:relative;overflow:hidden}
+.pv-old{position:absolute;left:0;right:0;top:0;pointer-events:none}
+.pv-nav{display:flex;align-items:center;gap:2px;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.pv-nav span{min-width:34px;text-align:center}
+.pv-btn{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:0;background:none;border-radius:50%;color:var(--muted);padding:0}
+.pv-btn:hover{background:var(--surface2);color:var(--text)}
+.pv-btn svg{width:14px;height:14px}
+.more{display:flex;justify-content:center;margin-top:12px}
+.more button{display:inline-flex;align-items:center;gap:4px;border:0;background:none;font-size:13px;color:var(--muted);padding:4px 8px;border-radius:6px}
+.more button:hover{color:var(--text);background:var(--surface2)}
+.more svg{width:14px;height:14px;transition:transform .2s}
+.more.open svg{transform:rotate(180deg)}
+.adh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tog{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px 6px 12px;font-size:13px;color:var(--text)}
+.tog:hover{border-color:var(--muted)}
+.tog em{font-style:normal;color:var(--faint);font-size:12px}
+.tog svg{width:14px;height:14px;color:var(--muted);transition:transform .2s}
+.tog.open svg{transform:rotate(180deg)}
+.ct{margin-top:16px}
+.ct td.cx{font-size:15px;width:60%}
+.ct td.c{width:1%;text-align:right}
+.adcard{margin-top:16px}
+.len{font-size:12px;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums}
+.len.over{color:var(--bad);font-weight:700}
+.cp,.mini{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:3px 10px;font-size:12px;color:var(--muted);white-space:nowrap}
+.cp:hover,.mini:hover{color:var(--text);border-color:var(--text)}
+.grid{margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;align-items:start}
+@media (max-width:960px){.grid{grid-template-columns:1fr}}
+.th{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.th b{font-size:15px}
+.cfs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-right:auto;align-self:center}
+.cfs:empty{display:none}
+.cf{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;padding:4px 9px;font-size:12.5px;line-height:1.2;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.cf i{width:7px;height:7px;border-radius:2px;background:var(--c);flex:none}
+.cf:hover{border-color:var(--muted);color:var(--text)}
+.cf.on{border-color:var(--muted);background:var(--surface2);color:var(--text);font-weight:600}
+
+.th span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--muted);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dim{color:var(--muted);font-size:13px;white-space:nowrap}
+.crit{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.crit i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.new{font-size:11px;color:var(--accent);margin-left:6px;white-space:nowrap}
+.setup{position:sticky;top:16px}
+.setup h2{margin:0 0 4px;font-size:15px}
+.blk{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.blk-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.blk-h b{font-size:13px;color:var(--muted);font-weight:500}
+.note{font-size:14px;line-height:1.55}
+.kwlist{display:flex;flex-wrap:wrap;gap:4px}
+.kwlist span{font-size:12px;background:var(--surface2);border-radius:999px;padding:3px 9px}
+.dlg{border:0;border-radius:14px;padding:0;width:min(860px,calc(100vw - 32px));max-height:calc(100vh - 48px);background:var(--surface);color:var(--text);box-shadow:0 20px 60px var(--shadow)}
+.dlg::backdrop{background:var(--backdrop)}
+.dlg-h{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 0 24px}
+.dlg-h b{font-size:17px}
+.dlg-x{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;background:none;border-radius:50%;color:var(--muted);padding:0}
+.dlg-x:hover{background:var(--surface2);color:var(--text)}
+.dlg-x svg{width:16px;height:16px}
+.dlg-b{padding:4px 24px 20px}
+.dlg-b .ct{margin-top:8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+@media (prefers-color-scheme: dark){.gp .sp,.gp .u{color:#dadce0}.gp .t{color:#8ab4f8}.gp .d{color:#bdc1c6}}
+.segdd{position:relative;display:inline-block;max-width:100%}
+.segbtn{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0;font-size:16px;font-weight:700;color:var(--text);text-align:left}
+.segbtn svg{width:18px;height:18px;color:var(--text);flex:none;transition:transform .2s}.segdd.open .segbtn svg{transform:rotate(180deg)}
+.segbtn:focus-visible{outline:none;box-shadow:0 2px 0 var(--accent)}
+.segmenu{position:absolute;left:-8px;top:calc(100% + 6px);z-index:5;min-width:calc(100% + 16px);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 12px 32px var(--shadow);display:none}
+.segdd.open .segmenu{display:block}
+.segopt{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;border-radius:6px;padding:8px 10px;font-size:14px;color:var(--text);text-align:left;white-space:nowrap}
+.segopt:hover,.segopt:focus-visible{background:var(--surface2);outline:none}
+.segopt i{width:14px;flex:none;color:var(--accent);font-style:normal}
+.segopt span{color:var(--faint);font-size:12px;margin-left:auto;padding-left:16px;font-variant-numeric:tabular-nums}
+.info{position:relative;display:inline-flex;vertical-align:middle;margin-left:6px}
+.info>button{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:0;background:none;padding:0;border-radius:50%;color:var(--faint)}
+.info>button:hover,.info.open>button{color:var(--text)}.info svg{width:15px;height:15px}
+.info .pop{display:none;position:absolute;left:-8px;top:calc(100% + 8px);z-index:6;width:340px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:0 12px 32px var(--shadow);font-size:13px;font-weight:400;line-height:1.6;color:var(--text)}
+.info:hover .pop,.info.open .pop{display:block}
+.pop dl{margin:0;display:grid;gap:8px}.pop dt{display:inline-flex;align-items:center;gap:6px;font-weight:700}.pop dt i{width:8px;height:8px;border-radius:2px;background:var(--c)}.pop dd{margin:2px 0 0;color:var(--muted)}
+.pop dt small{font-weight:400;font-size:12px;color:var(--muted);margin-left:2px}
+.pop .pd{margin:2px 0 0;font-size:13px;color:var(--text)}
+.pop ul{margin:4px 0 0;padding-left:16px;font-size:12px;color:var(--muted)}
+.pop ul{margin:4px 0 0;padding-left:16px}.pop li{margin:1px 0}
+.pop p{margin:10px 0 0;font-size:12px;color:var(--faint)}
+.ct tr.sec td{padding:10px 12px;font-size:14px;font-weight:700;color:var(--text);background:color-mix(in srgb,var(--surface2) 55%,var(--surface));border-top:16px solid var(--surface);border-bottom:1px solid var(--line)}.ct tr.sec:first-child td{border-top:0}.ct tr.sec span{margin-left:6px;font-weight:400;color:var(--muted)}
+.kbar{display:flex;justify-content:space-between;align-items:flex-end;gap:8px 16px;flex-wrap:wrap;margin:2px 0 4px;box-shadow:inset 0 -1px 0 var(--line)}
+.ktabs{display:flex;gap:2px}
+.kchart:empty{display:none}
+.kchart{margin:12px 0 8px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface2)}
+.kchart p{margin:0 0 8px;font-size:13px;color:var(--muted)}
+.kchart p b{color:var(--text);font-weight:600}
+.kchart svg{display:block;overflow:visible}
+.kchart .lg{display:flex;gap:4px 14px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--faint)}
+.kchart .lg span{display:inline-flex;align-items:center;gap:5px}
+.kchart .lg i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.kchart{--eb-off:color-mix(in srgb,var(--muted) 35%,transparent)}
+.hg{position:relative;padding-top:20px;margin:6px 0 2px}
+.hg-bars{display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--line)}
+.hb{flex:1;display:flex;align-items:flex-end;height:100%;cursor:default}
+.hb-s{width:100%;display:flex;flex-direction:column;gap:2px;border-radius:4px 4px 0 0;overflow:hidden}
+.hb-s i{display:block;min-height:3px}
+.hb-s i.off{background:var(--eb-off)}
+.hb-s i.on{background:var(--c-eff)}
+.hb:hover .hb-s i.off{background:color-mix(in srgb,var(--muted) 55%,transparent)}
+.hg-med{position:absolute;top:0;bottom:18px;left:var(--m);pointer-events:none}
+.hg-med::before{content:"";position:absolute;top:18px;bottom:0;left:0;width:1px;background:var(--text);opacity:.55}
+.hg-med span{position:absolute;top:0;left:0;transform:translateX(-50%);font-size:11.5px;color:var(--muted);white-space:nowrap}
+.hg-x{position:relative;height:18px}
+.hm-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 10px}
+.hm-sel{font:inherit;font-size:12.5px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:5px 8px;max-width:100%}
+.hm-st{font-size:12.5px;color:var(--muted)}
+.hm{position:relative;display:grid;grid-template-columns:40px repeat(12,1fr);gap:3px;align-items:center}
+.hm.hm-k2{grid-template-columns:minmax(90px,max-content) repeat(12,1fr) 44px}
+.hm-k{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px;display:inline-flex;align-items:center;gap:5px;padding-right:6px}
+.hm-k.on{color:var(--text);font-weight:600}
+.hm-k i{width:8px;height:8px;border-radius:50%;background:var(--c-sea);flex:none}
+.hm-v{font-size:11.5px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.hm-v.on{color:var(--text);font-weight:600}
+.hm-k2 .hm-c{height:22px}
+.hm-more{font-size:12px;color:var(--faint);margin-top:6px}
+.hm-m{font-size:11px;color:var(--faint);text-align:center;padding-bottom:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hm-m.up{color:var(--text);font-weight:600}
+.hm-y{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hm-c{height:26px;border-radius:4px}
+.hm-c.na{background:transparent;border:1px dashed var(--line)}
+.hm-c.up{box-shadow:inset 0 0 0 1px var(--hm-up)}
+.kchart{--hm-up:color-mix(in srgb,var(--text) 38%,transparent)}
+.hm-c:hover{outline:1.5px solid var(--muted);outline-offset:1px}
+.hm-lg{display:inline-flex;align-items:center;gap:6px}
+.hm-lg i{width:64px!important;height:8px!important;border-radius:3px!important;background:linear-gradient(90deg,color-mix(in srgb,var(--c-sea) 8%,var(--surface)),var(--c-sea))!important}
+.hm-up{width:10px!important;height:10px!important;border-radius:3px!important;box-shadow:inset 0 0 0 1px var(--hm-up);background:transparent!important}
+.ktip{position:absolute;z-index:5;min-width:180px;max-width:280px;padding:8px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--line);box-shadow:0 6px 20px var(--shadow);font-size:12px;color:var(--text);pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s}
+.ktip.show{opacity:1;transform:none}
+.ktip b{display:block;font-weight:600;margin-bottom:4px;color:var(--muted);font-size:11.5px}
+.kt-r{display:flex;align-items:center;gap:6px;padding:2px 0}
+.kt-r i{width:7px;height:7px;border-radius:2px;background:var(--eb-off);flex:none}
+.kt-r.on i{background:var(--c)}
+.kt-r.on span{font-weight:600}
+.kt-r span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kt-r em{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+.kt-m{color:var(--faint);margin-top:2px}
+.hb:focus-visible{outline:2px solid var(--text);outline-offset:2px;border-radius:4px}
+.hg-x span{position:absolute;top:4px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kchart .eb-note{color:var(--faint);font-size:12px}
+.eb{display:grid;grid-template-columns:minmax(96px,max-content) 1fr;column-gap:14px;row-gap:8px}
+.eb-row{display:contents}
+.eb-k{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;align-self:center}
+.eb-row.on .eb-k{color:var(--text);font-weight:600}
+.eb-t{position:relative;height:14px;align-self:center}
+.eb-b{position:absolute;left:0;top:0;bottom:0;width:var(--w);background:var(--eb-off);border-radius:0 4px 4px 0}
+.eb-row.on .eb-b{background:var(--c-eff)}
+.eb-b.over{border-radius:0;mask:linear-gradient(90deg,#000 calc(100% - 10px),transparent)}
+.eb-v{position:absolute;z-index:1;left:calc(var(--w) + 5px);top:50%;transform:translateY(-50%);padding:1px 3px;border-radius:4px;background:var(--surface2);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.eb-row.on .eb-v{color:var(--text)}
+.eb-row:hover .eb-k,.eb-row:hover .eb-v{color:var(--text)}
+.eb-t::after{content:"";position:absolute;top:-3px;bottom:-3px;left:var(--m);width:1px;background:var(--text);opacity:.5}
+.eb-h{height:16px}
+.eb-h::after{top:auto;bottom:-3px;height:3px}
+.eb-h span{position:absolute;bottom:2px;left:var(--m);transform:translateX(-50%);font-size:11.5px;color:var(--muted);white-space:nowrap}
+.ktab{border:0;background:none;padding:6px 10px 9px;border-bottom:2px solid transparent;font-size:13px;color:var(--muted)}
+.ktab:hover{color:var(--text)}.ktab.on{border-bottom-color:var(--text);color:var(--text);font-weight:700}
+.ktab span{margin-left:5px;font-size:12px;font-weight:400;color:var(--faint);font-variant-numeric:tabular-nums}
+th.sortable{cursor:pointer;user-select:none}th.sortable:hover,th.sortable.on{color:var(--text)}
+th.sortable em{font-style:normal;margin-left:4px;font-size:11px;color:var(--faint)}th.sortable.on em{color:var(--text)}
+tr.unsel td,tr.unsel td.dim{color:var(--faint)}
+.crits{display:inline-flex;gap:10px;flex-wrap:wrap}
+.adl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.vers{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ver{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;padding:5px 10px;font-size:12.5px;line-height:1.2;transition:background .15s,border-color .15s,color .15s}
+.ver b{font-weight:600;color:var(--muted)}
+.ver:hover b,.ver.on b{color:var(--text)}
+.ver i{font-style:normal;color:var(--faint)}
+.ver i::before{content:"";display:inline-block;width:1px;height:10px;margin-right:8px;background:var(--line);vertical-align:-1px}
+.ver:hover{border-color:var(--muted)}
+.ver.on{border-color:var(--muted);background:var(--surface2)}
+.ver.on i{color:var(--muted)}
+.ver svg{width:12px;height:12px;color:var(--text);margin-left:-2px}
+.dup{display:inline-block;margin-left:8px;padding:1px 6px;border-radius:4px;font-size:11px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap}.crit.nosel i{background:transparent;box-shadow:inset 0 0 0 1px var(--faint)}
+tr.lowtog td{padding:4px 0;border-bottom:1px solid var(--line)}
+.lowbtn{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:8px;font-size:13px;color:var(--muted)}.lowbtn:hover{color:var(--text)}.lowbtn svg{width:14px;height:14px}
+.gt.add b{font-weight:500;color:var(--faint)}.gt.add:hover b{color:var(--text)}
+.over{color:var(--bad);font-weight:700}
+.ask-ex{list-style:none;margin:8px 0 0;padding:0}
+.ask-ex li{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface2);border-radius:10px;margin-bottom:6px;font-size:14px}.ask-ex li span{flex:1}
+.dlg-b p{margin:4px 0 12px;font-size:14px;color:var(--muted)}
+.ct tr.cgs td{border-top:1px solid var(--muted)}
+
+/* 선택한 카피의 유형 · 톤 · 미리보기 아래 (ad-banner 미리보기 아래 줄과 같은 모양) */
+.vinfo{margin:8px 2px 0;font-size:12px;color:var(--muted)}
+
+.kwmore{font-size:12px;border:0;background:none;color:var(--muted);padding:3px 6px;cursor:pointer}.kwmore:hover{color:var(--text)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="eyebrow" id="eye"></div>
+      <h1>Google 検索広告 キーワード設定</h1>
+    </div>
+    <button class="btn" data-xlsx>Excel ダウンロード</button>
+  </div>
+
+  <div class="seg">
+    <div><span class="lbl">ターゲットセグメント</span><br><div class="segdd" id="segdd"></div></div>
+    <div class="meta" id="meta"></div>
+  </div>
+  <nav class="grps" id="grps" aria-label="インテントグループ"></nav>
+
+
+  <div class="card adcard" id="adcard"></div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="th"><b>インテントグループのキーワード<span class="info" id="kwinfo"><button type="button" aria-label="基準の説明" data-info><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v3.8"/><circle cx="8" cy="4.9" r=".6" fill="currentColor" stroke="none"/></svg></button><span class="pop" role="tooltip"><dl>
+<div><dt style="--c:var(--c-vol)"><i></i>ボリューム</dt><dd><p class="pd">このインテントグループで検索数が最も多い上位 10 件</p></dd></div>
+<div><dt style="--c:var(--c-eff)"><i></i>効率</dt><dd><p class="pd">CPC がこのインテントグループの中央値以下のキーワード</p></dd></div>
+<div><dt style="--c:var(--c-low)"><i></i>隙間</dt><dd><p class="pd">Google の競合性が低または中のキーワード</p></dd></div>
+<div><dt style="--c:var(--c-sea)"><i></i>シーズン</dt><dd><p class="pd">今後 2 か月に毎年検索が増えていたキーワード<span data-season style="display:block;margin-top:2px;font-size:12px;color:var(--faint)"></span></p></dd></div>
+</dl><p data-common></p></span></span></b><div class="cfs" id="kcf"></div><span id="ts"></span></div>
+      <div class="kbar" id="kbar"></div>
+      <div class="kchart" id="kchart"></div>
+      <div class="scroll"><table>
+        <thead id="khead"></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    </div>
+    <aside class="card setup" id="setup"></aside>
+  </div>
+</div>
+<dialog class="dlg" id="copydlg">
+  <div class="dlg-h"><b id="dlgtitle"></b><button class="dlg-x" data-close aria-label="閉じる"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+  <div class="dlg-b" id="dlgbody"></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+<script type="application/json" id="data">{"product": {"brand": "BALMUDA", "name": "BALMUDA The Toaster", "url": "balmuda.com › jp › toaster"}, "segs": [{"id": 1, "k": "1_b", "gid": "b", "gname": "高級機の絞り込み", "name": "高価格トースターに払う価値があるか決めかねている人", "short": "高級機の絞り込み", "feat": "高価格帯を買う前提で、どの機種かを決める層である。「トースター 比較」「高級トースター ランキング」「トースター の 選び方」と判断軸を探し、上位機種を横並びにする。買う価値のグループが是非を問うのに対し、こちらはすでに選定段階に入っている。", "type": "informational", "tone": "formal", "hint": "オーブントースター 比較", "all": [["アラジントースター", "c", 89833, 0.14, "high", null, null, 1, null, null], ["トースター 高級", "t", 880, 0.12, "high", "vol", null, 0, null, null], ["高級 トースター", "t", 880, 0.12, "high", "vol", null, 0, null, null], ["バルミューダ アラジン トースター", "i", 590, 0.1, "high", null, null, 1, null, null], ["バルミューダ ザ トースター", "t", 480, 0.48, "high", null, null, 1, null, null], ["比較 トースター", "t", 480, 0.07, "high", "vol+eff", null, 0, null, null], ["トースター 比較", "c", 480, 0.07, "high", "vol+eff", null, 0, null, null], ["トースター の 選び方", "t", 210, 0.07, "high", "vol+eff", null, 0, null, null], ["トースター バルミューダ アラジン 比較", "i", 170, 0.06, "medium", null, null, 1, null, null], ["トースター アラジン バルミューダ比較", "i", 170, 0.06, "medium", null, null, 1, null, null], ["オーブントースター 比較", "c", 170, 0.08, "high", "vol", null, 0, null, null], ["アラジン トースター比較", "i", 140, 0.23, "medium", null, null, 1, null, null], ["高級トースター ランキング", "t", 110, 0.09, "high", "vol", null, 0, null, null], ["トースター最強", "t", 90, 0.08, "high", "vol", null, 0, null, null], ["バルミューダ トースター 比較", "c", 90, 0.16, "medium", null, null, 1, null, null], ["オーブン トースター 選び方", "t", 90, 0.09, "medium", "vol+low", null, 0, null, null], ["トースター バルミューダ 比較", "c", 90, 0.16, "medium", null, null, 1, null, null], ["高級 トースター おすすめ", "t", 70, 0.07, "high", "vol+eff", null, 0, null, null], ["アラジン 高級トースター", "t", 70, 0.09, "high", null, null, 1, null, null], ["高級トースターアラジン", "c", 70, 0.09, "high", null, null, 1, null, null], ["匠ブランジェ トースター バルミューダ 比較", "i", 70, 0.05, "low", null, null, 1, null, null], ["高級 トースター バルミューダ", "t", 50, 0.56, "high", null, null, 1, null, null], ["象印トースター 比較", "t", 50, 0.06, "medium", null, null, 1, null, null], ["高級トースター マツコの知らない世界", "i", 50, 0.05, "medium", null, null, 0, null, null], ["高級トースター 比較", "t", 40, 0.06, "high", "eff", null, 0, null, null], ["バルミューダとアラジン どっち がいい", "i", 40, null, "low", null, null, 1, null, null], ["アラジン バルミューダ トースター 比較", "i", 40, 0.52, "low", null, null, 1, null, null], ["アラジン トースター バルミューダ 比較", "c", 30, 0.05, "low", null, null, 1, null, null], ["家電 批評 トースター", "i", 20, null, "low", null, null, 0, null, null], ["高級 オーブン トースター おすすめ", "t", 20, 0.12, "high", null, null, 0, null, null], ["トースターアラジン 比較", "c", 20, 0.04, "low", null, null, 1, null, null], ["象印 オーブン トースター 比較", "t", 20, null, "low", null, null, 1, null, null], ["トースター メーカー 比較", "c", 20, null, "low", "low", null, 0, null, null], ["トースター 比較 ランキング", "t", 20, 0.04, "medium", "eff+low", null, 0, null, null], ["アラジン 象印 トースター 比較", "c", 20, 0.03, "low", null, null, 1, null, null], ["バルミューダ ヘルシオ トースター 比較", "c", 20, 0.06, "medium", null, null, 1, null, null], ["バルミューダ パナソニック トースター 比較", "i", 20, 0.11, "low", null, null, 1, null, null], ["トースト 高級", "nc", 10, null, "low", "low", null, 0, null, null], ["トースター 高火力", "t", 10, 0.1, "high", null, null, 0, null, null], ["プレミアム トースター", "t", 10, null, "high", null, null, 0, null, null], ["トースター マニア", "c", 10, null, "low", "low", null, 0, null, null], ["トースター バルミューダ パナソニック", "t", 10, null, "low", null, null, 1, null, null], ["デロンギ アラジン トースター", "t", 10, null, null, null, null, 1, null, null], ["トースター デロンギ バルミューダ", "c", 10, null, null, null, null, 1, null, null], ["バルミューダアラジン デロンギ", "t", 10, null, null, null, null, 1, null, null], ["バルミューダ デロンギ 比較トースター", "c", 10, 0.11, "low", null, null, 1, null, null], ["トースター 機能 比較", "t", 10, null, "low", "low", null, 0, null, null], ["三菱 高級トースター", "t", 10, 0.02, "medium", null, null, 1, null, null], ["オーブントースター メーカー 比較", "c", 10, null, "low", "low", null, 0, null, null], ["高級トースターパナソニック", "t", 10, null, null, null, null, 1, null, null], ["トースター 性能 比較", "t", 10, null, "low", "low", null, 0, null, null], ["トースター 価格 比較", "nc", 10, 0.03, "high", "eff", null, 0, null, null], ["高級トースター 三菱", "t", 10, null, "medium", null, null, 1, null, null], ["トースター 比較 テレビ", "i", 10, null, "low", null, null, 0, null, null], ["トースター 比較 アラジン バルミューダ", "c", 10, 0.02, "low", null, null, 1, null, null], ["バルミューダ ビストロ比較 トースター", "i", 10, 0.02, "low", null, null, 1, null, null], ["バルミューダ と アラジン トースター 比較", "i", 10, null, "low", null, null, 1, null, null], ["バルミューダ トースター プロ 比較", "t", 10, null, null, null, null, 1, null, null], ["バルミューダ トースター アラジン 比較", "i", 10, 0.02, "medium", null, null, 1, null, null], ["パナソニック トースター比較", "t", 10, null, "medium", null, null, 1, null, null], ["タイガー トースター 比較", "t", 10, null, "low", null, null, 1, null, null], ["トースターおすすめ 比較", "t", 10, 0.15, "low", "low", null, 0, null, null], ["トースター 電気代比較", "t", 10, 0.02, "low", "eff+low", null, 0, null, null], ["トースター 何 が 違う", "c", 0, null, null, null, null, 0, null, null], ["トースター リベイク 安い", "t", 0, null, null, null, null, 0, null, null], ["オーブントースター 高級 人気", "t", 0, null, null, null, null, 0, null, null], ["nt d700 バルミューダ 比較", "", 0, null, null, null, null, 1, null, null], ["アラジンオーブンレンジとバルミューダの違い", "", 0, null, null, null, null, 1, null, null], ["オーブン トースター バルミューダ パナソニック", "t", 0, null, null, null, null, 1, null, null], ["トースター バルミューダ アラジン パナソニック", "t", 0, null, null, null, null, 1, null, null], ["バルミューダ アラジン トースター 比較", "", 0, null, null, null, null, 1, null, null], ["クイジナート バルミューダ 比較", "c", 0, null, null, null, null, 1, null, null], ["アラジン バルミューダ トースター", "", 0, null, null, null, null, 1, null, null], ["バルミューダ トースター 大きい", "t", 0, null, null, null, null, 1, null, null]], "cmed": 0.07500000000000001, "vers": [{"type": "informational", "tone": "formal", "point": "5ccスチームと170℃/230℃の制御 · 高級機の違いは温度にある", "h": [["kw", "高級トースター検索に応える", "高級トースターの基準"], ["kw", "比較検索に応える", "トースター比較の軸"], ["kw", "選び方検索に応える", "選び方は温度で"], ["benefit", "納得して選べる", "味は偶然で決まらない"], ["benefit", "一台で賄える", "朝食から夕食まで"], ["feature", "スチームの根拠", "5ccスチーム搭載"], ["feature", "温度制御の根拠", "170℃/230℃の制御"], ["brand", "ブランド・製品名", "BALMUDA The Toaster"], ["cta", "仕様確認へ", "仕様を見る"], ["cta", "モード確認へ", "7つのモードを見る"]], "d": [["benefit", "悩み → 解決", "比較表を見比べても決まらないのは、軸がないからです。温度という一つの条件で選べます。"], ["feature", "仕組みの根拠", "5ccのスチームとクラシックモード170℃/230℃。制御された工程が焼き上がりを決めます。"], ["trust", "返金保証で不安解消", "トースト、チーズトースト、サワードゥなど7つのモード。100日間の返金保証付きです。"], ["cta", "構成案内・行動喚起", "スタンダードとProの2モデル。公式サイトで仕様をご確認ください。"]]}], "vi": 0, "ad": {"h": [["kw", "高級トースター検索に応える", "高級トースターの基準"], ["kw", "比較検索に応える", "トースター比較の軸"], ["kw", "選び方検索に応える", "選び方は温度で"], ["benefit", "納得して選べる", "味は偶然で決まらない"], ["benefit", "一台で賄える", "朝食から夕食まで"], ["feature", "スチームの根拠", "5ccスチーム搭載"], ["feature", "温度制御の根拠", "170℃/230℃の制御"], ["brand", "ブランド・製品名", "BALMUDA The Toaster"], ["cta", "仕様確認へ", "仕様を見る"], ["cta", "モード確認へ", "7つのモードを見る"]], "d": [["benefit", "悩み → 解決", "比較表を見比べても決まらないのは、軸がないからです。温度という一つの条件で選べます。"], ["feature", "仕組みの根拠", "5ccのスチームとクラシックモード170℃/230℃。制御された工程が焼き上がりを決めます。"], ["trust", "返金保証で不安解消", "トースト、チーズトースト、サワードゥなど7つのモード。100日間の返金保証付きです。"], ["cta", "構成案内・行動喚起", "スタンダードとProの2モデル。公式サイトで仕様をご確認ください。"]]}}], "lang": "jp", "floor": 10, "season": ["2027-01", "2027-02"], "build": 1796059423949}</script>
+<script type="application/json" id="labels">{"page.title": "Google 検索広告 キーワード設定", "btn.xlsx": "Excel ダウンロード", "seg.label": "ターゲットセグメント", "seg.opt": "{n} 件 · 月 {v}", "meta.h": "見出し {n}/{max}", "meta.d": "説明文 {n}/{max}", "pv.label": "広告プレビュー", "pv.sponsor": "スポンサー", "pv.prev": "前の組み合わせ", "pv.next": "次の組み合わせ", "btn.more": "コピーをすべて見る", "btn.close": "閉じる", "btn.copy": "コピー", "btn.copykw": "キーワードをコピー", "kw.title": "インテントグループのキーワード", "kw.infoAria": "基準の説明", "kw.common": "参考 · 月間検索数 {floor} 以上のみを選びます。効率・隙間・シーズンは購入・比較意図のキーワードだけを見ます。他ブランドのキーワードは除外します", "kw.empty": "該当するキーワードはありません", "tab.sel": "参考", "tab.all": "すべて", "col.kw": "キーワード", "col.intent": "検索意図", "col.vol": "月間検索数", "col.cpc": "CPC", "col.comp": "競合性", "col.crit": "基準", "col.cls": "分類", "col.role": "役割", "col.text": "文言", "col.len": "文字数", "crit.vol": "ボリューム", "crit.vol.short": "ボリューム", "crit.vol.desc": "このインテントグループで検索数が最も多い上位 10 件", "crit.eff": "効率", "crit.eff.short": "効率", "crit.eff.desc": "CPC がこのインテントグループの中央値以下のキーワード", "crit.low": "隙間", "crit.low.short": "隙間", "crit.low.desc": "Google の競合性が低または中のキーワード", "crit.sea": "シーズン", "crit.sea.short": "シーズン", "crit.sea.desc": "今後 2 か月に毎年検索が増えていたキーワード", "season.basis": "基準: {from}〜{to}", "season.month": "{y}年{m}月", "dup.text": "他のインテントグループで使用中 · {g}", "dup.title": "インテントグループ同士でキーワードが重ならないよう、先に作ったインテントグループでだけ使います", "low.fold": "閉じる", "low.open": "さらに {n} 件を表示", "intent.i": "情報", "intent.n": "ナビ", "intent.c": "商業", "intent.t": "取引", "comp.low": "低", "comp.medium": "中", "comp.high": "高", "hcls.kw": "キーワード対応", "hcls.benefit": "ベネフィット", "hcls.feature": "機能", "hcls.brand": "ブランド", "hcls.cta": "CTA", "dcls.benefit": "ベネフィット", "dcls.feature": "機能", "dcls.trust": "不安の解消", "dcls.cta": "CTA", "lab.h": "見出し", "lab.d": "説明文", "setup.title": "インテントグループ", "setup.name": "インテントグループ名", "setup.kw": "キーワード {n} 件", "copy.title": "{g} · {v}", "xl.group": "インテントグループ", "xl.kind": "区分", "xl.limit": "上限", "xl.cpc": "CPC (USD)", "xl.sheetCopy": "コピー", "xl.sheetKw": "キーワード", "xl.file": "{brand}_{name}_検索広告.xlsx", "toast.copied": "コピーしました", "toast.copyFail": "コピーできません", "toast.kwCopied": "キーワード {n} 件をコピーしました", "toast.noDl": "この画面ではダウンロードできません", "toast.dlOk": "Excel ファイルをダウンロードしました", "toast.rate": "少し待ってからもう一度押してください", "toast.dlFail": "ダウンロードできませんでした", "num.locale": "ja-JP", "meta.vers": "コピーバージョン {n} 件", "kw.emptyCrit": "{c} 基準で選んだキーワードはありません", "brand.text": "他ブランド", "brand.title": "他のブランド名を含む検索です。自動では参考に入れません", "grps.label": "インテントグループ", "vers.aria": "コピー", "setup.feat": "検索の特徴", "setup.point": "主な訴求点", "type.informational": "情報型", "type.emotional": "感性型", "type.problem_solving": "課題解決型", "type.hooking": "フック型", "tone.formal": "フォーマル・専門的", "tone.trendy": "トレンディ・若々しい", "tone.emotional_tone": "感性的・共感", "tone.direct": "ダイレクト・インパクト", "xl.type": "タイプ", "xl.tone": "トーン", "ch.sel": "{c}の基準", "ch.other": "その他のキーワード", "ch.more": "ほか {n} 件", "ch.bin": "{h} · {n} 件", "ch.count": "{n} 件", "ch.binOver": "{a} 以上", "ch.binRange": "{a} ~ {b}", "ch.binUnder": "{a} 未満", "ch.median": "中央値 {v}", "ch.eff.none": "CPC を比較できるキーワードがありません。", "ch.empty": "キーワードがありません。", "ch.eff.cap": "このインテントグループのキーワードの CPC 分布です。このうち購入・比較意図があり、CPC が中央値({v})以下のキーワードを選びました。", "ch.volLine": "基準線 · 月 {v} 以上", "ch.vol.cap": "このインテントグループのキーワードの月間検索数の分布です。このうち検索数が最も多い上位 {n}を選びました。", "ch.compBin": "競合性 {l}", "ch.compNone": "競合性の情報なし", "ch.noInfo": "情報なし", "ch.lowLine": "中まで", "ch.low.cap": "このインテントグループのキーワードの Google 競合性の分布です。このうち購入・比較意図があり、競合性が低・中のキーワードを選びました。", "ch.sea.ahead": "今後 2 か月", "ch.sea.none": "シーズンを判断できるだけの検索履歴(2 年以上 · 普段の月間検索数 30 以上)があるキーワードがありません。", "ch.sea.ratio": "倍率", "ch.sea.tip": "{k} · {m}月 · 普段の {x} 倍", "ch.sea.x": "{x} 倍", "ch.sea.cap": "キーワードごとに、月ごとの検索が普段(その年の平均)の何倍かを複数年で平均したパターンです。", "ch.sea.picked": "{per}に 1.3 倍以上で、購入・比較意図のキーワード {n}を選びました。", "ch.sea.nopick": "{per}に 1.3 倍以上の購入・比較意図のキーワードがないため、シーズンで選んだキーワードはありません。", "ch.sea.ref": "以下は参考として倍率が大きいキーワード {n} 件です。", "ch.sea.more": "倍率が大きい {n} 件のみ表示 · ほか {m} 件", "ch.sea.less": "普段より少ない", "ch.sea.lots": "多い", "ver.n": "コピー {n}"}</script>
+<script>
+(function(){
+const D=JSON.parse(document.getElementById('data').textContent),SEGS=D.segs,FLOOR=D.floor||10;
+const L=JSON.parse(document.getElementById('labels').textContent);
+// 라벨 · {x} 자리표시자를 채운다
+const tr=(k,o)=>String(L[k]==null?k:L[k]).replace(/\{(\w+)\}/g,(_,x)=>o&&o[x]!=null?o[x]:"");
+const segIds=()=>[...new Set(SEGS.map(x=>x.id))];
+const ym=s=>{const [y,m]=s.split("-");return tr("season.month",{y,m:+m});};
+const CRIT={vol:{c:"var(--c-vol)"},eff:{c:"var(--c-eff)"},low:{c:"var(--c-low)"},sea:{c:"var(--c-sea)"}};
+const cname=t=>tr("crit."+t),cshort=t=>tr("crit."+t+".short");
+const toks=c=>(c||"").split("+").filter(Boolean);
+const critName=c=>toks(c).map(cname).join(" · ");
+// 데이터는 코드로 온다 · 화면 표기는 라벨 (검색 의도 i·n·c·t · 경쟁도 low·medium·high · 카피 분류 · 유형 · 톤)
+const intentL=s=>String(s||"").split("").map(x=>tr("intent."+x)).join("/")||"–";
+const compL=c=>c?tr("comp."+c):"–";
+const hcls=c=>tr("hcls."+c),dcls=c=>tr("dcls."+c);
+const typeL=t=>t?tr("type."+t):"",toneL=t=>t?tr("tone."+t):"";
+const HMAX=15,DMAX=4;
+const fmt=n=>Math.round(n).toLocaleString(tr("num.locale"));
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sumv=a=>a.reduce((n,k)=>n+k[2],0);
+const glen=s=>[...String(s)].reduce((n,c)=>n+(/[ᄀ-ᇿ　-鿿가-힯＀-￯]/.test(c)?2:1),0);
+const money=v=>v==null?"–":"$"+v.toFixed(2);
+const seasonPer=()=>(D.season||[]).length?`${ym(D.season[0])}~${ym(D.season[D.season.length-1])}`:"";
+document.querySelector('[data-common]').textContent=tr("kw.common",{floor:FLOOR});
+document.querySelectorAll('[data-season]').forEach(e=>e.textContent=(D.season||[]).length?tr("season.basis",{from:ym(D.season[0]),to:ym(D.season[D.season.length-1])}):"");
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),1600);}
+function copyText(x,msg){const ok=()=>toast(msg||tr("toast.copied"));const fb=()=>{const ta=document.createElement("textarea");ta.value=x;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");ok();}catch(_){toast(tr("toast.copyFail"));}ta.remove();};try{navigator.clipboard.writeText(x).then(ok,fb);}catch(e){fb();}}
+
+// 해시는 #seg-<key>-<build>. 다시 게시하면 build 가 바뀌어 옛 해시는 무시되고, 가장 최근에 추가한 인텐트 그룹으로 열린다
+const BUILD=String(D.build||0);
+SEGS.forEach(s=>{if(!s.k)s.k=String(s.id);});
+const m=(location.hash||"").match(/^#seg-(\w+)-(\d+)$/);
+let SID=m&&m[2]===BUILD&&SEGS.find(s=>s.k===m[1])?m[1]:SEGS[SEGS.length-1].k;
+const seg=()=>SEGS.find(x=>x.k===SID);
+// 카피 버전 (유형·톤별) · 사용자가 버튼으로 비교해 고른다 · s.ad 는 지금 보고 있는 버전
+const vname=v=>`${typeL(v.type)} · ${toneL(v.tone)}`;
+const vchip=(v,i)=>`<b>${esc(tr("ver.n",{n:i+1}))}</b>`;   // 칩은 카피 번호만 · 유형 · 톤은 미리보기 아래 (vinfo) · ad-banner 시안 칩과 같은 모양
+const ICHK='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+SEGS.forEach(s=>{if(!s.vers||!s.vers.length)s.vers=[{type:s.type,tone:s.tone,h:s.ad.h,d:s.ad.d}];s.vi=Math.min(s.vi??s.vers.length-1,s.vers.length-1);s.ad=s.vers[s.vi];});
+
+
+function orig(k,sid){const a=SEGS.find(x=>x.k===(sid??SID)).ad;return k<a.h.length?a.h[k][2]:a.d[k-a.h.length][2];}
+function curV(sid){const a=SEGS.find(x=>x.k===(sid??SID)).ad;return {h:a.h.map(x=>x[2]),d:a.d.map(x=>x[2])};}
+
+
+// 미리보기
+let PV={key:"",combos:[],i:0},pvTimer=null;
+const IL='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5 5.5 8 10 12.5"/></svg>';
+const IR='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
+function combos(v){const H=v.h,Dd=v.d,out=[];if(!H.length)return out;
+  const pick=[[0,7,13],[1,3,11],[2,8,14],[4,9,12],[5,10,13],[6,7,11],[0,4,14],[1,9,12]];
+  pick.forEach((p,i)=>{const hs=p.filter(j=>j<H.length).map(j=>H[j]);const n=i%2?3:2;out.push([hs.slice(0,n).join(" | "),[Dd[i%Dd.length],Dd[(i+1)%Dd.length]].filter(Boolean).join(" ")]);});return out;}
+const still=matchMedia("(prefers-reduced-motion: reduce)");
+function showPv(dir){const s=document.getElementById("pv-slide");if(!s||!PV.combos.length)return;const [h,d]=PV.combos[PV.i];
+  if(dir&&!still.matches){s.parentNode.querySelectorAll(".pv-old").forEach(o=>o.remove());
+    const old=s.cloneNode(true);old.removeAttribute("id");old.querySelectorAll("[id]").forEach(e=>e.removeAttribute("id"));
+    old.classList.add("pv-old");s.parentNode.appendChild(old);
+    const o={duration:420,easing:"cubic-bezier(.4,0,.2,1)"};
+    old.animate([{transform:"translateX(0)"},{transform:`translateX(${-dir*100}%)`}],o).onfinish=()=>old.remove();
+    s.animate([{transform:`translateX(${dir*100}%)`},{transform:"translateX(0)"}],o);}
+  document.getElementById("pv-t").textContent=h;document.getElementById("pv-d").textContent=d;
+  document.getElementById("pv-count").textContent=`${PV.i+1} / ${PV.combos.length}`;}
+function pvAuto(){clearInterval(pvTimer);pvTimer=setInterval(()=>{PV.i=(PV.i+1)%PV.combos.length;showPv(1);},2500);}
+
+
+// 기준 칩을 누르면 표 위에 · 기준선과 키워드 분포
+let KBINS=[];
+function showTip(hb){const tip=document.getElementById("ktip");if(!tip)return;const b=KBINS[+hb.dataset.b];
+  if(!b||!b.rs.length){tip.classList.remove("show");return;}
+  tip.style.setProperty("--c",b.c);
+  tip.innerHTML=`<b>${esc(b.h)}</b>`+b.rs.slice(0,12).map(([k,v,on])=>`<div class="kt-r${on?" on":""}"><i></i><span>${esc(k)}</span><em>${esc(v)}</em></div>`).join("")+(b.rs.length>12?`<div class="kt-m">${esc(tr("ch.more",{n:b.rs.length-12}))}</div>`:"");
+  const g=hb.parentNode.parentNode.getBoundingClientRect(),r=hb.firstElementChild.getBoundingClientRect();
+  tip.classList.add("show");const w=tip.offsetWidth;
+  let x=r.left-g.left+r.width/2-w/2;x=Math.max(0,Math.min(x,g.width-w));tip.style.left=x+"px";
+  tip.style.bottom=(g.bottom-r.top+6)+"px";}
+function hideTip(){const t=document.getElementById("ktip");if(t)t.classList.remove("show");}
+document.addEventListener("mouseover",e=>{const hb=e.target.closest(".hb");if(hb)showTip(hb);else if(!e.target.closest(".ktip"))hideTip();});
+document.addEventListener("focusin",e=>{const hb=e.target.closest(".hb");if(hb)showTip(hb);});
+document.addEventListener("focusout",e=>{if(e.target.closest(".hb"))hideTip();});
+function niceStep(raw){const m=Math.pow(10,Math.floor(Math.log10(raw)));for(const k of [1,2,2.5,5,10])if(k*m>=raw)return k*m;return 10*m;}
+const has=(r,k)=>toks(r[5]).includes(k);
+// 공통 히스토그램 · bins [{h, rs:[row]}] · 선정(on)은 기준 색, 나머지는 회색 · line {pct, label} · xl [{pct, t, end}]
+function hist(o){const c=CRIT[o.k].c,H=96;
+  const bins=o.bins.map(b=>({h:b.h,on:b.rs.filter(r=>has(r,o.k)),off:b.rs.filter(r=>!has(r,o.k))}));
+  KBINS=bins.map(b=>({h:tr("ch.bin",{h:b.h,n:b.on.length+b.off.length}),c,rs:[...b.on,...b.off].sort(o.sort).map(r=>[r[0],o.val(r),has(r,o.k)])}));
+  const top=Math.max(1,...bins.map(b=>b.on.length+b.off.length));
+  const col=(b,i)=>{const n=b.on.length+b.off.length;
+    return `<div class="hb" data-b="${i}" tabindex="${n?0:-1}"><div class="hb-s" style="height:${n?Math.max(n/top*H,4):0}px">${b.off.length?`<i class="off" style="flex:${b.off.length}"></i>`:""}${b.on.length?`<i class="on" style="flex:${b.on.length};background:${c}"></i>`:""}</div></div>`;};
+  const xl=o.xl.map(x=>`<span style="left:${x.pct}%${x.end?";transform:translateX(-100%)":x.mid?";transform:translateX(-50%)":""}">${esc(x.t)}</span>`).join("");
+  return `<p>${o.cap}</p>
+  <div class="hg"${o.line?` style="--m:${o.line.pct}%"`:""}>
+    ${o.line?`<div class="hg-med"><span>${esc(o.line.label)}</span></div>`:""}
+    <div class="hg-bars" style="height:${H}px">${bins.map(col).join("")}</div>
+    <div class="hg-x">${xl}</div>
+    <div class="ktip" id="ktip" role="tooltip"></div>
+  </div>
+  <div class="lg"><span><i style="background:${c}"></i>${esc(tr("ch.sel",{c:cname(o.k)}))}</span><span><i style="background:var(--eb-off)"></i>${esc(tr("ch.other"))}</span></div>`;}
+function kchart(s,k){
+  if(k==="eff")return chartEff(s);
+  if(k==="vol")return chartVol(s);
+  if(k==="low")return chartLow(s);
+  if(k==="sea")return chartSea(s);
+  return "";}
+// 캡션 라벨은 평문 · 강조할 값만 여기서 <b> 로 감싼다
+const bold=v=>`<b>${esc(v)}</b>`;
+function chartEff(s){
+  const med=s.cmed,pop=s.all.filter(r=>r[3]!=null);  // 중앙값과 같은 범위: CPC가 있는 키워드 전체
+  if(!pop.length||med==null)return `<p>${esc(tr("ch.eff.none"))}</p>`;
+  const cs=pop.map(r=>r[3]).sort((a,b)=>a-b),p90=cs[Math.min(cs.length-1,Math.floor(cs.length*.9))];
+  const step=niceStep(Math.max(p90,med*2,0.05)/8),nb=Math.max(4,Math.min(10,Math.ceil(Math.max(p90,med*1.5)/step)+1));
+  const bins=Array.from({length:nb},(_,i)=>({h:i===nb-1?tr("ch.binOver",{a:money(i*step)}):tr("ch.binRange",{a:money(i*step),b:money((i+1)*step)}),rs:[]}));
+  pop.forEach(r=>bins[Math.min(nb-1,Math.floor(r[3]/step+1e-9))].rs.push(r));
+  const every=nb>6?2:1,xl=[];for(let i=0;i<nb;i++){if((i%every&&i!==nb-1)||(i===nb-2&&every>1))continue;xl.push({pct:i/nb*100,t:money(i*step)+(i===nb-1?"+":"")});}
+  return hist({k:"eff",bins,xl,line:{pct:Math.min(med/(nb*step),1)*100,label:tr("ch.median",{v:money(med)})},
+    cap:esc(tr("ch.eff.cap",{v:"\u0001"})).replace("\u0001",bold(money(med))),val:r=>money(r[3]),sort:(a,b)=>a[3]-b[3]||b[2]-a[2]});}
+function chartVol(s){
+  const pop=s.all;  // 분포는 전체 · 선정만 FLOOR 이상
+  if(!pop.length)return `<p>${esc(tr("ch.empty"))}</p>`;
+  const E=[0,10,30,100,300,1000,3000,10000,30000,100000,300000],mx=Math.max(...pop.map(r=>r[2]));
+  let nb=E.findIndex(e=>e>mx);nb=nb<1?E.length-1:nb;  // 마지막 구간이 최댓값을 담는다
+  const kf=v=>v>=1000?(v/1000)+"K":String(v);
+  const bins=Array.from({length:nb},(_,i)=>({h:i?tr("ch.binRange",{a:fmt(E[i]),b:fmt(E[i+1])}):tr("ch.binUnder",{a:fmt(E[1])}),rs:[]}));
+  pop.forEach(r=>{let i=E.findIndex(e=>e>r[2])-1;i=Math.max(0,Math.min(nb-1,i<0?nb-1:i));bins[i].rs.push(r);});
+  const sel=pop.filter(r=>has(r,"vol")),t=sel.length?Math.min(...sel.map(r=>r[2])):null;
+  let line=null;if(t!=null){const i=Math.max(0,Math.min(nb-1,E.findIndex(e=>e>t)-1));line={pct:(i+(Math.log(t)-Math.log(E[i]))/(Math.log(E[i+1])-Math.log(E[i])))/nb*100,label:tr("ch.volLine",{v:fmt(t)})};}
+  const xl=Array.from({length:nb+1},(_,i)=>({pct:i/nb*100,t:kf(E[i]),end:i===nb}));
+  return hist({k:"vol",bins,xl,line,
+    cap:esc(tr("ch.vol.cap",{n:"\u0001"})).replace("\u0001",bold(tr("ch.count",{n:sel.length}))),val:r=>fmt(r[2]),sort:(a,b)=>b[2]-a[2]});}
+function chartLow(s){
+  const pop=s.all;
+  if(!pop.length)return `<p>${esc(tr("ch.empty"))}</p>`;
+  const C3=["low","medium","high"],bins=C3.map(l=>({h:tr("ch.compBin",{l:compL(l)}),rs:pop.filter(r=>r[4]===l)}));
+  const none=pop.filter(r=>!C3.includes(r[4]));if(none.length)bins.push({h:tr("ch.compNone"),rs:none});
+  const nb=bins.length,xl=bins.map((b,i)=>({pct:(i+.5)/nb*100,t:i<3?compL(C3[i]):tr("ch.noInfo"),mid:true}));
+  return hist({k:"low",bins,xl,line:{pct:2/nb*100,label:tr("ch.lowLine")},
+    cap:esc(tr("ch.low.cap")),val:r=>fmt(r[2]),sort:(a,b)=>b[2]-a[2]});}
+function monthProfile(ms){  // [[YYYY-MM, v]] → 1~12월이 그 해 평균의 몇 배였는지, 해마다 계산해 평균
+  const by={};ms.forEach(([m,v])=>{const y=m.slice(0,4);(by[y]=by[y]||{})[+m.slice(5)]=v;});
+  const acc=Array.from({length:12},()=>[]);
+  Object.values(by).forEach(o=>{const vs=Object.values(o);if(vs.length<12)return;const avg=vs.reduce((a,b)=>a+b,0)/12;if(avg>0)for(let i=1;i<=12;i++)acc[i-1].push(o[i]/avg);});
+  return acc.map(a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null);}
+function chartSea(s){
+  const per=seasonPer()||tr("ch.sea.ahead"),want=new Set((D.season||[]).map(m=>+m.slice(5)));
+  const pop=s.all.filter(r=>r[9]&&r[9].length).map(r=>({r,p:monthProfile(r[9])})).filter(o=>o.p.some(x=>x!=null));
+  if(!pop.length)return `<p>${esc(tr("ch.sea.none"))}</p>`;
+  pop.sort((a,b)=>(has(b.r,"sea")-has(a.r,"sea"))||((b.r[8]||0)-(a.r[8]||0))||(b.r[2]-a.r[2]));
+  const N=10,show=pop.slice(0,N);
+  const shade=x=>{const t=Math.max(0,Math.min(1,(x-.5)/1.5));return `color-mix(in srgb,var(--c-sea) ${Math.round(8+t*82)}%,var(--surface))`;};
+  const head=`<span></span>`+Array.from({length:12},(_,i)=>`<span class="hm-m${want.has(i+1)?" up":""}">${i+1}</span>`).join("")+`<span class="hm-m">${esc(tr("ch.sea.ratio"))}</span>`;
+  const body=show.map(({r,p})=>{const on=has(r,"sea");
+    return `<span class="hm-k${on?" on":""}" title="${esc(r[0])}">${on?`<i></i>`:""}${esc(r[0])}</span>`+p.map((x,i)=>x==null?`<span class="hm-c na${want.has(i+1)?" up":""}"></span>`:`<span class="hm-c${want.has(i+1)?" up":""}" style="background:${shade(x)}" data-tip="${esc(tr("ch.sea.tip",{k:r[0],m:i+1,x:x.toFixed(1)}))}"></span>`).join("")+`<span class="hm-v${on?" on":""}">${r[8]!=null?esc(tr("ch.sea.x",{x:r[8]})):"–"}</span>`;}).join("");
+  const nSea=pop.filter(o=>has(o.r,"sea")).length;
+  const pick=nSea?esc(tr("ch.sea.picked",{per,n:"\u0001"})).replace("\u0001",bold(tr("ch.count",{n:nSea})))
+    :`${esc(tr("ch.sea.nopick",{per}))}<br>${esc(tr("ch.sea.ref",{n:show.length}))}`;
+  return `<p>${esc(tr("ch.sea.cap"))}<br>${pick}</p>
+  <div class="hm hm-k2">${head}${body}<div class="ktip" id="ktip" role="tooltip"></div></div>
+  ${pop.length>N?`<div class="hm-more">${esc(tr("ch.sea.more",{n:N,m:pop.length-N}))}</div>`:""}
+  <div class="lg"><span class="hm-lg">${esc(tr("ch.sea.less"))}<i></i>${esc(tr("ch.sea.lots"))}</span><span><i class="hm-up"></i>${esc(per)}</span><span><i style="background:var(--c-sea)"></i>${esc(tr("ch.sel",{c:cname("sea")}))}</span></div>`;}
+document.addEventListener("mouseover",e=>{const c=e.target.closest("[data-tip]"),tip=document.getElementById("ktip");if(!tip)return;
+  if(!c){if(!e.target.closest(".hb"))tip.classList.remove("show");return;}
+  const g=c.closest(".hm").getBoundingClientRect(),r=c.getBoundingClientRect();tip.innerHTML=`<b style="margin:0;color:var(--text)">${esc(c.dataset.tip)}</b>`;
+  tip.classList.add("show");const w=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(r.left-g.left+r.width/2-w/2,g.width-w))+"px";tip.style.bottom=(g.bottom-r.top+6)+"px";});
+let rzT;addEventListener("resize",()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(KV.cf)renderKw();},150);});
+// 인텐트 그룹 키워드: 범위 · 기준 필터 · 정렬
+let KV={scope:"sel",sk:"v",sd:-1,cf:""};const KW_MAX=20;
+const COMPN={low:1,medium:2,high:3};
+function renderKw(){const s=seg(),A=s.all;
+  const cfOn=KV.cf;
+  document.getElementById("kchart").innerHTML=cfOn?kchart(s,KV.cf):"";
+  document.getElementById("kcf").innerHTML=`<button type="button" class="cf ${KV.cf?"":"on"}" data-cf="" aria-pressed="${!KV.cf}">${esc(tr("tab.all"))}</button>`+Object.keys(CRIT).map(k=>`<button type="button" class="cf ${KV.cf===k?"on":""}" data-cf="${k}" aria-pressed="${KV.cf===k}" style="--c:${CRIT[k].c}"><i></i>${esc(cshort(k))}</button>`).join("");
+  const inScope=A.filter(r=>cfOn?toks(r[5]).includes(KV.cf):(KV.scope==="all"||!!r[5]));
+  const rows=[...inScope];
+  const key={k:r=>r[0],v:r=>r[2],c:r=>r[3]==null?-1:r[3],p:r=>COMPN[r[4]]||0}[KV.sk];
+  rows.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*KV.sd||b[2]-a[2];});
+  const low=rows.splice(KW_MAX);   // 위 KW_MAX 개만 보이고 나머지는 접어 둔다 (지금 정렬 순서 · 세 스킬 같은 표)
+  const sel=A.filter(r=>r[5]);
+  document.getElementById("ts").textContent="";
+  const tab=(v,lab,n)=>`<button class="ktab ${KV.scope===v?"on":""}" data-kv="scope:${v}">${lab}<span>${n}</span></button>`;
+  document.getElementById("kbar").innerHTML=cfOn?"":`<div class="ktabs">${tab("sel",esc(tr("tab.sel")),sel.length)}${tab("all",esc(tr("tab.all")),A.length)}</div>`;
+  const th=(k,lab,cls)=>`<th class="${cls||""} sortable ${KV.sk===k?"on":""}" data-sort="${k}">${esc(lab)}<em>${KV.sk===k?(KV.sd<0?"↓":"↑"):"↕"}</em></th>`;
+  document.getElementById("khead").innerHTML=`<tr>${th("k",tr("col.kw"))}<th>${esc(tr("col.intent"))}</th>${th("v",tr("col.vol"),"num")}${th("c",tr("col.cpc"),"num")}${th("p",tr("col.comp"))}<th>${esc(tr("col.crit"))}</th></tr>`;
+  const rowH=r=>{
+    return `<tr class="${r[5]?"":"unsel"}"><td>${esc(r[0])}${r[6]?`<span class="dup" title="${esc(tr("dup.title"))}">${esc(tr("dup.text",{g:r[6]}))}</span>`:""}${r[7]?`<span class="dup" title="${esc(tr("brand.title"))}">${esc(tr("brand.text"))}</span>`:""}</td><td class="dim">${esc(intentL(r[1]))}</td><td class="num">${fmt(r[2])}</td><td class="num dim">${money(r[3])}</td><td class="dim">${esc(compL(r[4]))}</td><td>${r[5]?`<span class="crits">${toks(r[5]).map(t=>`<span class="crit" style="--c:${CRIT[t].c}" title="${esc(cname(t))}"><i></i>${esc(cshort(t))}</span>`).join("")}</span>`:""}</td></tr>`;};
+  document.getElementById("rows").innerHTML=(rows.length?rows.map(rowH).join(""):(low.length?"":`<tr><td colspan="6" class="dim" style="text-align:center;padding:24px">${esc(cfOn?tr("kw.emptyCrit",{c:cname(KV.cf)}):tr("kw.empty"))}</td></tr>`))
+    +(low.length?`<tr class="lowtog"><td colspan="6"><button class="lowbtn" data-low>${esc(KV.low?tr("low.fold"):tr("low.open",{n:low.length}))}<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${KV.low?180:0}deg)"><path d="M4 6l4 4 4-4"/></svg></button></td></tr>`+(KV.low?low.map(rowH).join(""):""):"");}
+function render(){
+  const s=seg(),ks=s.all.filter(r=>r[5]),nh=s.ad.h.length,nd=s.ad.d.length;
+  document.getElementById("segdd").innerHTML=`<button class="segbtn" data-segbtn aria-haspopup="listbox" aria-expanded="false">${esc(s.name)}<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4" stroke-width="2.2"/></svg></button><div class="segmenu" role="listbox">${segIds().map(id=>{const gs=SEGS.filter(x=>x.id===id),x=gs[gs.length-1],cur=s.id===id,sel=gs.flatMap(g=>g.all.filter(r=>r[5]));
+    return `<button class="segopt" role="option" aria-selected="${cur}" data-seg="${esc(x.k)}"><i>${cur?"✓":""}</i>${esc(x.name)}<span>${esc(tr("seg.opt",{n:sel.length,v:fmt(sumv(sel))}))}</span></button>`;}).join("")}</div>`;
+  const sib=SEGS.filter(x=>x.id===s.id).sort((a,b)=>sumv(b.all.filter(r=>r[5]))-sumv(a.all.filter(r=>r[5])));
+  document.getElementById("grps").innerHTML=sib.map(x=>`<button class="gt" data-seg="${esc(x.k)}" aria-pressed="${x.k===SID}"><b>${esc(x.gname||x.short)}</b></button>`).join("");   // 인텐트 그룹 탭 · ad-banner 탭과 같은 모양 (한 그룹이어도 보인다)
+  document.getElementById("meta").innerHTML=`${esc(tr("meta.vers",{n:s.vers.length}))} · ${esc(tr("meta.h",{n:nh,max:HMAX}))} · <span class="${nd>DMAX?"over":""}">${esc(tr("meta.d",{n:nd,max:DMAX}))}</span>`;
+  const vbar=`<div class="vers" role="tablist" aria-label="${esc(tr("vers.aria"))}">${s.vers.map((v,i)=>`<button class="ver ${i===s.vi?"on":""}" role="tab" aria-selected="${i===s.vi}" data-ver="${i}">${i===s.vi?ICHK:""}${vchip(v,i)}</button>`).join("")}</div>`;
+  document.getElementById("adcard").innerHTML=`<div class="adh"><span class="adl"><span class="lbl">${esc(tr("pv.label"))}</span>${vbar}</span>
+      <span style="display:inline-flex;gap:6px"><button class="tog" data-more>${esc(tr("btn.more"))}</button></span></div>
+    <div class="gp"><div class="pv-top gp-top"><span class="sp">${esc(tr("pv.sponsor"))}</span>
+        <span class="pv-nav"><button class="pv-btn" data-pv="-1" aria-label="${esc(tr("pv.prev"))}">${IL}</button><span id="pv-count"></span><button class="pv-btn" data-pv="1" aria-label="${esc(tr("pv.next"))}">${IR}</button></span></div>
+      <div class="u">${esc(D.product.url)}</div>
+      <div class="pv-vp"><div id="pv-slide"><div class="t" id="pv-t"></div><div class="d" id="pv-d"></div></div></div></div>
+    <p class="vinfo">${esc([typeL((s.vers[s.vi]||{}).type),toneL((s.vers[s.vi]||{}).tone)].filter(Boolean).join(" · "))}</p>`;
+  const key=SID+":"+s.vi;if(PV.key!==key)PV={key,combos:combos(curV()),i:0};else PV.combos=combos(curV());showPv();pvAuto();
+  renderKw();
+  const point=(s.vers[s.vi]&&s.vers[s.vi].point)||"";
+  document.getElementById("setup").innerHTML=`<h2>${esc(tr("setup.title"))}</h2>
+      <div class="blk"><div class="blk-h"><b>${esc(tr("setup.name"))}</b></div><div>${esc(s.gname||s.short)}</div></div>
+      ${s.feat?`<div class="blk"><div class="blk-h"><b>${esc(tr("setup.feat"))}</b></div><div class="note">${esc(s.feat)}</div></div>`:""}
+      ${point?`<div class="blk"><div class="blk-h"><b>${esc(tr("setup.point"))}</b></div><div class="note">${esc(point)}</div></div>`:""}
+      <div class="blk"><div class="blk-h"><b>${esc(tr("setup.kw",{n:ks.length}))}</b><button class="mini" data-copykw>${esc(tr("btn.copykw"))}</button></div>
+        <div class="kwlist">${(KV.chips?ks:ks.slice(0,KW_MAX)).map(k=>`<span>${esc(k[0])}</span>`).join("")}${ks.length>KW_MAX?`<button type="button" class="kwmore" data-chips>${esc(KV.chips?tr("low.fold"):tr("low.open",{n:ks.length-KW_MAX}))}</button>`:""}</div></div>`;
+}
+function rowsOf(a){const r=[];a.h.forEach((x,k)=>r.push({kind:"h",lab:tr("lab.h"),k,lim:30,cls:hcls(x[0]),role:x[1],t:x[2]}));a.d.forEach((x,k)=>r.push({kind:"d",lab:tr("lab.d"),k:a.h.length+k,lim:90,cls:dcls(x[0]),role:x[1],t:x[2]}));return r;}
+function fillCopy(){const s=seg(),rs=rowsOf(s.ad);
+  document.getElementById("dlgtitle").textContent=tr("copy.title",{g:s.gname||s.short,v:vname(s.vers[s.vi])});
+  const H=rs.filter(o=>o.kind==="h"),Ds=rs.filter(o=>o.kind==="d");
+  // 헤드라인과 설명을 한 화면에 · 탭 없이 이어서
+  const part=(name,rows,max)=>{let prev="";return `<tr class="sec"><td colspan="5">${esc(name)}<span>${rows.length}/${max}</span></td></tr>`+rows.map(o=>{const n=glen(o.t),first=o.cls!==prev;prev=o.cls;
+    return `<tr class="${first&&o!==rows[0]?"cgs":""}"><td class="dim">${first?`<b style="color:var(--text);font-weight:500">${esc(o.cls)}</b>`:""}</td><td class="dim">${esc(o.role)}</td><td class="cx">${esc(o.t)}</td><td class="num"><span class="len ${n>o.lim?"over":""}">${n}/${o.lim}</span></td><td class="c"><button class="cp" data-cpk="${o.k}">${esc(tr("btn.copy"))}</button></td></tr>`;}).join("");};
+  document.getElementById("dlgbody").innerHTML=`<div class="scroll"><table class="ct"><thead><tr><th>${esc(tr("col.cls"))}</th><th>${esc(tr("col.role"))}</th><th>${esc(tr("col.text"))}</th><th class="num">${esc(tr("col.len"))}</th><th></th></tr></thead><tbody>${part(tr("lab.h"),H,15)}${part(tr("lab.d"),Ds,4)}</tbody></table></div>`;}
+function openCopy(){fillCopy();const d=document.getElementById("copydlg");d.showModal();document.activeElement&&document.activeElement.blur();}
+
+// 엑셀(.xlsx) 만들기 — 압축 없는 zip
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+function zip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  const u16=n=>[n&255,(n>>>8)&255],u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+  files.forEach(([name,txt])=>{const nb=enc.encode(name),db=enc.encode(txt),c=crc32(db);
+    const lh=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0)]);
+    parts.push(lh,nb,db);
+    cen.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nb);
+    off+=lh.length+nb.length+db.length;});
+  const csz=cen.reduce((n,p)=>n+p.length,0),n=files.length;
+  const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(n),...u16(n),...u32(csz),...u32(off),...u16(0)]);
+  return new Blob([...parts,...cen,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});}
+const xe=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function colL(i){let s="";i++;while(i){const r=(i-1)%26;s=String.fromCharCode(65+r)+s;i=Math.floor((i-1)/26);}return s;}
+function sheet(rows,widths){return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{const ref=colL(ci)+(ri+1),st=ri===0?' s="1"':(typeof v==="number"&&String(v).includes(".")?' s="2"':(typeof v==="number"?' s="3"':""));return v==null||v===""?"":typeof v==="number"?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`;}).join("")}</row>`).join("")}</sheetData></worksheet>`;}
+function xlsx(){const cp=[[tr("xl.group"),tr("xl.type"),tr("xl.tone"),tr("xl.kind"),tr("col.cls"),tr("col.role"),tr("col.text"),tr("col.len"),tr("xl.limit")]],kw=[[tr("xl.group"),tr("col.kw"),tr("col.intent"),tr("col.vol"),tr("xl.cpc"),tr("col.comp"),tr("col.crit")]];
+  SEGS.forEach(s=>{s.vers.forEach(v=>rowsOf(v).forEach(o=>cp.push([s.gname||s.short,typeL(v.type),toneL(v.tone),o.lab,o.cls,o.role,o.t,glen(o.t),o.lim])));
+    s.all.filter(r=>r[5]).forEach(k=>kw.push([s.gname||s.short,k[0],intentL(k[1]),k[2],k[3]==null?"":k[3],compL(k[4]),critName(k[5])]));});
+  const names=[tr("xl.sheetCopy"),tr("xl.sheetKw")];
+  const files=[["[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`],
+    ["_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n,i)=>`<sheet name="${xe(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${names.map((n,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ["xl/worksheets/sheet1.xml",sheet(cp,[28,12,16,10,12,16,70,8,6])],
+    ["xl/worksheets/sheet2.xml",sheet(kw,[28,28,12,12,10,8,10])]];
+  if(!DL){toast(tr("toast.noDl"));return;}
+  DL.save({filename:tr("xl.file",{brand:D.product.brand,name:D.product.name}).replace(/\s+/g,"_"),data:zip(files)}).then(()=>toast(tr("toast.dlOk")),e=>{const c=e&&e.code;if(c==="declined")return;toast(c==="rate_limited"?tr("toast.rate"):tr("toast.dlFail"));});}
+let DL=null;(async()=>{try{DL=window.claude&&await window.claude.use("downloads");}catch(e){DL=null;}const b=document.querySelector("[data-xlsx]");if(b)b.style.display=DL?"":"none";})();
+
+document.getElementById("eye").textContent=D.product.brand+" "+D.product.name;
+render();
+const dd=()=>document.getElementById("segdd");
+function ddOpen(o){dd().classList.toggle("open",o);const b=dd().querySelector("[data-segbtn]");b&&b.setAttribute("aria-expanded",o);if(o){const c=dd().querySelector('[aria-selected="true"]');c&&c.focus();}}
+document.addEventListener("keydown",e=>{if(!dd().classList.contains("open"))return;const os=[...dd().querySelectorAll(".segopt")],i=os.indexOf(document.activeElement);
+  if(e.key==="Escape"){ddOpen(false);dd().querySelector("[data-segbtn]").focus();}
+  else if(e.key==="ArrowDown"){e.preventDefault();os[(i+1)%os.length].focus();}else if(e.key==="ArrowUp"){e.preventDefault();os[(i-1+os.length)%os.length].focus();}});
+document.addEventListener("click",e=>{
+  const inf=document.getElementById("kwinfo");if(e.target.closest("[data-info]")){inf.classList.toggle("open");return;}if(inf.classList.contains("open")&&!e.target.closest("#kwinfo"))inf.classList.remove("open");
+  if(e.target.closest("[data-segbtn]")){ddOpen(!dd().classList.contains("open"));return;}
+  const so=e.target.closest("[data-seg]");if(so){SID=so.dataset.seg;KV={scope:"sel",sk:"v",sd:-1,cf:""};try{history.replaceState(null,"","#seg-"+SID+"-"+BUILD);}catch(_){}render();return;}
+  if(dd().classList.contains("open")&&!e.target.closest("#segdd"))ddOpen(false);
+  const ck=e.target.closest("[data-cpk]");if(ck){copyText(orig(+ck.dataset.cpk));return;}
+  if(e.target.closest("[data-more]")){openCopy();return;}
+  const vb=e.target.closest("[data-ver]");if(vb){const s=seg();s.vi=+vb.dataset.ver;s.ad=s.vers[s.vi];render();return;}
+  const cf=e.target.closest("[data-cf]");if(cf){KV.cf=KV.cf===cf.dataset.cf?"":cf.dataset.cf;renderKw();return;}
+  const kv=e.target.closest("[data-kv]");if(kv){const [k,v]=kv.dataset.kv.split(":");KV[k]=v;renderKw();return;}
+  if(e.target.closest("[data-low]")){KV.low=!KV.low;renderKw();return;}
+  if(e.target.closest("[data-chips]")){KV.chips=!KV.chips;render();return;}   // 칩 · 위 20개 · 복사는 늘 전체
+  const so2=e.target.closest("[data-sort]");if(so2){const k=so2.dataset.sort;if(KV.sk===k)KV.sd=-KV.sd;else{KV.sk=k;KV.sd=k==="k"?1:-1;}renderKw();return;}
+  if(e.target.closest("[data-xlsx]")){xlsx();return;}
+  const dl=e.target.closest("dialog");if(dl&&(e.target.closest("[data-close]")||e.target===dl)){dl.close();return;}
+  const pb=e.target.closest("[data-pv]");if(pb){PV.i=(PV.i+ +pb.dataset.pv+PV.combos.length)%PV.combos.length;showPv(+pb.dataset.pv);pvAuto();return;}
+  if(e.target.closest("[data-copykw]")){const ks=seg().all.filter(r=>r[5]);copyText(ks.map(k=>k[0]).join("\n"),tr("toast.kwCopied",{n:ks.length}));return;}
+  const c=e.target.closest("[data-copy]");if(c)copyText(c.dataset.copy);
+});
+})();
+</script>
+</body>
+</html>

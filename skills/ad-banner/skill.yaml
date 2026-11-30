@@ -1,0 +1,12 @@
+name: ad-banner
+version: "1.0.0"
+slug: ad-banner
+mcp_tools: [cluster_finder, intent_finder, keyword_info]
+vendor_chart: false
+# 리포트를 쓸 수 있는 언어 · 실행 시 --lang 으로 고른다
+report_langs: [kr, jp, us]
+# seg_build.py · seg_common.py · references/segment.md 는 광고 3종(ad-banner ·
+# ad-storyboard · search-ad)이 같은 사본을 쓴다. borrows 로 묶지 않는 이유는
+# borrows 가 형제의 templates/ · labels/ 까지 통째로 가져오기 때문이다 —
+# 배너가 콘티 템플릿을 싣게 된다. fetch_dl.py 와 같은 선례대로 사본을 둔다.
+# 세그먼트 로직을 고치면 세 폴더를 함께 고칠 것.

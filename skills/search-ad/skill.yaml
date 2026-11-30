@@ -1,0 +1,9 @@
+name: search-ad
+version: "1.1.0"
+slug: search-ad
+mcp_tools: [cluster_finder, intent_finder, keyword_info]
+vendor_chart: false
+# 리포트를 쓸 수 있는 언어 · 실행 시 --lang 으로 고른다
+report_langs: [kr, jp, us]
+# 세그먼트 공용 코드(seg_build.py · seg_common.py · references/segment.md)는
+# 광고 3종이 같은 사본을 쓴다 — 자세한 이유는 skills/ad-banner/skill.yaml 참고.

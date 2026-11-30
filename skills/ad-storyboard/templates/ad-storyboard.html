@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="{{HTML_LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{L:page.title}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+{{FONT_LINK}}
+<style>{{INLINED_CSS}}</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="eyebrow" id="product"></div>
+      <h1>{{L:page.title}}</h1>
+    </div>
+    <button class="btn" type="button" data-xlsx>{{L:btn.xlsx}}</button>
+  </div>
+
+  <div class="seg">
+    <div><span class="lbl">{{L:seg.label}}</span><br><div class="segdd" id="segdd"></div></div>
+  </div>
+
+  <nav class="gts" aria-label="{{L:nav.tabs}}" id="dirs"></nav>
+
+  <div class="card pvcard">
+    <div class="adh">
+      <span class="ttl vers" role="tablist" aria-label="{{L:vers.aria}}" id="vers"></span>
+      <span class="vtags sbtags" id="tags"></span>
+      <button type="button" class="tog popen" id="popen">{{L:btn.viewPrompt}}</button>
+    </div>
+    <h2 class="sbtitle" id="sbtitle"></h2>
+    <div class="sbtop">
+      <section class="ebox">
+        <div class="ebox-h"><b>{{L:vg.title}}</b><span class="ebox-sub">{{L:vg.sub}}</span></div>
+        <div class="ebox-b"><div class="vgcards" id="vg"></div></div>
+      </section>
+    </div>
+    <div class="sbscroll"><ol class="sbgrid" id="scenes"></ol></div>
+  </div>
+
+  <div class="grid">
+    <section class="card kwcard">
+      <h2 class="kw-h">{{L:kw.title}}</h2>
+      <div class="kwscroll"><table class="kwt" id="kwt">
+        <thead id="khead"></thead>
+        <tbody id="kwb"></tbody>
+      </table></div>
+      <p class="none" id="kwnone" hidden>{{L:kw.none}}</p>
+    </section>
+    <aside class="card setup" id="setup" aria-live="polite"></aside>
+  </div>
+
+  <dialog class="dlg" id="pdlg">
+    <div class="dlg-h"><b id="dlgtitle"></b><button type="button" class="dlg-x" data-close aria-label="{{L:btn.close}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <div class="dlg-b">
+      <div class="dlg-sec dlg-first"><h3 class="ds-sub">{{L:pr.title}}</h3><button class="btn" type="button" data-copy="prompt">{{L:btn.copyPrompt}}</button></div>
+      <p class="lede">{{L:pr.lead}}</p>
+      <pre id="prompt"></pre>
+    </div>
+  </dialog>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="application/json" id="data">/*DATA*/</script>
+<script type="application/json" id="labels">/*LABELS*/</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("data").textContent);
+  var L = JSON.parse(document.getElementById("labels").textContent);
+  function tr(k, o) { var s = L[k] == null ? k : L[k]; Object.keys(o || {}).forEach(function (x) { s = s.split("{" + x + "}").join(o[x]); }); return s; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  // 길이 표기 · 30초 · 1분 · 1분 30초
+  function durTxt(n) { var m = Math.floor(n / 60), sec = n % 60; return !m ? tr("dur.n", { n: n }) : sec ? tr("dur.ms", { m: m, s: sec }) : tr("dur.m", { m: m }); }
+  function $(id) { return document.getElementById(id); }
+  function sec(n) { n = Math.round(n); return Math.floor(n / 60) + ":" + ("0" + (n % 60)).slice(-2); }
+
+  // 세그먼트 · 한 페이지에 여러 세그먼트 (배너 · 검색광고와 같은 드롭다운) · 처음은 마지막에 만든 세그먼트
+  function firstDir(sid) { var ds = D.dirs.filter(function (d) { return d.sid === sid; }); return ds.filter(function (d) { return d.main; })[0] || ds.filter(function (d) { return !d.base; })[0] || ds[0]; }
+  var state = { seg: D.cur, d: firstDir(D.cur).k, sc: 0 };
+  function dir() { return D.dirs.filter(function (d) { return d.k === state.d; })[0]; }
+  function siblings(d) { return D.dirs.filter(function (x) { return (x.base || x.k) === (d.base || d.k); }); }
+  function scnNo(d) { return siblings(d).map(function (x) { return x.k; }).indexOf(d.k) + 1; }
+
+  // 장면 · 한눈에 보는 가로 그리드 · 장면마다 머리(번호 · 시간) · 샷 · 이미지 자리 · 내레이션 · 장면 · 구도 · 조명 · 소품 (자막 · 역할은 엑셀에만)
+  // 한 줄 열 수 · 폭에 들어가는 만큼(장면 최소 200px) · 줄마다 고르게 (10컷 5+5 · 6컷 3+3)
+  function fitCols() {
+    var el = $("scenes"), n = el.children.length; if (!n) return;
+    var per = Math.max(1, Math.floor((el.clientWidth + 10) / 210)), rows = Math.ceil(n / per);
+    var c = Math.ceil(n / rows);
+    el.style.setProperty("--c", c);
+    for (var i = 0; i < n; i++) {   // 줄 사이만 띄운다 (subgrid 칸 사이에는 간격을 두지 않는다) · 줄의 첫 장면 l · 끝 장면 r
+      var li = el.children[i];
+      li.style.marginTop = i >= c ? "14px" : "";
+      li.classList.toggle("l", i % c === 0);
+      li.classList.toggle("r", i % c === c - 1 || i === n - 1);
+    }
+  }
+  window.addEventListener("resize", fitCols);
+  function renderScenes(d) {
+    $("scenes").innerHTML = d.scenes.map(function (x, i) {
+      var media = x.img ? '<div class="shot-img"><img alt="" src="' + x.img + '"></div>'
+        : '<div class="shot-ph"><b>' + esc(tr("sc.ph")) + "</b></div>";
+      function row(lab, v, cls) { return '<div class="sb-row ' + (cls || "") + '"><span>' + esc(lab) + "</span><p>" + esc(v || "–") + "</p></div>"; }   // 열마다 같은 칸 수 (가로로 줄을 맞춘다)
+      // 구도 · 조명 · 소품 · 아이콘 줄
+      var IC = { comp: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 5V2.5H5M11 2.5h2.5V5M13.5 11v2.5H11M5 13.5H2.5V11"/><rect x="5.5" y="5.5" width="5" height="5" rx="1"/></svg>',
+        light: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="2.6"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>',
+        props: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M8 1.8l5.6 3.1v6.2L8 14.2l-5.6-3.1V4.9z"/><path d="M2.4 4.9L8 8l5.6-3.1M8 8v6.2"/></svg>' };
+      function dline(k, v, lab) { return v ? '<li title="' + esc(lab) + '"><i aria-hidden="true">' + IC[k] + "</i><p>" + esc(v) + "</p></li>" : ""; }
+      return '<li class="sbcol"><div class="sb-h"><b>' + esc(tr("sc.head", { n: ("0" + (i + 1)).slice(-2) })) + '</b><span>' + sec(x.t[0]) + "–" + sec(x.t[1]) + "</span></div>" +
+        '<div class="sb-shot"><b>' + esc(x.shot) + "</b></div>" + media +
+        row(tr("sc.vo"), x.vo, "vo") + row(tr("sc.desc"), x.desc, "desc") +
+        '<ul class="sb-dir">' + dline("comp", x.comp, tr("sc.comp")) + dline("light", x.light, tr("sc.light")) + dline("props", x.props, tr("sc.props")) + "</ul></li>";
+    }).join("");
+    fitCols();
+  }
+
+  function renderData() {
+    // 인텐트 그룹 키워드 · 배너와 같은 표 (월 평균 · 증감률 · 트렌드 · CPC · 경쟁도 · 검색 의도 · 정렬 · 열 설명)
+    var d = dir(), kw = ((d.ev || {}).kw || []).slice();
+    var col = { k: 0, v: 1, c: 3, p: 4, y: 5 }[KV.sk], rank = { low: 1, medium: 2, high: 3 };
+    kw.sort(function (a, b) {
+      var x = a[col], y = b[col];
+      if (KV.sk === "p") { x = rank[x] || 0; y = rank[y] || 0; }
+      if (KV.sk === "k") return String(x).localeCompare(String(y)) * KV.sd;
+      return ((x == null ? -1 : x) - (y == null ? -1 : y)) * KV.sd || b[1] - a[1];
+    });
+    function tip(t) { return t ? '<span class="tip" role="tooltip">' + esc(t) + "</span>" : ""; }
+    function th(k, lab, cls, t) { var on = KV.sk === k; return '<th class="' + (cls || "") + ' sortable' + (t ? " hastip" : "") + (on ? " on" : "") + '" data-sort="' + k + '">' + esc(lab) + "<em>" + (on ? (KV.sd < 0 ? "↓" : "↑") : "↕") + "</em>" + tip(t) + "</th>"; }
+    function th0(lab, cls, t) { return '<th class="' + (cls || "") + (t ? " hastip" : "") + '">' + esc(lab) + tip(t) + "</th>"; }
+    $("khead").innerHTML = "<tr>" + th("k", tr("col.kw")) + th("v", tr("col.avgVol"), "num", tr("tip.avgVol")) + th("y", tr("col.chg"), "num", tr("tip.chg")) +
+      th0(tr("col.trend"), "", tr("tip.trend")) + th("c", tr("col.cpc"), "num", tr("tip.cpc")) + th("p", tr("col.comp"), "", tr("tip.comp")) +
+      th0(tr("col.intent"), "", tr("tip.intent")) + "</tr>";
+    function chg(v) { if (v == null) return '<td class="num dim">–</td>'; var p = Math.round(v * 100); return '<td class="num ' + (p > 0 ? "up" : p < 0 ? "down" : "dim") + '">' + (p > 0 ? "+" : "") + p + "%</td>"; }
+    function spark(m) {
+      if (!m || m.length < 2) return '<td class="dim">–</td>';
+      var mx = Math.max.apply(null, m) || 1, w = 56, h = 18;
+      var pts = m.map(function (v, i) { return (i * w / (m.length - 1)).toFixed(1) + "," + (h - 2 - v / mx * (h - 4)).toFixed(1); }).join(" ");
+      return '<td class="trend"><svg viewBox="0 0 ' + w + " " + h + '" width="' + w + '" height="' + h + '" aria-hidden="true"><polyline points="' + pts + '" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg></td>';
+    }
+    $("kwt").hidden = !kw.length; $("kwnone").hidden = !!kw.length;
+    function rowH(x) {
+      var it = String(x[2] || "").split("").map(function (c) { return tr("intent." + c); }).join("/") || "–";
+      return "<tr><td>" + esc(x[0]) + '</td><td class="num">' + Number(x[1]).toLocaleString() + "</td>" + chg(x[5]) + spark(x[6]) +
+        '<td class="num dim">' + (x[3] == null ? "–" : "$" + Number(x[3]).toFixed(2)) + '</td><td class="dim">' + esc(x[4] ? tr("comp." + x[4]) : "–") + '</td><td class="dim">' + esc(it) + "</td></tr>";
+    }
+    // 위 KW_MAX 개만 보이고 나머지는 접어 둔다 (지금 정렬 순서 · 세 스킬 같은 표)
+    var hi = kw.slice(0, KW_MAX), low = kw.slice(KW_MAX);
+    $("kwb").innerHTML = hi.map(rowH).join("") + (low.length ? '<tr class="lowtog"><td colspan="7"><button type="button" class="lowbtn" data-low>' +
+      esc(KV.low ? tr("low.fold") : tr("low.open", { n: low.length })) +
+      '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(' + (KV.low ? 180 : 0) + 'deg)"><path d="M4 6l4 4 4-4"/></svg></button></td></tr>' +
+      (KV.low ? low.map(rowH).join("") : "") : "");
+  }
+  function renderSummary() {
+    var d = dir(), kw = (d.ev || {}).kw || [];
+    function blk(h, body, extra) { return body ? '<div class="blk"><div class="blk-h"><b>' + esc(h) + "</b>" + (extra || "") + "</div>" + body + "</div>" : ""; }
+    function note(v) { return v ? '<div class="note">' + esc(v) + "</div>" : ""; }
+    $("setup").innerHTML = "<h2>" + esc(tr("setup.title")) + "</h2>" +
+      blk(tr("setup.name"), note(d.gname)) + blk(tr("setup.feat"), note(d.feat)) + blk(tr("setup.point"), note(d.point)) +
+      (kw.length ? blk(tr("setup.kw", { n: kw.length }), '<div class="kwlist">' + (KV.chips ? kw : kw.slice(0, KW_MAX)).map(function (x) { return "<span>" + esc(x[0]) + "</span>"; }).join("") +
+        (kw.length > KW_MAX ? '<button type="button" class="kwmore" data-chips>' + esc(KV.chips ? tr("low.fold") : tr("low.open", { n: kw.length - KW_MAX })) + "</button>" : "") + "</div>",
+        '<button type="button" class="mini" id="copykw">' + esc(tr("btn.copykw")) + "</button>") : "");
+    var b = $("copykw");
+    if (b) b.onclick = function () {
+      var txt = kw.map(function (x) { return x[0]; }).join("\n"), msg = tr("toast.kwCopied", { n: kw.length });
+      try { navigator.clipboard.writeText(txt).then(function () { toast(msg); }, function () { toast(tr("toast.sel")); }); } catch (err) { toast(tr("toast.sel")); }
+    };
+  }
+  function render() {
+    var d = dir(), grp = d.base || d.k;
+    var sg = D.segs.filter(function (x) { return x.sid === state.seg; })[0] || D.segs[0];
+    $("segdd").innerHTML = '<button type="button" class="segbtn" data-segbtn aria-haspopup="listbox" aria-expanded="false">' + esc(sg.name) + '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4" stroke-width="2.2"/></svg></button>' +
+      '<div class="segmenu" role="listbox">' + D.segs.map(function (x) {
+        var cur = x.sid === state.seg;
+        return '<button type="button" class="segopt" role="option" aria-selected="' + cur + '" data-seg="' + x.sid + '"><i>' + (cur ? "✓" : "") + "</i>" + esc(x.name) +
+          "<span>" + esc(tr("seg.opt", { n: x.n, v: Number(x.vol).toLocaleString() })) + "</span></button>";
+      }).join("") + "</div>";
+    $("dirs").innerHTML = D.dirs.filter(function (x) { return !x.base && x.sid === state.seg; }).map(function (x) {
+      return '<button type="button" class="gt" data-d="' + x.k + '" aria-pressed="' + (x.k === grp) + '"><b>' + esc(x.gname) + "</b></button>";
+    }).join("");
+    // 시나리오 고르기 · 배너 시안 버튼과 같은 세그먼트 버튼
+    $("vers").innerHTML = '<span class="cseg">' + siblings(d).map(function (x, i) {
+      var on = x.k === d.k;
+      return '<button type="button" role="tab" aria-selected="' + on + '" aria-pressed="' + on + '" data-v="' + x.k + '">' + esc(tr("ver.n", { n: i + 1 })) + "</button>";
+    }).join("") + "</span>";
+    $("tags").innerHTML = [tr("story." + d.story), durTxt(d.dur), tr("sc.n", { n: d.scenes.length })]
+      .map(function (x) { return "<i>" + esc(x) + "</i>"; }).join("");
+    $("sbtitle").textContent = d.title;
+    // 비주얼 가이드 · 영상 전체가 공유하는 기준 (상황 · 인물 · 배경) · 참고 이미지(키비주얼 · 캐릭터 시트 · 배경)를 만들었으면 카드 위에
+    var gimg = {}; (d.guide || []).forEach(function (g) { gimg[g.kind] = g.img; });
+    $("vg").innerHTML = [[tr("vg.situation"), d.vg.situation, "key_visual"], [tr("vg.character"), d.vg.character, "character_sheet"], [tr("vg.setting"), d.vg.setting, "background_plate"]]
+      .map(function (r) {
+        var im = gimg[r[2]] ? '<div class="vgimg"><img alt="" src="' + gimg[r[2]] + '"><span class="gnote2">' + esc(tr("gi." + r[2])) + "</span></div>" : "";
+        return '<div class="vgc">' + im + "<b>" + esc(r[0]) + "</b><p>" + esc(r[1]) + "</p></div>";
+      }).join("");   // 색 · 조명 · 스타일은 프롬프트에만
+    renderScenes(d);
+    renderSummary();
+    renderData();
+  }
+
+  $("product").textContent = D.product;
+  function ddOpen(o) { var dd = $("segdd"); dd.classList.toggle("open", o); var b = dd.querySelector("[data-segbtn]"); if (b) b.setAttribute("aria-expanded", o); if (o) { var c = dd.querySelector('[aria-selected="true"]'); if (c) c.focus(); } }
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("[data-segbtn]")) { ddOpen(!$("segdd").classList.contains("open")); return; }
+    var so = e.target.closest("[data-seg]");
+    if (so) { state.seg = +so.dataset.seg; state.d = firstDir(state.seg).k; ddOpen(false); render(); return; }
+    if ($("segdd").classList.contains("open") && !e.target.closest("#segdd")) ddOpen(false);
+    if (e.target.closest("#popen")) {   // 장면 이미지 프롬프트 · 시나리오의 모든 장면을 한 번에 (장면마다 따로 복사하지 않는다)
+      var d = dir();
+      $("dlgtitle").textContent = [d.gname, tr("ver.n", { n: scnNo(d) }), d.title].join(" · ");
+      $("prompt").textContent = (d.guide || []).map(function (g) { return "[" + tr("gi." + g.kind) + "]\n" + g.prompt; })   // 참고 이미지 3장 먼저 (만드는 순서)
+        .concat(d.scenes.map(function (x, i) { return "[" + tr("sc.head", { n: ("0" + (i + 1)).slice(-2) }) + " · " + x.role + "]\n" + x.prompt; })).join("\n\n");
+      $("pdlg").showModal(); if (document.activeElement) document.activeElement.blur();
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    var dd = $("segdd"); if (!dd.classList.contains("open")) return;
+    var os = Array.prototype.slice.call(dd.querySelectorAll(".segopt")), i = os.indexOf(document.activeElement);
+    if (e.key === "Escape") { ddOpen(false); dd.querySelector("[data-segbtn]").focus(); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); os[(i + 1) % os.length].focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); os[(i - 1 + os.length) % os.length].focus(); }
+  });
+  $("dirs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { state.d = b.dataset.d; render(); } });
+  $("vers").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { state.d = b.dataset.v; render(); } });
+  // 열 설명 말풍선 · 표가 가로 스크롤 상자 안에 있어 CSS 말풍선은 잘린다 → 페이지 맨 위층에 하나 띄운다
+  var TIP = document.createElement("div"); TIP.className = "ftip"; TIP.setAttribute("role", "tooltip"); document.body.appendChild(TIP);
+  document.addEventListener("mouseover", function (e) {
+    var th = e.target.closest && e.target.closest("th.hastip");
+    if (!th) { TIP.classList.remove("show"); return; }
+    var t = th.querySelector(".tip"); if (!t) return;
+    TIP.textContent = t.textContent;
+    var r = th.getBoundingClientRect();
+    TIP.classList.add("show");
+    var w = TIP.offsetWidth, x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
+    TIP.style.left = x + "px"; TIP.style.top = (r.top - TIP.offsetHeight - 6 + window.scrollY) + "px";
+  });
+  var KV = { sk: "v", sd: -1, low: false, chips: false }; var KW_MAX = 20;
+  $("khead").addEventListener("click", function (e) {
+    var t = e.target.closest("[data-sort]"); if (!t) return;
+    var k = t.dataset.sort; if (KV.sk === k) KV.sd = -KV.sd; else { KV.sk = k; KV.sd = k === "k" ? 1 : -1; }
+    renderData();
+  });
+  $("kwb").addEventListener("click", function (e) { if (e.target.closest("[data-low]")) { KV.low = !KV.low; renderData(); } });
+  $("setup").addEventListener("click", function (e) { if (e.target.closest("[data-chips]")) { KV.chips = !KV.chips; renderSummary(); } });   // 칩 · 위 20개 · 복사는 늘 전체
+  $("pdlg").addEventListener("click", function (e) { if (e.target.closest("[data-close]") || e.target === this) this.close(); });
+  function toast(m) { var t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, 1600); }
+  document.querySelectorAll("[data-copy]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var el = $(b.dataset.copy);
+      function fallback() { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); toast(tr("toast.sel")); }
+      try { navigator.clipboard.writeText(el.textContent).then(function () { toast(tr("toast.prompt")); }, fallback); } catch (err) { fallback(); }
+    });
+  });
+// 엑셀(.xlsx) 만들기 — 압축 없는 zip
+  const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+  const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+  function zip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+    const u16=n=>[n&255,(n>>>8)&255],u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+    files.forEach(([name,txt])=>{const nb=enc.encode(name),db=enc.encode(txt),c=crc32(db);
+      const lh=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0)]);
+      parts.push(lh,nb,db);
+      cen.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nb);
+      off+=lh.length+nb.length+db.length;});
+    const csz=cen.reduce((n,p)=>n+p.length,0),n=files.length;
+    const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(n),...u16(n),...u32(csz),...u32(off),...u16(0)]);
+    return new Blob([...parts,...cen,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});}
+  const xe=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  function colL(i){let s="";i++;while(i){const r=(i-1)%26;s=String.fromCharCode(65+r)+s;i=Math.floor((i-1)/26);}return s;}
+  function sheet(rows,widths){return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{const ref=colL(ci)+(ri+1),st=ri===0?' s="1"':(typeof v==="number"&&String(v).includes(".")?' s="2"':(typeof v==="number"?' s="3"':""));return v==null||v===""?"":typeof v==="number"?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`;}).join("")}</row>`).join("")}</sheetData></worksheet>`;}
+  var XSTYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  // 엑셀 · 스토리보드 시트 (장면마다 한 줄) + 키워드 시트 (탭마다)
+  function xlsx() {
+    var sbr = [[tr("xl.tab"), tr("xl.scn"), tr("xl.title"), tr("xl.story"), tr("xl.dur"), tr("xl.no"), tr("xl.time"), tr("xl.role"),
+      tr("xl.shot"), tr("xl.desc"), tr("sc.cap"), tr("sc.vo"), tr("sc.comp"), tr("sc.light"), tr("sc.props"), tr("pr.title")]],
+      kw = [[tr("xl.tab"), tr("col.kw"), tr("col.avgVol"), tr("col.chg"), tr("col.cpc"), tr("col.comp"), tr("col.intent")]];
+    D.dirs.forEach(function (d) {
+      (d.guide || []).forEach(function (g) {   // 참고 이미지 3장 · 장면 칸에 이름 · 프롬프트만
+        sbr.push([d.gname, tr("ver.n", { n: scnNo(d) }), d.title, tr("story." + d.story), d.dur, tr("gi." + g.kind), "", "", "", "", "", "", "", "", "", g.prompt]);
+      });
+      d.scenes.forEach(function (x, i) {
+        sbr.push([d.gname, tr("ver.n", { n: scnNo(d) }), d.title, tr("story." + d.story), d.dur, i + 1, sec(x.t[0]) + "–" + sec(x.t[1]), x.role,
+          x.shot, x.desc, x.cap, x.vo, x.comp, x.light, x.props, x.prompt]);
+      });
+      if (!d.base) ((d.ev || {}).kw || []).forEach(function (x) {
+        kw.push([d.gname, x[0], x[1], x[5] == null ? "" : Math.round(x[5] * 100) + "%", x[3] == null ? "" : x[3], x[4] ? tr("comp." + x[4]) : "",
+          String(x[2] || "").split("").map(function (c) { return tr("intent." + c); }).join("/")]);
+      });
+    });
+    var names = [tr("xl.sheetSb"), tr("xl.sheetKw")];
+    var files = [["[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],
+      ["_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ["xl/workbook.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + names.map(function (n, i) { return '<sheet name="' + xe(n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join("") + "</sheets></workbook>"],
+      ["xl/_rels/workbook.xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + names.map(function (n, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join("") + '<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+      ["xl/styles.xml", XSTYLES],
+      ["xl/worksheets/sheet1.xml", sheet(sbr, [20, 10, 14, 14, 7, 6, 10, 9, 18, 50, 24, 40, 18, 22, 22, 90])],
+      ["xl/worksheets/sheet2.xml", sheet(kw, [20, 28, 12, 10, 8, 8, 14])]];
+    if (!DL) { toast(tr("toast.noDl")); return; }
+    DL.save({ filename: tr("xl.file", { brand: D.brand || "", name: D.product }).replace(/\s+/g, "_"), data: zip(files) })
+      .then(function () { toast(tr("toast.dlOk")); }, function (e) { var c = e && e.code; if (c === "declined") return; toast(c === "rate_limited" ? tr("toast.rate") : tr("toast.dlFail")); });
+  }
+  var DL = null;
+  (function () { try { Promise.resolve(window.claude && window.claude.use("downloads")).then(function (x) { DL = x || null; var b = document.querySelector("[data-xlsx]"); if (b) b.style.display = DL ? "" : "none"; }, function () { var b = document.querySelector("[data-xlsx]"); if (b) b.style.display = "none"; }); } catch (e) { var b = document.querySelector("[data-xlsx]"); if (b) b.style.display = "none"; } })();
+  document.querySelector("[data-xlsx]").addEventListener("click", xlsx);
+  document.querySelector("[data-xlsx]").addEventListener("click", xlsx);
+  render();
+})();
+</script>
+</body>
+</html>

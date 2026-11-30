@@ -21,7 +21,9 @@ ListeningMind **SaaS 고객용** 리포트 스킬. 데이터는 **ListeningMind 
 > `listeningmind-data-api.ascentlab.io` 송신이 들어오면 그 전제가 깨진다.
 > pre-commit 훅이 이를 차단한다.
 
-## 스킬 7종
+## 스킬 11종
+
+### 데이터 분석 8종
 
 | 스킬 | 리포트 | 버전 | 쓰는 MCP 도구 |
 |---|---|---|---|
@@ -32,6 +34,18 @@ ListeningMind **SaaS 고객용** 리포트 스킬. 데이터는 **ListeningMind 
 | `lm-brand-competition` | 브랜드 경쟁 구도 카테고리 지도 | 1.0.1 | `intent_finder` + `path_finder` + `keyword_info` |
 | `lm-search-demand-report` | 검색 수요 진단 (시장 흐름 대비 변화) | 1.0.1 | `intent_finder` + `cluster_finder`(선택) + `keyword_info` |
 | `lm-season-trend-report` | 시즌·트렌드 분석 (48개월 월별 패턴) | 1.0.0 | `intent_finder` + `cluster_finder` + `keyword_info` |
+| `lm-search-context` | 검색 맥락 맵 (경로를 골라 보는 대화형) | 1.0.0 | `path_finder` + `keyword_info` + `serp` |
+
+### 광고 제작 3종
+
+광고 결과물을 만드는 스킬이다. 분석 리포트와 달리 산출물이 **카피·콘티·이미지 프롬프트**이고,
+세그먼트를 고르는 단계(`references/segment.md`)를 세 스킬이 공유한다.
+
+| 스킬 | 산출물 | 버전 | 쓰는 MCP 도구 |
+|---|---|---|---|
+| `lm-search-ad` | 검색광고 인텐트 그룹 · RSA 카피 (헤드라인 10~15 · 설명 4) | 1.1.0 | `cluster_finder` + `intent_finder` + `keyword_info` |
+| `lm-ad-banner` | 배너 광고 카피 · 비주얼 포인트 · 영문 이미지 프롬프트 | 1.0.0 | `cluster_finder` + `intent_finder` + `keyword_info` |
+| `lm-ad-storyboard` | 숏폼 영상 광고 콘티 (컷별 샷·카피·내레이션·프롬프트) | 1.0.0 | `cluster_finder` + `intent_finder` + `keyword_info` |
 
 스킬 이름은 `lm-<스킬명>` 이다 — 국가 코드는 붙지 않는다.
 
@@ -47,7 +61,7 @@ ListeningMind **SaaS 고객용** 리포트 스킬. 데이터는 **ListeningMind 
 > 10개를 넣고 3개만 나오는 일이 생긴다.
 
 **버전은 스킬 단위로 간다.** 기존 리포트 4종은 로케일 통합(2.0.0)과 로깅 제거(3.0.0)를
-함께 겪어 **3.0.x 로 묶여** 있고, 나중에 추가된 세 스킬은 그 이력이 없어 **1.0.x 에서
+함께 겪어 **3.0.x 로 묶여** 있고, 나중에 추가된 스킬들은 그 이력이 없어 **1.0.x 에서
 시작**한다. 한 저장소에 버전이 섞여 보이는 것이 정상이다. 출처는 `skill.yaml` 하나이며
 (`SKILL.md` 에는 적지 않는다) 빌드가 `metadata.version` 으로 넣어 준다.
 
