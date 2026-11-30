@@ -4,6 +4,9 @@ __pycache__/
 .DS_Store
 dist/*.zip
 dist/*.bak
+# dist/templates/ 는 통째로 build-starter.sh 산출물이다 — 정본은 docs/ 다.
+# publish-dist.sh 가 여기서 공개 리포로 올린다.
+dist/templates/
 
 # 로컬 작업 메모 · 저장소에 넣지 않는다
 .ar26-local/

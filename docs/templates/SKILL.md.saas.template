@@ -1,0 +1,106 @@
+---
+name: lm-<skill-name>
+description: >-
+  <What this skill does, in one or two sentences — the data it reads and the artifact it
+  produces.> Use it when the user asks for "<trigger phrase>", "<trigger phrase>",
+  or the same requests in Korean — "<발동 문구>", "<발동 문구>" — or in Japanese —
+  「<発動フレーズ>」「<発動フレーズ>」.
+  <If a sibling skill covers a neighbouring request, say so: "If the user only wants X,
+  use lm-<other-skill> instead.">
+allowed-tools: Bash, Read, Write, <mcp_tool>, <mcp_tool>
+metadata:
+  version: "1.0.0"
+  author: AscentKorea
+  category: output
+  tags: <tag>, <tag>
+---
+
+# lm-<skill-name> — <title>
+
+## Prerequisites
+
+- **The ListeningMind MCP connector must be connected.** Data comes only from
+  `<mcp_tool>` · `<mcp_tool>`. Never use another source and never invent numbers.
+  Do not ask for an API key or look for one in environment variables or `.env`.
+- python3 (standard library only). No pip install needed.
+- If an MCP tool call fails with "tool not found", the connector is not connected →
+  ask the user to connect it and stop.
+- If a required input is missing or the request is out of scope, do not guess —
+  ask the user and stop until they answer.
+
+## Inputs (ask the user in chat at Step 0)
+
+| Input | Required | Note |
+| --- | --- | --- |
+| <input name> | yes | <what it is · never infer it, ask> |
+| <input name> | no | <default> |
+
+Ask for all of them **at once**, before any data call. Never decide them yourself.
+
+## Execution
+
+1. <step>
+2. <step>
+3. <step>
+
+## Output
+
+<What the user receives — file name, format, where it is written.>
+Produce the artifact itself. Do not stop at a plan.
+
+## MCP call protocol
+
+### user_query · record what the user asked
+
+The MCP tools accept `user_query` — it records **what the user asked** alongside the call.
+Send the user's message **verbatim** (no translation, summary or rewording), on every call.
+If the message contains personal data — phone numbers, email addresses,
+ID / card / account numbers, etc. — stop, and ask the user to send the request again without it.
+
+```json
+"user_query": "<the user's message, verbatim>"
+```
+
+> It is not attached automatically and is not part of the cache key — do not put it in
+> `mcp_cache.py --params`.
+
+### is_skills · mark the call as a skill call
+
+The MCP tools accept `is_skills` — it tells the platform the call **comes from a skill**, not a plain prompt.
+It defaults to `false`, so send it **as `true`**, on every call:
+
+```json
+"is_skills": true
+```
+
+> It is not attached automatically and is not part of the cache key — do not put it in
+> `mcp_cache.py --params`.
+
+### skill_desc · record which skill and version made the call
+
+The MCP tools accept `skill_desc` — it tells the platform **which skill and version** made the call.
+Send this object **as is** (a JSON object, not a string), next to `"is_skills": true`, on every call:
+
+```json
+"skill_desc": {"name": "lm-<skill-name>", "version": "1.0.0"}
+```
+
+> It is not attached automatically and is not part of the cache key — do not put it in
+> `mcp_cache.py --params`.
+
+### Same call twice is not allowed
+
+Check the cache before every call and store the response after it.
+
+```bash
+python3 "$SKILL_DIR/scripts/mcp_cache.py" lookup <tool> --params '<JSON>' --out "<file>.json"
+python3 "$SKILL_DIR/scripts/mcp_cache.py" store  <tool> --params '<same JSON>' --file "<file>.json"
+```
+
+`--params` must be identical in both. Never summarize or trim a response before storing it.
+
+## Don'ts
+
+- Do not invent numbers. Use only values returned by the data tools.
+- Do not state a conclusion the data does not support.
+- Do not proceed with truncated data — if a response is short, redo the call.

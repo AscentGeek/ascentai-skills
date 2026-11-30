@@ -1,0 +1,13 @@
+# 스킬 메타 · 빌드와 배포가 이 파일 하나를 출처로 삼는다.
+# 우리 리포에 넣어 build.sh 로 빌드할 때만 쓴다.
+# 직접 zip 을 만들어 제출한다면 이 파일 없이 SKILL.md 의 metadata.version 만 맞추면 된다.
+
+name: <skill-name>          # lm- 접두사 없이 · 폴더명과 같게
+version: "1.0.0"            # SKILL.md 의 metadata.version 과 반드시 일치
+slug: <slug>                # 산출물·예시 파일 이름에 쓰인다
+mcp_tools: [<tool>, <tool>] # 이 스킬이 부르는 MCP 도구
+report_langs: [kr, jp, us]  # 산출물을 쓸 수 있는 언어
+
+# 공용 렌더러(_core)를 쓰지 않고 자기 scripts/ 안에서 전부 처리하면 true.
+# 외부 팀이 만드는 스킬은 대부분 여기에 해당한다.
+standalone: true
