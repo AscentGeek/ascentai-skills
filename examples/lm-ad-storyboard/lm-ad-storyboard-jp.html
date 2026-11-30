@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>広告ストーリーボード</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap">
+<style>/* === design-tokens.css === */
+/**
+ * 디자인 시스템 - 일관된 CSS 규칙
+ * 타이포그래피, 색상, 간격, Border Radius, Border Width
+ */
+
+/* Font imports handled by globals.css */
+
+/* ========== CSS Custom Properties (Design Tokens) ========== */
+:root {
+  /* ----- Font Family ----- */
+  --font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, Sans-serif;
+
+  /* ----- Typography (폰트 굵기 / 줄높이 / 크기) ----- */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+  --font-weight-black: 900;
+  --line-height-snug: 1.3;
+  --line-height-normal: 1.5;
+  --line-height-tight: 1.4;
+  --font-size-display: 48px;  /* Display */
+  --font-size-headline1: 32px;
+  --font-size-headline2: 28px;
+  --font-size-headline3: 24px;
+  --font-size-headline4: 20px;
+  --font-size-headline5: 18px;
+  --font-size-b1: 16px;
+  --font-size-b2: 14px;
+  --font-size-b3: 13px;
+  --font-size-b4: 12px;
+  --font-size-cap: 11px;      /* Cap */
+
+  /* ----- Brand Colors ----- */
+  --brand-coral-lightest: #FFF0F6;
+  --brand-coral-main:     #FF247A;   /* LM Coral Pink  PANTONE 2039C */
+  --brand-coral-darker:   #A81650;
+
+  --brand-magenta-lightest: #F8E6F4;
+  --brand-magenta-main:     #CD3197;  /* LM Magenta  PANTONE 3527C */
+  --brand-magenta-darker:   #821E60;
+
+  --brand-purple-lightest: #FEF9FF;
+  --brand-purple-lighter:  #F5E6FA;
+  --brand-purple-main:     #AA18CC;  /* LM Purple  PANTONE 254C */
+  --brand-purple-darker:   #7A1194;
+
+  --brand-violet-lightest: #EDE6FF;
+  --brand-violet-main:     #7F18FF;  /* LM Violet  PANTONE 2091C */
+  --brand-violet-darker:   #5A10B8;
+
+  --brand-gradient: linear-gradient(135deg, #FF247A 0%, #CD3197 100%);
+
+  /* ----- Grayscale (블루그레이) ----- */
+  --white: #FFFFFF;
+  --gray-50: #F9FAFB;
+  --gray-100: #F7F8FA;
+  --gray-200: #E3E8F2;
+  --gray-300: #D1D9E6;
+  --gray-400: #AAB4C4;
+  --gray-500: #7A8699;
+  --gray-600: #586882;
+  --gray-700: #3B4A60;
+  --gray-800: #1E2A3A;
+  --gray-900: #101828;
+  --black: #000000;
+
+  /* ----- System Colors ----- */
+  /* PayPal (DEPRECATED — 정리 Phase에서 결제 페이지 sync 후 일괄 제거) */
+  --paypal-primary: #0070ba;
+  --paypal-primary-dark: #005ea6;
+  --paypal-logo-light: #c2e0f4;
+
+  --success-light: #EDF9F6;
+  --success-main: #1ABC9C;
+  --success-dark: #148F77;
+  --error-lightest: #FFF0F6;
+  --error-lighter:  #FFF0F6;
+  --error-light:    #FFAED0;
+  --error-main:     var(--brand-coral-main);
+  --error-dark:     var(--brand-coral-darker);
+  --error-darker:   #7A0F38;
+  --warning-lighter: #FFFBE6;
+  --warning-main: #FBBD08;
+  --warning-dark: #8A6600;
+
+  /* ----- Overlay Colors (반투명 레이어용 — rgba 직접 사용 금지) ----- */
+  --overlay-dark-72: rgba(16, 24, 40, 0.72);    /* gray-900@72% — 미디어 그라디언트 */
+  --overlay-dark-0: rgba(16, 24, 40, 0);         /* gray-900@0%  — 그라디언트 끝 투명 */
+  --overlay-white-82: rgba(255, 255, 255, 0.82); /* white@82%   — 히어로 설명 텍스트 */
+  --overlay-white-25: rgba(255, 255, 255, 0.25); /* white@25%   — 미디어 카드 버튼 hover */
+  --overlay-backdrop: rgba(16, 24, 40, 0.45);    /* gray-900@45% — 모바일 사이드바 백드롭 */
+
+  /* ----- Layout Tokens (컴포넌트 치수 — 8px 그리드 외 설계 고정값) ----- */
+  --sidebar-width: 280px;
+  --sidebar-width-collapsed: 53px;
+  --process-panel-width: 320px;
+  --process-panel-width-desktop: 420px;
+  --page-header-height: 56px;
+  --wizard-tab-bar-height: 48px; /* 모바일 setup wizard 탭바 높이 */
+  /*
+   * 본문 min-height(calc(100vh − 헤더 − 아래 값))용 푸터 예약 높이(대략값).
+   * 런타임에 SiteFooter(shared/layout/SiteFooter.tsx)가 실제 offsetHeight 를 측정해 덮어씀.
+   * 아래 정적 값은 SSR / 측정 전 fallback.
+   */
+  --site-footer-reserved-height: 180px;
+  --site-footer-compact-reserved-height: 72px;
+  --settings-bar-height: calc(var(--spacing-5xl) - var(--spacing-2xs)); /* 46px */
+  --btn-height-xl: 52px;
+  --process-panel-action-bar-height: 56px;
+  --process-panel-sheet-height: 65vh;
+
+  /* ----- Spacing (8px 기반) ----- */
+  --spacing-none: 0;
+  --spacing-3xs: 1px;      /* 0.0625rem */
+  --spacing-2xs: 2px;      /* 0.125rem */
+  --spacing-xs: 4px;       /* 0.25rem */
+  --spacing-sm: 8px;       /* 0.5rem */
+  --spacing-md: 12px;      /* 0.75rem */
+  --spacing-lg: 16px;      /* 1rem */
+  --spacing-xl: 20px;      /* 1.25rem */
+  --spacing-2xl: 24px;     /* 1.5rem */
+  --spacing-3xl: 32px;     /* 2rem */
+  --spacing-4xl: 40px;     /* 2.5rem */
+  --spacing-5xl: 48px;     /* 3rem */
+  --spacing-6xl: 64px;     /* 4rem */
+  --spacing-7xl: 80px;     /* 5rem */
+  --spacing-8xl: 96px;     /* 6rem */
+  --spacing-9xl: 112px;    /* 7rem */
+
+  /* ----- Border Radius ----- */
+  --radius-none: 0;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-full: 9999px;
+
+  /* ----- Border Width ----- */
+  --border-none: 0;
+  --border-thin: 1px;           /* 0.0625rem */
+  --border-default: 2px;        /* 0.125rem */
+  --border-thick: 3px;          /* 0.1875rem */
+  --border-extra-thick: 4px;    /* 0.25rem */
+
+  /* ----- Transition ----- */
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.2s ease;
+  --transition-slow: 0.35s ease;
+
+  /* ----- Z-Index Scale ----- */
+  --z-base: 1;
+  --z-header: 10;
+  --z-sidebar: 100;
+  --z-dropdown: 200;
+  --z-backdrop: 290;
+  --z-sidebar-mobile: 300; /* 모바일 오버레이 사이드바 — 백드롭(290) 위에 위치 */
+  --z-process-sheet: 310;
+  --z-modal: 500;
+  --z-modal-dropdown: 600;
+  --z-toast: 700;
+
+  /* ----- Breakpoints (media query 기준값 — CSS 변수 미지원, 숫자 그대로 사용)
+     Mobile : max-width 767px
+     Tablet : 768px ~ 1279px
+     Desktop: min-width 1280px
+  ----- */
+
+  /* ----- Shadow (Figma Shadow Scale 참조) ----- */
+  /* 중요도·계층에 맞게 적용. 색상: gray-800 기반 rgba */
+  --shadow-none: none;
+  --shadow-xs: 0 1px 2px rgba(30, 42, 58, 0.04);                                    /* 미세한 깊이감, 구분선 */
+  --shadow-sm: 0 1px 3px rgba(30, 42, 58, 0.06), 0 1px 2px rgba(30, 42, 58, 0.04);  /* 미세한 깊이감, 구분선 */
+  --shadow-md: 0 4px 6px -1px rgba(30, 42, 58, 0.08), 0 2px 4px -2px rgba(30, 42, 58, 0.05);  /* 카드, 드롭다운 */
+  --shadow-lg: 0 10px 15px -3px rgba(30, 42, 58, 0.08), 0 4px 6px -4px rgba(30, 42, 58, 0.05); /* 모달, 팝오버 */
+  --shadow-xl: 0 20px 25px -5px rgba(30, 42, 58, 0.1), 0 8px 10px -6px rgba(30, 42, 58, 0.06); /* 다이얼로그, 드로어 */
+  --shadow-2xl: 0 25px 50px -12px rgba(30, 42, 58, 0.15);                            /* 최상위 레이어 */
+}
+
+html[lang="en"] {
+  --font-family: var(--font-noto-sans, 'Noto Sans'), -apple-system, BlinkMacSystemFont, Sans-serif;
+}
+
+html[lang="ja"] {
+  --font-family: var(--font-noto-sans-jp, 'Noto Sans JP'), -apple-system, BlinkMacSystemFont, Sans-serif;
+}
+
+/* ========== Base / Reset ----- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:focus:not(:focus-visible) { outline: none; }
+:focus-visible { outline: 2px solid var(--gray-400); outline-offset: 2px; }
+
+
+body {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: var(--font-size-b1);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+  color: var(--gray-900);
+  background-color: var(--white);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ========== Border Radius Utility Classes ----- */
+.radius-none   { border-radius: var(--radius-none); }
+.radius-sm     { border-radius: var(--radius-sm); }
+.radius-md     { border-radius: var(--radius-md); }
+.radius-lg     { border-radius: var(--radius-lg); }
+.radius-xl     { border-radius: var(--radius-xl); }
+.radius-2xl    { border-radius: var(--radius-2xl); }
+.radius-full   { border-radius: var(--radius-full); }
+
+/* ========== Border Width Utility Classes ----- */
+.border-none         { border-width: var(--border-none); }
+
+
+/* ========== Color Utility Classes (배경/텍스트) ----- */
+.bg-white       { background-color: var(--white); }
+.text-disabled  { color: var(--gray-500); }
+.text-error     { color: var(--error-main); }
+
+/* ========== Global Scrollbar ========== */
+* { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.is-scrolling { scrollbar-color: var(--gray-300) transparent; }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: transparent; border-radius: var(--radius-sm); }
+.is-scrolling::-webkit-scrollbar-thumb { background: var(--gray-300); }
+
+/* ========== Scroll Utilities ========== */
+.scroll-y { overflow-y: auto; }
+.scroll   { overflow: auto; }
+
+
+
+/* === ad-storyboard.css === */
+/* ad-storyboard.css · 광고 스토리보드 페이지 (광고 배너 · 검색광고 페이지와 같은 시스템 · 기본 라이트 · 사용자 화면 모드가 다크면 다크) */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --surface2:#f1f3f6; --line:#e2e5ea; --text:#1b1e24; --muted:#5b6370; --faint:#8a919c;
+  --accent:#a84cc2; --on-accent:#ffffff; --accent-soft:rgba(168,76,194,.10); --bad:#d14343;
+  --shadow:rgba(20,24,32,.14); --seg-shadow:rgba(20,24,32,.12);
+  --wire-bg:#eef0f3; --wire-s1:#e9ecf0; --wire-s2:#f1f3f6; --wire-dash:#c3c8d0; --wire-text:#1b1e24; --wire-sub:#5b6370; --wire-faint:#8a919c;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+/* 기본은 라이트 · 사용자 화면 모드가 다크면 다크 테마 (세 스킬 같은 값) */
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111317; --surface:#1a1d23; --surface2:#22262e; --line:#2e333c; --text:#e8eaee; --muted:#9aa2b0; --faint:#6b7280;
+    --accent:#D46BEB; --on-accent:#0d1220; --accent-soft:rgba(212,107,235,.14); --bad:#f07a7a;
+    --shadow:rgba(0,0,0,.45); --seg-shadow:rgba(0,0,0,.35);
+    --wire-bg:#1d2026; --wire-s1:#20242b; --wire-s2:#1b1e24; --wire-dash:#3a404b; --wire-text:#e8eaee; --wire-sub:#9aa2b0; --wire-faint:#6b7280;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 "Noto Sans KR","Noto Sans JP","Noto Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.eyebrow{font-size:13px;color:var(--muted)}
+h1{font-size:22px;margin:2px 0 0;font-weight:700}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);border-radius:8px;padding:8px 14px;font-weight:500;min-height:36px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
+.lbl{font-size:12px;color:var(--muted)}
+.seg{margin-top:20px;display:flex;justify-content:space-between;align-items:baseline;gap:8px 24px;flex-wrap:wrap}
+.seg b{font-size:16px}
+.seg .meta{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.gts{display:flex;gap:4px;margin-top:16px;box-shadow:inset 0 -1px 0 var(--line);overflow-x:auto}
+.gt{border:0;background:none;padding:10px 16px 12px;border-bottom:2px solid transparent;text-align:left;white-space:nowrap;color:var(--muted)}
+.gt:hover{color:var(--text)}
+.gt[aria-pressed="true"]{border-bottom-color:var(--text);color:var(--text)}
+.gt b{font-size:15px;font-weight:500}
+.gt[aria-pressed="true"] b{font-weight:700}
+.grid{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start}
+@media (max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}}
+.adh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:nowrap}
+.cseg{display:inline-flex;gap:2px;padding:3px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;flex-wrap:wrap}
+.cseg button{display:inline-flex;align-items:baseline;gap:6px;border:0;background:none;border-radius:7px;padding:6px 12px;font-size:13px;font-weight:500;color:var(--muted);min-height:32px}
+.cseg button:hover{color:var(--text)}
+.cseg button[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:700;box-shadow:0 1px 3px var(--seg-shadow)}
+.view{display:flex;justify-content:center;align-items:center;padding:24px 12px;min-height:300px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.frame{position:relative;flex:0 0 auto;border-radius:4px;overflow:hidden;box-shadow:0 8px 28px var(--shadow)}
+.frame>.bn{position:absolute;left:0;top:0;transform-origin:top left}
+.cap{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.setup{position:sticky;top:16px}
+.setup h2{margin:0 0 4px;font-size:15px}
+.setup .sub2{font-size:12px;color:var(--faint)}
+.blk{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.blk-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.blk-h b{font-size:13px;color:var(--muted);font-weight:500}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field label{font-size:12px;color:var(--muted)}
+.field input,.field textarea{font:inherit;font-size:14px;color:var(--text);background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-height:38px}
+.field input::placeholder{color:var(--faint)}
+.field input:focus,.field textarea:focus{border-color:var(--accent);outline:none}
+.field textarea{resize:vertical;font-weight:700;line-height:1.45}
+.hint{font-size:12px;color:var(--faint);margin:0}
+.hint.over{color:var(--bad);font-weight:700}
+.mini,.cp{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:3px 10px;font-size:12px;color:var(--muted);white-space:nowrap;min-height:28px}
+.mini:hover,.cp:hover{color:var(--text);border-color:var(--text)}
+.lede{margin:0 0 8px;font-size:13px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:500;color:var(--muted);font-size:12px;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap;width:76px}
+td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+tr:last-child th,tr:last-child td{border-bottom:0}
+tr.t td{font-weight:700}
+.pcard{margin-top:12px}
+.th{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.th b{font-size:15px}
+.th span{font-size:13px;color:var(--muted);margin-left:10px}
+pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:12.5px;line-height:1.7;color:var(--text);background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.tog{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;font-size:13px;color:var(--text);min-height:32px}
+.tog:hover{border-color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.field .cnt{font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums;margin-left:6px}
+.field .cnt.over{color:var(--bad);font-weight:700}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+/* ── 배너 (디자인 가이드 색 · 테마와 무관) · --bn-* 는 페이지 JS 가 넣는다 ── */
+.bn{position:relative;background:var(--bn-bg);color:var(--bn-text);font-family:"Noto Sans KR","Noto Sans JP","Noto Sans","Apple SD Gothic Neo",sans-serif;overflow:hidden}
+.bn .img{position:absolute;display:block;object-fit:contain}
+.bn .ph{position:absolute;inset:0;background:repeating-linear-gradient(135deg,var(--wire-s1) 0 18px,var(--wire-s2) 18px 36px)}
+.bn .ph::after{content:"";position:absolute;inset:14px;border:3px dashed var(--wire-dash);border-radius:10px}
+.bn .phl{position:absolute;transform:translate(-50%,-50%);text-align:center;color:var(--wire-faint);line-height:1.35;width:80%}
+.bn .phl b{display:block;color:var(--wire-sub);font-weight:900}
+.bn .col{position:absolute;display:flex;flex-direction:column}
+.bn .col.al-l{align-items:flex-start;text-align:left}
+.bn .col.al-c{align-items:center;text-align:center;justify-content:center}
+.bn .sub{font-weight:700;color:var(--bn-sub);line-height:1.4}
+.bn .head{font-weight:900;line-height:1.12;letter-spacing:-.04em}
+.bn .cta{display:inline-flex;align-items:center;gap:.4em;background:var(--bn-btn);color:var(--bn-btn-text);font-weight:700;border-radius:999px;white-space:nowrap}
+/* 배치 가이드: 페이지 톤의 와이어프레임 (실제 색은 프롬프트 기준) */
+.bn.wire{--bn-bg:var(--wire-bg);--bn-text:var(--wire-text);--bn-sub:var(--wire-sub)}
+.bn.wire .cta{background:transparent;color:var(--wire-text);box-shadow:inset 0 0 0 3px var(--wire-text)}
+
+/* ── 방향 요약 · 이 배너가 말하는 이유(소구)를 가장 크게 · 근거 · 고른 이유 ── */
+.ds-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ds-k{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 6px;border-radius:7px;background:var(--surface2);border:1px solid var(--line);font-weight:700;font-size:13px}
+.ds-t{font-size:15px}
+.ds-ap{margin-top:12px;display:flex;flex-direction:column;gap:2px}
+.ds-ap strong{font-size:22px;line-height:1.3;color:var(--accent);letter-spacing:-.01em}
+.ds-head{margin:6px 0 0;font-size:15px;font-weight:700}
+.ds-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px}
+.ds-dl dt{color:var(--muted);white-space:nowrap}
+.ds-dl dd{margin:0;display:flex;flex-wrap:wrap;gap:4px 14px}
+.ds-ev{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px}
+.ds-ev i{font-style:normal;color:var(--faint);margin-right:2px}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--text);font-size:12px}
+.none{color:var(--faint)}
+@media (max-width:640px){.ds-dl{grid-template-columns:minmax(0,1fr)}.ds-ap strong{font-size:19px}}
+
+/* ── 탭 · 소구 한 줄 ── */
+
+/* ── 프롬프트 카드 · 최종 결과물이라 강조 ── */
+.pcard .lede{margin:0 0 10px}
+
+
+/* ── 아래쪽 단계 ① 이유 → ② 장면 → ③ 구도 → ④ 프롬프트 · 넓게 펼친 제목 · 내용 줄 ── */
+.step{margin-top:12px}
+.sh{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px;font-weight:700}
+.sh .no{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:12px;font-weight:700;flex:0 0 auto}
+.sh #pmeta{font-size:13px;font-weight:400;color:var(--muted);margin-left:4px}
+.rows{margin:0}
+.rows .row{display:grid;grid-template-columns:140px minmax(0,1fr);gap:4px 16px;padding:10px 0;border-top:1px solid var(--line)}
+.rows .row:first-child{border-top:0;padding-top:0}
+.rows dt{color:var(--muted);font-size:13px}
+.rows dd{margin:0;font-size:14px;line-height:1.6}
+.rows .row.t dd{font-weight:700}
+@media (max-width:640px){.rows .row{grid-template-columns:minmax(0,1fr)}}
+.dsum .ds-ap{margin-top:8px}
+.pcard .th .sh{margin:0}
+.adh .ttl{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;min-width:0}
+.adh .pcap{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+
+/* ── ①~③ 차분하게 (2026-11-23) · 번호 · 띠 · 소구 색을 낮추고 줄로 정리 · ② ③ 은 넓은 화면에서 나란히 ── */
+.sh{font-size:14px;font-weight:600;color:var(--text);margin-bottom:14px}
+.sh .no{width:20px;height:20px;font-size:11px;background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
+.ds-ap{margin:6px 0 0;font-size:20px;line-height:1.35;font-weight:700;color:var(--text);letter-spacing:-.01em}
+.ds-head{margin:4px 0 0;font-size:14px;font-weight:500;color:var(--muted)}
+.ds-rows{margin-top:14px;padding-top:4px;border-top:1px solid var(--line)}
+.ds-rows .row:first-child{border-top:0;padding-top:10px}
+.rows .row{grid-template-columns:104px minmax(0,1fr);padding:9px 0}
+.rows dt{font-size:12px;padding-top:2px}
+.rows dd{font-size:13.5px;color:var(--text)}
+.rows dd .chip{margin:0 4px 4px 0}
+.chip{background:var(--surface2);border:1px solid var(--line);color:var(--text);padding:1px 9px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;align-items:start}
+.pair .step{margin-top:0}
+@media (max-width:900px){.pair{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.rows .row{grid-template-columns:minmax(0,1fr)}}
+.th .sh .no{margin-left:0}
+.dsum .ds-ap{margin-top:0}
+.chip .v{font-style:normal;color:var(--faint);margin-left:6px;font-variant-numeric:tabular-nums;font-size:11px}
+/* ① 핵심 소구점 · 오른쪽 문구 아래 (좁은 칸 · 제목 위 · 내용 아래로 쌓기) */
+.setup .ap-h{margin:0 0 6px;font-size:15px}
+.setup .ds-ap{font-size:18px}
+.setup .rows .row{grid-template-columns:minmax(0,1fr);gap:2px}
+.setup .ds-rows .row:first-child{padding-top:8px}
+
+/* 시안 + 문구 (위 카드) · 검색어 표 + 핵심 소구점 (아래 두 칸) · search-ad 와 같은 구도 */
+.pvgrid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px;align-items:start;margin-top:12px}
+.pvgrid .view{min-height:0;padding:16px}
+.editor .ed-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.editor .ed-h b{font-size:15px}
+.grid{grid-template-columns:minmax(0,1fr) 360px}
+.kw-h{margin:0 0 12px;font-size:15px;font-weight:700}
+.kw-tot{margin-left:10px;font-size:12px;font-weight:500;color:var(--muted)}
+.kwt{width:100%;border-collapse:collapse;font-size:13.5px}
+.kwt th{text-align:left;font-size:12px;font-weight:500;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line)}
+.kwt td{padding:10px;border-bottom:1px solid var(--line);color:var(--text)}
+.kwt tr:last-child td{border-bottom:0}
+.kwt .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kwt .dim{color:var(--muted)}
+.kwcard .none{margin:0;color:var(--muted);font-size:13.5px}
+@media (max-width:900px){.pvgrid,.grid{grid-template-columns:minmax(0,1fr)}.setup{position:static}}
+/* 핵심 소구점 · 문구 아래 (시안 옆 빈 곳을 채운다) */
+.ed-ap{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.ed-ap .ap-h{margin:0 0 4px;font-size:13px;font-weight:500;color:var(--muted)}
+.ed-ap .ds-ap{margin:0;font-size:17px}
+.setup .ds-rows{margin-top:4px;border-top:0}
+/* 방향 탭 아래 간격 */
+.gts + .card,.gts + .grid{margin-top:24px}
+/* 카피 유형 · 톤 칩 (search-ad .ver 와 같은 모양 · 방향마다 하나라 고르는 버튼은 아님) */
+.ver{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:12.5px;line-height:1.2;margin-left:10px;vertical-align:middle}
+.ver b{font-weight:600;color:var(--text)}
+.ver i{font-style:normal;color:var(--muted)}
+.ver i::before{content:"";display:inline-block;width:1px;height:10px;margin-right:8px;background:var(--line);vertical-align:-1px}
+.ver.on{background:var(--surface2);border-color:var(--muted)}
+/* 사이즈 캡션 · 시안 칸 오른쪽 아래 */
+.pvgrid .view{position:relative;padding:12px 12px 28px}
+.vcap{position:absolute;right:12px;bottom:8px;margin:0;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.pvcard .ver{margin-left:0}
+.editor .ed-h{align-items:center}
+.editor .ed-h .mini{margin:0 0 0 auto}
+/* 위 카드 촘촘하게 · 핵심 소구점은 한 줄 · 편집 칸 간격 축소 */
+.pvgrid{grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;margin-top:10px}
+.ed-ap{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:10px}
+.ed-ap .ap-h{margin:0}
+.editor .ed-h{margin-bottom:6px}
+.editor .field{margin-bottom:6px;gap:3px}
+.editor .field input,.editor .field textarea{padding:6px 10px;min-height:34px}
+/* 오른쪽 패널 · search-ad 인텐트 그룹 세팅과 같은 모양 */
+.setup h2{margin:0 0 4px;font-size:15px}
+.setup .blk{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.setup .blk-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.setup .blk-h b{font-size:13px;color:var(--muted);font-weight:500}
+.setup .note{font-size:14px;line-height:1.55;color:var(--text)}
+.kwlist{display:flex;flex-wrap:wrap;gap:4px}
+.kwlist span{font-size:12px;background:var(--surface2);border-radius:999px;padding:3px 9px}
+.kwmore{font-size:12px;border:0;background:none;color:var(--muted);padding:3px 6px;cursor:pointer}.kwmore:hover{color:var(--text)}
+.setup .rows .row{grid-template-columns:minmax(0,1fr);gap:2px;padding:6px 0}
+/* 이미지 설계 · ① 비주얼 포인트 3칸 · ② 프롬프트 구성 1~8 (2열) */
+.design{margin-top:12px}
+.ds-h{margin:0 0 14px;font-size:15px;font-weight:700}
+.ds-sub{margin:0 0 8px;font-size:13px;font-weight:500;color:var(--muted)}
+.ds-sub2{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.vp3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.vpc{background:var(--surface2);border-radius:10px;padding:12px 14px}
+.vpc b{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:4px}
+.vpc p{margin:0;font-size:14px;line-height:1.5;color:var(--text)}
+.slots{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,auto);grid-auto-flow:column;column-gap:32px}
+.slots li{display:grid;grid-template-columns:22px 84px minmax(0,1fr);gap:8px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line)}
+.slots li:nth-child(4n+1){border-top:0}
+.slots .sn{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.slots b{font-size:12.5px;font-weight:500;color:var(--muted)}
+.slots p{margin:0;font-size:13.5px;line-height:1.5;color:var(--text)}
+@media (max-width:900px){.vp3,.slots{grid-template-columns:minmax(0,1fr)}.slots{grid-template-rows:none;grid-auto-flow:row}.slots li:nth-child(4n+1){border-top:1px solid var(--line)}.slots li:first-child{border-top:0}}
+/* 이미지 프롬프트 한 카드 · 비주얼 포인트 → 구성 → 영문 */
+.pcard .th{margin-bottom:14px}
+/* 카피 · 그림 칩 · 더 만든 방향은 바뀐 칩에 점 */
+.chl{font-size:12px;color:var(--muted);margin:0 6px 0 0}
+.chl + .ver{margin-left:0}
+.ver + .chl{margin-left:14px}
+.ver .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:2px}
+.same{margin-left:12px;font-size:12px;color:var(--muted)}
+/* 비주얼 포인트 · 문구 아래 번호 목록 (카피와 한 세트로 본다) */
+.ed-vp{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.ed-vp .ds-sub{margin:0 0 4px}
+.vpl{list-style:none;margin:0;padding:0}
+.vpl li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;align-items:baseline;padding:3px 0}
+.vpl .sn{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.vpl p{margin:0;font-size:13.5px;line-height:1.5;color:var(--text)}
+/* 위 카드 가독성 · 라벨은 왼쪽 열 · 입력은 오른쪽 열 · 문구 · 비주얼 포인트 머리글을 같은 모양으로 */
+.editor .field{display:grid;grid-template-columns:72px minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:start;margin-bottom:8px}
+.editor .field label{padding-top:8px;font-size:12.5px;color:var(--muted);line-height:1.3}
+.editor .field .cnt{display:block;margin:2px 0 0;font-size:11px}
+.editor .field .hint{grid-column:2;font-size:11.5px}
+.editor .ed-h b,.ed-vp h3{font-size:14px;font-weight:700;color:var(--text)}
+.editor .ed-h .sub2{font-size:12px;color:var(--faint)}
+.ed-vp{margin-top:14px;padding-top:12px}
+.ed-vp h3{margin:0 0 6px}
+.vpl li{grid-template-columns:22px minmax(0,1fr);gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+.vpl li:first-child{border-top:0}
+.vpl .sn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:var(--surface2);font-size:10.5px;color:var(--muted)}
+.vpl p{font-size:13.5px;line-height:1.55}
+@media (max-width:640px){.editor .field{grid-template-columns:minmax(0,1fr)}.editor .field label{padding-top:0}.editor .field .hint{grid-column:1}}
+/* 버전 칩 · 한 소구 안의 방향들 (search-ad .ver 와 같은 모양 · 누르면 바뀐다) */
+.vers{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.vers .ver{margin:0;cursor:pointer;background:transparent;color:var(--muted);border-color:var(--line);font:inherit;font-size:12.5px}
+.vers .ver b{color:var(--muted)}
+.vers .ver:hover{border-color:var(--muted)}
+.vers .ver.on{background:var(--surface2);border-color:var(--muted)}
+.vers .ver.on b,.vers .ver:hover b{color:var(--text)}
+.vers .ver svg{width:12px;height:12px;color:var(--text);margin-left:-2px}
+/* 선택한 카피 · 비주얼 포인트 · 두 상자 (참고 화면과 같은 구조) · 카피는 읽기 전용 + 수정 */
+.editor{display:flex;flex-direction:column;gap:12px}
+.ebox{border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.ebox-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.ebox-h b{font-size:13px;font-weight:600;color:var(--muted)}
+.ebox-b{padding:14px 16px}
+.pill{font:inherit;font-size:13px;font-weight:700;color:var(--text);background:transparent;border:1.5px solid var(--muted);border-radius:999px;padding:3px 12px;cursor:pointer}
+.pill:hover{background:var(--surface2)}
+.cv-head{margin:0;font-size:19px;font-weight:800;line-height:1.35;color:var(--text)}
+.cv-sub{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.cv-cta{display:flex;align-items:baseline;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.cv-cta span{font-size:12px;font-weight:700;color:var(--muted)}
+.cv-cta b{font-size:14.5px;font-weight:700;color:var(--text)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#cedit .field{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center;margin:0 0 8px;padding:0}
+#cedit .field.f-cta{grid-template-columns:auto minmax(0,1fr) auto}
+#cedit .field label{padding:0;font-size:12px;font-weight:700;color:var(--muted)}
+#cedit .field .cnt{display:inline;margin:0;font-size:11px}
+#cedit .field .hint{grid-column:1/-1;padding:0}
+#cedit .f-head textarea{font-size:17px;font-weight:800;line-height:1.35;resize:none}
+#cedit .f-sub input{color:var(--muted)}
+.cedit-f{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.cedit-f .mini{margin:0}
+.vpl li{grid-template-columns:22px minmax(0,1fr);padding:9px 0}
+.vpl .sn{background:transparent;width:auto;height:auto;font-size:12px}
+.vpl p{font-size:13.5px;line-height:1.6}
+/* 위 카드 좌우 균형 · 시안 칸을 넓혀 가운데 두고 두 칸 사이를 띄운다 */
+.pvgrid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px}
+.pvgrid .view{height:100%}
+/* 프롬프트 보기 · 모달 (search-ad .dlg 와 같은 모양) */
+.popen{margin-left:auto}
+.dlg{border:0;border-radius:14px;padding:0;width:min(920px,calc(100vw - 32px));max-height:calc(100vh - 48px);background:var(--surface);color:var(--text);box-shadow:0 20px 60px var(--shadow)}
+.dlg::backdrop{background:rgba(15,17,21,.55)}
+.dlg-h{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 20px 12px 24px;background:var(--surface);border-bottom:1px solid var(--line)}
+.dlg-h b{font-size:16px}
+.dlg-x{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;background:none;border-radius:50%;color:var(--muted);padding:0;cursor:pointer}
+.dlg-x:hover{background:var(--surface2);color:var(--text)}
+.dlg-x svg{width:16px;height:16px}
+.dlg-b{padding:16px 24px 24px}
+.dlg-sec{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.dlg-sec .ds-sub{margin:0}
+.dlg .lede{margin:6px 0 10px}
+.dlg .slots{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-flow:row}
+.dlg .slots li:nth-child(4n+1){border-top:1px solid var(--line)}
+.dlg .slots li:first-child{border-top:0}
+.dlg .vpl{margin-bottom:4px}
+/* 프롬프트 보기 · search-ad 「카피 전체 보기」(.tog) 와 같은 크기 */
+.tog{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px 6px 12px;font-size:13px;color:var(--text);cursor:pointer;font-family:inherit}
+.tog:hover{border-color:var(--muted)}
+/* 생성 이미지 (선택) · 시안 자리에 그대로 · 문구는 생성 당시 기준 */
+.bn .gimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gnote{margin:6px 2px 0;font-size:12px;color:var(--muted)}
+#modes [hidden]{display:none}
+/* 버전 칩이 길어도 「프롬프트 보기」 는 오른쪽 끝에 · 칩 줄은 가로로 넘긴다 */
+.pvcard .adh .ttl{flex:1 1 auto;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}
+.pvcard .adh .acts{flex:0 0 auto;flex-wrap:nowrap}
+.vers .ver{flex:0 0 auto}
+@media (max-width:640px){.adh{flex-wrap:wrap}}
+
+/* 시안 고르기 · 비율 토글과 같은 세그먼트 버튼 (.cseg) · 1개여도 같은 모양 */
+.vers .cseg{padding:2px;border-radius:8px}
+.vers .cseg button{padding:3px 10px;font-size:12px;min-height:24px;border-radius:6px}
+
+/* 프롬프트 모달 · 제목 아래 태그 */
+.dlg-h b{display:flex;flex-direction:column;gap:8px}
+.dtags{display:flex;flex-wrap:wrap;gap:6px}
+.dtags i{font-style:normal;font-size:12px;font-weight:500;color:var(--muted);background:var(--surface2);border-radius:6px;padding:2px 8px}
+.dlg .slots li{grid-template-columns:22px 96px minmax(0,1fr);padding:12px 0}
+.dlg .ds-sub{color:var(--text);font-weight:700;font-size:14px}
+/* 영문 프롬프트 · 코드가 아니라 문장이라 본문 글꼴 (회색 상자는 그대로) */
+#prompt,#neg{font-family:inherit;font-size:13px;line-height:1.6}
+.dlg .dlg-first{margin-top:0;padding-top:0;border-top:0}
+/* 키워드 표 정렬 · search-ad th.sortable 과 같은 모양 */
+th.sortable{cursor:pointer;user-select:none}th.sortable:hover,th.sortable.on{color:var(--text)}
+th.sortable em{font-style:normal;margin-left:4px;font-size:11px;color:var(--faint)}th.sortable.on em{color:var(--text)}
+/* 증감률 · 트렌드 (최근 12개월 미니 그래프) */
+.kwt .up{color:#1f9d6b}.kwt .down{color:#d4513b}
+.kwt .trend{color:var(--accent);padding-top:6px;padding-bottom:6px}
+.kwt .trend svg{display:block}
+@media (max-width:640px){.kwt .trend{display:none}}
+.kwt td:first-child{white-space:nowrap}
+/* 키워드 표 열 설명 · 제목에 마우스를 올리면 말풍선 */
+.kwt th.hastip{position:relative}
+.kwt th .tip{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:5;width:max-content;max-width:240px;
+  padding:8px 12px;border-radius:8px;background:var(--surface);color:var(--text);font-size:12px;font-weight:400;line-height:1.5;text-align:left;
+  white-space:normal;box-shadow:0 4px 16px var(--shadow);border:1px solid var(--line);pointer-events:none}
+.kwt th.hastip:hover .tip{display:block}
+/* 미리보기 칸 높이 = 오른쪽 카피 · 비주얼 포인트 카드 높이 */
+.pvgrid{align-items:stretch}
+.pvgrid .pvl{display:flex;flex-direction:column}
+.pvgrid .pvl .view{flex:1;height:auto}
+/* 키워드 표 · 열이 7개라 카드보다 넓으면 표 안에서만 가로 스크롤 · 칸은 줄바꿈하지 않는다 */
+.kwcard{min-width:0}
+.kwscroll{overflow-x:auto;margin:0 -4px;padding:0 4px}
+.kwt th,.kwt td{white-space:nowrap;padding-left:8px;padding-right:8px}
+.kwt{font-size:13px}
+/* 타겟 세그먼트 드롭다운 · search-ad 와 같은 모양 */
+.segdd{position:relative;display:inline-block;max-width:100%}
+.segbtn{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0;font:inherit;font-size:16px;font-weight:700;color:var(--text);text-align:left;cursor:pointer}
+.segbtn svg{width:18px;height:18px;color:var(--text);flex:none;transition:transform .2s}.segdd.open .segbtn svg{transform:rotate(180deg)}
+.segbtn:focus-visible{outline:none;box-shadow:0 2px 0 var(--accent)}
+.segmenu{position:absolute;left:-8px;top:calc(100% + 6px);z-index:5;min-width:calc(100% + 16px);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 12px 32px var(--shadow);display:none}
+.segdd.open .segmenu{display:block}
+.segopt{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;border-radius:6px;padding:8px 10px;font:inherit;font-size:14px;color:var(--text);text-align:left;white-space:nowrap;cursor:pointer}
+.segopt:hover,.segopt:focus-visible{background:var(--surface2);outline:none}
+.segopt i{width:14px;flex:none;color:var(--accent);font-style:normal}
+.segopt span{color:var(--faint);font-size:12px;margin-left:auto;padding-left:16px;font-variant-numeric:tabular-nums}
+/* 시안 태그 · 미리보기 왼쪽 위 · 모달 .dtags 와 같은 모양 */
+.pvgrid .view{padding-top:44px}
+.vtags{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px}
+.vtags i{font-style:normal;font-size:12px;font-weight:500;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+
+/* ───────── 광고 스토리보드 · 위 css 는 배너 페이지와 같은 틀 (탭 · 버튼 · 표 · 패널 · 모달) ───────── */
+.pvcard .adh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sbtags{position:static;display:flex;gap:6px;flex-wrap:wrap}
+.sbtitle{margin:14px 0 12px;font-size:20px;font-weight:700;color:var(--text)}
+.sbtop{display:block}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;margin:0;font-size:13.5px;line-height:1.55}
+.kv dt{color:var(--muted);font-weight:500}
+.kv dd{margin:0;color:var(--text)}
+.ebox-sub{margin-left:8px;font-size:12px;font-weight:400;color:var(--faint)}
+.vgcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.vgc{border:1px dashed var(--line);border-radius:8px;padding:10px 12px}
+.vgc b{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.vgc p{margin:0;font-size:13px;line-height:1.55;color:var(--text)}
+/* 참고 이미지 (만들었을 때만) · 카드 위 4:3 */
+.vgimg{position:relative;aspect-ratio:4/3;margin:-10px -12px 10px;border-radius:8px 8px 0 0;overflow:hidden;background:var(--surface2)}
+.vgimg img{width:100%;height:100%;object-fit:cover;display:block}
+.vglook{grid-column:1/-1;margin:4px 0 0;font-size:12.5px;color:var(--text)}
+.vglook span{color:var(--muted);margin-right:8px}
+/* 장면 · 가로 그리드 (장면 수만큼 열 · 좁으면 가로 스크롤) */
+.sbscroll{margin-top:18px}
+/* 장면 · 폭에 맞춰 줄을 바꾼다 (한 줄 열 수 --c 는 스크립트가 줄마다 고르게 정한다 · 가로 스크롤 없음) */
+.sbgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--c,3),minmax(0,1fr));column-gap:0;row-gap:0}
+/* 한 줄의 장면은 붙여서 한 덩어리 (세로선만) · 줄 끝의 모서리만 둥글게 (.l · .r 은 스크립트가 붙인다) */
+.sbcol{border:1px solid var(--line);border-left:0;overflow:hidden;background:var(--surface);display:flex;flex-direction:column}
+.sbcol.l{border-left:1px solid var(--line);border-radius:12px 0 0 12px}
+.sbcol.r{border-radius:0 12px 12px 0}
+.sbcol.l.r{border-radius:12px}
+.sb-h{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#141824;color:#fff}
+.sb-h b{font-size:14px;letter-spacing:.06em}
+.sb-h span{font-size:12px;color:#b9c0cf;font-variant-numeric:tabular-nums}
+.sb-shot{display:flex;align-items:center;padding:5px 14px;background:var(--surface2);border-bottom:1px solid var(--line)}
+.sb-shot b{font-size:11.5px;font-weight:500;line-height:1.4;color:var(--muted)}
+.sbcol .shot-ph,.sbcol .shot-img{border-radius:0;border:0;border-bottom:1px solid var(--line)}
+.sb-body{padding:12px 14px 14px;display:grid;gap:10px}
+.sb-row span{display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:3px}
+.sb-row p{margin:0;font-size:13.5px;line-height:1.6;color:var(--text)}
+.sb-row.vo p{font-size:14px;font-weight:500}
+.sb-row.dir p{font-size:12.5px;color:var(--muted)}
+.sb-row + .sb-row{border-top:1px dashed var(--line);padding-top:10px}
+.pvcard .adh .popen{margin-left:auto}
+@media (max-width:760px){.sbtop,.vgcards{grid-template-columns:minmax(0,1fr)}}
+
+.shot-ph,.shot-img{position:relative;aspect-ratio:4/3;background:repeating-linear-gradient(135deg,var(--surface2) 0 8px,var(--bg) 8px 16px);
+  display:flex;align-items:center;justify-content:center}
+.shot-ph b{font-size:12px;color:var(--muted);font-weight:600}
+.shot-img{overflow:hidden}
+.shot-img img{width:100%;height:100%;object-fit:cover;display:block}
+.gnote2{position:absolute;left:6px;bottom:6px;font-size:11px;color:#fff;background:rgba(0,0,0,.45);border-radius:4px;padding:1px 6px}
+/* 구도 · 조명 · 소품 · 아이콘 줄 · 장면 열의 맨 아래 */
+.sbcol .sb-body{flex:1}
+.sb-dir{list-style:none;margin:0;padding:12px 14px 14px;display:grid;gap:10px;background:var(--surface2);border-top:1px solid var(--line)}
+.sb-dir li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;align-items:start}
+.sb-dir i{color:var(--muted);display:flex;padding-top:2px}
+.sb-dir svg{width:16px;height:16px}
+.sb-dir p{margin:0;font-size:13px;line-height:1.55;color:var(--text)}
+.sbcol .sb-body{align-content:start}
+/* 장면 열 · 6칸 (머리 · 샷 · 이미지 · 내레이션 · 장면 · 구도/조명/소품) 을 같은 줄의 열끼리 같은 높이로 (subgrid) */
+.sbgrid{grid-auto-rows:auto}
+.sbcol{display:grid;grid-row:span 6;grid-template-rows:subgrid;row-gap:0}
+.sbcol .sb-row{padding:10px 14px 0}
+.sb-row + .sb-row{border-top:0;padding-top:10px}
+.sbcol .sb-row.desc{border-top:1px dashed var(--line)}
+/* 이미지가 없을 때는 자리만 낮게 (이미지가 생기면 4:3) */
+.sbcol .shot-ph{aspect-ratio:auto;height:72px}
+.sb-dir{align-content:start}
+.sbcol .sb-row{padding-bottom:10px}
+/* 열 설명 말풍선 · 페이지 맨 위층 (표 스크롤 상자에 잘리지 않게) */
+.kwt th .tip{display:none!important}
+.ftip{position:absolute;z-index:50;display:none;max-width:240px;padding:8px 12px;border-radius:8px;background:var(--surface);color:var(--text);
+  font-size:12px;line-height:1.5;box-shadow:0 4px 16px var(--shadow);border:1px solid var(--line);pointer-events:none}
+.ftip.show{display:block}
+
+/* 키워드 표 · 검색량 적은 키워드 접기 (검색광고와 같은 모양) */
+tr.lowtog td{padding:4px 0;border-bottom:1px solid var(--line)}
+.lowbtn{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:8px;font-size:13px;color:var(--muted);cursor:pointer}.lowbtn:hover{color:var(--text)}.lowbtn svg{width:14px;height:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="eyebrow" id="product"></div>
+      <h1>広告ストーリーボード</h1>
+    </div>
+    <button class="btn" type="button" data-xlsx>Excel ダウンロード</button>
+  </div>
+
+  <div class="seg">
+    <div><span class="lbl">ターゲットセグメント</span><br><div class="segdd" id="segdd"></div></div>
+  </div>
+
+  <nav class="gts" aria-label="インテントグループ" id="dirs"></nav>
+
+  <div class="card pvcard">
+    <div class="adh">
+      <span class="ttl vers" role="tablist" aria-label="シナリオ" id="vers"></span>
+      <span class="vtags sbtags" id="tags"></span>
+      <button type="button" class="tog popen" id="popen">プロンプトを見る</button>
+    </div>
+    <h2 class="sbtitle" id="sbtitle"></h2>
+    <div class="sbtop">
+      <section class="ebox">
+        <div class="ebox-h"><b>ビジュアルガイド</b><span class="ebox-sub">動画全体で共有する基準です</span></div>
+        <div class="ebox-b"><div class="vgcards" id="vg"></div></div>
+      </section>
+    </div>
+    <div class="sbscroll"><ol class="sbgrid" id="scenes"></ol></div>
+  </div>
+
+  <div class="grid">
+    <section class="card kwcard">
+      <h2 class="kw-h">インテントグループのキーワード</h2>
+      <div class="kwscroll"><table class="kwt" id="kwt">
+        <thead id="khead"></thead>
+        <tbody id="kwb"></tbody>
+      </table></div>
+      <p class="none" id="kwnone" hidden>このシナリオを直接裏付けるキーワードがありません</p>
+    </section>
+    <aside class="card setup" id="setup" aria-live="polite"></aside>
+  </div>
+
+  <dialog class="dlg" id="pdlg">
+    <div class="dlg-h"><b id="dlgtitle"></b><button type="button" class="dlg-x" data-close aria-label="閉じる"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <div class="dlg-b">
+      <div class="dlg-sec dlg-first"><h3 class="ds-sub">英語プロンプト</h3><button class="btn" type="button" data-copy="prompt">プロンプトをコピー</button></div>
+      <p class="lede">シーン画像のプロンプトです · 画像ツールに商品写真を先に添付して貼り付けてください</p>
+      <pre id="prompt"></pre>
+    </div>
+  </dialog>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="application/json" id="data">{"lang": "jp", "product": "BALMUDA The Toaster", "brand": "BALMUDA", "segs": [{"sid": 1, "name": "高価格トースターに払う価値があるか決めかねている人", "n": 85, "vol": 96593}], "cur": 1, "dirs": [{"k": "1-B", "sid": 1, "main": false, "base": "", "gname": "高級機の絞り込み", "feat": "高価格帯を買う前提で、どの機種かを決める層である。「トースター 比較」「高級トースター ランキング」「トースター の 選び方」と判断軸を探し、上位機種を横並びにする。買う価値のグループが是非を問うのに対し、こちらはすでに選定段階に入っている。", "point": "5ccスチームと170℃/230℃の制御 · 味は偶然ではない", "title": "同じパン、違う温度", "story": "beforeAfter", "dur": 30, "stg": {"m": "比較表を見比べ続けて決めかねている人に、価格差の出どころが温度制御であると示し、選定を終わらせる。", "i": "この人の毎日を見ると、仕様表の数字を並べても最後の一歩が踏み出せずにいます。「トースター 比較」「トースター の 選び方」を繰り返し調べるのは、スペックではなく判断の軸そのものを探しているからです。5ccのスチームと170℃/230℃という制御は、味が偶然ではなく工程で決まることを示す軸になります。", "e": "同じ一切れのパンを、温度という条件だけ変えて二度焼く静かな実験として見せる。"}, "vg": {"situation": "高級トースターを買うか決めかねて比較表を見続けてきた人が、同じ一切れのパンで温度の違いだけを確かめる朝", "character": "30代後半の男性。短く整えた黒髪、無地のグレーのニットに紺のエプロン。派手さはなく、手順を確かめながら動く落ち着いた所作", "setting": "白い壁と木のカウンターの静かな台所。朝の斜光が差し込み、調理台の上にトースターが一台置かれている", "palette": "charcoal grey, warm off-white, ember orange, natural oak", "lighting": "low-key morning side light, warm interior glow from the heating elements", "style": "photorealistic advertising film still, shallow depth of field, cinematic grade, 50mm"}, "guide": [{"kind": "key_visual", "prompt": "Image 1 (attached) is the product. Render it with exactly the same shape, colors, logo, label and printed details — do not redesign or simplify the label. Image 1 is the product: two BALMUDA The Toaster units side by side, one in matte off-white and one in matte black. Each is a compact rectangular oven toaster with rounded edges, a large horizontal front window framed in the body colour, a slim bar handle across the top of the door (chrome-gold on the black unit, body-coloured on the white one), and two round control dials on the front panel — a left mode dial with small printed icons and a right timer dial with numeric markings. A small 'BALMUDA' wordmark sits centred below the window. The interior glows warm orange from the heating elements. Matte powder-coated finish, precise seams, premium Japanese appliance design.\n\nphotorealistic advertising still photograph, professional commercial photography, high detail, sharp focus. aim for award-winning advertising caliber — confident art direction, decisive composition, the kind of frame that wins agency portfolios. CAMPAIGN KEY VISUAL — the single hero image that represents the ENTIRE BALMUDA The Toaster advertising campaign, designed to work as a poster / cover / thumbnail across media. Iconic and instantly memorable, bold commercial art direction, the product is the unmistakable hero of the frame with a strong focal point, polished premium finish, with clean negative space for branding. brand: BALMUDA. core selling message to embody visually: 公式ページは11年を経た「決定版」として位置づけ、独自のスチームテクノロジーと精密な温度制御を中心に据える。新たに加わった3つのモードを前面に出し、朝のトーストから夕食のおかずまで一台で対応できる点を訴える。つまり「パンを焼く道具」から「一日を通して使う調理器具」への拡張が核心メッセージである。クラシックモードの170℃/230℃という具体的な温度表示、5ccボイラーという数値は、感覚ではなく制御されたプロセスで味が決まることを示す根拠として使われている。サワードゥやベーカリーといったモード名は、こだわりのパンを買って帰る層を想定していることを示す。100日間返金保証は高価格帯への心理的障壁を下げる装置である。購入動機は、自宅で買ってきたパンを店の状態に戻したい層、朝食の質を上げたい層、そしてキッチンに置く家電のデザイン性を重視する層に集中する。. campaign concept and mood: 高級トースターを買うか決めかねて比較表を見続けてきた人が、同じ一切れのパンで温度の違いだけを確かめる朝. speaks to the target audience: 高価格トースターに払う価値があるか決めかねている人. the product must remain accurate to its real appearance — packaging, label, color and proportions consistent with the actual product, never invented. overarching situation across the whole video — 高級トースターを買うか決めかねて比較表を見続けてきた人が、同じ一切れのパンで温度の違いだけを確かめる朝. consistent cast across all frames (one person or a group/crowd as described) — 30代後半の男性。短く整えた黒髪、無地のグレーのニットに紺のエプロン。派手さはなく、手順を確かめながら動く落ち着いた所作. consistent setting — 白い壁と木のカウンターの静かな台所。朝の斜光が差し込み、調理台の上にトースターが一台置かれている. color palette: charcoal grey, warm off-white, ember orange, natural oak. lighting: low-key morning side light, warm interior glow from the heating elements. localized casting for the Japan market — the people must authentically represent the local audience of Japan (appropriate ethnicity, styling, wardrobe and grooming), reflecting the visual aesthetics and beauty standards preferred in Japan's advertising. 4:3 aspect ratio, single frame. absolutely no text, no letters, no words, no captions, no labels, no watermarks, no typography of any kind anywhere in the image\n\nAny person shown is fictional and resembles no real individual.", "img": ""}, {"kind": "character_sheet", "prompt": "photorealistic advertising still photograph, professional commercial photography, high detail, sharp focus. character reference sheet — the SAME single person shown in three angles within one image (front view, three-quarter view, side profile), neutral seamless studio background, identical appearance and outfit in every angle, full body, plain reference for storyboard consistency. 30代後半の男性。短く整えた黒髪、無地のグレーのニットに紺のエプロン。派手さはなく、手順を確かめながら動く落ち着いた所作. localized casting for the Japan market — the people must authentically represent the local audience of Japan (appropriate ethnicity, styling, wardrobe and grooming), reflecting the visual aesthetics and beauty standards preferred in Japan's advertising. 4:3 aspect ratio, single frame. absolutely no text, no letters, no words, no captions, no labels, no watermarks, no typography of any kind anywhere in the image\n\nAny person shown is fictional and resembles no real individual.", "img": ""}, {"kind": "background_plate", "prompt": "photorealistic advertising still photograph, professional commercial photography, high detail, sharp focus. detailed empty location establishing shot for BALMUDA The Toaster advertisement, environment only, absolutely no people in frame. 白い壁と木のカウンターの静かな台所。朝の斜光が差し込み、調理台の上にトースターが一台置かれている. lighting: low-key morning side light, warm interior glow from the heating elements. color palette: charcoal grey, warm off-white, ember orange, natural oak. 4:3 aspect ratio, single frame. absolutely no text, no letters, no words, no captions, no labels, no watermarks, no typography of any kind anywhere in the image", "img": ""}], "scenes": [{"t": [0, 5], "role": "Hook", "shot": "クローズアップ(Close-up)", "desc": "画面に並ぶ比較表の数字を指がゆっくりとなぞり、やがて止まる。顔は映らず、迷いだけが手の動きに残る", "cap": "どれも同じに見えた", "vo": "数字を並べても、決まらなかった", "comp": "クローズアップ(Close-up)", "light": "画面の冷たい反射光(Cold Screen Reflection)", "props": "タブレット、比較表、カウンター", "prompt": "Image 1 (attached) is the product. Render it inside the scene with exactly the same shape, colors, logo, label and printed details — do not redesign or simplify the label. Image 1 is the product: two BALMUDA The Toaster units side by side, one in matte off-white and one in matte black. Each is a compact rectangular oven toaster with rounded edges, a large horizontal front window framed in the body colour, a slim bar handle across the top of the door (chrome-gold on the black unit, body-coloured on the white one), and two round control dials on the front panel — a left mode dial with small printed icons and a right timer dial with numeric markings. A small 'BALMUDA' wordmark sits centred below the window. The interior glows warm orange from the heating elements. Matte powder-coated finish, precise seams, premium Japanese appliance design.\n\nphotorealistic advertising still photograph, professional commercial photography, high detail, sharp focus; photorealistic advertising film still, shallow depth of field, cinematic grade, 50mm. Aim for award-winning advertising caliber — a striking, memorable, cinematic frame that makes the viewer forget it is an ad, not a plain product shot.\n\nA cinematic advertising film still / storyboard frame — an in-world dramatic moment, not a flat graphic poster; heightened, exaggerated cinematography for impact.\n\nShot framing: クローズアップ(Close-up), clearly distinct from a repeated generic medium shot — size, angle and composition dictated by what THIS scene must say.\n\nThis frame is driven equally by the scene action and the implied spoken line: depict the SITUATION behind the line (not the act of speaking) so the story reads at a glance. Scene action — 画面に並ぶ比較表の数字を指がゆっくりとなぞり、やがて止まる。顔は映らず、迷いだけが手の動きに残る. implied line shaping the image (context that shapes the image, not necessarily written): \"数字を並べても、決まらなかった\"\n\nStaging may vary boldly: a product-only hero shot, a graphic / motion shot dramatizing the product's effect, a character + product + graphics + scenery blend, or an exaggerated / surreal advertising metaphor for the benefit (swooning at a scent, a crowd applauding as the space becomes a stage, flying like a hero, lifting a trophy, walking on clouds, eyes flying wide). Include supporting characters, background extras or a crowd when useful; range freely from extreme long shot to hyper close-up; do not always center one lone protagonist.\n\nIF the scene action carries a metaphor or transformation (e.g. the space turning into a concert hall or stage, soaring into the sky), realize it BOLDLY and front-and-center — let the metaphor drive and dominate the frame so it reads at a single glance; render the surreal elements prominently, never timid or subtle, and never fall back to only the plain literal setting.\n\nThe only product that may appear is BALMUDA The Toaster. If a product is shown it must be exactly this product, rendered accurately and recognizably; never invent or substitute an unrelated or generic device (e.g. do not show a smartwatch, phone or random gadget if that is not the product).\n\nLive-action photorealism is the base, and stylized graphic effects may be used both to express the scene's message/benefit AND to shape its staging, atmosphere and mood. Range freely from powerful (motion-graphics, speed/energy lines, light bursts, particles, bold VFX) to emotional/atmospheric (soft bokeh, warm haze, light leaks, gentle glows, soft focus, film grain). But every effect must FIT this specific scene — coherent with what is happening, its tone and mood, and enhancing it. Do NOT drop in incongruous or random motifs that clash with the scene (e.g. a floating cloud in a calm living-room shot). Match intensity to mood — bold for high-energy beats, subtle for quiet ones; and if no effect suits the scene, a clean realistic shot is perfectly fine.\n\nOn-screen text matched to the beat: for a hook, punchline or CTA use large bold KEY TEXT dynamically integrated into the scene (composited with depth, lighting and motion); for a quiet or emotional beat use a small restrained subtitle, or none — never a flat label pasted on top. Keep any text within safe margins, never cropped.\n\nart-directed to resonate with the audience: 高価格トースターに払う価値があるか決めかねている人\n\nlocalized casting for the Japan market — the people must authentically represent the local audience of Japan (appropriate ethnicity, styling, wardrobe and grooming), reflecting the visual aesthetics and beauty standards preferred in Japan's advertising\n\noverarching situation across the whole video — 高級トースターを買うか決めかねて比較表を見続けてきた人が、同じ一切れのパンで温度の違いだけを確かめる朝. consistent cast across all frames (one person or a group/crowd as described) — 30代後半の男性。短く整えた黒髪、無地のグレーのニットに紺のエプロン。派手さはなく、手順を確かめながら動く落ち着いた所作. consistent setting — 白い壁と木のカウンターの静かな台所。朝の斜光が差し込み、調理台の上にトースターが一台置かれている. color palette: charcoal grey, warm off-white, ember orange, natural oak. lighting: low-key morning side light, warm interior glow from the heating elements\n\n4:3 aspect ratio. Single frame, no comic panels, no multiple frames, no border boxes, no speech bubbles.\n\nAny person shown is fictional and resembles no real individual.", "img": ""}, {"t": [5, 10], "role": "Body 1", "shot": "ディテールカット(Detail Cut)", "desc": "計量カップから5ccの水が注ぎ口へ静かに落ちる。水面が震え、やがて止まる", "cap": "5cc", "vo": "水は、たった5cc", "comp": "ディテールカット(Detail Cut)", "light": "硬い斜光(Hard Side Light)", "props": "5cc計量カップ、給水口", "prompt": "Image 1 (attached) is the product. Render it inside the scene with exactly the same shape, colors, logo, label and printed details — do not redesign or simplify the label. Image 1 is the product: two BALMUDA The Toaster units side by side, one in matte off-white and one in matte black. Each is a compact rectangular oven toaster with rounded edges, a large horizontal front window framed in the body colour, a slim bar handle across the top of the door (chrome-gold on the black unit, body-coloured on the white one), and two round control dials on the front panel — a left mode dial with small printed icons and a right timer dial with numeric markings. A small 'BALMUDA' wordmark sits centred below the window. The interior glows warm orange from the heating elements. Matte powder-coated finish, precise seams, premium Japanese appliance design.\n\nphotorealistic advertising still photograph, professional commercial photography, high detail, sharp focus; photorealistic advertising film still, shallow depth of field, cinematic grade, 50mm. Aim for award-winning advertising caliber — a striking, memorable, cinematic frame that makes the viewer forget it is an ad, not a plain product shot.\n\nA cinematic advertising film still / storyboard frame — an in-world dramatic moment, not a flat graphic poster; heightened, exaggerated cinematography for impact.\n\nShot framing: ディテールカット(Detail Cut), clearly distinct from a repeated generic medium shot — size, angle and composition dictated by what THIS scene must say.\n\nThis frame is driven equally by the scene action and the implied spoken line: depict the SITUATION behind the line (not the act of speaking) so the story reads at a glance. Scene action — 計量カップから5ccの水が注ぎ口へ静かに落ちる。水面が震え、やがて止まる. implied line shaping the image (context that shapes the image, not necessarily written): \"水は、たった5cc\"\n\nStaging may vary boldly: a product-only hero shot, a graphic / motion shot dramatizing the product's effect, a character + product + graphics + scenery blend, or an exaggerated / surreal advertising metaphor for the benefit (swooning at a scent, a crowd applauding as the space becomes a stage, flying like a hero, lifting a trophy, walking on clouds, eyes flying wide). Include supporting characters, background extras or a crowd when useful; range freely from extreme long shot to hyper close-up; do not always center one lone protagonist.\n\nIF the scene action carries a metaphor or transformation (e.g. the space turning into a concert hall or stage, soaring into the sky), realize it BOLDLY and front-and-center — let the metaphor drive and dominate the frame so it reads at a single glance; render the surreal elements prominently, never timid or subtle, and never fall back to only the plain literal setting.\n\nThe only product that may appear is BALMUDA The Toaster. If a product is shown it must be exactly this product, rendered accurately and recognizably; never invent or substitute an unrelated or generic device (e.g. do not show a smartwatch, phone or random gadget if that is not the product).\n\nLive-action photorealism is the base, and stylized graphic effects may be used both to express the scene's message/benefit AND to shape its staging, atmosphere and mood. Range freely from powerful (motion-graphics, speed/energy lines, light bursts, particles, bold VFX) to emotional/atmospheric (soft bokeh, warm haze, light leaks, gentle glows, soft focus, film grain). But every effect must FIT this specific scene — coherent with what is happening, its tone and mood, and enhancing it. Do NOT drop in incongruous or random motifs that clash with the scene (e.g. a floating cloud in a calm living-room shot). Match intensity to mood — bold for high-energy beats, subtle for quiet ones; and if no effect suits the scene, a clean realistic shot is perfectly fine.\n\nOn-screen text matched to the beat: for a hook, punchline or CTA use large bold KEY TEXT dynamically integrated into the scene (composited with depth, lighting and motion); for a quiet or emotional beat use a small restrained subtitle, or none — never a flat label pasted on top. Keep any text within safe margins, never cropped.\n\nart-directed to resonate with the audience: 高価格トースターに払う価値があるか決めかねている人\n\nlocalized casting for the Japan market — the people must authentically represent the local audience of Japan (appropriate ethnicity, styling, wardrobe and grooming), reflecting the visual aesthetics and beauty standards preferred in Japan's advertising\n\noverarching situation across the whole video — 高級トースターを買うか決めかねて比較表を見続けてきた人が、同じ一切れのパンで温度の違いだけを確かめる朝. consistent cast across all frames (one person or a group/crowd as described) — 30代後半の男性。短く整えた黒髪、無地のグレーのニットに紺のエプロン。派手さはなく、手順を確かめながら動く落ち着いた所作. consistent setting — 白い壁と木のカウンターの静かな台所。朝の斜光が差し込み、調理台の上にトースターが一台置かれている. color palette: charcoal grey, warm off-white, ember orange, natural oak. lighting: low-key morning side light, warm interior glow from the heating elements\n\n4:3 aspect ratio. Single frame, no comic panels, no multiple frames, no border boxes, no speech bubbles.\n\nAny person shown is fictional and resembles no real individual.", "img": ""}, {"t": [10, 15], "role": "Body 2", "shot": "エクストリームクローズアップ(Extreme Close-up)", "desc": "ダイヤルが170℃から230℃へ回る。指先が目盛りの上で一度止まり、確かめるように合わせる", "cap": "170℃ / 230℃", "vo": "違うのは、温度だけ", "comp": "エクストリームクローズアップ(Extreme Close-up)", "light": "庫内の橙色の漏れ光(Ember Spill Light)", "props": "温度ダイヤル、目盛り", "prompt": "Image 1 (attached) is the product. Render it inside the scene with exactly the same shape, colors, logo, label and printed details — do not redesign or simplify the label. Image 1 is the product: two BALMUDA The Toaster units side by side, one in matte off-white and one in matte black. Each is a compact rectangular oven toaster with rounded edges, a large horizontal front window framed in the body colour, a slim bar handle across the top of the door (chrome-gold on the black unit, body-coloured on the white one), and two round control dials on the front panel — a left mode dial with small printed icons and a right timer dial with numeric markings. A small 'BALMUDA' wordmark sits centred below the window. The interior glows warm orange from the heating elements. Matte powder-coated finish, precise seams, premium Japanese appliance design.\n\nphotorealistic advertising still photograph, professional commercial photography, high detail, sharp focus; photorealistic advertising film still, shallow depth of field, cinematic grade, 50mm. Aim for award-winning advertising caliber — a striking, memorable, cinematic frame that makes the viewer forget it is an ad, not a plain product shot.\n\nA cinematic advertising film still / storyboard frame — an in-world dramatic moment, not a flat graphic poster; heightened, exaggerated cinematography for impact.\n\nShot framing: エクストリームクローズアップ(Extreme Close-up), clearly distinct from a repeated generic medium shot — size, angle and composition dictated by what THIS scene must say.\n\nThis frame is driven equally by the scene action and the implied spoken line: depict the SITUATION behind the line (not the act of speaking) so the story reads at a glance. Scene action — ダイヤルが170℃から230℃へ回る。指先が目盛りの上で一度止まり、確かめるように合わせる. implied line shaping the image (context that shapes the image, not necessarily written): \"違うのは、温度だけ\"\n\nStaging may vary boldly: a product-only hero shot, a graphic / motion shot dramatizing the product's effect, a character + product + graphics + scenery blend, or an exaggerated / surreal advertising metaphor for the benefit (swooning at a scent, a crowd applauding as the space becomes a stage, flying like a hero, lifting a trophy, walking on clouds, eyes flying wide). Include supporting characters, background extras or a crowd when useful; range freely from extreme long shot to hyper close-up; do not always center one lone protagonist.\n\nIF the scene action carries a metaphor or transformation (e.g. the space turning into a concert hall or stage, soaring into the sky), realize it BOLDLY and front-and-center — let the metaphor drive and dominate the frame so it reads at a single glance; render the surreal elements prominently, never timid or subtle, and never fall back to only the plain literal setting.\n\nThe only product that may appear is BALMUDA The Toaster. If a product is shown it must be exactly this product, rendered accurately and recognizably; never invent or substitute an unrelated or generic device (e.g. do not show a smartwatch, phone or random gadget if that is not the product).\n\nLive-action photorealism is the base, and stylized graphic effects may be used both to express the scene's message/benefit AND to shape its staging, atmosphere and mood. Range freely from powerful (motion-graphics, speed/energy lines, light bursts, particles, bold VFX) to emotional/atmospheric (soft bokeh, warm haze, light leaks, gentle glows, soft focus, film grain). But every effect must FIT this specific scene — coherent with what is happening, its tone and mood, and enhancing it. Do NOT drop in incongruous or random motifs that clash with the scene (e.g. a floating cloud in a calm living-room shot). Match intensity to mood — bold for high-energy beats, subtle for quiet ones; and if no effect suits the scene, a clean realistic shot is perfectly fine.\n\nOn-screen text matched to the beat: for a hook, punchline or CTA use large bold KEY TEXT dynamically integrated into the scene (composited with depth, lighting and motion); for a quiet or emotional beat use a small restrained subtitle, or none — never a flat label pasted on top. Keep any text within safe margins, never cropped.\n\nart-directed to resonate with the audience: 高価格トースターに払う価値があるか決めかねている人\n\nlocalized casting for the Japan market — the people must authentically represent the local audience of Japan (appropriate ethnicity, styling, wardrobe and grooming), reflecting the visual aesthetics and beauty standards preferred in Japan's advertising\n\noverarching situation across the whole video — 高級トースターを買うか決めかねて比較表を見続けてきた人が、同じ一切れのパンで温度の違いだけを確かめる朝. consistent cast across all frames (one person or a group/crowd as described) — 30代後半の男性。短く整えた黒髪、無地のグレーのニットに紺のエプロン。派手さはなく、手順を確かめながら動く落ち着いた所作. consistent setting — 白い壁と木のカウンターの静かな台所。朝の斜光が差し込み、調理台の上にトースターが一台置かれている. color palette: charcoal grey, warm off-white, ember orange, natural oak. lighting: low-key morning side light, warm interior glow from the heating elements\n\n4:3 aspect ratio. Single frame, no comic panels, no multiple frames, no border boxes, no speech bubbles.\n\nAny person shown is fictional and resembles no real individual.", "img": ""}, {"t": [15, 20], "role": "Body 3", "shot": "ミディアムショット(Medium Shot)", "desc": "暗い台所で庫内のヒーターだけが灯る。男性はその前に立ち、腕を組まずただ静かに待っている", "cap": "ただ、待つ", "vo": "あとは、待つだけ", "comp": "ミディアムショット(Medium Shot)", "light": "庫内光のみの低照度(Low-key, Interior Glow Only)", "props": "トースター、木のカウンター", "prompt": "Image 1 (attached) is the product. Render it inside the scene with exactly the same shape, colors, logo, label and printed details — do not redesign or simplify the label. Image 1 is the product: two BALMUDA The Toaster units side by side, one in matte off-white and one in matte black. Each is a compact rectangular oven toaster with rounded edges, a large horizontal front window framed in the body colour, a slim bar handle across the top of the door (chrome-gold on the black unit, body-coloured on the white one), and two round control dials on the front panel — a left mode dial with small printed icons and a right timer dial with numeric markings. A small 'BALMUDA' wordmark sits centred below the window. The interior glows warm orange from the heating elements. Matte powder-coated finish, precise seams, premium Japanese appliance design.\n\nphotorealistic advertising still photograph, professional commercial photography, high detail, sharp focus; photorealistic advertising film still, shallow depth of field, cinematic grade, 50mm. Aim for award-winning advertising caliber — a striking, memorable, cinematic frame that makes the viewer forget it is an ad, not a plain product shot.\n\nA cinematic advertising film still / storyboard frame — an in-world dramatic moment, not a flat graphic poster; heightened, exaggerated cinematography for impact.\n\nShot framing: ミディアムショット(Medium Shot), clearly distinct from a repeated generic medium shot — size, angle and composition dictated by what THIS scene must say.\n\nThis frame is driven equally by the scene action and the implied spoken line: depict the SITUATION behind the line (not the act of speaking) so the story reads at a glance. Scene action — 暗い台所で庫内のヒーターだけが灯る。男性はその前に立ち、腕を組まずただ静かに待っている. implied line shaping the image (context that shapes the image, not necessarily written): \"あとは、待つだけ\"\n\nStaging may vary boldly: a product-only hero shot, a graphic / motion shot dramatizing the product's effect, a character + product + graphics + scenery blend, or an exaggerated / surreal advertising metaphor for the benefit (swooning at a scent, a crowd applauding as the space becomes a stage, flying like a hero, lifting a trophy, walking on clouds, eyes flying wide). Include supporting characters, background extras or a crowd when useful; range freely from extreme long shot to hyper close-up; do not always center one lone protagonist.\n\nIF the scene action carries a metaphor or transformation (e.g. the space turning into a concert hall or stage, soaring into the sky), realize it BOLDLY and front-and-center — let the metaphor drive and dominate the frame so it reads at a single glance; render the surreal elements prominently, never timid or subtle, and never fall back to only the plain literal setting.\n\nThe only product that may appear is BALMUDA The Toaster. If a product is shown it must be exactly this product, rendered accurately and recognizably; never invent or substitute an unrelated or generic device (e.g. do not show a smartwatch, phone or random gadget if that is not the product).\n\nLive-action photorealism is the base, and stylized graphic effects may be used both to express the scene's message/benefit AND to shape its staging, atmosphere and mood. Range freely from powerful (motion-graphics, speed/energy lines, light bursts, particles, bold VFX) to emotional/atmospheric (soft bokeh, warm haze, light leaks, gentle glows, soft focus, film grain). But every effect must FIT this specific scene — coherent with what is happening, its tone and mood, and enhancing it. Do NOT drop in incongruous or random motifs that clash with the scene (e.g. a floating cloud in a calm living-room shot). Match intensity to mood — bold for high-energy beats, subtle for quiet ones; and if no effect suits the scene, a clean realistic shot is perfectly fine.\n\nOn-screen text matched to the beat: for a hook, punchline or CTA use large bold KEY TEXT dynamically integrated into the scene (composited with depth, lighting and motion); for a quiet or emotional beat use a small restrained subtitle, or none — never a flat label pasted on top. Keep any text within safe margins, never cropped.\n\nart-directed to resonate with the audience: 高価格トースターに払う価値があるか決めかねている人\n\nlocalized casting for the Japan market — the people must authentically represent the local audience of Japan (appropriate ethnicity, styling, wardrobe and grooming), reflecting the visual aesthetics and beauty standards preferred in Japan's advertising\n\noverarching situation across the whole video — 高級トースターを買うか決めかねて比較表を見続けてきた人が、同じ一切れのパンで温度の違いだけを確かめる朝. consistent cast across all frames (one person or a group/crowd as described) — 30代後半の男性。短く整えた黒髪、無地のグレーのニットに紺のエプロン。派手さはなく、手順を確かめながら動く落ち着いた所作. consistent setting — 白い壁と木のカウンターの静かな台所。朝の斜光が差し込み、調理台の上にトースターが一台置かれている. color palette: charcoal grey, warm off-white, ember orange, natural oak. lighting: low-key morning side light, warm interior glow from the heating elements\n\n4:3 aspect ratio. Single frame, no comic panels, no multiple frames, no border boxes, no speech bubbles.\n\nAny person shown is fictional and resembles no real individual.", "img": ""}, {"t": [20, 25], "role": "Body 4", "shot": "マクロ(Macro)", "desc": "焼き上がったトーストの断面。表面はわずかに波打ち、内側から湯気がゆっくりと立ちのぼる", "cap": "同じパンが", "vo": "同じパンが、変わる", "comp": "マクロ(Macro)", "light": "逆光で湯気を拾う(Backlight for Steam)", "props": "トースト一切れ、白い皿", "prompt": "Image 1 (attached) is the product. Render it inside the scene with exactly the same shape, colors, logo, label and printed details — do not redesign or simplify the label. Image 1 is the product: two BALMUDA The Toaster units side by side, one in matte off-white and one in matte black. Each is a compact rectangular oven toaster with rounded edges, a large horizontal front window framed in the body colour, a slim bar handle across the top of the door (chrome-gold on the black unit, body-coloured on the white one), and two round control dials on the front panel — a left mode dial with small printed icons and a right timer dial with numeric markings. A small 'BALMUDA' wordmark sits centred below the window. The interior glows warm orange from the heating elements. Matte powder-coated finish, precise seams, premium Japanese appliance design.\n\nphotorealistic advertising still photograph, professional commercial photography, high detail, sharp focus; photorealistic advertising film still, shallow depth of field, cinematic grade, 50mm. Aim for award-winning advertising caliber — a striking, memorable, cinematic frame that makes the viewer forget it is an ad, not a plain product shot.\n\nA cinematic advertising film still / storyboard frame — an in-world dramatic moment, not a flat graphic poster; heightened, exaggerated cinematography for impact.\n\nShot framing: マクロ(Macro), clearly distinct from a repeated generic medium shot — size, angle and composition dictated by what THIS scene must say.\n\nThis frame is driven equally by the scene action and the implied spoken line: depict the SITUATION behind the line (not the act of speaking) so the story reads at a glance. Scene action — 焼き上がったトーストの断面。表面はわずかに波打ち、内側から湯気がゆっくりと立ちのぼる. implied line shaping the image (context that shapes the image, not necessarily written): \"同じパンが、変わる\"\n\nStaging may vary boldly: a product-only hero shot, a graphic / motion shot dramatizing the product's effect, a character + product + graphics + scenery blend, or an exaggerated / surreal advertising metaphor for the benefit (swooning at a scent, a crowd applauding as the space becomes a stage, flying like a hero, lifting a trophy, walking on clouds, eyes flying wide). Include supporting characters, background extras or a crowd when useful; range freely from extreme long shot to hyper close-up; do not always center one lone protagonist.\n\nIF the scene action carries a metaphor or transformation (e.g. the space turning into a concert hall or stage, soaring into the sky), realize it BOLDLY and front-and-center — let the metaphor drive and dominate the frame so it reads at a single glance; render the surreal elements prominently, never timid or subtle, and never fall back to only the plain literal setting.\n\nThe only product that may appear is BALMUDA The Toaster. If a product is shown it must be exactly this product, rendered accurately and recognizably; never invent or substitute an unrelated or generic device (e.g. do not show a smartwatch, phone or random gadget if that is not the product).\n\nLive-action photorealism is the base, and stylized graphic effects may be used both to express the scene's message/benefit AND to shape its staging, atmosphere and mood. Range freely from powerful (motion-graphics, speed/energy lines, light bursts, particles, bold VFX) to emotional/atmospheric (soft bokeh, warm haze, light leaks, gentle glows, soft focus, film grain). But every effect must FIT this specific scene — coherent with what is happening, its tone and mood, and enhancing it. Do NOT drop in incongruous or random motifs that clash with the scene (e.g. a floating cloud in a calm living-room shot). Match intensity to mood — bold for high-energy beats, subtle for quiet ones; and if no effect suits the scene, a clean realistic shot is perfectly fine.\n\nOn-screen text matched to the beat: for a hook, punchline or CTA use large bold KEY TEXT dynamically integrated into the scene (composited with depth, lighting and motion); for a quiet or emotional beat use a small restrained subtitle, or none — never a flat label pasted on top. Keep any text within safe margins, never cropped.\n\nart-directed to resonate with the audience: 高価格トースターに払う価値があるか決めかねている人\n\nlocalized casting for the Japan market — the people must authentically represent the local audience of Japan (appropriate ethnicity, styling, wardrobe and grooming), reflecting the visual aesthetics and beauty standards preferred in Japan's advertising\n\noverarching situation across the whole video — 高級トースターを買うか決めかねて比較表を見続けてきた人が、同じ一切れのパンで温度の違いだけを確かめる朝. consistent cast across all frames (one person or a group/crowd as described) — 30代後半の男性。短く整えた黒髪、無地のグレーのニットに紺のエプロン。派手さはなく、手順を確かめながら動く落ち着いた所作. consistent setting — 白い壁と木のカウンターの静かな台所。朝の斜光が差し込み、調理台の上にトースターが一台置かれている. color palette: charcoal grey, warm off-white, ember orange, natural oak. lighting: low-key morning side light, warm interior glow from the heating elements\n\n4:3 aspect ratio. Single frame, no comic panels, no multiple frames, no border boxes, no speech bubbles.\n\nAny person shown is fictional and resembles no real individual.", "img": ""}, {"t": [25, 30], "role": "CTA", "shot": "ワイドショット(Wide Shot)", "desc": "朝の光が戻った台所。カウンターにトースターが置かれ、男性は皿を持って画面の外へ歩き出す", "cap": "BALMUDA The Toaster", "vo": "バルミューダ ザ・トースター", "comp": "ワイドショット(Wide Shot)", "light": "朝の自然光(Morning Natural Light)", "props": "トースター、皿、木のカウンター", "prompt": "Image 1 (attached) is the product. Render it inside the scene with exactly the same shape, colors, logo, label and printed details — do not redesign or simplify the label. Image 1 is the product: two BALMUDA The Toaster units side by side, one in matte off-white and one in matte black. Each is a compact rectangular oven toaster with rounded edges, a large horizontal front window framed in the body colour, a slim bar handle across the top of the door (chrome-gold on the black unit, body-coloured on the white one), and two round control dials on the front panel — a left mode dial with small printed icons and a right timer dial with numeric markings. A small 'BALMUDA' wordmark sits centred below the window. The interior glows warm orange from the heating elements. Matte powder-coated finish, precise seams, premium Japanese appliance design.\n\nphotorealistic advertising still photograph, professional commercial photography, high detail, sharp focus; photorealistic advertising film still, shallow depth of field, cinematic grade, 50mm. Aim for award-winning advertising caliber — a striking, memorable, cinematic frame that makes the viewer forget it is an ad, not a plain product shot.\n\nA cinematic advertising film still / storyboard frame — an in-world dramatic moment, not a flat graphic poster; heightened, exaggerated cinematography for impact.\n\nShot framing: ワイドショット(Wide Shot), clearly distinct from a repeated generic medium shot — size, angle and composition dictated by what THIS scene must say.\n\nThis frame is driven equally by the scene action and the implied spoken line: depict the SITUATION behind the line (not the act of speaking) so the story reads at a glance. Scene action — 朝の光が戻った台所。カウンターにトースターが置かれ、男性は皿を持って画面の外へ歩き出す. implied line shaping the image (context that shapes the image, not necessarily written): \"バルミューダ ザ・トースター\"\n\nStaging may vary boldly: a product-only hero shot, a graphic / motion shot dramatizing the product's effect, a character + product + graphics + scenery blend, or an exaggerated / surreal advertising metaphor for the benefit (swooning at a scent, a crowd applauding as the space becomes a stage, flying like a hero, lifting a trophy, walking on clouds, eyes flying wide). Include supporting characters, background extras or a crowd when useful; range freely from extreme long shot to hyper close-up; do not always center one lone protagonist.\n\nIF the scene action carries a metaphor or transformation (e.g. the space turning into a concert hall or stage, soaring into the sky), realize it BOLDLY and front-and-center — let the metaphor drive and dominate the frame so it reads at a single glance; render the surreal elements prominently, never timid or subtle, and never fall back to only the plain literal setting.\n\nThe only product that may appear is BALMUDA The Toaster. If a product is shown it must be exactly this product, rendered accurately and recognizably; never invent or substitute an unrelated or generic device (e.g. do not show a smartwatch, phone or random gadget if that is not the product).\n\nLive-action photorealism is the base, and stylized graphic effects may be used both to express the scene's message/benefit AND to shape its staging, atmosphere and mood. Range freely from powerful (motion-graphics, speed/energy lines, light bursts, particles, bold VFX) to emotional/atmospheric (soft bokeh, warm haze, light leaks, gentle glows, soft focus, film grain). But every effect must FIT this specific scene — coherent with what is happening, its tone and mood, and enhancing it. Do NOT drop in incongruous or random motifs that clash with the scene (e.g. a floating cloud in a calm living-room shot). Match intensity to mood — bold for high-energy beats, subtle for quiet ones; and if no effect suits the scene, a clean realistic shot is perfectly fine.\n\nOn-screen text matched to the beat: for a hook, punchline or CTA use large bold KEY TEXT dynamically integrated into the scene (composited with depth, lighting and motion); for a quiet or emotional beat use a small restrained subtitle, or none — never a flat label pasted on top. Keep any text within safe margins, never cropped.\n\nart-directed to resonate with the audience: 高価格トースターに払う価値があるか決めかねている人\n\nlocalized casting for the Japan market — the people must authentically represent the local audience of Japan (appropriate ethnicity, styling, wardrobe and grooming), reflecting the visual aesthetics and beauty standards preferred in Japan's advertising\n\noverarching situation across the whole video — 高級トースターを買うか決めかねて比較表を見続けてきた人が、同じ一切れのパンで温度の違いだけを確かめる朝. consistent cast across all frames (one person or a group/crowd as described) — 30代後半の男性。短く整えた黒髪、無地のグレーのニットに紺のエプロン。派手さはなく、手順を確かめながら動く落ち着いた所作. consistent setting — 白い壁と木のカウンターの静かな台所。朝の斜光が差し込み、調理台の上にトースターが一台置かれている. color palette: charcoal grey, warm off-white, ember orange, natural oak. lighting: low-key morning side light, warm interior glow from the heating elements\n\n4:3 aspect ratio. Single frame, no comic panels, no multiple frames, no border boxes, no speech bubbles.\n\nAny person shown is fictional and resembles no real individual.", "img": ""}], "ev": {"kw": [["アラジントースター", 89833, "c", 0.14, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター 高級", 880, "t", 0.12, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["高級 トースター", 880, "t", 0.12, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["バルミューダ アラジン トースター", 590, "i", 0.1, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター 比較", 480, "c", 0.07, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["バルミューダ ザ トースター", 480, "t", 0.48, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["比較 トースター", 480, "t", 0.07, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター の 選び方", 210, "t", 0.07, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["オーブントースター 比較", 170, "c", 0.08, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター アラジン バルミューダ比較", 170, "i", 0.06, "medium", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター バルミューダ アラジン 比較", 170, "i", 0.06, "medium", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["アラジン トースター比較", 140, "i", 0.23, "medium", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["高級トースター ランキング", 110, "t", 0.09, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["オーブン トースター 選び方", 90, "t", 0.09, "medium", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター バルミューダ 比較", 90, "c", 0.16, "medium", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター最強", 90, "t", 0.08, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["バルミューダ トースター 比較", 90, "c", 0.16, "medium", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["アラジン 高級トースター", 70, "t", 0.09, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["匠ブランジェ トースター バルミューダ 比較", 70, "i", 0.05, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["高級 トースター おすすめ", 70, "t", 0.07, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["高級トースターアラジン", 70, "c", 0.09, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["象印トースター 比較", 50, "t", 0.06, "medium", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["高級 トースター バルミューダ", 50, "t", 0.56, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["高級トースター マツコの知らない世界", 50, "i", 0.05, "medium", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["アラジン バルミューダ トースター 比較", 40, "i", 0.52, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["バルミューダとアラジン どっち がいい", 40, "i", null, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["高級トースター 比較", 40, "t", 0.06, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["アラジン トースター バルミューダ 比較", 30, "c", 0.05, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["アラジン 象印 トースター 比較", 20, "c", 0.03, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター メーカー 比較", 20, "c", null, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター 比較 ランキング", 20, "t", 0.04, "medium", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースターアラジン 比較", 20, "c", 0.04, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["バルミューダ パナソニック トースター 比較", 20, "i", 0.11, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["バルミューダ ヘルシオ トースター 比較", 20, "c", 0.06, "medium", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["家電 批評 トースター", 20, "i", null, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["象印 オーブン トースター 比較", 20, "t", null, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["高級 オーブン トースター おすすめ", 20, "t", 0.12, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["オーブントースター メーカー 比較", 10, "c", null, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["タイガー トースター 比較", 10, "t", null, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["デロンギ アラジン トースター", 10, "t", null, "", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター デロンギ バルミューダ", 10, "c", null, "", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター バルミューダ パナソニック", 10, "t", null, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター マニア", 10, "c", null, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター 価格 比較", 10, "nc", 0.03, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター 性能 比較", 10, "t", null, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター 機能 比較", 10, "t", null, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター 比較 アラジン バルミューダ", 10, "c", 0.02, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター 比較 テレビ", 10, "i", null, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター 電気代比較", 10, "t", 0.02, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター 高火力", 10, "t", 0.1, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースターおすすめ 比較", 10, "t", 0.15, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースト 高級", 10, "nc", null, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["バルミューダ と アラジン トースター 比較", 10, "i", null, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["バルミューダ デロンギ 比較トースター", 10, "c", 0.11, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["バルミューダ トースター アラジン 比較", 10, "i", 0.02, "medium", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["バルミューダ トースター プロ 比較", 10, "t", null, "", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["バルミューダ ビストロ比較 トースター", 10, "i", 0.02, "low", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["バルミューダアラジン デロンギ", 10, "t", null, "", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["パナソニック トースター比較", 10, "t", null, "medium", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["プレミアム トースター", 10, "t", null, "high", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["三菱 高級トースター", 10, "t", 0.02, "medium", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["高級トースター 三菱", 10, "t", null, "medium", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["高級トースターパナソニック", 10, "t", null, "", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["nt d700 バルミューダ 比較", 0, "", null, "", null, []], ["アラジン バルミューダ トースター", 0, "", null, "", null, []], ["アラジンオーブンレンジとバルミューダの違い", 0, "", null, "", null, []], ["オーブン トースター バルミューダ パナソニック", 0, "t", null, "", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["オーブントースター 高級 人気", 0, "t", null, "", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["クイジナート バルミューダ 比較", 0, "c", null, "", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター バルミューダ アラジン パナソニック", 0, "t", null, "", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター リベイク 安い", 0, "t", null, "", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["トースター 何 が 違う", 0, "c", null, "", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["バルミューダ アラジン トースター 比較", 0, "", null, "", null, []], ["バルミューダ トースター 大きい", 0, "t", null, "", null, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]]}}]}</script>
+<script type="application/json" id="labels">{"btn.copyPrompt": "プロンプトをコピー", "seg.label": "ターゲットセグメント", "pr.title": "英語プロンプト", "toast.prompt": "プロンプトをコピーしました", "toast.sel": "選択しました · コピーしてください", "kw.title": "インテントグループのキーワード", "intent.i": "情報", "intent.n": "ナビ", "intent.c": "商業", "intent.t": "取引", "col.kw": "キーワード", "col.intent": "検索意図", "setup.feat": "検索の特徴", "setup.point": "主な訴求点", "setup.kw": "キーワード {n} 件", "btn.copykw": "キーワードをコピー", "toast.kwCopied": "キーワード {n} 件をコピーしました", "setup.title": "インテントグループ", "btn.viewPrompt": "プロンプトを見る", "btn.close": "閉じる", "btn.xlsx": "Excel ダウンロード", "xl.sheetKw": "キーワード", "toast.noDl": "この画面ではダウンロードできません", "toast.dlOk": "Excel ファイルをダウンロードしました", "toast.rate": "少し待ってからもう一度押してください", "toast.dlFail": "ダウンロードできませんでした", "xl.tab": "インテントグループ", "setup.name": "インテントグループ名", "col.cpc": "CPC", "col.comp": "競合性", "comp.low": "低", "comp.medium": "中", "comp.high": "高", "col.avgVol": "月平均検索数", "col.trend": "トレンド", "col.chg": "増減率", "tip.avgVol": "直近12か月のGoogle月平均検索数です。", "tip.chg": "3か月前と比べた検索数の増減率です。", "tip.trend": "直近12か月の月別検索数の推移です。", "tip.cpc": "Google検索広告のクリック単価(USD)です。", "tip.comp": "Google検索広告の入札競合の度合いです。", "tip.intent": "情報 · ナビゲーション · 商業 · 取引のうち、このキーワードを検索する目的です。", "seg.opt": "{n} 件 · 月 {v}", "page.title": "広告ストーリーボード", "nav.tabs": "インテントグループ", "vers.aria": "シナリオ", "ver.n": "シナリオ {n}", "kw.none": "このシナリオを直接裏付けるキーワードがありません", "pr.lead": "シーン画像のプロンプトです · 画像ツールに商品写真を先に添付して貼り付けてください", "vg.title": "ビジュアルガイド", "vg.situation": "状況", "vg.character": "人物", "vg.setting": "背景", "sc.ph": "シーン画像の位置", "sc.cap": "字幕", "sc.vo": "台詞 / ナレーション", "sc.n": "{n}カット", "dur.n": "{n}秒", "story.impactOnecut": "ワンカットインパクト型", "story.problemSolution": "課題・解決型", "story.beforeAfter": "ビフォー＆アフター型", "story.productInfo": "製品情報型", "xl.scn": "シナリオ", "xl.title": "タイトル", "xl.story": "ストーリータイプ", "xl.dur": "長さ(秒)", "xl.no": "シーン", "xl.time": "時間", "xl.role": "役割", "xl.shot": "ショット", "xl.desc": "シーン説明", "xl.sheetSb": "ストーリーボード", "xl.file": "{brand}_{name}_storyboard.xlsx", "sc.head": "SCENE {n}", "sc.desc": "シーン", "vg.sub": "動画全体で共有する基準です", "sc.comp": "構図", "sc.light": "照明", "sc.props": "小道具", "dur.m": "{m}分", "dur.ms": "{m}分{s}秒", "gi.key_visual": "キービジュアル", "gi.character_sheet": "キャラクターシート", "gi.background_plate": "背景イメージ", "low.fold": "閉じる", "low.open": "さらに {n} 件を表示"}</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("data").textContent);
+  var L = JSON.parse(document.getElementById("labels").textContent);
+  function tr(k, o) { var s = L[k] == null ? k : L[k]; Object.keys(o || {}).forEach(function (x) { s = s.split("{" + x + "}").join(o[x]); }); return s; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  // 길이 표기 · 30초 · 1분 · 1분 30초
+  function durTxt(n) { var m = Math.floor(n / 60), sec = n % 60; return !m ? tr("dur.n", { n: n }) : sec ? tr("dur.ms", { m: m, s: sec }) : tr("dur.m", { m: m }); }
+  function $(id) { return document.getElementById(id); }
+  function sec(n) { n = Math.round(n); return Math.floor(n / 60) + ":" + ("0" + (n % 60)).slice(-2); }
+
+  // 세그먼트 · 한 페이지에 여러 세그먼트 (배너 · 검색광고와 같은 드롭다운) · 처음은 마지막에 만든 세그먼트
+  function firstDir(sid) { var ds = D.dirs.filter(function (d) { return d.sid === sid; }); return ds.filter(function (d) { return d.main; })[0] || ds.filter(function (d) { return !d.base; })[0] || ds[0]; }
+  var state = { seg: D.cur, d: firstDir(D.cur).k, sc: 0 };
+  function dir() { return D.dirs.filter(function (d) { return d.k === state.d; })[0]; }
+  function siblings(d) { return D.dirs.filter(function (x) { return (x.base || x.k) === (d.base || d.k); }); }
+  function scnNo(d) { return siblings(d).map(function (x) { return x.k; }).indexOf(d.k) + 1; }
+
+  // 장면 · 한눈에 보는 가로 그리드 · 장면마다 머리(번호 · 시간) · 샷 · 이미지 자리 · 내레이션 · 장면 · 구도 · 조명 · 소품 (자막 · 역할은 엑셀에만)
+  // 한 줄 열 수 · 폭에 들어가는 만큼(장면 최소 200px) · 줄마다 고르게 (10컷 5+5 · 6컷 3+3)
+  function fitCols() {
+    var el = $("scenes"), n = el.children.length; if (!n) return;
+    var per = Math.max(1, Math.floor((el.clientWidth + 10) / 210)), rows = Math.ceil(n / per);
+    var c = Math.ceil(n / rows);
+    el.style.setProperty("--c", c);
+    for (var i = 0; i < n; i++) {   // 줄 사이만 띄운다 (subgrid 칸 사이에는 간격을 두지 않는다) · 줄의 첫 장면 l · 끝 장면 r
+      var li = el.children[i];
+      li.style.marginTop = i >= c ? "14px" : "";
+      li.classList.toggle("l", i % c === 0);
+      li.classList.toggle("r", i % c === c - 1 || i === n - 1);
+    }
+  }
+  window.addEventListener("resize", fitCols);
+  function renderScenes(d) {
+    $("scenes").innerHTML = d.scenes.map(function (x, i) {
+      var media = x.img ? '<div class="shot-img"><img alt="" src="' + x.img + '"></div>'
+        : '<div class="shot-ph"><b>' + esc(tr("sc.ph")) + "</b></div>";
+      function row(lab, v, cls) { return '<div class="sb-row ' + (cls || "") + '"><span>' + esc(lab) + "</span><p>" + esc(v || "–") + "</p></div>"; }   // 열마다 같은 칸 수 (가로로 줄을 맞춘다)
+      // 구도 · 조명 · 소품 · 아이콘 줄
+      var IC = { comp: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 5V2.5H5M11 2.5h2.5V5M13.5 11v2.5H11M5 13.5H2.5V11"/><rect x="5.5" y="5.5" width="5" height="5" rx="1"/></svg>',
+        light: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="2.6"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>',
+        props: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M8 1.8l5.6 3.1v6.2L8 14.2l-5.6-3.1V4.9z"/><path d="M2.4 4.9L8 8l5.6-3.1M8 8v6.2"/></svg>' };
+      function dline(k, v, lab) { return v ? '<li title="' + esc(lab) + '"><i aria-hidden="true">' + IC[k] + "</i><p>" + esc(v) + "</p></li>" : ""; }
+      return '<li class="sbcol"><div class="sb-h"><b>' + esc(tr("sc.head", { n: ("0" + (i + 1)).slice(-2) })) + '</b><span>' + sec(x.t[0]) + "–" + sec(x.t[1]) + "</span></div>" +
+        '<div class="sb-shot"><b>' + esc(x.shot) + "</b></div>" + media +
+        row(tr("sc.vo"), x.vo, "vo") + row(tr("sc.desc"), x.desc, "desc") +
+        '<ul class="sb-dir">' + dline("comp", x.comp, tr("sc.comp")) + dline("light", x.light, tr("sc.light")) + dline("props", x.props, tr("sc.props")) + "</ul></li>";
+    }).join("");
+    fitCols();
+  }
+
+  function renderData() {
+    // 인텐트 그룹 키워드 · 배너와 같은 표 (월 평균 · 증감률 · 트렌드 · CPC · 경쟁도 · 검색 의도 · 정렬 · 열 설명)
+    var d = dir(), kw = ((d.ev || {}).kw || []).slice();
+    var col = { k: 0, v: 1, c: 3, p: 4, y: 5 }[KV.sk], rank = { low: 1, medium: 2, high: 3 };
+    kw.sort(function (a, b) {
+      var x = a[col], y = b[col];
+      if (KV.sk === "p") { x = rank[x] || 0; y = rank[y] || 0; }
+      if (KV.sk === "k") return String(x).localeCompare(String(y)) * KV.sd;
+      return ((x == null ? -1 : x) - (y == null ? -1 : y)) * KV.sd || b[1] - a[1];
+    });
+    function tip(t) { return t ? '<span class="tip" role="tooltip">' + esc(t) + "</span>" : ""; }
+    function th(k, lab, cls, t) { var on = KV.sk === k; return '<th class="' + (cls || "") + ' sortable' + (t ? " hastip" : "") + (on ? " on" : "") + '" data-sort="' + k + '">' + esc(lab) + "<em>" + (on ? (KV.sd < 0 ? "↓" : "↑") : "↕") + "</em>" + tip(t) + "</th>"; }
+    function th0(lab, cls, t) { return '<th class="' + (cls || "") + (t ? " hastip" : "") + '">' + esc(lab) + tip(t) + "</th>"; }
+    $("khead").innerHTML = "<tr>" + th("k", tr("col.kw")) + th("v", tr("col.avgVol"), "num", tr("tip.avgVol")) + th("y", tr("col.chg"), "num", tr("tip.chg")) +
+      th0(tr("col.trend"), "", tr("tip.trend")) + th("c", tr("col.cpc"), "num", tr("tip.cpc")) + th("p", tr("col.comp"), "", tr("tip.comp")) +
+      th0(tr("col.intent"), "", tr("tip.intent")) + "</tr>";
+    function chg(v) { if (v == null) return '<td class="num dim">–</td>'; var p = Math.round(v * 100); return '<td class="num ' + (p > 0 ? "up" : p < 0 ? "down" : "dim") + '">' + (p > 0 ? "+" : "") + p + "%</td>"; }
+    function spark(m) {
+      if (!m || m.length < 2) return '<td class="dim">–</td>';
+      var mx = Math.max.apply(null, m) || 1, w = 56, h = 18;
+      var pts = m.map(function (v, i) { return (i * w / (m.length - 1)).toFixed(1) + "," + (h - 2 - v / mx * (h - 4)).toFixed(1); }).join(" ");
+      return '<td class="trend"><svg viewBox="0 0 ' + w + " " + h + '" width="' + w + '" height="' + h + '" aria-hidden="true"><polyline points="' + pts + '" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg></td>';
+    }
+    $("kwt").hidden = !kw.length; $("kwnone").hidden = !!kw.length;
+    function rowH(x) {
+      var it = String(x[2] || "").split("").map(function (c) { return tr("intent." + c); }).join("/") || "–";
+      return "<tr><td>" + esc(x[0]) + '</td><td class="num">' + Number(x[1]).toLocaleString() + "</td>" + chg(x[5]) + spark(x[6]) +
+        '<td class="num dim">' + (x[3] == null ? "–" : "$" + Number(x[3]).toFixed(2)) + '</td><td class="dim">' + esc(x[4] ? tr("comp." + x[4]) : "–") + '</td><td class="dim">' + esc(it) + "</td></tr>";
+    }
+    // 위 KW_MAX 개만 보이고 나머지는 접어 둔다 (지금 정렬 순서 · 세 스킬 같은 표)
+    var hi = kw.slice(0, KW_MAX), low = kw.slice(KW_MAX);
+    $("kwb").innerHTML = hi.map(rowH).join("") + (low.length ? '<tr class="lowtog"><td colspan="7"><button type="button" class="lowbtn" data-low>' +
+      esc(KV.low ? tr("low.fold") : tr("low.open", { n: low.length })) +
+      '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(' + (KV.low ? 180 : 0) + 'deg)"><path d="M4 6l4 4 4-4"/></svg></button></td></tr>' +
+      (KV.low ? low.map(rowH).join("") : "") : "");
+  }
+  function renderSummary() {
+    var d = dir(), kw = (d.ev || {}).kw || [];
+    function blk(h, body, extra) { return body ? '<div class="blk"><div class="blk-h"><b>' + esc(h) + "</b>" + (extra || "") + "</div>" + body + "</div>" : ""; }
+    function note(v) { return v ? '<div class="note">' + esc(v) + "</div>" : ""; }
+    $("setup").innerHTML = "<h2>" + esc(tr("setup.title")) + "</h2>" +
+      blk(tr("setup.name"), note(d.gname)) + blk(tr("setup.feat"), note(d.feat)) + blk(tr("setup.point"), note(d.point)) +
+      (kw.length ? blk(tr("setup.kw", { n: kw.length }), '<div class="kwlist">' + (KV.chips ? kw : kw.slice(0, KW_MAX)).map(function (x) { return "<span>" + esc(x[0]) + "</span>"; }).join("") +
+        (kw.length > KW_MAX ? '<button type="button" class="kwmore" data-chips>' + esc(KV.chips ? tr("low.fold") : tr("low.open", { n: kw.length - KW_MAX })) + "</button>" : "") + "</div>",
+        '<button type="button" class="mini" id="copykw">' + esc(tr("btn.copykw")) + "</button>") : "");
+    var b = $("copykw");
+    if (b) b.onclick = function () {
+      var txt = kw.map(function (x) { return x[0]; }).join("\n"), msg = tr("toast.kwCopied", { n: kw.length });
+      try { navigator.clipboard.writeText(txt).then(function () { toast(msg); }, function () { toast(tr("toast.sel")); }); } catch (err) { toast(tr("toast.sel")); }
+    };
+  }
+  function render() {
+    var d = dir(), grp = d.base || d.k;
+    var sg = D.segs.filter(function (x) { return x.sid === state.seg; })[0] || D.segs[0];
+    $("segdd").innerHTML = '<button type="button" class="segbtn" data-segbtn aria-haspopup="listbox" aria-expanded="false">' + esc(sg.name) + '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4" stroke-width="2.2"/></svg></button>' +
+      '<div class="segmenu" role="listbox">' + D.segs.map(function (x) {
+        var cur = x.sid === state.seg;
+        return '<button type="button" class="segopt" role="option" aria-selected="' + cur + '" data-seg="' + x.sid + '"><i>' + (cur ? "✓" : "") + "</i>" + esc(x.name) +
+          "<span>" + esc(tr("seg.opt", { n: x.n, v: Number(x.vol).toLocaleString() })) + "</span></button>";
+      }).join("") + "</div>";
+    $("dirs").innerHTML = D.dirs.filter(function (x) { return !x.base && x.sid === state.seg; }).map(function (x) {
+      return '<button type="button" class="gt" data-d="' + x.k + '" aria-pressed="' + (x.k === grp) + '"><b>' + esc(x.gname) + "</b></button>";
+    }).join("");
+    // 시나리오 고르기 · 배너 시안 버튼과 같은 세그먼트 버튼
+    $("vers").innerHTML = '<span class="cseg">' + siblings(d).map(function (x, i) {
+      var on = x.k === d.k;
+      return '<button type="button" role="tab" aria-selected="' + on + '" aria-pressed="' + on + '" data-v="' + x.k + '">' + esc(tr("ver.n", { n: i + 1 })) + "</button>";
+    }).join("") + "</span>";
+    $("tags").innerHTML = [tr("story." + d.story), durTxt(d.dur), tr("sc.n", { n: d.scenes.length })]
+      .map(function (x) { return "<i>" + esc(x) + "</i>"; }).join("");
+    $("sbtitle").textContent = d.title;
+    // 비주얼 가이드 · 영상 전체가 공유하는 기준 (상황 · 인물 · 배경) · 참고 이미지(키비주얼 · 캐릭터 시트 · 배경)를 만들었으면 카드 위에
+    var gimg = {}; (d.guide || []).forEach(function (g) { gimg[g.kind] = g.img; });
+    $("vg").innerHTML = [[tr("vg.situation"), d.vg.situation, "key_visual"], [tr("vg.character"), d.vg.character, "character_sheet"], [tr("vg.setting"), d.vg.setting, "background_plate"]]
+      .map(function (r) {
+        var im = gimg[r[2]] ? '<div class="vgimg"><img alt="" src="' + gimg[r[2]] + '"><span class="gnote2">' + esc(tr("gi." + r[2])) + "</span></div>" : "";
+        return '<div class="vgc">' + im + "<b>" + esc(r[0]) + "</b><p>" + esc(r[1]) + "</p></div>";
+      }).join("");   // 색 · 조명 · 스타일은 프롬프트에만
+    renderScenes(d);
+    renderSummary();
+    renderData();
+  }
+
+  $("product").textContent = D.product;
+  function ddOpen(o) { var dd = $("segdd"); dd.classList.toggle("open", o); var b = dd.querySelector("[data-segbtn]"); if (b) b.setAttribute("aria-expanded", o); if (o) { var c = dd.querySelector('[aria-selected="true"]'); if (c) c.focus(); } }
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("[data-segbtn]")) { ddOpen(!$("segdd").classList.contains("open")); return; }
+    var so = e.target.closest("[data-seg]");
+    if (so) { state.seg = +so.dataset.seg; state.d = firstDir(state.seg).k; ddOpen(false); render(); return; }
+    if ($("segdd").classList.contains("open") && !e.target.closest("#segdd")) ddOpen(false);
+    if (e.target.closest("#popen")) {   // 장면 이미지 프롬프트 · 시나리오의 모든 장면을 한 번에 (장면마다 따로 복사하지 않는다)
+      var d = dir();
+      $("dlgtitle").textContent = [d.gname, tr("ver.n", { n: scnNo(d) }), d.title].join(" · ");
+      $("prompt").textContent = (d.guide || []).map(function (g) { return "[" + tr("gi." + g.kind) + "]\n" + g.prompt; })   // 참고 이미지 3장 먼저 (만드는 순서)
+        .concat(d.scenes.map(function (x, i) { return "[" + tr("sc.head", { n: ("0" + (i + 1)).slice(-2) }) + " · " + x.role + "]\n" + x.prompt; })).join("\n\n");
+      $("pdlg").showModal(); if (document.activeElement) document.activeElement.blur();
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    var dd = $("segdd"); if (!dd.classList.contains("open")) return;
+    var os = Array.prototype.slice.call(dd.querySelectorAll(".segopt")), i = os.indexOf(document.activeElement);
+    if (e.key === "Escape") { ddOpen(false); dd.querySelector("[data-segbtn]").focus(); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); os[(i + 1) % os.length].focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); os[(i - 1 + os.length) % os.length].focus(); }
+  });
+  $("dirs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { state.d = b.dataset.d; render(); } });
+  $("vers").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { state.d = b.dataset.v; render(); } });
+  // 열 설명 말풍선 · 표가 가로 스크롤 상자 안에 있어 CSS 말풍선은 잘린다 → 페이지 맨 위층에 하나 띄운다
+  var TIP = document.createElement("div"); TIP.className = "ftip"; TIP.setAttribute("role", "tooltip"); document.body.appendChild(TIP);
+  document.addEventListener("mouseover", function (e) {
+    var th = e.target.closest && e.target.closest("th.hastip");
+    if (!th) { TIP.classList.remove("show"); return; }
+    var t = th.querySelector(".tip"); if (!t) return;
+    TIP.textContent = t.textContent;
+    var r = th.getBoundingClientRect();
+    TIP.classList.add("show");
+    var w = TIP.offsetWidth, x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
+    TIP.style.left = x + "px"; TIP.style.top = (r.top - TIP.offsetHeight - 6 + window.scrollY) + "px";
+  });
+  var KV = { sk: "v", sd: -1, low: false, chips: false }; var KW_MAX = 20;
+  $("khead").addEventListener("click", function (e) {
+    var t = e.target.closest("[data-sort]"); if (!t) return;
+    var k = t.dataset.sort; if (KV.sk === k) KV.sd = -KV.sd; else { KV.sk = k; KV.sd = k === "k" ? 1 : -1; }
+    renderData();
+  });
+  $("kwb").addEventListener("click", function (e) { if (e.target.closest("[data-low]")) { KV.low = !KV.low; renderData(); } });
+  $("setup").addEventListener("click", function (e) { if (e.target.closest("[data-chips]")) { KV.chips = !KV.chips; renderSummary(); } });   // 칩 · 위 20개 · 복사는 늘 전체
+  $("pdlg").addEventListener("click", function (e) { if (e.target.closest("[data-close]") || e.target === this) this.close(); });
+  function toast(m) { var t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, 1600); }
+  document.querySelectorAll("[data-copy]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var el = $(b.dataset.copy);
+      function fallback() { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); toast(tr("toast.sel")); }
+      try { navigator.clipboard.writeText(el.textContent).then(function () { toast(tr("toast.prompt")); }, fallback); } catch (err) { fallback(); }
+    });
+  });
+// 엑셀(.xlsx) 만들기 — 압축 없는 zip
+  const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+  const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+  function zip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+    const u16=n=>[n&255,(n>>>8)&255],u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+    files.forEach(([name,txt])=>{const nb=enc.encode(name),db=enc.encode(txt),c=crc32(db);
+      const lh=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0)]);
+      parts.push(lh,nb,db);
+      cen.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nb);
+      off+=lh.length+nb.length+db.length;});
+    const csz=cen.reduce((n,p)=>n+p.length,0),n=files.length;
+    const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(n),...u16(n),...u32(csz),...u32(off),...u16(0)]);
+    return new Blob([...parts,...cen,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});}
+  const xe=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  function colL(i){let s="";i++;while(i){const r=(i-1)%26;s=String.fromCharCode(65+r)+s;i=Math.floor((i-1)/26);}return s;}
+  function sheet(rows,widths){return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{const ref=colL(ci)+(ri+1),st=ri===0?' s="1"':(typeof v==="number"&&String(v).includes(".")?' s="2"':(typeof v==="number"?' s="3"':""));return v==null||v===""?"":typeof v==="number"?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`;}).join("")}</row>`).join("")}</sheetData></worksheet>`;}
+  var XSTYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  // 엑셀 · 스토리보드 시트 (장면마다 한 줄) + 키워드 시트 (탭마다)
+  function xlsx() {
+    var sbr = [[tr("xl.tab"), tr("xl.scn"), tr("xl.title"), tr("xl.story"), tr("xl.dur"), tr("xl.no"), tr("xl.time"), tr("xl.role"),
+      tr("xl.shot"), tr("xl.desc"), tr("sc.cap"), tr("sc.vo"), tr("sc.comp"), tr("sc.light"), tr("sc.props"), tr("pr.title")]],
+      kw = [[tr("xl.tab"), tr("col.kw"), tr("col.avgVol"), tr("col.chg"), tr("col.cpc"), tr("col.comp"), tr("col.intent")]];
+    D.dirs.forEach(function (d) {
+      (d.guide || []).forEach(function (g) {   // 참고 이미지 3장 · 장면 칸에 이름 · 프롬프트만
+        sbr.push([d.gname, tr("ver.n", { n: scnNo(d) }), d.title, tr("story." + d.story), d.dur, tr("gi." + g.kind), "", "", "", "", "", "", "", "", "", g.prompt]);
+      });
+      d.scenes.forEach(function (x, i) {
+        sbr.push([d.gname, tr("ver.n", { n: scnNo(d) }), d.title, tr("story." + d.story), d.dur, i + 1, sec(x.t[0]) + "–" + sec(x.t[1]), x.role,
+          x.shot, x.desc, x.cap, x.vo, x.comp, x.light, x.props, x.prompt]);
+      });
+      if (!d.base) ((d.ev || {}).kw || []).forEach(function (x) {
+        kw.push([d.gname, x[0], x[1], x[5] == null ? "" : Math.round(x[5] * 100) + "%", x[3] == null ? "" : x[3], x[4] ? tr("comp." + x[4]) : "",
+          String(x[2] || "").split("").map(function (c) { return tr("intent." + c); }).join("/")]);
+      });
+    });
+    var names = [tr("xl.sheetSb"), tr("xl.sheetKw")];
+    var files = [["[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],
+      ["_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ["xl/workbook.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + names.map(function (n, i) { return '<sheet name="' + xe(n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join("") + "</sheets></workbook>"],
+      ["xl/_rels/workbook.xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + names.map(function (n, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join("") + '<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+      ["xl/styles.xml", XSTYLES],
+      ["xl/worksheets/sheet1.xml", sheet(sbr, [20, 10, 14, 14, 7, 6, 10, 9, 18, 50, 24, 40, 18, 22, 22, 90])],
+      ["xl/worksheets/sheet2.xml", sheet(kw, [20, 28, 12, 10, 8, 8, 14])]];
+    if (!DL) { toast(tr("toast.noDl")); return; }
+    DL.save({ filename: tr("xl.file", { brand: D.brand || "", name: D.product }).replace(/\s+/g, "_"), data: zip(files) })
+      .then(function () { toast(tr("toast.dlOk")); }, function (e) { var c = e && e.code; if (c === "declined") return; toast(c === "rate_limited" ? tr("toast.rate") : tr("toast.dlFail")); });
+  }
+  var DL = null;
+  (function () { try { Promise.resolve(window.claude && window.claude.use("downloads")).then(function (x) { DL = x || null; var b = document.querySelector("[data-xlsx]"); if (b) b.style.display = DL ? "" : "none"; }, function () { var b = document.querySelector("[data-xlsx]"); if (b) b.style.display = "none"; }); } catch (e) { var b = document.querySelector("[data-xlsx]"); if (b) b.style.display = "none"; } })();
+  document.querySelector("[data-xlsx]").addEventListener("click", xlsx);
+  document.querySelector("[data-xlsx]").addEventListener("click", xlsx);
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="{{HTML_LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{L:page.title}}</title>
+{{FONT_LINK}}
+<style>
+{{INLINED_CSS}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="eyebrow" id="eye"></div>
+      <h1>{{L:page.title}}</h1>
+    </div>
+    <button class="btn" data-xlsx>{{L:btn.xlsx}}</button>
+  </div>
+
+  <div class="seg">
+    <div><span class="lbl">{{L:seg.label}}</span><br><div class="segdd" id="segdd"></div></div>
+    <div class="meta" id="meta"></div>
+  </div>
+  <nav class="grps" id="grps" aria-label="{{L:grps.label}}"></nav>
+
+
+  <div class="card adcard" id="adcard"></div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="th"><b>{{L:kw.title}}<span class="info" id="kwinfo"><button type="button" aria-label="{{L:kw.infoAria}}" data-info><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v3.8"/><circle cx="8" cy="4.9" r=".6" fill="currentColor" stroke="none"/></svg></button><span class="pop" role="tooltip"><dl>
+<div><dt style="--c:var(--c-vol)"><i></i>{{L:crit.vol}}</dt><dd><p class="pd">{{L:crit.vol.desc}}</p></dd></div>
+<div><dt style="--c:var(--c-eff)"><i></i>{{L:crit.eff}}</dt><dd><p class="pd">{{L:crit.eff.desc}}</p></dd></div>
+<div><dt style="--c:var(--c-low)"><i></i>{{L:crit.low}}</dt><dd><p class="pd">{{L:crit.low.desc}}</p></dd></div>
+<div><dt style="--c:var(--c-sea)"><i></i>{{L:crit.sea}}</dt><dd><p class="pd">{{L:crit.sea.desc}}<span data-season style="display:block;margin-top:2px;font-size:12px;color:var(--faint)"></span></p></dd></div>
+</dl><p data-common></p></span></span></b><div class="cfs" id="kcf"></div><span id="ts"></span></div>
+      <div class="kbar" id="kbar"></div>
+      <div class="kchart" id="kchart"></div>
+      <div class="scroll"><table>
+        <thead id="khead"></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    </div>
+    <aside class="card setup" id="setup"></aside>
+  </div>
+</div>
+<dialog class="dlg" id="copydlg">
+  <div class="dlg-h"><b id="dlgtitle"></b><button class="dlg-x" data-close aria-label="{{L:btn.close}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+  <div class="dlg-b" id="dlgbody"></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+<script type="application/json" id="data">/*DATA*/</script>
+<script type="application/json" id="labels">/*LABELS*/</script>
+<script>
+(function(){
+const D=JSON.parse(document.getElementById('data').textContent),SEGS=D.segs,FLOOR=D.floor||10;
+const L=JSON.parse(document.getElementById('labels').textContent);
+// 라벨 · {x} 자리표시자를 채운다
+const tr=(k,o)=>String(L[k]==null?k:L[k]).replace(/\{(\w+)\}/g,(_,x)=>o&&o[x]!=null?o[x]:"");
+const segIds=()=>[...new Set(SEGS.map(x=>x.id))];
+const ym=s=>{const [y,m]=s.split("-");return tr("season.month",{y,m:+m});};
+const CRIT={vol:{c:"var(--c-vol)"},eff:{c:"var(--c-eff)"},low:{c:"var(--c-low)"},sea:{c:"var(--c-sea)"}};
+const cname=t=>tr("crit."+t),cshort=t=>tr("crit."+t+".short");
+const toks=c=>(c||"").split("+").filter(Boolean);
+const critName=c=>toks(c).map(cname).join(" · ");
+// 데이터는 코드로 온다 · 화면 표기는 라벨 (검색 의도 i·n·c·t · 경쟁도 low·medium·high · 카피 분류 · 유형 · 톤)
+const intentL=s=>String(s||"").split("").map(x=>tr("intent."+x)).join("/")||"–";
+const compL=c=>c?tr("comp."+c):"–";
+const hcls=c=>tr("hcls."+c),dcls=c=>tr("dcls."+c);
+const typeL=t=>t?tr("type."+t):"",toneL=t=>t?tr("tone."+t):"";
+const HMAX=15,DMAX=4;
+const fmt=n=>Math.round(n).toLocaleString(tr("num.locale"));
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sumv=a=>a.reduce((n,k)=>n+k[2],0);
+const glen=s=>[...String(s)].reduce((n,c)=>n+(/[ᄀ-ᇿ　-鿿가-힯＀-￯]/.test(c)?2:1),0);
+const money=v=>v==null?"–":"$"+v.toFixed(2);
+const seasonPer=()=>(D.season||[]).length?`${ym(D.season[0])}~${ym(D.season[D.season.length-1])}`:"";
+document.querySelector('[data-common]').textContent=tr("kw.common",{floor:FLOOR});
+document.querySelectorAll('[data-season]').forEach(e=>e.textContent=(D.season||[]).length?tr("season.basis",{from:ym(D.season[0]),to:ym(D.season[D.season.length-1])}):"");
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),1600);}
+function copyText(x,msg){const ok=()=>toast(msg||tr("toast.copied"));const fb=()=>{const ta=document.createElement("textarea");ta.value=x;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");ok();}catch(_){toast(tr("toast.copyFail"));}ta.remove();};try{navigator.clipboard.writeText(x).then(ok,fb);}catch(e){fb();}}
+
+// 해시는 #seg-<key>-<build>. 다시 게시하면 build 가 바뀌어 옛 해시는 무시되고, 가장 최근에 추가한 인텐트 그룹으로 열린다
+const BUILD=String(D.build||0);
+SEGS.forEach(s=>{if(!s.k)s.k=String(s.id);});
+const m=(location.hash||"").match(/^#seg-(\w+)-(\d+)$/);
+let SID=m&&m[2]===BUILD&&SEGS.find(s=>s.k===m[1])?m[1]:SEGS[SEGS.length-1].k;
+const seg=()=>SEGS.find(x=>x.k===SID);
+// 카피 버전 (유형·톤별) · 사용자가 버튼으로 비교해 고른다 · s.ad 는 지금 보고 있는 버전
+const vname=v=>`${typeL(v.type)} · ${toneL(v.tone)}`;
+const vchip=(v,i)=>`<b>${esc(tr("ver.n",{n:i+1}))}</b>`;   // 칩은 카피 번호만 · 유형 · 톤은 미리보기 아래 (vinfo) · ad-banner 시안 칩과 같은 모양
+const ICHK='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+SEGS.forEach(s=>{if(!s.vers||!s.vers.length)s.vers=[{type:s.type,tone:s.tone,h:s.ad.h,d:s.ad.d}];s.vi=Math.min(s.vi??s.vers.length-1,s.vers.length-1);s.ad=s.vers[s.vi];});
+
+
+function orig(k,sid){const a=SEGS.find(x=>x.k===(sid??SID)).ad;return k<a.h.length?a.h[k][2]:a.d[k-a.h.length][2];}
+function curV(sid){const a=SEGS.find(x=>x.k===(sid??SID)).ad;return {h:a.h.map(x=>x[2]),d:a.d.map(x=>x[2])};}
+
+
+// 미리보기
+let PV={key:"",combos:[],i:0},pvTimer=null;
+const IL='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5 5.5 8 10 12.5"/></svg>';
+const IR='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
+function combos(v){const H=v.h,Dd=v.d,out=[];if(!H.length)return out;
+  const pick=[[0,7,13],[1,3,11],[2,8,14],[4,9,12],[5,10,13],[6,7,11],[0,4,14],[1,9,12]];
+  pick.forEach((p,i)=>{const hs=p.filter(j=>j<H.length).map(j=>H[j]);const n=i%2?3:2;out.push([hs.slice(0,n).join(" | "),[Dd[i%Dd.length],Dd[(i+1)%Dd.length]].filter(Boolean).join(" ")]);});return out;}
+const still=matchMedia("(prefers-reduced-motion: reduce)");
+function showPv(dir){const s=document.getElementById("pv-slide");if(!s||!PV.combos.length)return;const [h,d]=PV.combos[PV.i];
+  if(dir&&!still.matches){s.parentNode.querySelectorAll(".pv-old").forEach(o=>o.remove());
+    const old=s.cloneNode(true);old.removeAttribute("id");old.querySelectorAll("[id]").forEach(e=>e.removeAttribute("id"));
+    old.classList.add("pv-old");s.parentNode.appendChild(old);
+    const o={duration:420,easing:"cubic-bezier(.4,0,.2,1)"};
+    old.animate([{transform:"translateX(0)"},{transform:`translateX(${-dir*100}%)`}],o).onfinish=()=>old.remove();
+    s.animate([{transform:`translateX(${dir*100}%)`},{transform:"translateX(0)"}],o);}
+  document.getElementById("pv-t").textContent=h;document.getElementById("pv-d").textContent=d;
+  document.getElementById("pv-count").textContent=`${PV.i+1} / ${PV.combos.length}`;}
+function pvAuto(){clearInterval(pvTimer);pvTimer=setInterval(()=>{PV.i=(PV.i+1)%PV.combos.length;showPv(1);},2500);}
+
+
+// 기준 칩을 누르면 표 위에 · 기준선과 키워드 분포
+let KBINS=[];
+function showTip(hb){const tip=document.getElementById("ktip");if(!tip)return;const b=KBINS[+hb.dataset.b];
+  if(!b||!b.rs.length){tip.classList.remove("show");return;}
+  tip.style.setProperty("--c",b.c);
+  tip.innerHTML=`<b>${esc(b.h)}</b>`+b.rs.slice(0,12).map(([k,v,on])=>`<div class="kt-r${on?" on":""}"><i></i><span>${esc(k)}</span><em>${esc(v)}</em></div>`).join("")+(b.rs.length>12?`<div class="kt-m">${esc(tr("ch.more",{n:b.rs.length-12}))}</div>`:"");
+  const g=hb.parentNode.parentNode.getBoundingClientRect(),r=hb.firstElementChild.getBoundingClientRect();
+  tip.classList.add("show");const w=tip.offsetWidth;
+  let x=r.left-g.left+r.width/2-w/2;x=Math.max(0,Math.min(x,g.width-w));tip.style.left=x+"px";
+  tip.style.bottom=(g.bottom-r.top+6)+"px";}
+function hideTip(){const t=document.getElementById("ktip");if(t)t.classList.remove("show");}
+document.addEventListener("mouseover",e=>{const hb=e.target.closest(".hb");if(hb)showTip(hb);else if(!e.target.closest(".ktip"))hideTip();});
+document.addEventListener("focusin",e=>{const hb=e.target.closest(".hb");if(hb)showTip(hb);});
+document.addEventListener("focusout",e=>{if(e.target.closest(".hb"))hideTip();});
+function niceStep(raw){const m=Math.pow(10,Math.floor(Math.log10(raw)));for(const k of [1,2,2.5,5,10])if(k*m>=raw)return k*m;return 10*m;}
+const has=(r,k)=>toks(r[5]).includes(k);
+// 공통 히스토그램 · bins [{h, rs:[row]}] · 선정(on)은 기준 색, 나머지는 회색 · line {pct, label} · xl [{pct, t, end}]
+function hist(o){const c=CRIT[o.k].c,H=96;
+  const bins=o.bins.map(b=>({h:b.h,on:b.rs.filter(r=>has(r,o.k)),off:b.rs.filter(r=>!has(r,o.k))}));
+  KBINS=bins.map(b=>({h:tr("ch.bin",{h:b.h,n:b.on.length+b.off.length}),c,rs:[...b.on,...b.off].sort(o.sort).map(r=>[r[0],o.val(r),has(r,o.k)])}));
+  const top=Math.max(1,...bins.map(b=>b.on.length+b.off.length));
+  const col=(b,i)=>{const n=b.on.length+b.off.length;
+    return `<div class="hb" data-b="${i}" tabindex="${n?0:-1}"><div class="hb-s" style="height:${n?Math.max(n/top*H,4):0}px">${b.off.length?`<i class="off" style="flex:${b.off.length}"></i>`:""}${b.on.length?`<i class="on" style="flex:${b.on.length};background:${c}"></i>`:""}</div></div>`;};
+  const xl=o.xl.map(x=>`<span style="left:${x.pct}%${x.end?";transform:translateX(-100%)":x.mid?";transform:translateX(-50%)":""}">${esc(x.t)}</span>`).join("");
+  return `<p>${o.cap}</p>
+  <div class="hg"${o.line?` style="--m:${o.line.pct}%"`:""}>
+    ${o.line?`<div class="hg-med"><span>${esc(o.line.label)}</span></div>`:""}
+    <div class="hg-bars" style="height:${H}px">${bins.map(col).join("")}</div>
+    <div class="hg-x">${xl}</div>
+    <div class="ktip" id="ktip" role="tooltip"></div>
+  </div>
+  <div class="lg"><span><i style="background:${c}"></i>${esc(tr("ch.sel",{c:cname(o.k)}))}</span><span><i style="background:var(--eb-off)"></i>${esc(tr("ch.other"))}</span></div>`;}
+function kchart(s,k){
+  if(k==="eff")return chartEff(s);
+  if(k==="vol")return chartVol(s);
+  if(k==="low")return chartLow(s);
+  if(k==="sea")return chartSea(s);
+  return "";}
+// 캡션 라벨은 평문 · 강조할 값만 여기서 <b> 로 감싼다
+const bold=v=>`<b>${esc(v)}</b>`;
+function chartEff(s){
+  const med=s.cmed,pop=s.all.filter(r=>r[3]!=null);  // 중앙값과 같은 범위: CPC가 있는 키워드 전체
+  if(!pop.length||med==null)return `<p>${esc(tr("ch.eff.none"))}</p>`;
+  const cs=pop.map(r=>r[3]).sort((a,b)=>a-b),p90=cs[Math.min(cs.length-1,Math.floor(cs.length*.9))];
+  const step=niceStep(Math.max(p90,med*2,0.05)/8),nb=Math.max(4,Math.min(10,Math.ceil(Math.max(p90,med*1.5)/step)+1));
+  const bins=Array.from({length:nb},(_,i)=>({h:i===nb-1?tr("ch.binOver",{a:money(i*step)}):tr("ch.binRange",{a:money(i*step),b:money((i+1)*step)}),rs:[]}));
+  pop.forEach(r=>bins[Math.min(nb-1,Math.floor(r[3]/step+1e-9))].rs.push(r));
+  const every=nb>6?2:1,xl=[];for(let i=0;i<nb;i++){if((i%every&&i!==nb-1)||(i===nb-2&&every>1))continue;xl.push({pct:i/nb*100,t:money(i*step)+(i===nb-1?"+":"")});}
+  return hist({k:"eff",bins,xl,line:{pct:Math.min(med/(nb*step),1)*100,label:tr("ch.median",{v:money(med)})},
+    cap:esc(tr("ch.eff.cap",{v:"\u0001"})).replace("\u0001",bold(money(med))),val:r=>money(r[3]),sort:(a,b)=>a[3]-b[3]||b[2]-a[2]});}
+function chartVol(s){
+  const pop=s.all;  // 분포는 전체 · 선정만 FLOOR 이상
+  if(!pop.length)return `<p>${esc(tr("ch.empty"))}</p>`;
+  const E=[0,10,30,100,300,1000,3000,10000,30000,100000,300000],mx=Math.max(...pop.map(r=>r[2]));
+  let nb=E.findIndex(e=>e>mx);nb=nb<1?E.length-1:nb;  // 마지막 구간이 최댓값을 담는다
+  const kf=v=>v>=1000?(v/1000)+"K":String(v);
+  const bins=Array.from({length:nb},(_,i)=>({h:i?tr("ch.binRange",{a:fmt(E[i]),b:fmt(E[i+1])}):tr("ch.binUnder",{a:fmt(E[1])}),rs:[]}));
+  pop.forEach(r=>{let i=E.findIndex(e=>e>r[2])-1;i=Math.max(0,Math.min(nb-1,i<0?nb-1:i));bins[i].rs.push(r);});
+  const sel=pop.filter(r=>has(r,"vol")),t=sel.length?Math.min(...sel.map(r=>r[2])):null;
+  let line=null;if(t!=null){const i=Math.max(0,Math.min(nb-1,E.findIndex(e=>e>t)-1));line={pct:(i+(Math.log(t)-Math.log(E[i]))/(Math.log(E[i+1])-Math.log(E[i])))/nb*100,label:tr("ch.volLine",{v:fmt(t)})};}
+  const xl=Array.from({length:nb+1},(_,i)=>({pct:i/nb*100,t:kf(E[i]),end:i===nb}));
+  return hist({k:"vol",bins,xl,line,
+    cap:esc(tr("ch.vol.cap",{n:"\u0001"})).replace("\u0001",bold(tr("ch.count",{n:sel.length}))),val:r=>fmt(r[2]),sort:(a,b)=>b[2]-a[2]});}
+function chartLow(s){
+  const pop=s.all;
+  if(!pop.length)return `<p>${esc(tr("ch.empty"))}</p>`;
+  const C3=["low","medium","high"],bins=C3.map(l=>({h:tr("ch.compBin",{l:compL(l)}),rs:pop.filter(r=>r[4]===l)}));
+  const none=pop.filter(r=>!C3.includes(r[4]));if(none.length)bins.push({h:tr("ch.compNone"),rs:none});
+  const nb=bins.length,xl=bins.map((b,i)=>({pct:(i+.5)/nb*100,t:i<3?compL(C3[i]):tr("ch.noInfo"),mid:true}));
+  return hist({k:"low",bins,xl,line:{pct:2/nb*100,label:tr("ch.lowLine")},
+    cap:esc(tr("ch.low.cap")),val:r=>fmt(r[2]),sort:(a,b)=>b[2]-a[2]});}
+function monthProfile(ms){  // [[YYYY-MM, v]] → 1~12월이 그 해 평균의 몇 배였는지, 해마다 계산해 평균
+  const by={};ms.forEach(([m,v])=>{const y=m.slice(0,4);(by[y]=by[y]||{})[+m.slice(5)]=v;});
+  const acc=Array.from({length:12},()=>[]);
+  Object.values(by).forEach(o=>{const vs=Object.values(o);if(vs.length<12)return;const avg=vs.reduce((a,b)=>a+b,0)/12;if(avg>0)for(let i=1;i<=12;i++)acc[i-1].push(o[i]/avg);});
+  return acc.map(a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null);}
+function chartSea(s){
+  const per=seasonPer()||tr("ch.sea.ahead"),want=new Set((D.season||[]).map(m=>+m.slice(5)));
+  const pop=s.all.filter(r=>r[9]&&r[9].length).map(r=>({r,p:monthProfile(r[9])})).filter(o=>o.p.some(x=>x!=null));
+  if(!pop.length)return `<p>${esc(tr("ch.sea.none"))}</p>`;
+  pop.sort((a,b)=>(has(b.r,"sea")-has(a.r,"sea"))||((b.r[8]||0)-(a.r[8]||0))||(b.r[2]-a.r[2]));
+  const N=10,show=pop.slice(0,N);
+  const shade=x=>{const t=Math.max(0,Math.min(1,(x-.5)/1.5));return `color-mix(in srgb,var(--c-sea) ${Math.round(8+t*82)}%,var(--surface))`;};
+  const head=`<span></span>`+Array.from({length:12},(_,i)=>`<span class="hm-m${want.has(i+1)?" up":""}">${i+1}</span>`).join("")+`<span class="hm-m">${esc(tr("ch.sea.ratio"))}</span>`;
+  const body=show.map(({r,p})=>{const on=has(r,"sea");
+    return `<span class="hm-k${on?" on":""}" title="${esc(r[0])}">${on?`<i></i>`:""}${esc(r[0])}</span>`+p.map((x,i)=>x==null?`<span class="hm-c na${want.has(i+1)?" up":""}"></span>`:`<span class="hm-c${want.has(i+1)?" up":""}" style="background:${shade(x)}" data-tip="${esc(tr("ch.sea.tip",{k:r[0],m:i+1,x:x.toFixed(1)}))}"></span>`).join("")+`<span class="hm-v${on?" on":""}">${r[8]!=null?esc(tr("ch.sea.x",{x:r[8]})):"–"}</span>`;}).join("");
+  const nSea=pop.filter(o=>has(o.r,"sea")).length;
+  const pick=nSea?esc(tr("ch.sea.picked",{per,n:"\u0001"})).replace("\u0001",bold(tr("ch.count",{n:nSea})))
+    :`${esc(tr("ch.sea.nopick",{per}))}<br>${esc(tr("ch.sea.ref",{n:show.length}))}`;
+  return `<p>${esc(tr("ch.sea.cap"))}<br>${pick}</p>
+  <div class="hm hm-k2">${head}${body}<div class="ktip" id="ktip" role="tooltip"></div></div>
+  ${pop.length>N?`<div class="hm-more">${esc(tr("ch.sea.more",{n:N,m:pop.length-N}))}</div>`:""}
+  <div class="lg"><span class="hm-lg">${esc(tr("ch.sea.less"))}<i></i>${esc(tr("ch.sea.lots"))}</span><span><i class="hm-up"></i>${esc(per)}</span><span><i style="background:var(--c-sea)"></i>${esc(tr("ch.sel",{c:cname("sea")}))}</span></div>`;}
+document.addEventListener("mouseover",e=>{const c=e.target.closest("[data-tip]"),tip=document.getElementById("ktip");if(!tip)return;
+  if(!c){if(!e.target.closest(".hb"))tip.classList.remove("show");return;}
+  const g=c.closest(".hm").getBoundingClientRect(),r=c.getBoundingClientRect();tip.innerHTML=`<b style="margin:0;color:var(--text)">${esc(c.dataset.tip)}</b>`;
+  tip.classList.add("show");const w=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(r.left-g.left+r.width/2-w/2,g.width-w))+"px";tip.style.bottom=(g.bottom-r.top+6)+"px";});
+let rzT;addEventListener("resize",()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(KV.cf)renderKw();},150);});
+// 인텐트 그룹 키워드: 범위 · 기준 필터 · 정렬
+let KV={scope:"sel",sk:"v",sd:-1,cf:""};const KW_MAX=20;
+const COMPN={low:1,medium:2,high:3};
+function renderKw(){const s=seg(),A=s.all;
+  const cfOn=KV.cf;
+  document.getElementById("kchart").innerHTML=cfOn?kchart(s,KV.cf):"";
+  document.getElementById("kcf").innerHTML=`<button type="button" class="cf ${KV.cf?"":"on"}" data-cf="" aria-pressed="${!KV.cf}">${esc(tr("tab.all"))}</button>`+Object.keys(CRIT).map(k=>`<button type="button" class="cf ${KV.cf===k?"on":""}" data-cf="${k}" aria-pressed="${KV.cf===k}" style="--c:${CRIT[k].c}"><i></i>${esc(cshort(k))}</button>`).join("");
+  const inScope=A.filter(r=>cfOn?toks(r[5]).includes(KV.cf):(KV.scope==="all"||!!r[5]));
+  const rows=[...inScope];
+  const key={k:r=>r[0],v:r=>r[2],c:r=>r[3]==null?-1:r[3],p:r=>COMPN[r[4]]||0}[KV.sk];
+  rows.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*KV.sd||b[2]-a[2];});
+  const low=rows.splice(KW_MAX);   // 위 KW_MAX 개만 보이고 나머지는 접어 둔다 (지금 정렬 순서 · 세 스킬 같은 표)
+  const sel=A.filter(r=>r[5]);
+  document.getElementById("ts").textContent="";
+  const tab=(v,lab,n)=>`<button class="ktab ${KV.scope===v?"on":""}" data-kv="scope:${v}">${lab}<span>${n}</span></button>`;
+  document.getElementById("kbar").innerHTML=cfOn?"":`<div class="ktabs">${tab("sel",esc(tr("tab.sel")),sel.length)}${tab("all",esc(tr("tab.all")),A.length)}</div>`;
+  const th=(k,lab,cls)=>`<th class="${cls||""} sortable ${KV.sk===k?"on":""}" data-sort="${k}">${esc(lab)}<em>${KV.sk===k?(KV.sd<0?"↓":"↑"):"↕"}</em></th>`;
+  document.getElementById("khead").innerHTML=`<tr>${th("k",tr("col.kw"))}<th>${esc(tr("col.intent"))}</th>${th("v",tr("col.vol"),"num")}${th("c",tr("col.cpc"),"num")}${th("p",tr("col.comp"))}<th>${esc(tr("col.crit"))}</th></tr>`;
+  const rowH=r=>{
+    return `<tr class="${r[5]?"":"unsel"}"><td>${esc(r[0])}${r[6]?`<span class="dup" title="${esc(tr("dup.title"))}">${esc(tr("dup.text",{g:r[6]}))}</span>`:""}${r[7]?`<span class="dup" title="${esc(tr("brand.title"))}">${esc(tr("brand.text"))}</span>`:""}</td><td class="dim">${esc(intentL(r[1]))}</td><td class="num">${fmt(r[2])}</td><td class="num dim">${money(r[3])}</td><td class="dim">${esc(compL(r[4]))}</td><td>${r[5]?`<span class="crits">${toks(r[5]).map(t=>`<span class="crit" style="--c:${CRIT[t].c}" title="${esc(cname(t))}"><i></i>${esc(cshort(t))}</span>`).join("")}</span>`:""}</td></tr>`;};
+  document.getElementById("rows").innerHTML=(rows.length?rows.map(rowH).join(""):(low.length?"":`<tr><td colspan="6" class="dim" style="text-align:center;padding:24px">${esc(cfOn?tr("kw.emptyCrit",{c:cname(KV.cf)}):tr("kw.empty"))}</td></tr>`))
+    +(low.length?`<tr class="lowtog"><td colspan="6"><button class="lowbtn" data-low>${esc(KV.low?tr("low.fold"):tr("low.open",{n:low.length}))}<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${KV.low?180:0}deg)"><path d="M4 6l4 4 4-4"/></svg></button></td></tr>`+(KV.low?low.map(rowH).join(""):""):"");}
+function render(){
+  const s=seg(),ks=s.all.filter(r=>r[5]),nh=s.ad.h.length,nd=s.ad.d.length;
+  document.getElementById("segdd").innerHTML=`<button class="segbtn" data-segbtn aria-haspopup="listbox" aria-expanded="false">${esc(s.name)}<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4" stroke-width="2.2"/></svg></button><div class="segmenu" role="listbox">${segIds().map(id=>{const gs=SEGS.filter(x=>x.id===id),x=gs[gs.length-1],cur=s.id===id,sel=gs.flatMap(g=>g.all.filter(r=>r[5]));
+    return `<button class="segopt" role="option" aria-selected="${cur}" data-seg="${esc(x.k)}"><i>${cur?"✓":""}</i>${esc(x.name)}<span>${esc(tr("seg.opt",{n:sel.length,v:fmt(sumv(sel))}))}</span></button>`;}).join("")}</div>`;
+  const sib=SEGS.filter(x=>x.id===s.id).sort((a,b)=>sumv(b.all.filter(r=>r[5]))-sumv(a.all.filter(r=>r[5])));
+  document.getElementById("grps").innerHTML=sib.map(x=>`<button class="gt" data-seg="${esc(x.k)}" aria-pressed="${x.k===SID}"><b>${esc(x.gname||x.short)}</b></button>`).join("");   // 인텐트 그룹 탭 · ad-banner 탭과 같은 모양 (한 그룹이어도 보인다)
+  document.getElementById("meta").innerHTML=`${esc(tr("meta.vers",{n:s.vers.length}))} · ${esc(tr("meta.h",{n:nh,max:HMAX}))} · <span class="${nd>DMAX?"over":""}">${esc(tr("meta.d",{n:nd,max:DMAX}))}</span>`;
+  const vbar=`<div class="vers" role="tablist" aria-label="${esc(tr("vers.aria"))}">${s.vers.map((v,i)=>`<button class="ver ${i===s.vi?"on":""}" role="tab" aria-selected="${i===s.vi}" data-ver="${i}">${i===s.vi?ICHK:""}${vchip(v,i)}</button>`).join("")}</div>`;
+  document.getElementById("adcard").innerHTML=`<div class="adh"><span class="adl"><span class="lbl">${esc(tr("pv.label"))}</span>${vbar}</span>
+      <span style="display:inline-flex;gap:6px"><button class="tog" data-more>${esc(tr("btn.more"))}</button></span></div>
+    <div class="gp"><div class="pv-top gp-top"><span class="sp">${esc(tr("pv.sponsor"))}</span>
+        <span class="pv-nav"><button class="pv-btn" data-pv="-1" aria-label="${esc(tr("pv.prev"))}">${IL}</button><span id="pv-count"></span><button class="pv-btn" data-pv="1" aria-label="${esc(tr("pv.next"))}">${IR}</button></span></div>
+      <div class="u">${esc(D.product.url)}</div>
+      <div class="pv-vp"><div id="pv-slide"><div class="t" id="pv-t"></div><div class="d" id="pv-d"></div></div></div></div>
+    <p class="vinfo">${esc([typeL((s.vers[s.vi]||{}).type),toneL((s.vers[s.vi]||{}).tone)].filter(Boolean).join(" · "))}</p>`;
+  const key=SID+":"+s.vi;if(PV.key!==key)PV={key,combos:combos(curV()),i:0};else PV.combos=combos(curV());showPv();pvAuto();
+  renderKw();
+  const point=(s.vers[s.vi]&&s.vers[s.vi].point)||"";
+  document.getElementById("setup").innerHTML=`<h2>${esc(tr("setup.title"))}</h2>
+      <div class="blk"><div class="blk-h"><b>${esc(tr("setup.name"))}</b></div><div>${esc(s.gname||s.short)}</div></div>
+      ${s.feat?`<div class="blk"><div class="blk-h"><b>${esc(tr("setup.feat"))}</b></div><div class="note">${esc(s.feat)}</div></div>`:""}
+      ${point?`<div class="blk"><div class="blk-h"><b>${esc(tr("setup.point"))}</b></div><div class="note">${esc(point)}</div></div>`:""}
+      <div class="blk"><div class="blk-h"><b>${esc(tr("setup.kw",{n:ks.length}))}</b><button class="mini" data-copykw>${esc(tr("btn.copykw"))}</button></div>
+        <div class="kwlist">${(KV.chips?ks:ks.slice(0,KW_MAX)).map(k=>`<span>${esc(k[0])}</span>`).join("")}${ks.length>KW_MAX?`<button type="button" class="kwmore" data-chips>${esc(KV.chips?tr("low.fold"):tr("low.open",{n:ks.length-KW_MAX}))}</button>`:""}</div></div>`;
+}
+function rowsOf(a){const r=[];a.h.forEach((x,k)=>r.push({kind:"h",lab:tr("lab.h"),k,lim:30,cls:hcls(x[0]),role:x[1],t:x[2]}));a.d.forEach((x,k)=>r.push({kind:"d",lab:tr("lab.d"),k:a.h.length+k,lim:90,cls:dcls(x[0]),role:x[1],t:x[2]}));return r;}
+function fillCopy(){const s=seg(),rs=rowsOf(s.ad);
+  document.getElementById("dlgtitle").textContent=tr("copy.title",{g:s.gname||s.short,v:vname(s.vers[s.vi])});
+  const H=rs.filter(o=>o.kind==="h"),Ds=rs.filter(o=>o.kind==="d");
+  // 헤드라인과 설명을 한 화면에 · 탭 없이 이어서
+  const part=(name,rows,max)=>{let prev="";return `<tr class="sec"><td colspan="5">${esc(name)}<span>${rows.length}/${max}</span></td></tr>`+rows.map(o=>{const n=glen(o.t),first=o.cls!==prev;prev=o.cls;
+    return `<tr class="${first&&o!==rows[0]?"cgs":""}"><td class="dim">${first?`<b style="color:var(--text);font-weight:500">${esc(o.cls)}</b>`:""}</td><td class="dim">${esc(o.role)}</td><td class="cx">${esc(o.t)}</td><td class="num"><span class="len ${n>o.lim?"over":""}">${n}/${o.lim}</span></td><td class="c"><button class="cp" data-cpk="${o.k}">${esc(tr("btn.copy"))}</button></td></tr>`;}).join("");};
+  document.getElementById("dlgbody").innerHTML=`<div class="scroll"><table class="ct"><thead><tr><th>${esc(tr("col.cls"))}</th><th>${esc(tr("col.role"))}</th><th>${esc(tr("col.text"))}</th><th class="num">${esc(tr("col.len"))}</th><th></th></tr></thead><tbody>${part(tr("lab.h"),H,15)}${part(tr("lab.d"),Ds,4)}</tbody></table></div>`;}
+function openCopy(){fillCopy();const d=document.getElementById("copydlg");d.showModal();document.activeElement&&document.activeElement.blur();}
+
+// 엑셀(.xlsx) 만들기 — 압축 없는 zip
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+function zip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  const u16=n=>[n&255,(n>>>8)&255],u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+  files.forEach(([name,txt])=>{const nb=enc.encode(name),db=enc.encode(txt),c=crc32(db);
+    const lh=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0)]);
+    parts.push(lh,nb,db);
+    cen.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nb);
+    off+=lh.length+nb.length+db.length;});
+  const csz=cen.reduce((n,p)=>n+p.length,0),n=files.length;
+  const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(n),...u16(n),...u32(csz),...u32(off),...u16(0)]);
+  return new Blob([...parts,...cen,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});}
+const xe=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function colL(i){let s="";i++;while(i){const r=(i-1)%26;s=String.fromCharCode(65+r)+s;i=Math.floor((i-1)/26);}return s;}
+function sheet(rows,widths){return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{const ref=colL(ci)+(ri+1),st=ri===0?' s="1"':(typeof v==="number"&&String(v).includes(".")?' s="2"':(typeof v==="number"?' s="3"':""));return v==null||v===""?"":typeof v==="number"?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`;}).join("")}</row>`).join("")}</sheetData></worksheet>`;}
+function xlsx(){const cp=[[tr("xl.group"),tr("xl.type"),tr("xl.tone"),tr("xl.kind"),tr("col.cls"),tr("col.role"),tr("col.text"),tr("col.len"),tr("xl.limit")]],kw=[[tr("xl.group"),tr("col.kw"),tr("col.intent"),tr("col.vol"),tr("xl.cpc"),tr("col.comp"),tr("col.crit")]];
+  SEGS.forEach(s=>{s.vers.forEach(v=>rowsOf(v).forEach(o=>cp.push([s.gname||s.short,typeL(v.type),toneL(v.tone),o.lab,o.cls,o.role,o.t,glen(o.t),o.lim])));
+    s.all.filter(r=>r[5]).forEach(k=>kw.push([s.gname||s.short,k[0],intentL(k[1]),k[2],k[3]==null?"":k[3],compL(k[4]),critName(k[5])]));});
+  const names=[tr("xl.sheetCopy"),tr("xl.sheetKw")];
+  const files=[["[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`],
+    ["_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n,i)=>`<sheet name="${xe(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${names.map((n,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ["xl/worksheets/sheet1.xml",sheet(cp,[28,12,16,10,12,16,70,8,6])],
+    ["xl/worksheets/sheet2.xml",sheet(kw,[28,28,12,12,10,8,10])]];
+  if(!DL){toast(tr("toast.noDl"));return;}
+  DL.save({filename:tr("xl.file",{brand:D.product.brand,name:D.product.name}).replace(/\s+/g,"_"),data:zip(files)}).then(()=>toast(tr("toast.dlOk")),e=>{const c=e&&e.code;if(c==="declined")return;toast(c==="rate_limited"?tr("toast.rate"):tr("toast.dlFail"));});}
+let DL=null;(async()=>{try{DL=window.claude&&await window.claude.use("downloads");}catch(e){DL=null;}const b=document.querySelector("[data-xlsx]");if(b)b.style.display=DL?"":"none";})();
+
+document.getElementById("eye").textContent=D.product.brand+" "+D.product.name;
+render();
+const dd=()=>document.getElementById("segdd");
+function ddOpen(o){dd().classList.toggle("open",o);const b=dd().querySelector("[data-segbtn]");b&&b.setAttribute("aria-expanded",o);if(o){const c=dd().querySelector('[aria-selected="true"]');c&&c.focus();}}
+document.addEventListener("keydown",e=>{if(!dd().classList.contains("open"))return;const os=[...dd().querySelectorAll(".segopt")],i=os.indexOf(document.activeElement);
+  if(e.key==="Escape"){ddOpen(false);dd().querySelector("[data-segbtn]").focus();}
+  else if(e.key==="ArrowDown"){e.preventDefault();os[(i+1)%os.length].focus();}else if(e.key==="ArrowUp"){e.preventDefault();os[(i-1+os.length)%os.length].focus();}});
+document.addEventListener("click",e=>{
+  const inf=document.getElementById("kwinfo");if(e.target.closest("[data-info]")){inf.classList.toggle("open");return;}if(inf.classList.contains("open")&&!e.target.closest("#kwinfo"))inf.classList.remove("open");
+  if(e.target.closest("[data-segbtn]")){ddOpen(!dd().classList.contains("open"));return;}
+  const so=e.target.closest("[data-seg]");if(so){SID=so.dataset.seg;KV={scope:"sel",sk:"v",sd:-1,cf:""};try{history.replaceState(null,"","#seg-"+SID+"-"+BUILD);}catch(_){}render();return;}
+  if(dd().classList.contains("open")&&!e.target.closest("#segdd"))ddOpen(false);
+  const ck=e.target.closest("[data-cpk]");if(ck){copyText(orig(+ck.dataset.cpk));return;}
+  if(e.target.closest("[data-more]")){openCopy();return;}
+  const vb=e.target.closest("[data-ver]");if(vb){const s=seg();s.vi=+vb.dataset.ver;s.ad=s.vers[s.vi];render();return;}
+  const cf=e.target.closest("[data-cf]");if(cf){KV.cf=KV.cf===cf.dataset.cf?"":cf.dataset.cf;renderKw();return;}
+  const kv=e.target.closest("[data-kv]");if(kv){const [k,v]=kv.dataset.kv.split(":");KV[k]=v;renderKw();return;}
+  if(e.target.closest("[data-low]")){KV.low=!KV.low;renderKw();return;}
+  if(e.target.closest("[data-chips]")){KV.chips=!KV.chips;render();return;}   // 칩 · 위 20개 · 복사는 늘 전체
+  const so2=e.target.closest("[data-sort]");if(so2){const k=so2.dataset.sort;if(KV.sk===k)KV.sd=-KV.sd;else{KV.sk=k;KV.sd=k==="k"?1:-1;}renderKw();return;}
+  if(e.target.closest("[data-xlsx]")){xlsx();return;}
+  const dl=e.target.closest("dialog");if(dl&&(e.target.closest("[data-close]")||e.target===dl)){dl.close();return;}
+  const pb=e.target.closest("[data-pv]");if(pb){PV.i=(PV.i+ +pb.dataset.pv+PV.combos.length)%PV.combos.length;showPv(+pb.dataset.pv);pvAuto();return;}
+  if(e.target.closest("[data-copykw]")){const ks=seg().all.filter(r=>r[5]);copyText(ks.map(k=>k[0]).join("\n"),tr("toast.kwCopied",{n:ks.length}));return;}
+  const c=e.target.closest("[data-copy]");if(c)copyText(c.dataset.copy);
+});
+})();
+</script>
+</body>
+</html>

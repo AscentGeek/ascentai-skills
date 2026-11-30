@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="{{HTML_LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{L:page.title}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+{{FONT_LINK}}
+<style>{{INLINED_CSS}}</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="eyebrow" id="product"></div>
+      <h1>{{L:page.title}}</h1>
+    </div>
+    <button class="btn" type="button" data-xlsx>{{L:btn.xlsx}}</button>
+  </div>
+
+  <div class="seg">
+    <div><span class="lbl">{{L:seg.label}}</span><br><div class="segdd" id="segdd"></div></div>
+  </div>
+
+  <nav class="gts" aria-label="{{L:nav.dirs}}" id="dirs"></nav>
+
+
+  <div class="card pvcard">
+    <div class="adh">
+      <span class="ttl vers" role="tablist" aria-label="{{L:vers.aria}}" id="vers"></span>
+      <span class="acts">
+        <span class="cseg" role="group" aria-label="{{L:pv.ratio}}" id="ratios"></span>
+        <button type="button" class="tog popen" id="popen">{{L:btn.viewPrompt}}</button>
+      </span>
+    </div>
+    <div class="pvgrid">
+      <div class="pvl"><div class="view" id="view"><div class="frame" id="frame"></div></div><div class="gthumbs" id="gthumbs" hidden></div></div>
+      <div class="editor">
+        <div class="vmeta"><span class="vtags" id="cap0"></span><span class="vcap" id="cap1"></span></div>
+        <section class="ebox">
+          <div class="ebox-h"><b>{{L:ed.selected}}</b></div>
+          <div class="ebox-b" id="cview">
+            <p class="cv-head" id="cvHead"></p>
+            <p class="cv-sub" id="cvSub"></p>
+            <div class="cv-cta"><span>CTA</span><b id="cvCta"></b></div>
+          </div>
+        </section>
+        <section class="ebox">
+          <div class="ebox-h"><b>{{L:ds.vp}}</b></div>
+          <div class="ebox-b"><ol class="vpl" id="vp"></ol></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="card kwcard">
+      <h2 class="kw-h">{{L:kw.title}}</h2>
+      <div class="kwscroll"><table class="kwt" id="kwt">
+        <thead id="khead"></thead>
+        <tbody id="kwb"></tbody>
+      </table></div>
+      <p class="none" id="kwnone" hidden>{{L:kw.none}}</p>
+    </section>
+    <aside class="card setup" id="setup" aria-live="polite"></aside>
+  </div>
+
+  <dialog class="dlg" id="pdlg">
+    <div class="dlg-h"><b id="dlgtitle"></b><button type="button" class="dlg-x" data-close aria-label="{{L:btn.close}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <div class="dlg-b">
+      <div class="dlg-sec dlg-first"><h3 class="ds-sub">{{L:pr.title}}</h3><span class="cseg" role="group" aria-label="{{L:pr.title}}" id="pvars"></span><button class="btn" type="button" data-copy="prompt">{{L:btn.copyPrompt}}</button></div>
+      <p class="lede">{{L:pr.lead}}</p>
+      <pre id="prompt"></pre>
+    </div>
+  </dialog>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="application/json" id="data">/*DATA*/</script>
+<script type="application/json" id="labels">/*LABELS*/</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("data").textContent);
+  var L = JSON.parse(document.getElementById("labels").textContent);
+  function tr(k, o) { var s = L[k] == null ? k : L[k]; Object.keys(o || {}).forEach(function (x) { s = s.split("{" + x + "}").join(o[x]); }); return s; }
+  function fill(t, o) { return t.replace(/\{(\w+)\}/g, function (m, k) { return o[k] == null ? m : o[k]; }); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  function lines(s) { return String(s).split("\n").map(function (x) { return x.trim(); }).filter(Boolean); }
+  function $(id) { return document.getElementById(id); }
+  function glen(s) { return Array.from(String(s).replace(/\n/g, "")).length; }
+
+  // 세그먼트 · 한 페이지에 여러 세그먼트 (search-ad 처럼 타겟 세그먼트 드롭다운) · 처음은 마지막에 만든 세그먼트
+  function firstDir(sid) { var ds = D.dirs.filter(function (d) { return d.sid === sid; }); return ds.filter(function (d) { return d.main; })[0] || ds.filter(function (d) { return !d.base; })[0] || ds[0]; }
+  var main = firstDir(D.cur);
+  var state = { seg: D.cur, d: main.k, z: D.sizes[0].key, m: "ph", pi: 0, copy: {} };
+  D.dirs.forEach(function (d) { state.copy[d.k] = Object.assign({}, d.copy); });
+  function dir() { return D.dirs.filter(function (d) { return d.k === state.d; })[0]; }
+  function size() { return D.sizes.filter(function (z) { return z.key === state.z; })[0]; }
+  function usePhoto(d) { return !!D.img && (!d.gen || state.m === "photo"); }
+
+  // ── 시안 배치 · 글자 자리(preset) → 글자 칸 · 이미지 칸 (비율 0~1) · 세이프존 · 스토리 화면 가림 영역
+  var SZ = { wide:{sub:24,head:62,cta:20,ctah:58,logo:16,gap:16}, square:{sub:34,head:88,cta:28,ctah:80,logo:20,gap:24},
+             portrait:{sub:36,head:92,cta:30,ctah:84,logo:20,gap:24}, story:{sub:40,head:104,cta:34,ctah:96,logo:22,gap:26} };
+  function zones(z, preset) {
+    var S = z.safe / 100, top = Math.max(S, z.ui[0]), bot = 1 - Math.max(S, z.ui[1]), t, im;
+    if (preset === "left") { t = [S, top, .42 - S, bot - top]; im = [.40, 0, .60, 1]; }
+    else if (preset === "right") { t = [.58, top, .42 - S, bot - top]; im = [0, 0, .60, 1]; }
+    else if (preset === "top") { t = [S, top, 1 - 2 * S, .42 - top]; im = [0, .40, 1, .60]; }
+    else if (preset === "bottom") { t = [S, .58, 1 - 2 * S, bot - .58]; im = [0, 0, 1, .58]; }
+    else { t = [.14, .30, .72, .40]; im = [0, 0, 1, 1]; }
+    if (t[3] < .2) { t[1] = Math.max(top, bot - .2); t[3] = bot - t[1]; if (preset === "bottom") im = [0, 0, 1, t[1]]; }
+    return { t: t, im: im, logo: [S, Math.max(S, z.ui[0] ? S : S)] };
+  }
+  function pct(a) { return "left:" + a[0] * 100 + "%;top:" + a[1] * 100 + "%;width:" + a[2] * 100 + "%;height:" + a[3] * 100 + "%"; }
+  function bannerHTML() {
+    var d = dir(), z = size(), c = state.copy[d.k], P = d.z[z.key], s = SZ[z.kind], zn = zones(z, P.preset);
+    var side = P.preset === "left" || P.preset === "right", k = side ? .82 : 1, al = side ? "al-l" : "al-c";
+    var media = usePhoto(d)
+      ? '<img class="img" alt="" src="' + D.img + '" style="' + pct(zn.im) + '">'
+      : '<div class="ph"></div><div class="phl" style="left:' + (zn.im[0] + zn.im[2] / 2) * 100 + '%;top:' + (zn.im[1] + zn.im[3] / 2) * 100 + '%;font-size:' + Math.round(s.sub * .9) + 'px"><b style="font-size:' + Math.round(s.sub * 1.1) + 'px">' + esc(tr("pv.ph")) + '</b></div>';
+    var hl = lines(c.head);
+    var sub = c.sub.trim() ? '<div class="sub" style="font-size:' + Math.round(s.sub * k) + 'px">' + esc(c.sub) + '</div>' : "";
+    var head = hl.length ? '<div class="head" style="font-size:' + Math.round(s.head * k) + 'px">' + hl.map(esc).join("<br>") + '</div>' : "";
+    var cta = c.cta.trim() ? '<div class="cta" style="font-size:' + Math.round(s.cta * k) + 'px;height:' + Math.round(s.ctah * k) + 'px;padding:0 ' + Math.round(s.ctah * k * .5) + 'px;margin-top:' + s.gap * .5 + 'px">' + esc(c.cta) + ' →</div>' : "";
+    var logoPad = (P.preset === "left" || P.preset === "top") ? ";padding-top:" + (s.logo * 2.6 + s.gap) + "px" : "";
+    return media + '<div class="col ' + al + '" style="' + pct(zn.t) + ';gap:' + s.gap + 'px' + logoPad + '">' + sub + head + cta + '</div>';
+  }
+  // 헤드라인 · 입력한 줄바꿈만 쓰고 더 꺾지 않는다 · 칸보다 길면 글자 크기를 줄인다 (프롬프트 지시와 같음 · 자르지 않고 줄인다)
+  function fitText() {
+    var col = $("frame").querySelector(".bn .col");
+    if (!col) return;
+    col.querySelectorAll(".head, .sub").forEach(function (el) {
+      el.style.whiteSpace = "nowrap";
+      var fs = parseFloat(el.style.fontSize) || 40;
+      while (el.scrollWidth > col.clientWidth && fs > 12) { fs -= 1; el.style.fontSize = fs + "px"; }
+    });
+  }
+  function fit() {
+    fitText();
+    var z = size(), view = $("view"), fr = $("frame");
+    // 미리보기 · 왼쪽 칸 폭 · 오른쪽(카피 · 비주얼 포인트) 높이만큼 크게 · 좁은 화면(세로로 쌓임)에서는 높이 520 까지
+    var ed = document.querySelector(".pvgrid .editor"), stacked = ed && ed.getBoundingClientRect().top > view.getBoundingClientRect().bottom - 4;
+    var extra = $("gthumbs").hidden || $("view").parentNode.classList.contains("side") ? 0 : 88;
+    var pvl = view.parentNode, side = pvl.classList.contains("side");
+    view.style.flex = side ? "0 0 auto" : "";   // 세로 배너 · 미리보기 칸을 배너 폭만큼만 · 썸네일과 붙여 가운데로
+    var availW = side ? pvl.clientWidth - $("gthumbs").offsetWidth - 12 : view.clientWidth, availH = stacked || !ed ? 520 : Math.max(ed.offsetHeight - extra, 360);
+    var k = Math.min(availW / z.w, availH / z.h, 1);
+
+    fr.style.width = Math.round(z.w * k) + "px"; fr.style.height = Math.round(z.h * k) + "px";
+    var bn = fr.querySelector(".bn"); if (bn) bn.style.transform = "scale(" + k + ")";
+  }
+
+  // ── 프롬프트 · 앞부분(제품 · 레퍼런스 · 비주얼 포인트 · 배치)은 렌더가 만든 그대로 · 글자만 문구 · 글자 수로 조립
+  function prompt(pi) { var d = dir(), z = size(); return d.z[z.key].ps[pi == null ? state.pi : pi]; }   // 프롬프트 3개 · 코드가 조립 (render_report.py prompts)
+
+
+  function renderData() {
+    // 인텐트 그룹 키워드 · 리스닝마인드 키워드 표 순서 (연간 총 검색량 제외) · 정렬 · x = [키워드, 월 평균, 의도, CPC, 경쟁도, 3개월 증감률, 최근 12개월]
+    var d = dir(), kw = ((d.ev || {}).kw || []).slice();
+    var col = { k: 0, v: 1, c: 3, p: 4, y: 5 }[KV.sk], rank = { low: 1, medium: 2, high: 3 };
+    kw.sort(function (a, b) {
+      var x = a[col], y = b[col];
+      if (KV.sk === "p") { x = rank[x] || 0; y = rank[y] || 0; }
+      if (KV.sk === "k") return String(x).localeCompare(String(y)) * KV.sd;
+      return ((x == null ? -1 : x) - (y == null ? -1 : y)) * KV.sd || b[1] - a[1];
+    });
+    // 열 제목 · 정렬 + 설명 말풍선 (리스닝마인드 키워드 표처럼 · 제목에 마우스를 올리면)
+    function tip(t) { return t ? '<span class="tip" role="tooltip">' + esc(t) + "</span>" : ""; }
+    function th(k, lab, cls, t) { var on = KV.sk === k; return '<th class="' + (cls || "") + ' sortable' + (t ? " hastip" : "") + (on ? " on" : "") + '" data-sort="' + k + '">' + esc(lab) + "<em>" + (on ? (KV.sd < 0 ? "↓" : "↑") : "↕") + "</em>" + tip(t) + "</th>"; }
+    function th0(lab, cls, t) { return '<th class="' + (cls || "") + (t ? " hastip" : "") + '">' + esc(lab) + tip(t) + "</th>"; }
+    $("khead").innerHTML = "<tr>" + th("k", tr("col.kw")) + th("v", tr("col.avgVol"), "num", tr("tip.avgVol")) + th("y", tr("col.chg"), "num", tr("tip.chg")) +
+      th0(tr("col.trend"), "", tr("tip.trend")) + th("c", tr("col.cpc"), "num", tr("tip.cpc")) + th("p", tr("col.comp"), "", tr("tip.comp")) +
+      th0(tr("col.intent"), "", tr("tip.intent")) + "</tr>";
+    function chg(v) { if (v == null) return '<td class="num dim">–</td>'; var p = Math.round(v * 100); return '<td class="num ' + (p > 0 ? "up" : p < 0 ? "down" : "dim") + '">' + (p > 0 ? "+" : "") + p + "%</td>"; }
+    function spark(m) {   // 최근 12개월 · 오래된 달 → 최근 달
+      if (!m || m.length < 2) return '<td class="dim">–</td>';
+      var mx = Math.max.apply(null, m) || 1, w = 56, h = 18;
+      var pts = m.map(function (v, i) { return (i * w / (m.length - 1)).toFixed(1) + "," + (h - 2 - v / mx * (h - 4)).toFixed(1); }).join(" ");
+      return '<td class="trend"><svg viewBox="0 0 ' + w + " " + h + '" width="' + w + '" height="' + h + '" aria-hidden="true"><polyline points="' + pts + '" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg></td>';
+    }
+    $("kwt").hidden = !kw.length; $("kwnone").hidden = !!kw.length;
+    function rowH(x) {
+      var it = String(x[2] || "").split("").map(function (c) { return tr("intent." + c); }).join("/") || "–";
+      return "<tr><td>" + esc(x[0]) + '</td><td class="num">' + Number(x[1]).toLocaleString() + "</td>" + chg(x[5]) + spark(x[6]) +
+        '<td class="num dim">' + (x[3] == null ? "–" : "$" + Number(x[3]).toFixed(2)) + '</td><td class="dim">' + esc(x[4] ? tr("comp." + x[4]) : "–") + '</td><td class="dim">' + esc(it) + "</td></tr>";
+    }
+    // 위 KW_MAX 개만 보이고 나머지는 접어 둔다 (지금 정렬 순서 · 세 스킬 같은 표)
+    var hi = kw.slice(0, KW_MAX), low = kw.slice(KW_MAX);
+    $("kwb").innerHTML = hi.map(rowH).join("") + (low.length ? '<tr class="lowtog"><td colspan="7"><button type="button" class="lowbtn" data-low>' +
+      esc(KV.low ? tr("low.fold") : tr("low.open", { n: low.length })) +
+      '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(' + (KV.low ? 180 : 0) + 'deg)"><path d="M4 6l4 4 4-4"/></svg></button></td></tr>' +
+      (KV.low ? low.map(rowH).join("") : "") : "");
+    $("vp").innerHTML = (d.vp || []).map(function (v, i) {
+      return '<li><span class="sn">' + (i + 1) + "</span><p>" + esc(v) + "</p></li>";
+    }).join("");
+  }
+  // 오른쪽 패널 · search-ad 「인텐트 그룹」 패널과 같은 모양 (소구 포인트 · 검색 특징 · 핵심 소구점 · 키워드 · 이미지 연출)
+  function renderSummary() {
+    var d = dir(), kw = (d.ev || {}).kw || [];
+    function blk(h, body, extra) { return body ? '<div class="blk"><div class="blk-h"><b>' + esc(h) + "</b>" + (extra || "") + "</div>" + body + "</div>" : ""; }
+    function note(v) { return v ? '<div class="note">' + esc(v) + "</div>" : ""; }
+    $("setup").innerHTML = "<h2>" + esc(tr("setup.title")) + "</h2>" +
+      blk(tr("setup.name"), note(d.gname)) +
+      blk(tr("setup.feat"), note(d.feat)) +
+      blk(tr("setup.point"), note(d.point)) +
+      (kw.length ? blk(tr("setup.kw", { n: kw.length }), '<div class="kwlist">' + (KV.chips ? kw : kw.slice(0, KW_MAX)).map(function (x) { return "<span>" + esc(x[0]) + "</span>"; }).join("") +
+        (kw.length > KW_MAX ? '<button type="button" class="kwmore" data-chips>' + esc(KV.chips ? tr("low.fold") : tr("low.open", { n: kw.length - KW_MAX })) + "</button>" : "") + "</div>",
+        '<button type="button" class="mini" id="copykw">' + esc(tr("btn.copykw")) + "</button>") : "");
+    var b = $("copykw");
+    if (b) b.onclick = function () {
+      var txt = kw.map(function (x) { return x[0]; }).join("\n"), msg = tr("toast.kwCopied", { n: kw.length });
+      try { navigator.clipboard.writeText(txt).then(function () { toast(msg); }, function () { toast(tr("toast.sel")); }); } catch (err) { toast(tr("toast.sel")); }
+    };
+  }
+  function render() {
+    var d = dir();
+    if (d.zs.indexOf(state.z) < 0) state.z = d.zs[0];   // 버전마다 비율이 다르다 · 없는 비율이면 첫 비율로
+    var z = size(), c = state.copy[d.k];
+    // 탭 = 소구 (기본 방향) · 같은 소구로 더 만든 방향(A2 …)은 탭 안의 버전으로
+    var grp = d.base || d.k;
+    var sg = D.segs.filter(function (x) { return x.sid === state.seg; })[0] || D.segs[0];
+    $("segdd").innerHTML = '<button type="button" class="segbtn" data-segbtn aria-haspopup="listbox" aria-expanded="false">' + esc(sg.name) + '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4" stroke-width="2.2"/></svg></button>' +
+      '<div class="segmenu" role="listbox">' + D.segs.map(function (x) {
+        var cur = x.sid === state.seg;
+        return '<button type="button" class="segopt" role="option" aria-selected="' + cur + '" data-seg="' + x.sid + '"><i>' + (cur ? "✓" : "") + "</i>" + esc(x.name) +
+          "<span>" + esc(tr("seg.opt", { n: x.n, v: Number(x.vol).toLocaleString() })) + "</span></button>";
+      }).join("") + "</div>";
+    $("dirs").innerHTML = D.dirs.filter(function (x) { return !x.base && x.sid === state.seg; }).map(function (x) {
+      return '<button type="button" class="gt" data-d="' + x.k + '" aria-pressed="' + (x.k === grp) + '"><b>' + esc(x.gname) + "</b>" +
+        "</button>";
+    }).join("");
+    $("ratios").innerHTML = D.sizes.filter(function (x) { return d.zs.indexOf(x.key) >= 0; }).map(function (x) { return '<button type="button" data-z="' + x.key + '" aria-pressed="' + (x.key === state.z) + '" title="' + x.px + '">' + x.r + "</button>"; }).join("");
+    $("ratios").hidden = d.zs.length < 2;
+    // 생성 이미지 (선택) · 있으면 처음엔 그것을 보여 준다 · 글자가 이미 그려져 있어 덧씌우지 않는다
+    var gl = (d.gimg || {})[z.key] || [];   // 이미지 3장 (프롬프트 1 · 2 · 3 순서 · 못 만든 장은 null)
+    if (gl.length && !gl[state.pi]) state.pi = gl.findIndex(Boolean);
+    var gimg = gl[state.pi];
+    state.m = gimg ? "gen" : "ph";   // 생성 이미지가 있으면 늘 그것 · 없으면 배치 가이드 (전환 버튼 없음)
+    var wire = !usePhoto(d), C = D.colors;
+    var vars = wire ? "" : ";--bn-bg:" + C.bg + ";--bn-text:" + C.text + ";--bn-sub:" + C.sub + ";--bn-btn:" + C.button + ";--bn-btn-text:" + C.buttonText;
+    $("frame").innerHTML = state.m === "gen" && gimg
+      ? '<div class="bn" style="width:' + z.w + "px;height:" + z.h + 'px"><img class="gimg" alt="" src="' + gimg + '"></div>'
+      : '<div class="bn' + (wire ? " wire" : "") + '" style="width:' + z.w + "px;height:" + z.h + "px" + vars + '">' + bannerHTML() + "</div>";
+    $("gthumbs").hidden = !(state.m === "gen" && gl.filter(Boolean).length > 1);
+    // 썸네일 · 배너 비율 그대로 · 세로 배너(9:16 · 4:5)는 미리보기 오른쪽에 세로로 (아래에 두면 좁은 미리보기 밑에 빈자리가 크다)
+    $("view").parentNode.classList.toggle("side", !$("gthumbs").hidden && z.h > z.w);
+    $("gthumbs").innerHTML = gl.map(function (u, i) {
+      return u ? '<button type="button" data-gi="' + i + '" aria-pressed="' + (i === state.pi) + '" aria-label="' + esc(tr("pv.imgN", { n: i + 1 })) + '"><img alt="" src="' + u + '" style="aspect-ratio:' + z.w + "/" + z.h + '"></button>' : "";
+    }).join("");
+    $("pvars").innerHTML = d.z[z.key].ps.map(function (x, i) {
+      return '<button type="button" data-pi="' + i + '" aria-pressed="' + (i === state.pi) + '">' + esc(tr("pv.imgN", { n: i + 1 })) + "</button>";
+    }).join("");
+    $("cap1").textContent = z.r + " " + z.px;
+    // 이 시안의 카피 유형 · 톤 · 그림 · 미리보기 왼쪽 위 태그 (프롬프트 모달 제목 아래 태그와 같은 모양)
+    $("cap0").innerHTML = [tr("type." + d.type), tr("tone." + d.tone)]
+      .filter(Boolean).map(function (x) { return "<i>" + esc(x) + "</i>"; }).join("");
+    // 버전 · 이 인텐트 그룹의 시안들 (A · A2 …) · 칩은 시안 번호만 · 유형 · 톤 · 그림은 미리보기 아래 왼쪽 (cap0)
+    // 시안 고르기 · 개수와 상관없이 같은 세그먼트 버튼 (채운 칸 = 선택 · 탭을 오가도 모양이 같다)
+    var vs = D.dirs.filter(function (x) { return (x.base || x.k) === grp; });
+    $("vers").innerHTML = '<span class="cseg">' + vs.map(function (x, i) {
+      var on = x.k === d.k;   // 비율 · 보기 토글과 같은 세그먼트 버튼 (.cseg)
+      return '<button type="button" role="tab" aria-selected="' + on + '" aria-pressed="' + on + '" data-v="' + x.k + '">' +
+        esc(tr("ver.n").replace("{n}", i + 1)) + "</button>";
+    }).join("") + "</span>";
+    $("cvHead").textContent = lines(c.head).join(" ");
+    $("cvSub").textContent = c.sub;
+    $("cvCta").textContent = c.cta;
+    renderSummary();
+    renderData();
+    $("prompt").textContent = prompt();
+    var gd = D.dirs.filter(function (x) { return x.k === (d.base || d.k); })[0] || d;
+    // 제목 = 인텐트 그룹 · 시안 n · 아래 줄에 유형 · 톤 · 그림 · 비율 태그
+    var vn = D.dirs.filter(function (x) { return (x.base || x.k) === (d.base || d.k); }).map(function (x) { return x.k; }).indexOf(d.k) + 1;
+    $("dlgtitle").innerHTML = esc([gd.gname, tr("ver.n").replace("{n}", vn)].filter(Boolean).join(" · ")) + '<span class="dtags">' +
+      [tr("type." + d.type), tr("tone." + d.tone), z.r + " " + z.px]
+        .filter(Boolean).map(function (x) { return "<i>" + esc(x) + "</i>"; }).join("") + "</span>";
+    fit();
+  }
+
+  $("product").textContent = D.product;
+  // 세그먼트 드롭다운 · search-ad 와 같은 동작 (열기 · 닫기 · 방향키 · Esc)
+  function ddOpen(o) { var dd = $("segdd"); dd.classList.toggle("open", o); var b = dd.querySelector("[data-segbtn]"); if (b) b.setAttribute("aria-expanded", o); if (o) { var c = dd.querySelector('[aria-selected="true"]'); if (c) c.focus(); } }
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("[data-segbtn]")) { ddOpen(!$("segdd").classList.contains("open")); return; }
+    var so = e.target.closest("[data-seg]");
+    if (so) { state.seg = +so.dataset.seg; var f = firstDir(state.seg); state.d = f.k; ddOpen(false); render(); return; }
+    if ($("segdd").classList.contains("open") && !e.target.closest("#segdd")) ddOpen(false);
+  });
+  document.addEventListener("keydown", function (e) {
+    var dd = $("segdd"); if (!dd.classList.contains("open")) return;
+    var os = Array.prototype.slice.call(dd.querySelectorAll(".segopt")), i = os.indexOf(document.activeElement);
+    if (e.key === "Escape") { ddOpen(false); dd.querySelector("[data-segbtn]").focus(); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); os[(i + 1) % os.length].focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); os[(i - 1 + os.length) % os.length].focus(); }
+  });
+
+  $("dirs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { state.d = b.dataset.d; render(); } });
+  // 열 설명 말풍선 · 표가 가로 스크롤 상자 안에 있어 CSS 말풍선은 잘린다 → 페이지 맨 위층에 하나 띄운다
+  var TIP = document.createElement("div"); TIP.className = "ftip"; TIP.setAttribute("role", "tooltip"); document.body.appendChild(TIP);
+  document.addEventListener("mouseover", function (e) {
+    var th = e.target.closest && e.target.closest("th.hastip");
+    if (!th) { TIP.classList.remove("show"); return; }
+    var t = th.querySelector(".tip"); if (!t) return;
+    TIP.textContent = t.textContent;
+    var r = th.getBoundingClientRect();
+    TIP.classList.add("show");
+    var w = TIP.offsetWidth, x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
+    TIP.style.left = x + "px"; TIP.style.top = (r.top - TIP.offsetHeight - 6 + window.scrollY) + "px";
+  });
+  var KV = { sk: "v", sd: -1, low: false, chips: false }; var KW_MAX = 20;   // 키워드 표 정렬 · 기본 월 검색량 큰 순
+  $("khead").addEventListener("click", function (e) {
+    var t = e.target.closest("[data-sort]"); if (!t) return;
+    var k = t.dataset.sort; if (KV.sk === k) KV.sd = -KV.sd; else { KV.sk = k; KV.sd = k === "k" ? 1 : -1; }
+    renderData();
+  });
+  $("kwb").addEventListener("click", function (e) { if (e.target.closest("[data-low]")) { KV.low = !KV.low; renderData(); } });
+  $("setup").addEventListener("click", function (e) { if (e.target.closest("[data-chips]")) { KV.chips = !KV.chips; renderSummary(); } });   // 칩 · 위 20개 · 복사는 늘 전체
+  $("vers").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { state.d = b.dataset.v; render(); } });
+  $("ratios").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { state.z = b.dataset.z; render(); } });
+  $("gthumbs").addEventListener("click", function (e) { var b = e.target.closest("[data-gi]"); if (b) { state.pi = +b.dataset.gi; render(); } });
+  $("pvars").addEventListener("click", function (e) { var b = e.target.closest("[data-pi]"); if (b) { state.pi = +b.dataset.pi; render(); } });
+  // 선택한 카피는 읽기 전용 · 문구를 바꾸려면 채팅으로 (banner.json 을 고쳐 다시 렌더 · 페이지 · 프롬프트 · 엑셀 · 이미지가 같은 문구)
+  // 프롬프트 보기 · 모달 (search-ad 카피 전체 보기와 같은 방식)
+  $("popen").addEventListener("click", function () { $("pdlg").showModal(); if (document.activeElement) document.activeElement.blur(); });
+  $("pdlg").addEventListener("click", function (e) { if (e.target.closest("[data-close]") || e.target === this) this.close(); });
+  function toast(m) { var t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, 1600); }
+  document.querySelectorAll("[data-copy]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var id = b.dataset.copy, el = $(id), msg = tr("toast.prompt");
+      function fallback() { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); toast(tr("toast.sel")); }
+      try { navigator.clipboard.writeText(el.textContent).then(function () { toast(msg); }, fallback); } catch (err) { fallback(); }
+    });
+  });
+// 엑셀(.xlsx) 만들기 — 압축 없는 zip
+  const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+  const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+  function zip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+    const u16=n=>[n&255,(n>>>8)&255],u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+    files.forEach(([name,txt])=>{const nb=enc.encode(name),db=enc.encode(txt),c=crc32(db);
+      const lh=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0)]);
+      parts.push(lh,nb,db);
+      cen.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nb);
+      off+=lh.length+nb.length+db.length;});
+    const csz=cen.reduce((n,p)=>n+p.length,0),n=files.length;
+    const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(n),...u16(n),...u32(csz),...u32(off),...u16(0)]);
+    return new Blob([...parts,...cen,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});}
+  const xe=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  function colL(i){let s="";i++;while(i){const r=(i-1)%26;s=String.fromCharCode(65+r)+s;i=Math.floor((i-1)/26);}return s;}
+  function sheet(rows,widths){return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{const ref=colL(ci)+(ri+1),st=ri===0?' s="1"':(typeof v==="number"&&String(v).includes(".")?' s="2"':(typeof v==="number"?' s="3"':""));return v==null||v===""?"":typeof v==="number"?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`;}).join("")}</row>`).join("")}</sheetData></worksheet>`;}
+  var XSTYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  // 엑셀 · 프롬프트 시트 (탭 · 버전 · 비율마다 한 줄) + 키워드 시트 (탭마다 소구 근거 키워드) · search-ad 와 같은 다운로드
+  function xlsx() {
+    var keep = { d: state.d, z: state.z }, pr = [[tr("xl.tab"), tr("xl.ver"), tr("xl.type"), tr("xl.tone"), tr("xl.ratio"), tr("xl.size"),
+      tr("xl.head"), tr("xl.sub"), "CTA", tr("xl.img"), tr("pr.title")]], kw = [[tr("xl.tab"), tr("col.kw"), tr("col.avgVol"), tr("col.chg"), tr("col.cpc"), tr("col.comp"), tr("col.intent")]];
+    D.dirs.forEach(function (d) {
+      var g = D.dirs.filter(function (x) { return x.k === (d.base || d.k); })[0] || d, c = state.copy[d.k];
+      var vn = D.dirs.filter(function (x) { return (x.base || x.k) === (d.base || d.k); }).map(function (x) { return x.k; }).indexOf(d.k) + 1;
+      d.zs.forEach(function (zk) {
+        state.d = d.k; state.z = zk;
+        var z = size();
+        d.z[zk].ps.forEach(function (t, i) {
+          pr.push([g.gname, tr("ver.n").replace("{n}", vn), tr("type." + d.type), tr("tone." + d.tone),
+            z.r, z.px, lines(c.head).join(" / "), c.sub, c.cta, i + 1, t]);
+        });
+      });
+      if (!d.base) ((d.ev || {}).kw || []).forEach(function (x) {
+        kw.push([d.gname, x[0], x[1], x[5] == null ? "" : Math.round(x[5] * 100) + "%", x[3] == null ? "" : x[3], x[4] ? tr("comp." + x[4]) : "",
+          String(x[2] || "").split("").map(function (c) { return tr("intent." + c); }).join("/")]);
+      });
+    });
+    state.d = keep.d; state.z = keep.z;
+    var names = [tr("xl.sheetPrompt"), tr("xl.sheetKw")];
+    var files = [["[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],
+      ["_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ["xl/workbook.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + names.map(function (n, i) { return '<sheet name="' + xe(n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join("") + "</sheets></workbook>"],
+      ["xl/_rels/workbook.xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + names.map(function (n, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join("") + '<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+      ["xl/styles.xml", XSTYLES],
+      ["xl/worksheets/sheet1.xml", sheet(pr, [24, 8, 12, 14, 7, 11, 28, 28, 12, 8, 90])],
+      ["xl/worksheets/sheet2.xml", sheet(kw, [24, 28, 12, 10, 8, 8, 14])]];
+    if (!DL) { toast(tr("toast.noDl")); return; }
+    DL.save({ filename: tr("xl.file", { brand: D.brand || "", name: D.product }).replace(/\s+/g, "_"), data: zip(files) })
+      .then(function () { toast(tr("toast.dlOk")); }, function (e) { var c = e && e.code; if (c === "declined") return; toast(c === "rate_limited" ? tr("toast.rate") : tr("toast.dlFail")); });
+  }
+  var DL = null;
+  (function () { try { Promise.resolve(window.claude && window.claude.use("downloads")).then(function (x) { DL = x || null; var b = document.querySelector("[data-xlsx]"); if (b) b.style.display = DL ? "" : "none"; }, function () { var b = document.querySelector("[data-xlsx]"); if (b) b.style.display = "none"; }); } catch (e) { var b = document.querySelector("[data-xlsx]"); if (b) b.style.display = "none"; } })();
+  document.querySelector("[data-xlsx]").addEventListener("click", xlsx);
+  window.addEventListener("resize", fit);
+  render();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>

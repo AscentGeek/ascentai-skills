@@ -5,6 +5,49 @@
 
 ---
 
+## 광고 제작 3종 추가 · 2026-12-01
+
+기존 리포트의 버전과 무관한 **신규 스킬 추가**다. 분석 리포트 버전은 건드리지 않았다.
+
+| 스킬 | 산출물 | 버전 |
+|---|---|---|
+| `lm-search-ad` | 검색광고 인텐트 그룹 · RSA 카피 | 1.1.0 |
+| `lm-ad-banner` | 배너 카피 · 비주얼 포인트 · 영문 이미지 프롬프트 | 1.0.0 |
+| `lm-ad-storyboard` | 숏폼 영상 광고 콘티 | 1.0.0 |
+
+출처는 허진영님이 개발한 zip 3벌이고, 이 저장소의 소스 레이아웃
+(`skills/<스킬>/{render,styles,templates,labels,references}` + `skill.yaml`)으로
+풀어 넣었다. 공용 코드(`_core/render/components.py` · `_core/styles/*.css` ·
+`_core/scripts/mcp_cache.py`)는 소스에서 빼고 빌드가 넣게 했다 — zip 쪽 사본은
+이 저장소 `_core` 보다 한 버전 뒤였다(`kw_list_html` 미포함). 광고 3종은 그 함수를
+쓰지 않아 영향이 없다.
+
+### 세그먼트 단계는 세 스킬이 같은 사본을 쓴다
+
+`render/seg_build.py` · `render/seg_common.py` · `references/segment.md` 가
+세 폴더에 똑같이 들어 있다. `borrows` 로 묶지 않은 이유는 `borrows` 가 형제 스킬의
+`templates/` · `labels/` 까지 통째로 가져오기 때문이다 — 배너가 콘티 템플릿을 싣게 된다.
+`fetch_dl.py` 와 같은 선례다. **세그먼트 로직을 고치면 세 폴더를 함께 고칠 것.**
+
+### 산출물 예시 9개
+
+`examples/<스킬>/<스킬>-{kr,jp,us}.html` · 시장마다 제품 1종으로 3스킬을 돌렸다.
+
+| 시장 | 제품 | 세그먼트 → 인텐트 그룹 |
+|---|---|---|
+| kr | 로보락 S10 MaxV Slim | 반려동물 털·배변 사고 → 「반려동물 털 청소」 월 3,594 |
+| jp | BALMUDA The Toaster | 고가 토스터의 값어치 판단 → 「高級機の絞り込み」 월 95,973 |
+| us | Stanley IceFlow 30 oz | 하루 끝까지 얼음이 남길 바람 → 「Cold that lasts」 월 788,835 |
+
+카피는 공식 제품 페이지에 적힌 사실만 썼다 — 가격·할인·수상·순위, 경쟁사명,
+근거 없는 최상급 표현은 넣지 않았다.
+
+### 스킬 수
+
+7종 → **11종**. README 표에서 빠져 있던 `lm-search-context` 도 함께 채웠다.
+
+---
+
 ## 3.0.0
 
 ### 한 줄 요약
