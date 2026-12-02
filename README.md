@@ -35,7 +35,7 @@ ListeningMind **SaaS 고객용** 리포트 스킬. 데이터는 **ListeningMind 
 | `lm-search-demand-report` | 검색 수요 진단 (시장 흐름 대비 변화) | 1.0.1 | `intent_finder` + `cluster_finder`(선택) + `keyword_info` |
 | `lm-season-trend-report` | 시즌·트렌드 분석 (48개월 월별 패턴) | 1.0.0 | `intent_finder` + `cluster_finder` + `keyword_info` |
 | `lm-search-context` | 검색 맥락 맵 (경로를 골라 보는 대화형) | 1.0.0 | `path_finder` + `keyword_info` + `serp` |
-| `lm-trend-issue-report` | 트렌드 이슈 리포트 (구글이 본 최근 이슈와 브랜드 관련도) | 1.2.0 | `trend_finder` + `ai_overview` + `serp` + `keyword_info` |
+| `lm-trend-issue-report` | 트렌드 이슈 리포트 (구글이 본 최근 이슈와 브랜드 관련도) | 1.0.0 | `trend_finder` + `ai_overview` + `serp` + `keyword_info` |
 
 ### 광고 제작 3종
 
