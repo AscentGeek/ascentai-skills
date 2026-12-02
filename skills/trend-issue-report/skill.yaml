@@ -1,0 +1,16 @@
+name: trend-issue-report
+version: "1.0.0"
+slug: trend-issue
+mcp_tools: [trend_finder, cluster_finder, ai_overview, keyword_info, intent_finder, serp]
+vendor_chart: false
+# 리포트를 쓸 수 있는 언어 · 실행 시 --lang 으로 고른다
+report_langs: [kr, jp, us]
+# 공용 렌더러(_core)를 쓰지 않는다.
+#
+# 산출물이 파인더 리포트가 아니라 **이슈 지도와 아코디언으로 된 트렌드 리포트**라
+# _shared/render 의 조립 방식과 맞지 않는다. 렌더링은 scripts/tir.py 한 곳에서 한다.
+# 디자인은 토큰을 공용과 맞춘다 (색·폰트·라운드·그림자).
+#
+# 라벨도 _shared/labels 가 아니라 tir.py 안의 LABELS 표에 둔다.
+# (search-context 와 같은 구성이다)
+standalone: true
