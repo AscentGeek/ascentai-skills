@@ -260,16 +260,6 @@ body {
   --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
   color-scheme:light;
 }
-/* 기본은 라이트 · 사용자 화면 모드가 다크면 다크 테마 (세 스킬 같은 값) */
-@media (prefers-color-scheme: dark){
-  :root{
-    --bg:#111317; --surface:#1a1d23; --surface2:#22262e; --line:#2e333c; --text:#e8eaee; --muted:#9aa2b0; --faint:#6b7280;
-    --accent:#D46BEB; --on-accent:#0d1220; --accent-soft:rgba(212,107,235,.14); --bad:#f07a7a;
-    --shadow:rgba(0,0,0,.45); --seg-shadow:rgba(0,0,0,.35);
-    --wire-bg:#1d2026; --wire-s1:#20242b; --wire-s2:#1b1e24; --wire-dash:#3a404b; --wire-text:#e8eaee; --wire-sub:#9aa2b0; --wire-faint:#6b7280;
-    color-scheme:dark;
-  }
-}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 "Noto Sans KR","Noto Sans JP","Noto Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
