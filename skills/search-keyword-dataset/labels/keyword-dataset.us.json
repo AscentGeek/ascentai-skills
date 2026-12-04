@@ -1,0 +1,122 @@
+{
+ "toc": "Contents",
+ "by_need": "By type",
+ "excluded": "Excluded keywords",
+ "rules": "Classification rules",
+ "all": "All keywords",
+ "toc_title": "{seed} search keyword dataset",
+ "meta_seed": "Starting keyword (broad)",
+ "meta_market": "Search market",
+ "meta_period": "Search volume period",
+ "meta_made": "Created",
+ "meta_source": "Source",
+ "source_text": "ListeningMind MCP · intent_finder (collection) · keyword_info (48-month search volume) · {engine}",
+ "toc_head": [
+  "Sheet",
+  "Keywords"
+ ],
+ "how_title": "How to read",
+ "how": [
+  "Keywords without a brand are in the \"Non-brand\" sheet, and keywords with a brand (including comparisons of several brands) are in the \"Brand\" sheet. Each subcategory's \"By type\" sheet holds every keyword of that subcategory, brand and non-brand.",
+  "Use the +/− buttons on the left (or the number buttons at the top) to fold and unfold groups. Non-brand: subcategory → type → group. Brand: brand → product line → type → group. By type: type → group → brand.",
+  "Click a sheet name in the table below to go to that sheet. Click \"← Contents\" at the top right of each sheet to come back here.",
+  "Groups and keywords are sorted by search volume, largest first. Keywords without search volume follow the collection order (Query Finder search volume order)."
+ ],
+ "cols": [
+  "Keyword",
+  "Subcategory",
+  "Company",
+  "Brand",
+  "Product line",
+  "Brand type",
+  "Type",
+  "Group",
+  "Item",
+  "Matched term",
+  "48-month total"
+ ],
+ "excl_col": "Reason excluded",
+ "brand_type": {
+  "brand": "Brand",
+  "compare": "Brand comparison",
+  "category": "Category"
+ },
+ "vol_status": {
+  "measured": "Measured",
+  "not_in_db": "Not in DB",
+  "not_requested": "Not requested"
+ },
+ "no_brand": "[No brand]",
+ "compare_group": "[Brand comparison]",
+ "rules_sub": [
+  "Subcategory",
+  "Terms used (a keyword containing one goes to this subcategory; higher rows win)"
+ ],
+ "rules_need": [
+  "Type",
+  "Group",
+  "Item",
+  "Terms used (higher rows win)"
+ ],
+ "rules_brand": [
+  "Company",
+  "Brand",
+  "Brand spellings",
+  "Product line",
+  "Line spellings",
+  "Line's default subcategory",
+  "Confirmed by user"
+ ],
+ "rules_excl": [
+  "Reason excluded",
+  "Terms used"
+ ],
+ "rules_order_title": "Order of decisions",
+ "rules_order": [
+  "1. A keyword that matches an exclusion rule goes only to the \"Excluded keywords\" sheet.",
+  "2. If a product line spelling is present, the longest one decides the line, and the brand is that line's brand. Without a line, the brand spelling decides. Two or more brands make a \"Brand comparison\".",
+  "3. The subcategory is the category term in the keyword first, else the line's default subcategory, else \"{fallback_sub}\".",
+  "4. The type is the first match in the order of the list above. With no matching term it is \"{fallback_need}\".",
+  "5. Each keyword has exactly one value per column."
+ ],
+ "yes": "Confirmed",
+ "no": "Found in data (not confirmed)",
+ "fallback_sub_label": "{name}",
+ "meta_input": "User input",
+ "engine": {
+  "kr": "Naver + Google total",
+  "jp": "Google search volume",
+  "us": "Google search volume"
+ },
+ "integrity": "Collected keywords {total:,} = analyzed {kept:,} + excluded {excl:,} · 0 missing · nothing omitted or summarized",
+ "no_group": "(no group)",
+ "nonbrand": "Non-brand",
+ "brand_sheet": "Brand",
+ "back_to_toc": "← Contents",
+ "kw_count": "{n:,}",
+ "toc_head_sub": [
+  "Subcategory",
+  "By-type sheet",
+  "Keywords"
+ ],
+ "order_nonbrand": "Subcategory → type → group",
+ "order_brand": "Brand → product line → type → group",
+ "company_col": "Company",
+ "rules_company": "   The company is the company of the brand (including a brand found through its product line). A keyword with only a company name and no brand gets that company.",
+ "partial_match": "Partial seed match (unrelated)",
+ "file_name": "{seed}_search_keyword_dataset{suffix}.xlsx",
+ "file_preview": "_before_volume",
+ "alias_reject": "Not an alias (different context)",
+ "no_line": "[Brand overall]",
+ "source_qf": " · Query Finder files (monthly volume of the keywords in them)",
+ "rules_axis": "Subcategory axis",
+ "adjacent_mark": "(adjacent product group)",
+ "toc_head_more": [
+  "Sheet",
+  "Keywords",
+  "What it holds"
+ ],
+ "desc_excluded": "Keywords left out of the analysis as unrelated to {seed}, with the reason. Nothing deleted.",
+ "desc_rules": "The words that decided subcategory, type, brand and exclusion (to reproduce the result).",
+ "desc_all": "Every analysed keyword, one per row with no groups: raw data for filters and pivots."
+}
