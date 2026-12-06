@@ -1,0 +1,4327 @@
+{
+ "market": "jp",
+ "input": "SUV",
+ "input_type": "넓은 카테고리",
+ "seed": "SUV",
+ "subcategories": [
+  {
+   "name": "軽SUV",
+   "patterns": [
+    "軽\\s*(自動車)?\\s*suv",
+    "suv\\s*軽",
+    "軽自動車",
+    "軽 自動車",
+    "新型軽"
+   ]
+  },
+  {
+   "name": "コンパクトSUV",
+   "patterns": [
+    "コンパクト",
+    "小型",
+    "小さめ",
+    "小さい(?!順)",
+    "bセグメント",
+    "\\bcompact\\b",
+    "\\bsmall",
+    "mini suv",
+    "ミニ(?!\\s*クーパー|クーパー|\\s*クロスオーバー)\\s*suv",
+    "suv\\s*ミニ(?!\\s*クーパー|クーパー)"
+   ]
+  },
+  {
+   "name": "ミドルサイズSUV",
+   "patterns": [
+    "ミドル",
+    "中型",
+    "[cd]セグメント",
+    "\\bmid",
+    "\\bmedium\\b"
+   ]
+  },
+  {
+   "name": "大型SUV",
+   "patterns": [
+    "大型",
+    "フルサイズ",
+    "大きい(?!順)",
+    "でかい",
+    "ラージ",
+    "full ?size",
+    "\\blarge\\b"
+   ]
+  },
+  {
+   "name": "7人乗り・3列SUV",
+   "patterns": [
+    "[678]人乗り",
+    "七人乗り",
+    "八人乗り",
+    "[3三]列",
+    "seater",
+    "third row",
+    "3 row"
+   ]
+  },
+  {
+   "name": "本格SUV・クロカン",
+   "patterns": [
+    "本格",
+    "クロカン",
+    "クロスカントリー",
+    "四駆",
+    "4wd",
+    "4x4",
+    "オフロード",
+    "off ?road",
+    "悪路",
+    "ラダーフレーム"
+   ]
+  },
+  {
+   "name": "クーペSUV",
+   "patterns": [
+    "クーペ",
+    "coupe"
+   ]
+  },
+  {
+   "name": "高級SUV",
+   "patterns": [
+    "高級",
+    "ラグジュアリー",
+    "luxury",
+    "プレミアム",
+    "フラッグシップ"
+   ]
+  },
+  {
+   "name": "EV・PHEV SUV",
+   "patterns": [
+    "電気自動車",
+    "(?<![a-z])ev(?![a-z])",
+    "phev",
+    "プラグイン",
+    "electric"
+   ]
+  },
+  {
+   "name": "ハイブリッドSUV",
+   "patterns": [
+    "ハイブリッ[ドト]",
+    "hybrid"
+   ]
+  },
+  {
+   "name": "ディーゼルSUV",
+   "patterns": [
+    "ディーゼル",
+    "diesel"
+   ]
+  },
+  {
+   "name": "スライドドアSUV",
+   "patterns": [
+    "スライド\\s*ドア"
+   ]
+  },
+  {
+   "name": "5ナンバーSUV",
+   "patterns": [
+    "5ナンバー"
+   ]
+  },
+  {
+   "name": "クロスオーバーSUV",
+   "patterns": [
+    "クロスオーバー(?!.*ミニ)",
+    "crossover"
+   ]
+  },
+  {
+   "name": "外車SUV",
+   "patterns": [
+    "外車",
+    "輸入車",
+    "外国車",
+    "アメ車"
+   ]
+  },
+  {
+   "name": "国産SUV",
+   "patterns": [
+    "国産",
+    "日本車"
+   ]
+  }
+ ],
+ "fallback_subcategory": "SUV 全般",
+ "makers": [
+  {
+   "name": "トヨタ",
+   "label_kr": "토요타",
+   "aliases": [
+    "トヨタ",
+    "toyota",
+    "tiyota"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "ランドクルーザー",
+     "aliases": [
+      "ランクル",
+      "ランドクルーザー",
+      "land cruiser",
+      "プラド",
+      "prado"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ランクル",
+      "ランドクルーザー",
+      "land cruiser"
+     ]
+    },
+    {
+     "name": "FJクルーザー",
+     "aliases": [
+      "fjクルーザー",
+      "fj cruiser",
+      "fj クルーザー"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "ハリアー",
+     "aliases": [
+      "ハリアー",
+      "harrier"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ハリアー",
+      "toyota harrier"
+     ]
+    },
+    {
+     "name": "RAV4",
+     "aliases": [
+      "rav4",
+      "ラブフォー"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "ヤリスクロス",
+     "aliases": [
+      "ヤリスクロス",
+      "ヤリス クロス"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "カローラクロス",
+     "aliases": [
+      "カローラクロス",
+      "カローラ クロス"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "ライズ",
+     "aliases": [
+      "ライズ"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "トヨタ ライズ",
+      "ライズ suv"
+     ]
+    },
+    {
+     "name": "C-HR",
+     "aliases": [
+      "c-hr",
+      "chr"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "クラウン(SUV系)",
+     "aliases": [
+      "クラウン",
+      "crown"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "クラウン suv",
+      "クラウンsuv",
+      "クラウン クロスオーバー",
+      "クラウンクロスオーバー",
+      "クラウン スポーツ",
+      "クラウンスポーツ",
+      "クラウン エステート",
+      "クラウンエステート",
+      "crown suv",
+      "crown crossover"
+     ]
+    },
+    {
+     "name": "センチュリーSUV",
+     "aliases": [
+      "センチュリー",
+      "century"
+     ],
+     "subcategory": "高級SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "センチュリー suv",
+      "センチュリーsuv",
+      "century suv"
+     ]
+    },
+    {
+     "name": "ハイランダー",
+     "aliases": [
+      "ハイランダー",
+      "highlander"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "トヨタ ハイランダー",
+      "toyota highlander"
+     ]
+    },
+    {
+     "name": "bZ4X",
+     "aliases": [
+      "bz4x"
+     ],
+     "subcategory": "EV・PHEV SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "4ランナー",
+     "aliases": [
+      "4runner",
+      "4 runner",
+      "4ランナー"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "ハイラックス",
+     "aliases": [
+      "ハイラックス"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "プリウス",
+     "aliases": [
+      "プリウス",
+      "prius"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    },
+    {
+     "name": "シエンタ",
+     "aliases": [
+      "シエンタ"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    },
+    {
+     "name": "アルファード",
+     "aliases": [
+      "アルファード"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    },
+    {
+     "name": "アクア",
+     "aliases": [
+      "アクア"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    },
+    {
+     "name": "ヤリス",
+     "aliases": [
+      "ヤリス"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    },
+    {
+     "name": "カローラ",
+     "aliases": [
+      "カローラ",
+      "corolla"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    },
+    {
+     "name": "ヴォクシー",
+     "aliases": [
+      "ヴォクシー"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    },
+    {
+     "name": "ハイエース",
+     "aliases": [
+      "ハイエース"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    }
+   ]
+  },
+  {
+   "name": "レクサス",
+   "label_kr": "렉서스",
+   "aliases": [
+    "レクサス",
+    "lexus",
+    "nexus"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "LX",
+     "aliases": [
+      "lx"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "GX",
+     "aliases": [
+      "gx"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "RX",
+     "aliases": [
+      "rx"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "NX",
+     "aliases": [
+      "nx"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "UX",
+     "aliases": [
+      "ux"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "LBX",
+     "aliases": [
+      "lbx"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "ホンダ",
+   "label_kr": "혼다",
+   "aliases": [
+    "ホンダ",
+    "honda",
+    "ho da"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "ヴェゼル",
+     "aliases": [
+      "ヴェゼル",
+      "vezel"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "ZR-V",
+     "aliases": [
+      "zr-v",
+      "zrv",
+      "zr v"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "WR-V",
+     "aliases": [
+      "wr-v",
+      "wrv",
+      "wr v"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "CR-V",
+     "aliases": [
+      "cr-v",
+      "crv",
+      "cr v"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "HR-V",
+     "aliases": [
+      "hr-v",
+      "hrv"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "パイロット",
+     "aliases": [
+      "pilot",
+      "パイロット"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [
+      "スポーツ",
+      "sport",
+      "ミシュラン",
+      "michelin"
+     ],
+     "seed": true,
+     "seed_terms": [
+      "ホンダ パイロット",
+      "honda pilot"
+     ]
+    },
+    {
+     "name": "パスポート",
+     "aliases": [
+      "passport",
+      "パスポート"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ホンダ パスポート",
+      "honda passport"
+     ]
+    },
+    {
+     "name": "フィット",
+     "aliases": [
+      "フィット",
+      "フイット"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    },
+    {
+     "name": "シビック",
+     "aliases": [
+      "シビック"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    },
+    {
+     "name": "インサイト",
+     "aliases": [
+      "インサイト",
+      "イン サイト"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    },
+    {
+     "name": "ステップワゴン",
+     "aliases": [
+      "ステップワゴン"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    },
+    {
+     "name": "フリード",
+     "aliases": [
+      "フリード"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    }
+   ]
+  },
+  {
+   "name": "日産",
+   "label_kr": "닛산",
+   "aliases": [
+    "日産",
+    "nissan",
+    "ニッサン"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "エクストレイル",
+     "aliases": [
+      "エクストレイル",
+      "x-trail"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "キックス",
+     "aliases": [
+      "キックス",
+      "kicks"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "日産 キックス",
+      "nissan kicks"
+     ]
+    },
+    {
+     "name": "アリア",
+     "aliases": [
+      "アリア",
+      "ariya"
+     ],
+     "subcategory": "EV・PHEV SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "日産 アリア",
+      "nissan ariya"
+     ]
+    },
+    {
+     "name": "サファリ・パトロール",
+     "aliases": [
+      "サファリ",
+      "safari",
+      "パトロール",
+      "patrol"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "日産 サファリ",
+      "nissan safari",
+      "日産 パトロール",
+      "nissan patrol"
+     ]
+    },
+    {
+     "name": "ジューク",
+     "aliases": [
+      "ジューク",
+      "juke"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "日産 ジューク",
+      "nissan juke"
+     ]
+    },
+    {
+     "name": "テラノ",
+     "aliases": [
+      "テラノ",
+      "terrano"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "パスファインダー",
+     "aliases": [
+      "パスファインダー",
+      "pathfinder"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "ムラーノ",
+     "aliases": [
+      "ムラーノ",
+      "murano"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "日産 ムラーノ",
+      "nissan murano"
+     ]
+    },
+    {
+     "name": "ローグ",
+     "aliases": [
+      "rogue",
+      "ローグ"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "nissan rogue",
+      "日産 ローグ"
+     ]
+    },
+    {
+     "name": "エクステラ",
+     "aliases": [
+      "xterra",
+      "エクステラ"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "アルマーダ",
+     "aliases": [
+      "armada",
+      "アルマーダ"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "nissan armada"
+     ]
+    },
+    {
+     "name": "ノート",
+     "aliases": [
+      "ノート"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    },
+    {
+     "name": "スカイライン",
+     "aliases": [
+      "スカイライン"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    },
+    {
+     "name": "GT-R",
+     "aliases": [
+      "gt r",
+      "gtr",
+      "gt-r"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    }
+   ]
+  },
+  {
+   "name": "マツダ",
+   "label_kr": "마쓰다",
+   "aliases": [
+    "マツダ",
+    "mazda"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "CX-3",
+     "aliases": [
+      "cx-3",
+      "cx3",
+      "cx 3"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "CX-30",
+     "aliases": [
+      "cx-30",
+      "cx30",
+      "cx 30"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "CX-5",
+     "aliases": [
+      "cx-5",
+      "cx5",
+      "cx 5"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "CX-60",
+     "aliases": [
+      "cx-60",
+      "cx60",
+      "cx 60"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "CX-8",
+     "aliases": [
+      "cx-8",
+      "cx8"
+     ],
+     "subcategory": "7人乗り・3列SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "CX-80",
+     "aliases": [
+      "cx-80",
+      "cx80"
+     ],
+     "subcategory": "7人乗り・3列SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "スバル",
+   "label_kr": "스바루",
+   "aliases": [
+    "スバル",
+    "subaru",
+    "suburu",
+    "subuaru"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "フォレスター",
+     "aliases": [
+      "フォレスター",
+      "forester"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "フォレスター",
+      "subaru forester"
+     ]
+    },
+    {
+     "name": "クロストレック",
+     "aliases": [
+      "クロストレック",
+      "crosstrek"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "XV",
+     "aliases": [
+      "xv"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "アウトバック",
+     "aliases": [
+      "アウトバック",
+      "outback"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "スバル アウトバック",
+      "subaru outback"
+     ]
+    },
+    {
+     "name": "インプレッサ",
+     "aliases": [
+      "インプレッサ"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    },
+    {
+     "name": "レヴォーグ",
+     "aliases": [
+      "レヴォーグ"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    }
+   ]
+  },
+  {
+   "name": "スズキ",
+   "label_kr": "스즈키",
+   "aliases": [
+    "スズキ",
+    "suzuki",
+    "鈴木"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "ジムニー",
+     "aliases": [
+      "ジムニー",
+      "jimny"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "エスクード",
+     "aliases": [
+      "エスクード",
+      "vitara"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "エスクード",
+      "suzuki vitara"
+     ]
+    },
+    {
+     "name": "クロスビー",
+     "aliases": [
+      "クロスビー"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "スズキ クロスビー",
+      "クロスビー suv"
+     ]
+    },
+    {
+     "name": "フロンクス",
+     "aliases": [
+      "フロンクス",
+      "fronx"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "ハスラー",
+     "aliases": [
+      "ハスラー"
+     ],
+     "subcategory": "軽SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "スズキ ハスラー",
+      "ハスラー 新型"
+     ]
+    },
+    {
+     "name": "イグニス",
+     "aliases": [
+      "イグニス"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "XL7",
+     "aliases": [
+      "xl7"
+     ],
+     "subcategory": "7人乗り・3列SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "スイフト",
+     "aliases": [
+      "スイフト"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    },
+    {
+     "name": "ブレッツァ",
+     "aliases": [
+      "ブレッツァ"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "ダイハツ",
+   "label_kr": "다이하쓰",
+   "aliases": [
+    "ダイハツ",
+    "daihatsu"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "ロッキー",
+     "aliases": [
+      "ロッキー",
+      "rocky"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ダイハツ ロッキー",
+      "ロッキー suv"
+     ]
+    },
+    {
+     "name": "タフト",
+     "aliases": [
+      "タフト"
+     ],
+     "subcategory": "軽SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ダイハツ タフト"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "三菱",
+   "label_kr": "미쓰비시",
+   "aliases": [
+    "三菱",
+    "mitsubishi",
+    "mitaubishi"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "パジェロ",
+     "aliases": [
+      "パジェロ",
+      "pajero"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "アウトランダー",
+     "aliases": [
+      "アウトランダー",
+      "outlander"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "エクリプスクロス",
+     "aliases": [
+      "エクリプスクロス",
+      "エクリプス クロス",
+      "eclipse cross"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "デリカ",
+     "aliases": [
+      "デリカ"
+     ],
+     "subcategory": "7人乗り・3列SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "RVR",
+     "aliases": [
+      "rvr"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "三菱ジープ",
+     "aliases": [
+      "三菱ジープ",
+      "三菱 ジープ"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "モンテロ",
+     "aliases": [
+      "montero"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "mitsubishi montero"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "いすゞ",
+   "label_kr": "이스즈",
+   "aliases": [
+    "いすゞ",
+    "いすず",
+    "isuzu",
+    "いす suv"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "MU-X",
+     "aliases": [
+      "mu-x",
+      "mux"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "トゥルーパー",
+     "aliases": [
+      "trooper"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "isuzu trooper"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "光岡",
+   "label_kr": "미쓰오카",
+   "aliases": [
+    "光岡",
+    "mitsuoka",
+    "三 岡"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "バディ",
+     "aliases": [
+      "バディ",
+      "光岡"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "光岡 バディ",
+      "ミツオカ バディ"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "メルセデス・ベンツ",
+   "label_kr": "메르세데스-벤츠",
+   "aliases": [
+    "ベンツ",
+    "メルセデス",
+    "mercedes",
+    "benz",
+    "amg"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "Gクラス",
+     "aliases": [
+      "gクラス",
+      "g class",
+      "g-class",
+      "ゲレンデ",
+      "g wagon",
+      "g65",
+      "g63"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "gクラス",
+      "g class",
+      "g-class",
+      "ベンツ ゲレンデ",
+      "g wagon",
+      "ベンツ g63"
+     ]
+    },
+    {
+     "name": "GLA",
+     "aliases": [
+      "gla"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "GLB",
+     "aliases": [
+      "glb"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "GLC",
+     "aliases": [
+      "glc"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "GLE",
+     "aliases": [
+      "gle",
+      "ml"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "GLS",
+     "aliases": [
+      "gls"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "EQS SUV",
+     "aliases": [
+      "eqs"
+     ],
+     "subcategory": "EV・PHEV SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "EQE SUV",
+     "aliases": [
+      "eqe"
+     ],
+     "subcategory": "EV・PHEV SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "マイバッハSUV",
+     "aliases": [
+      "マイバッハ",
+      "maybach"
+     ],
+     "subcategory": "高級SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "マイバッハ suv",
+      "マイバッハsuv",
+      "マイバッハ gls",
+      "maybach suv",
+      "maybach gls"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "BMW",
+   "label_kr": "BMW",
+   "aliases": [
+    "bmw",
+    "ビーエム"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "X1",
+     "aliases": [
+      "x1"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "X2",
+     "aliases": [
+      "x2"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "X3",
+     "aliases": [
+      "x3"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "X4",
+     "aliases": [
+      "x4"
+     ],
+     "subcategory": "クーペSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "X5",
+     "aliases": [
+      "x5"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "X6",
+     "aliases": [
+      "x6"
+     ],
+     "subcategory": "クーペSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "X7",
+     "aliases": [
+      "x7"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "XM",
+     "aliases": [
+      "xm"
+     ],
+     "subcategory": "高級SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "アウディ",
+   "label_kr": "아우디",
+   "aliases": [
+    "アウディ",
+    "audi",
+    "auti"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "Q2",
+     "aliases": [
+      "q2"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "Q3",
+     "aliases": [
+      "q3"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "Q5",
+     "aliases": [
+      "q5"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "Q7",
+     "aliases": [
+      "q7"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "Q8",
+     "aliases": [
+      "q8"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "e-tron",
+     "aliases": [
+      "e-tron",
+      "etron",
+      "tron"
+     ],
+     "subcategory": "EV・PHEV SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "アウディ e-tron",
+      "audi e-tron",
+      "etron"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "フォルクスワーゲン",
+   "label_kr": "폭스바겐",
+   "aliases": [
+    "フォルクスワーゲン",
+    "ワーゲン",
+    "volkswagen",
+    "vw",
+    "volks"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "ティグアン",
+     "aliases": [
+      "ティグアン",
+      "tiguan"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "T-Roc",
+     "aliases": [
+      "t-roc",
+      "t roc",
+      "troc"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "T-Cross",
+     "aliases": [
+      "t-cross",
+      "tクロス"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "トゥアレグ",
+     "aliases": [
+      "トゥアレグ",
+      "touareg"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "ポルシェ",
+   "label_kr": "포르쉐",
+   "aliases": [
+    "ポルシェ",
+    "porsche",
+    "poshe"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "カイエン",
+     "aliases": [
+      "カイエン",
+      "cayenne"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "カイエン",
+      "porsche cayenne"
+     ]
+    },
+    {
+     "name": "マカン",
+     "aliases": [
+      "マカン",
+      "macan"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "ランドローバー",
+   "label_kr": "랜드로버",
+   "aliases": [
+    "ランドローバー",
+    "ランド ローバー",
+    "land rover"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "ディフェンダー",
+     "aliases": [
+      "ディフェンダー",
+      "defender"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ディフェンダー",
+      "land rover defender"
+     ]
+    },
+    {
+     "name": "ディスカバリー",
+     "aliases": [
+      "ディスカバリー",
+      "discovery"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ランドローバー ディスカバリー",
+      "land rover discovery",
+      "ディスカバリースポーツ"
+     ]
+    },
+    {
+     "name": "レンジローバー",
+     "aliases": [
+      "レンジローバー",
+      "レンジ ローバー",
+      "range rover",
+      "イヴォーク",
+      "evoque",
+      "ヴェラール",
+      "velar"
+     ],
+     "subcategory": "高級SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "ジープ",
+   "label_kr": "지프",
+   "aliases": [
+    "ジープ",
+    "jeep",
+    "wagoneer"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "ラングラー",
+     "aliases": [
+      "ラングラー",
+      "wrangler"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ジープ ラングラー",
+      "jeep wrangler"
+     ]
+    },
+    {
+     "name": "グランドチェロキー",
+     "aliases": [
+      "グランドチェロキー",
+      "グランド チェロキー",
+      "grand cherokee"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "チェロキー",
+     "aliases": [
+      "チェロキー",
+      "cherokee"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ジープ チェロキー",
+      "jeep cherokee"
+     ]
+    },
+    {
+     "name": "コンパス",
+     "aliases": [
+      "コンパス",
+      "compass"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ジープ コンパス",
+      "jeep compass"
+     ]
+    },
+    {
+     "name": "レネゲード",
+     "aliases": [
+      "レネゲード",
+      "renegade"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ジープ レネゲード",
+      "jeep renegade"
+     ]
+    },
+    {
+     "name": "アベンジャー",
+     "aliases": [
+      "アベンジャー"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ジープ アベンジャー",
+      "jeep avenger"
+     ]
+    },
+    {
+     "name": "グランドワゴニア",
+     "aliases": [
+      "wagoneer"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "jeep wagoneer",
+      "grand wagoneer"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ボルボ",
+   "label_kr": "볼보",
+   "aliases": [
+    "ボルボ",
+    "volvo"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "XC40",
+     "aliases": [
+      "xc40"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "XC60",
+     "aliases": [
+      "xc60"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "XC90",
+     "aliases": [
+      "xc90"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "プジョー",
+   "label_kr": "푸조",
+   "aliases": [
+    "プジョー",
+    "peugeot"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "2008",
+     "aliases": [
+      "2008"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": true,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "3008",
+     "aliases": [
+      "3008"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": true,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "5008",
+     "aliases": [
+      "5008"
+     ],
+     "subcategory": "7人乗り・3列SUV",
+     "need_maker": true,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "シトロエン",
+   "label_kr": "시트로엥",
+   "aliases": [
+    "シトロエン",
+    "citroen"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "C3エアクロス",
+     "aliases": [
+      "c3 エアクロス",
+      "c3エアクロス",
+      "c3 aircross"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "C5エアクロス",
+     "aliases": [
+      "c5 エアクロス",
+      "c5エアクロス",
+      "c5 aircross"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "ルノー",
+   "label_kr": "르노",
+   "aliases": [
+    "ルノー",
+    "renault"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "キャプチャー",
+     "aliases": [
+      "キャプチャー",
+      "captur"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ルノー キャプチャー",
+      "renault captur"
+     ]
+    },
+    {
+     "name": "アルカナ",
+     "aliases": [
+      "アルカナ",
+      "arkana"
+     ],
+     "subcategory": "クーペSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ルノー アルカナ",
+      "renault arkana"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ランボルギーニ",
+   "label_kr": "람보르기니",
+   "aliases": [
+    "ランボルギーニ",
+    "lamborghini"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "ウルス",
+     "aliases": [
+      "ウルス",
+      "urus"
+     ],
+     "subcategory": "高級SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "ロールスロイス",
+   "label_kr": "롤스로이스",
+   "aliases": [
+    "ロールスロイス",
+    "rolls"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "カリナン",
+     "aliases": [
+      "カリナン",
+      "cullinan"
+     ],
+     "subcategory": "高級SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ロールスロイス カリナン",
+      "rolls royce cullinan"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ベントレー",
+   "label_kr": "벤틀리",
+   "aliases": [
+    "ベントレー",
+    "bentley"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "ベンテイガ",
+     "aliases": [
+      "ベンテイガ",
+      "bentayga"
+     ],
+     "subcategory": "高級SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "マセラティ",
+   "label_kr": "마세라티",
+   "aliases": [
+    "マセラティ",
+    "マセラッティ",
+    "maserati",
+    "maaerati"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "レヴァンテ",
+     "aliases": [
+      "レヴァンテ",
+      "levante"
+     ],
+     "subcategory": "高級SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "グレカーレ",
+     "aliases": [
+      "グレカーレ",
+      "grecale"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "アストンマーティン",
+   "label_kr": "애스턴마틴",
+   "aliases": [
+    "アストンマーティン",
+    "アストンマーチン",
+    "aston"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "DBX",
+     "aliases": [
+      "dbx"
+     ],
+     "subcategory": "高級SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "フェラーリ",
+   "label_kr": "페라리",
+   "aliases": [
+    "フェラーリ",
+    "ferrari",
+    "ferari"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "プロサングエ",
+     "aliases": [
+      "プロサングエ",
+      "purosangue"
+     ],
+     "subcategory": "高級SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "アルファロメオ",
+   "label_kr": "알파로메오",
+   "aliases": [
+    "アルファロメオ",
+    "アルファ ロメオ",
+    "alfa"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "ステルヴィオ",
+     "aliases": [
+      "ステルヴィオ",
+      "stelvio"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "トナーレ",
+     "aliases": [
+      "トナーレ",
+      "tonale"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "ジャガー",
+   "label_kr": "재규어",
+   "aliases": [
+    "ジャガー",
+    "jaguar"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "F-PACE",
+     "aliases": [
+      "f-pace",
+      "f pace",
+      "fペイス"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "E-PACE",
+     "aliases": [
+      "e-pace",
+      "e pace"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "MINI",
+   "label_kr": "MINI",
+   "aliases": [
+    "ミニクーパー",
+    "ミニ クーパー",
+    "mini cooper",
+    "countryman"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "クロスオーバー",
+     "aliases": [
+      "ミニ クロスオーバー",
+      "mini crossover",
+      "カントリーマン",
+      "countryman"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ミニ クロスオーバー",
+      "mini crossover",
+      "mini countryman",
+      "ミニ カントリーマン"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "テスラ",
+   "label_kr": "테슬라",
+   "aliases": [
+    "テスラ",
+    "tesla"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "モデルY",
+     "aliases": [
+      "model y",
+      "モデルy",
+      "モデル y"
+     ],
+     "subcategory": "EV・PHEV SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "モデルX",
+     "aliases": [
+      "model x",
+      "モデルx"
+     ],
+     "subcategory": "EV・PHEV SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "BYD",
+   "label_kr": "BYD",
+   "aliases": [
+    "byd",
+    "ビーワイディー"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "ATTO 3",
+     "aliases": [
+      "atto 3",
+      "atto3"
+     ],
+     "subcategory": "EV・PHEV SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "シーライオン",
+     "aliases": [
+      "シーライオン",
+      "sealion"
+     ],
+     "subcategory": "EV・PHEV SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "byd シーライオン",
+      "byd sealion"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ヒョンデ",
+   "label_kr": "현대",
+   "aliases": [
+    "ヒョンデ",
+    "ヒュンダイ",
+    "hyundai",
+    "hjundai"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "コナ",
+     "aliases": [
+      "kona",
+      "コナ"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ヒョンデ コナ",
+      "hyundai kona"
+     ]
+    },
+    {
+     "name": "サンタフェ",
+     "aliases": [
+      "santa fe",
+      "サンタフェ"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "hyundai santa fe",
+      "ヒョンデ サンタフェ"
+     ]
+    },
+    {
+     "name": "ツーソン",
+     "aliases": [
+      "tucson",
+      "ツーソン"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "hyundai tucson",
+      "ヒョンデ ツーソン"
+     ]
+    },
+    {
+     "name": "クレタ",
+     "aliases": [
+      "creta"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "hyundai creta"
+     ]
+    },
+    {
+     "name": "エクスター",
+     "aliases": [
+      "エクスター"
+     ],
+     "subcategory": "コンパクトSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ヒョンデ エクスター"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "キア",
+   "label_kr": "기아",
+   "aliases": [
+    "キア",
+    "kia",
+    "lkia",
+    "起亜"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "スポーテージ",
+     "aliases": [
+      "sportage"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "kia sportage"
+     ]
+    },
+    {
+     "name": "ソレント",
+     "aliases": [
+      "sorento"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "kia sorento"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "キャデラック",
+   "label_kr": "캐딜락",
+   "aliases": [
+    "キャデラック",
+    "キャディラック",
+    "cadillac"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "エスカレード",
+     "aliases": [
+      "エスカレード",
+      "escalade"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "シボレー",
+   "label_kr": "쉐보레",
+   "aliases": [
+    "シボレー",
+    "chevrolet",
+    "chevy"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "タホ",
+     "aliases": [
+      "tahoe",
+      "タホ"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "chevrolet tahoe",
+      "シボレー タホ"
+     ]
+    },
+    {
+     "name": "サバーバン",
+     "aliases": [
+      "suburban",
+      "サバーバン"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "トレイルブレイザー",
+     "aliases": [
+      "trailblazer"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "chevrolet trailblazer"
+     ]
+    },
+    {
+     "name": "トラバース",
+     "aliases": [
+      "traverse"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "chevrolet traverse"
+     ]
+    },
+    {
+     "name": "エクイノックス",
+     "aliases": [
+      "equinox"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "chevrolet equinox"
+     ]
+    },
+    {
+     "name": "ブレイザー",
+     "aliases": [
+      "blazer"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "chevrolet blazer",
+      "シボレー ブレイザー"
+     ]
+    },
+    {
+     "name": "コルベット",
+     "aliases": [
+      "コルベット"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    }
+   ]
+  },
+  {
+   "name": "GMC",
+   "label_kr": "GMC",
+   "aliases": [
+    "gmc"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "ユーコン",
+     "aliases": [
+      "yukon",
+      "ユーコン"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "gmc yukon"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "フォード",
+   "label_kr": "포드",
+   "aliases": [
+    "フォード",
+    "ford"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "ブロンコ",
+     "aliases": [
+      "ブロンコ",
+      "bronco"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ブロンコ",
+      "ford bronco"
+     ]
+    },
+    {
+     "name": "エクスプローラー",
+     "aliases": [
+      "explorer",
+      "エクスプローラー"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "フォード エクスプローラー",
+      "ford explorer"
+     ]
+    },
+    {
+     "name": "エクスペディション",
+     "aliases": [
+      "expedition"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ford expedition"
+     ]
+    },
+    {
+     "name": "エベレスト",
+     "aliases": [
+      "everest"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ford everest"
+     ]
+    },
+    {
+     "name": "マスタング",
+     "aliases": [
+      "マスタング",
+      "mustang"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": false
+    },
+    {
+     "name": "エクスカージョン",
+     "aliases": [
+      "excursion"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "ford excursion"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ダッジ",
+   "label_kr": "닷지",
+   "aliases": [
+    "ダッジ",
+    "dodge",
+    "ダッチ"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "デュランゴ",
+     "aliases": [
+      "durango"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "dodge durango"
+     ]
+    },
+    {
+     "name": "ナイトロ",
+     "aliases": [
+      "nitro"
+     ],
+     "subcategory": null,
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "dodge nitro"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "リンカーン",
+   "label_kr": "링컨",
+   "aliases": [
+    "リンカーン",
+    "lincoln"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "ナビゲーター",
+     "aliases": [
+      "navigator",
+      "ナビゲーター"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "リンカーン ナビゲーター",
+      "lincoln navigator"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ハマー",
+   "label_kr": "허머",
+   "aliases": [
+    "ハマー",
+    "hummer"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "H1/H2/H3",
+     "aliases": [
+      "hummer",
+      "ハマー"
+     ],
+     "subcategory": "本格SUV・クロカン",
+     "need_maker": false,
+     "not": [],
+     "seed": true,
+     "seed_terms": [
+      "hummer",
+      "ハマー h2",
+      "ハマー h1",
+      "ハマー 車"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "アキュラ",
+   "label_kr": "어큐라",
+   "aliases": [
+    "アキュラ",
+    "acura"
+   ],
+   "confirmed": true,
+   "models": [
+    {
+     "name": "MDX",
+     "aliases": [
+      "mdx"
+     ],
+     "subcategory": "大型SUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    },
+    {
+     "name": "RDX",
+     "aliases": [
+      "rdx"
+     ],
+     "subcategory": "ミドルサイズSUV",
+     "need_maker": false,
+     "not": [],
+     "seed": true
+    }
+   ]
+  },
+  {
+   "name": "インフィニティ",
+   "label_kr": "인피니티",
+   "aliases": [
+    "インフィニティ",
+    "infiniti"
+   ],
+   "confirmed": false,
+   "models": []
+  },
+  {
+   "name": "フィアット",
+   "label_kr": "피아트",
+   "aliases": [
+    "フィアット",
+    "fiat",
+    "500x"
+   ],
+   "confirmed": false,
+   "models": []
+  },
+  {
+   "name": "DS",
+   "label_kr": "DS",
+   "aliases": [
+    "ds 7",
+    "ds7",
+    "ds オートモビル"
+   ],
+   "confirmed": false,
+   "models": []
+  },
+  {
+   "name": "マクラーレン",
+   "label_kr": "맥라렌",
+   "aliases": [
+    "マクラーレン",
+    "mclaren"
+   ],
+   "confirmed": false,
+   "models": []
+  },
+  {
+   "name": "ロータス",
+   "label_kr": "로터스",
+   "aliases": [
+    "ロータス",
+    "lotus"
+   ],
+   "confirmed": false,
+   "models": []
+  },
+  {
+   "name": "クライスラー",
+   "label_kr": "크라이슬러",
+   "aliases": [
+    "クライスラー",
+    "chrysler"
+   ],
+   "confirmed": false,
+   "models": []
+  },
+  {
+   "name": "ポンティアック",
+   "label_kr": "폰티악",
+   "aliases": [
+    "pontiac",
+    "aztek",
+    "ポンティアック"
+   ],
+   "confirmed": false,
+   "models": []
+  },
+  {
+   "name": "マヒンドラ",
+   "label_kr": "마힌드라",
+   "aliases": [
+    "mahindra",
+    "マヒンドラ"
+   ],
+   "confirmed": false,
+   "models": []
+  },
+  {
+   "name": "タタ",
+   "label_kr": "타타",
+   "aliases": [
+    "tata"
+   ],
+   "confirmed": false,
+   "models": []
+  },
+  {
+   "name": "双竜",
+   "label_kr": "쌍용",
+   "aliases": [
+    "ssangyong"
+   ],
+   "confirmed": false,
+   "models": []
+  },
+  {
+   "name": "シュコダ",
+   "label_kr": "스코다",
+   "aliases": [
+    "skoda"
+   ],
+   "confirmed": false,
+   "models": []
+  },
+  {
+   "name": "ブガッティ",
+   "label_kr": "부가티",
+   "aliases": [
+    "ブガッティ",
+    "bugatti"
+   ],
+   "confirmed": false,
+   "models": []
+  },
+  {
+   "name": "ジェネシス",
+   "label_kr": "제네시스",
+   "aliases": [
+    "ジェネシス",
+    "genesis"
+   ],
+   "confirmed": false,
+   "models": []
+  },
+  {
+   "name": "アルピーヌ",
+   "label_kr": "알핀",
+   "aliases": [
+    "アルピーヌ"
+   ],
+   "confirmed": false,
+   "models": []
+  },
+  {
+   "name": "シャオミ",
+   "label_kr": "샤오미",
+   "aliases": [
+    "xiaomi",
+    "シャオミ"
+   ],
+   "confirmed": false,
+   "models": []
+  },
+  {
+   "name": "Wモーターズ",
+   "label_kr": "W모터스",
+   "aliases": [
+    "wモーターズ"
+   ],
+   "confirmed": false,
+   "models": []
+  }
+ ],
+ "needs": [
+  {
+   "name": "구매·매각",
+   "groups": [
+    {
+     "name": "신차 구매",
+     "patterns": [
+      "新車(?!価格)"
+     ]
+    },
+    {
+     "name": "중고 구매",
+     "patterns": [
+      "中古",
+      "\\bused\\b",
+      "新古車",
+      "狙い目",
+      "認定中古"
+     ]
+    },
+    {
+     "name": "매각·시세",
+     "patterns": [
+      "買取",
+      "下取り",
+      "相場"
+     ]
+    },
+    {
+     "name": "연식",
+     "patterns": [
+      "(?<![0-9])20(0[0-9]|1[0-9]|2[0-4])(?![0-9])",
+      "古い",
+      "新しい",
+      "年式"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "가격·견적",
+   "groups": [
+    {
+     "name": "가격 확인",
+     "patterns": [
+      "価格",
+      "値段",
+      "いくら",
+      "\\bprice",
+      "\\bcost",
+      "見積"
+     ]
+    },
+    {
+     "name": "예산대",
+     "patterns": [
+      "[0-9]+\\s*万"
+     ]
+    },
+    {
+     "name": "저가·가성비",
+     "patterns": [
+      "安い",
+      "激安",
+      "お手頃",
+      "コスパ"
+     ]
+    },
+    {
+     "name": "고가",
+     "patterns": [
+      "高い(?!順)",
+      "一番高い"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "신형·출시",
+   "groups": [
+    {
+     "name": "신형",
+     "patterns": [
+      "新型",
+      "\\bnew\\b",
+      "最新"
+     ]
+    },
+    {
+     "name": "출시 일정",
+     "patterns": [
+      "発売",
+      "次期",
+      "予約",
+      "20(2[5-9])"
+     ]
+    },
+    {
+     "name": "모델 변경",
+     "patterns": [
+      "モデルチェンジ"
+     ]
+    },
+    {
+     "name": "단종",
+     "patterns": [
+      "生産終了",
+      "廃盤"
+     ]
+    },
+    {
+     "name": "콘셉트",
+     "patterns": [
+      "コンセプト"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "평판·후회",
+   "groups": [
+    {
+     "name": "리뷰·평가",
+     "patterns": [
+      "口コミ",
+      "評価",
+      "評判",
+      "レビュー",
+      "review"
+     ]
+    },
+    {
+     "name": "후회·비추천",
+     "patterns": [
+      "後悔",
+      "買っ\\s*て\\s*は\\s*いけない",
+      "やめ\\s*とけ",
+      "良さがわからない",
+      "不人気",
+      "悪い",
+      "ダサい",
+      "嫌い"
+     ]
+    },
+    {
+     "name": "만족",
+     "patterns": [
+      "買っ\\s*て\\s*よかった"
+     ]
+    },
+    {
+     "name": "고장·내구성",
+     "patterns": [
+      "壊れ",
+      "故障"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "비교·차이",
+   "groups": [
+    {
+     "name": "비교",
+     "patterns": [
+      "比較",
+      "\\bvs\\b",
+      "どっち"
+     ]
+    },
+    {
+     "name": "차이",
+     "patterns": [
+      "違い"
+     ]
+    },
+    {
+     "name": "다른 차형과 비교",
+     "patterns": [
+      "セダン",
+      "ミニバン",
+      "ワゴン",
+      "と\\s*suv",
+      "suv\\s*と(?!は)"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "랭킹·추천",
+   "groups": [
+    {
+     "name": "랭킹",
+     "patterns": [
+      "ランキング",
+      "ランク(?!ル)",
+      "販売台数"
+     ]
+    },
+    {
+     "name": "추천",
+     "patterns": [
+      "おすすめ",
+      "\\bbest\\b"
+     ]
+    },
+    {
+     "name": "인기",
+     "patterns": [
+      "人気",
+      "流行"
+     ]
+    },
+    {
+     "name": "최강",
+     "patterns": [
+      "最強"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "타이어·휠·용품",
+   "groups": [
+    {
+     "name": "타이어",
+     "items": [
+      {
+       "name": "스터드리스·겨울",
+       "patterns": [
+        "スタッドレス",
+        "\\bsnow\\b",
+        "x ice",
+        "アイスガード",
+        "iceguard",
+        "winguard",
+        "アイスナビ",
+        "チェーン",
+        "\\bg0[0-9]{2}\\b"
+       ]
+      },
+      {
+       "name": "규격·사이즈",
+       "patterns": [
+        "[0-9]{2,3}/?[0-9]{2}r[0-9]{2}",
+        "r1[5-9]\\b|r2[0-2]\\b"
+       ]
+      },
+      {
+       "name": "브랜드·상품명",
+       "patterns": [
+        "プロクセス",
+        "proxes",
+        "ジオランダー",
+        "geolandar",
+        "ミシュラン",
+        "michelin",
+        "ブリ[ヂジ]ストン",
+        "ヨコハマ",
+        "ダンロップ",
+        "グッドイヤー",
+        "ハンコック",
+        "ピレリ",
+        "ネクセン",
+        "トーヨー",
+        "toyo(?!ta)",
+        "コンチネンタル",
+        "レグノ",
+        "プライマシー",
+        "pt5",
+        "ventus",
+        "efficientgrip",
+        "assurance",
+        "maxguard",
+        "スポーツ\\s*4",
+        "sport\\s*4"
+       ]
+      },
+      {
+       "name": "타이어 일반",
+       "patterns": [
+        "タイヤ"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "휠",
+     "patterns": [
+      "ホイール",
+      "インチ",
+      "\\bwheel\\b"
+     ]
+    },
+    {
+     "name": "외장 용품",
+     "patterns": [
+      "ルーフ",
+      "ヒッチ",
+      "シュノーケル",
+      "テールランプ"
+     ]
+    },
+    {
+     "name": "실내 용품",
+     "patterns": [
+      "シートカバー",
+      "ナビ(?!ゲ)"
+     ]
+    },
+    {
+     "name": "세차·관리",
+     "patterns": [
+      "洗車",
+      "コーティング"
+     ]
+    },
+    {
+     "name": "공구",
+     "patterns": [
+      "ジャッキ"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "커스텀",
+   "groups": [
+    {
+     "name": "리프트업",
+     "patterns": [
+      "リフトアップ",
+      "リフト アップ"
+     ]
+    },
+    {
+     "name": "로다운",
+     "patterns": [
+      "ローダウン",
+      "シャコタン"
+     ]
+    },
+    {
+     "name": "에어로·외장",
+     "patterns": [
+      "エアロ",
+      "モデリスタ",
+      "樹脂パーツ"
+     ]
+    },
+    {
+     "name": "커스텀 일반",
+     "patterns": [
+      "カスタム",
+      "custom"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "연비·유지비·리세일",
+   "groups": [
+    {
+     "name": "연비",
+     "patterns": [
+      "燃費",
+      "リッター",
+      "ガソリン代"
+     ]
+    },
+    {
+     "name": "유지비·세금",
+     "patterns": [
+      "維持費",
+      "税金",
+      "車検"
+     ]
+    },
+    {
+     "name": "리세일",
+     "patterns": [
+      "リセール",
+      "値落ち"
+     ]
+    },
+    {
+     "name": "수명",
+     "patterns": [
+      "寿命"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "사이즈·실내",
+   "groups": [
+    {
+     "name": "차체 크기",
+     "patterns": [
+      "サイズ",
+      "大きさ",
+      "全長",
+      "車幅",
+      "(?<!車)幅",
+      "車高",
+      "高さ",
+      "全高",
+      "[0-9]+\\s*mm",
+      "\\bsize\\b"
+     ]
+    },
+    {
+     "name": "크기 순서",
+     "patterns": [
+      "大きい順",
+      "小さい順",
+      "一番大きい",
+      "一番小さい",
+      "最小"
+     ]
+    },
+    {
+     "name": "실내 공간",
+     "patterns": [
+      "広い",
+      "狭い",
+      "室内",
+      "ゆったり"
+     ]
+    },
+    {
+     "name": "좌석·정원",
+     "patterns": [
+      "後部座席",
+      "2列目",
+      "リクライニング",
+      "キャプテンシート",
+      "フル\\s*フラット",
+      "[2-5五]人乗り",
+      "シート"
+     ]
+    },
+    {
+     "name": "적재",
+     "patterns": [
+      "荷室",
+      "積める",
+      "荷物",
+      "トランク"
+     ]
+    },
+    {
+     "name": "내장",
+     "patterns": [
+      "内装",
+      "interior"
+     ]
+    },
+    {
+     "name": "승하차",
+     "patterns": [
+      "乗り降り"
+     ]
+    },
+    {
+     "name": "도어 수",
+     "patterns": [
+      "[23]ドア"
+     ]
+    },
+    {
+     "name": "주차",
+     "patterns": [
+      "駐\\s*車場",
+      "駐車"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "성능·사양",
+   "groups": [
+    {
+     "name": "엔진·배기량",
+     "patterns": [
+      "[0-9]{3,4}\\s*cc",
+      "排気量",
+      "v[68]\\b",
+      "ターボ",
+      "エンジン",
+      "馬力"
+     ]
+    },
+    {
+     "name": "변속기",
+     "patterns": [
+      "\\bmt\\b",
+      "マニュアル",
+      "automatic",
+      "\\bauto\\b"
+     ]
+    },
+    {
+     "name": "핸들 위치",
+     "patterns": [
+      "[左右]ハンドル"
+     ]
+    },
+    {
+     "name": "가속·속도",
+     "patterns": [
+      "加速",
+      "0\\s*100",
+      "速い",
+      "最速"
+     ]
+    },
+    {
+     "name": "승차감·정숙성",
+     "patterns": [
+      "乗り心地",
+      "静粛性"
+     ]
+    },
+    {
+     "name": "험로·눈길",
+     "patterns": [
+      "雪道",
+      "最低地上高",
+      "走破性",
+      "2wd"
+     ]
+    },
+    {
+     "name": "운전 편의",
+     "patterns": [
+      "運転しやすい",
+      "取り回し",
+      "最小回転半径",
+      "乗りやすい"
+     ]
+    },
+    {
+     "name": "성능 일반",
+     "patterns": [
+      "性能"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "디자인·스타일",
+   "groups": [
+    {
+     "name": "멋·존재감",
+     "items": [
+      {
+       "name": "멋있음",
+       "patterns": [
+        "かっこいい",
+        "カッコイイ",
+        "カッコいい",
+        "かっこよく"
+       ]
+      },
+      {
+       "name": "강인함",
+       "patterns": [
+        "いかつい",
+        "ごつい",
+        "ゴツ\\s*い"
+       ]
+      },
+      {
+       "name": "스포티",
+       "patterns": [
+        "スポーティ"
+       ]
+      },
+      {
+       "name": "이성 호감",
+       "patterns": [
+        "モテる"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "각진·박스형",
+     "patterns": [
+      "四角い",
+      "カクカク",
+      "角ばった"
+     ]
+    },
+    {
+     "name": "레트로·클래식",
+     "items": [
+      {
+       "name": "구형차",
+       "patterns": [
+        "旧車"
+       ]
+      },
+      {
+       "name": "레트로",
+       "patterns": [
+        "レトロ",
+        "クラシック"
+       ]
+      },
+      {
+       "name": "원형 헤드램프",
+       "patterns": [
+        "丸目"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "세련·귀여움",
+     "items": [
+      {
+       "name": "세련",
+       "patterns": [
+        "おしゃれ",
+        "オシャレ",
+        "ファッション"
+       ]
+      },
+      {
+       "name": "귀여움",
+       "patterns": [
+        "かわいい",
+        "可愛い"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "색상",
+     "items": [
+      {
+       "name": "매트 블랙",
+       "patterns": [
+        "マットブラック"
+       ]
+      },
+      {
+       "name": "블랙",
+       "patterns": [
+        "黒",
+        "black",
+        "ブラック"
+       ]
+      },
+      {
+       "name": "화이트",
+       "patterns": [
+        "白",
+        "white",
+        "ホワイト"
+       ]
+      },
+      {
+       "name": "그레이",
+       "patterns": [
+        "グレー"
+       ]
+      },
+      {
+       "name": "레드",
+       "patterns": [
+        "赤",
+        "レッド"
+       ]
+      },
+      {
+       "name": "블루 계열",
+       "patterns": [
+        "青",
+        "ブルー",
+        "水色"
+       ]
+      },
+      {
+       "name": "오렌지",
+       "patterns": [
+        "オレンジ"
+       ]
+      },
+      {
+       "name": "베이지·브라운",
+       "patterns": [
+        "ベージュ",
+        "茶色"
+       ]
+      },
+      {
+       "name": "옐로",
+       "patterns": [
+        "黄色"
+       ]
+      },
+      {
+       "name": "색상 일반",
+       "patterns": [
+        "カラー",
+        "色"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "디테일",
+     "patterns": [
+      "後ろ姿",
+      "エンブレム"
+     ]
+    },
+    {
+     "name": "희소성",
+     "patterns": [
+      "珍しい"
+     ]
+    },
+    {
+     "name": "디자인 일반",
+     "patterns": [
+      "デザイン"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "생활·용도",
+   "groups": [
+    {
+     "name": "아웃도어·레저",
+     "items": [
+      {
+       "name": "차박",
+       "patterns": [
+        "車中泊",
+        "車 中泊"
+       ]
+      },
+      {
+       "name": "캠핑",
+       "patterns": [
+        "キャンプ",
+        "camping",
+        "tent",
+        "キャンピングカー"
+       ]
+      },
+      {
+       "name": "아웃도어 일반",
+       "patterns": [
+        "アウトドア"
+       ]
+      },
+      {
+       "name": "낚시",
+       "patterns": [
+        "釣り"
+       ]
+      },
+      {
+       "name": "골프",
+       "patterns": [
+        "ゴルフ"
+       ]
+      },
+      {
+       "name": "자전거",
+       "patterns": [
+        "自転車"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "가족",
+     "patterns": [
+      "家族",
+      "ファミリー",
+      "子育て",
+      "チャイルドシート"
+     ]
+    },
+    {
+     "name": "반려동물",
+     "patterns": [
+      "\\bpet\\b",
+      "ペット"
+     ]
+    },
+    {
+     "name": "운전자",
+     "items": [
+      {
+       "name": "여성",
+       "patterns": [
+        "女性",
+        "女子"
+       ]
+      },
+      {
+       "name": "초보·젊은 층",
+       "patterns": [
+        "初心者",
+        "大学生",
+        "新社会人"
+       ]
+      },
+      {
+       "name": "고령자",
+       "patterns": [
+        "高齢者"
+       ]
+      },
+      {
+       "name": "유명인",
+       "patterns": [
+        "芸能人"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "일상 이동",
+     "patterns": [
+      "街乗り",
+      "通勤",
+      "長距離",
+      "普段使い",
+      "営業車"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "판매점·렌털",
+   "groups": [
+    {
+     "name": "전문점·판매점",
+     "patterns": [
+      "専門店",
+      "suv\\s*land(?!\\s*cruiser|\\s*rover)",
+      "suv\\s*ランド(?!\\s*クルーザー|\\s*ローバー)",
+      "suvランド(?!クルーザー|ローバー)",
+      "グッドスピード",
+      "ネクステージ",
+      "brat",
+      "ガリバー",
+      "ディーラー",
+      "店"
+     ]
+    },
+    {
+     "name": "중고차 사이트",
+     "patterns": [
+      "カーセンサー"
+     ]
+    },
+    {
+     "name": "렌털·리스",
+     "patterns": [
+      "レンタカー",
+      "リース"
+     ]
+    },
+    {
+     "name": "시승",
+     "patterns": [
+      "試乗"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "해외 모델",
+   "groups": [
+    {
+     "name": "역수입",
+     "patterns": [
+      "逆輸入"
+     ]
+    },
+    {
+     "name": "국가·지역",
+     "patterns": [
+      "india",
+      "インド",
+      "usa",
+      "北米",
+      "アメリカ",
+      "中国",
+      "china",
+      "韓国",
+      "\\bjapan\\b",
+      "japanese"
+     ]
+    },
+    {
+     "name": "해외 일반",
+     "patterns": [
+      "海外",
+      "世界"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "정의·기초정보",
+   "groups": [
+    {
+     "name": "정의·뜻",
+     "patterns": [
+      "とは",
+      "意味",
+      "略",
+      "定義",
+      "定义",
+      "meaning",
+      "definition",
+      "って何",
+      "define"
+     ]
+    },
+    {
+     "name": "장단점",
+     "patterns": [
+      "メリット",
+      "デメリット"
+     ]
+    },
+    {
+     "name": "인기 이유",
+     "patterns": [
+      "なぜ",
+      "ブーム"
+     ]
+    },
+    {
+     "name": "정원",
+     "patterns": [
+      "何人"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "차종 목록",
+   "groups": [
+    {
+     "name": "목록",
+     "patterns": [
+      "一覧",
+      "ラインナップ",
+      "\\bmodels\\b",
+      "\\btypes?\\b",
+      "\\bbrands?\\b",
+      "名前"
+     ]
+    },
+    {
+     "name": "차종·종류",
+     "patterns": [
+      "車種",
+      "種類",
+      "メーカー"
+     ]
+    },
+    {
+     "name": "역대",
+     "patterns": [
+      "歴代",
+      "シリーズ"
+     ]
+    },
+    {
+     "name": "등급",
+     "patterns": [
+      "グレード"
+     ]
+    }
+   ]
+  }
+ ],
+ "fallback_need": "차종·브랜드 탐색",
+ "exclude": [
+  {
+   "reason": "게임·완구",
+   "patterns": [
+    "タルコフ",
+    "トミカ",
+    "ミニカー",
+    "プラモデル",
+    "ラジコン",
+    "マイクラ",
+    "ゲーム",
+    "荒野\\s*行動",
+    "1\\s*64|1/64"
+   ]
+  },
+  {
+   "reason": "경찰차·관용차",
+   "patterns": [
+    "パトカー",
+    "\\bpolice\\b"
+   ]
+  }
+ ],
+ "display": {
+  "jp": {
+   "가격 확인": "価格確認",
+   "가격·견적": "価格・見積",
+   "가속·속도": "加速・速さ",
+   "가족": "家族",
+   "각진·박스형": "角ばった・ボックス型",
+   "강인함": "力強さ",
+   "게임·완구": "ゲーム・玩具",
+   "경찰차·관용차": "パトカー・公用車",
+   "고가": "高価格",
+   "고령자": "高齢者",
+   "고장·내구성": "故障・耐久性",
+   "골프": "ゴルフ",
+   "공구": "工具",
+   "구매·매각": "購入・売却",
+   "구형차": "旧車",
+   "국가·지역": "国・地域",
+   "귀여움": "かわいさ",
+   "규격·사이즈": "規格・サイズ",
+   "그레이": "グレー",
+   "낚시": "釣り",
+   "내장": "内装",
+   "다른 차형과 비교": "他の車型との比較",
+   "단종": "生産終了",
+   "도어 수": "ドア数",
+   "등급": "グレード",
+   "디자인 일반": "デザイン一般",
+   "디자인·스타일": "デザイン・スタイル",
+   "디테일": "ディテール",
+   "랭킹": "ランキング",
+   "랭킹·추천": "ランキング・おすすめ",
+   "레드": "レッド",
+   "레트로": "レトロ",
+   "레트로·클래식": "レトロ・クラシック",
+   "렌털·리스": "レンタル・リース",
+   "로다운": "ローダウン",
+   "리뷰·평가": "口コミ・評価",
+   "리세일": "リセール",
+   "리프트업": "リフトアップ",
+   "만족": "満足",
+   "매각·시세": "売却・相場",
+   "매트 블랙": "マットブラック",
+   "멋·존재감": "かっこよさ・存在感",
+   "멋있음": "かっこいい",
+   "모델 변경": "モデルチェンジ",
+   "목록": "一覧",
+   "반려동물": "ペット",
+   "베이지·브라운": "ベージュ・ブラウン",
+   "변속기": "トランスミッション",
+   "브랜드·상품명": "ブランド・商品名",
+   "블랙": "ブラック",
+   "블루 계열": "ブルー系",
+   "비교": "比較",
+   "비교·차이": "比較・違い",
+   "사이즈·실내": "サイズ・室内",
+   "색상": "カラー",
+   "색상 일반": "カラー一般",
+   "생활·용도": "ライフスタイル・用途",
+   "성능 일반": "性能一般",
+   "성능·사양": "性能・仕様",
+   "세련": "おしゃれ",
+   "세련·귀여움": "おしゃれ・かわいさ",
+   "세차·관리": "洗車・メンテナンス",
+   "수명": "寿命",
+   "스터드리스·겨울": "スタッドレス・冬",
+   "스포티": "スポーティ",
+   "승차감·정숙성": "乗り心地・静粛性",
+   "승하차": "乗り降り",
+   "시승": "試乗",
+   "신차 구매": "新車購入",
+   "신형": "新型",
+   "신형·출시": "新型・発売",
+   "실내 공간": "室内空間",
+   "실내 용품": "室内用品",
+   "아웃도어 일반": "アウトドア一般",
+   "아웃도어·레저": "アウトドア・レジャー",
+   "에어로·외장": "エアロ・外装",
+   "엔진·배기량": "エンジン・排気量",
+   "여성": "女性",
+   "역대": "歴代",
+   "역수입": "逆輸入",
+   "연비": "燃費",
+   "연비·유지비·리세일": "燃費・維持費・リセール",
+   "연식": "年式",
+   "예산대": "予算帯",
+   "옐로": "イエロー",
+   "오렌지": "オレンジ",
+   "외장 용품": "外装用品",
+   "운전 편의": "運転のしやすさ",
+   "운전자": "ドライバー属性",
+   "원형 헤드램프": "丸目ヘッドライト",
+   "유명인": "芸能人",
+   "유지비·세금": "維持費・税金",
+   "이성 호감": "モテ",
+   "인기": "人気",
+   "인기 이유": "人気の理由",
+   "일상 이동": "日常の移動",
+   "자전거": "自転車",
+   "장단점": "メリット・デメリット",
+   "저가·가성비": "低価格・コスパ",
+   "적재": "積載",
+   "전문점·판매점": "専門店・販売店",
+   "정원": "乗車定員",
+   "정의·기초정보": "定義・基礎情報",
+   "정의·뜻": "定義・意味",
+   "좌석·정원": "シート・定員",
+   "주차": "駐車",
+   "중고 구매": "中古購入",
+   "중고차 사이트": "中古車サイト",
+   "차박": "車中泊",
+   "차이": "違い",
+   "차종 목록": "車種一覧",
+   "차종·브랜드 탐색": "タイプ未特定",
+   "차종·종류": "車種・種類",
+   "차체 크기": "ボディサイズ",
+   "초보·젊은 층": "初心者・若年層",
+   "최강": "最強",
+   "추천": "おすすめ",
+   "출시 일정": "発売時期",
+   "캠핑": "キャンプ",
+   "커스텀": "カスタム",
+   "커스텀 일반": "カスタム一般",
+   "콘셉트": "コンセプト",
+   "크기 순서": "サイズ順",
+   "타이어": "タイヤ",
+   "타이어 일반": "タイヤ一般",
+   "타이어·휠·용품": "タイヤ・ホイール・用品",
+   "판매점·렌털": "販売店・レンタル",
+   "평판·후회": "評判・後悔",
+   "해외 모델": "海外モデル",
+   "해외 일반": "海外一般",
+   "핸들 위치": "ハンドル位置",
+   "험로·눈길": "悪路・雪道",
+   "화이트": "ホワイト",
+   "후회·비추천": "後悔・おすすめしない",
+   "휠": "ホイール",
+   "희소성": "希少性"
+  },
+  "kr": {
+   "軽SUV": "경SUV",
+   "コンパクトSUV": "소형SUV",
+   "ミドルサイズSUV": "중형SUV",
+   "大型SUV": "대형SUV",
+   "7人乗り・3列SUV": "7인승·3열SUV",
+   "本格SUV・クロカン": "정통 오프로드SUV",
+   "クーペSUV": "쿠페SUV",
+   "高級SUV": "고급SUV",
+   "EV・PHEV SUV": "전기·PHEV SUV",
+   "ハイブリッドSUV": "하이브리드SUV",
+   "ディーゼルSUV": "디젤SUV",
+   "スライドドアSUV": "슬라이딩도어SUV",
+   "5ナンバーSUV": "5넘버(소형규격)SUV",
+   "クロスオーバーSUV": "크로스오버SUV",
+   "外車SUV": "수입SUV",
+   "国産SUV": "일본산SUV",
+   "SUV 全般": "SUV 전반",
+   "ランドクルーザー": "랜드크루저",
+   "FJクルーザー": "FJ크루저",
+   "ハリアー": "해리어",
+   "ヤリスクロス": "야리스 크로스",
+   "カローラクロス": "코롤라 크로스",
+   "ライズ": "라이즈",
+   "クラウン(SUV系)": "크라운(SUV계열)",
+   "センチュリーSUV": "센추리 SUV",
+   "ハイランダー": "하이랜더",
+   "4ランナー": "4러너",
+   "ハイラックス": "하이럭스",
+   "プリウス": "프리우스",
+   "シエンタ": "시엔타",
+   "アルファード": "알파드",
+   "アクア": "아쿠아",
+   "ヤリス": "야리스",
+   "カローラ": "코롤라",
+   "ヴォクシー": "복시",
+   "ハイエース": "하이에이스",
+   "ヴェゼル": "베젤",
+   "パイロット": "파일럿",
+   "パスポート": "패스포트",
+   "フィット": "피트",
+   "シビック": "시빅",
+   "インサイト": "인사이트",
+   "ステップワゴン": "스텝왜건",
+   "フリード": "프리드",
+   "エクストレイル": "엑스트레일",
+   "キックス": "킥스",
+   "アリア": "아리아",
+   "サファリ・パトロール": "사파리·패트롤",
+   "ジューク": "쥬크",
+   "テラノ": "테라노",
+   "パスファインダー": "패스파인더",
+   "ムラーノ": "무라노",
+   "ローグ": "로그",
+   "エクステラ": "엑스테라",
+   "アルマーダ": "아르마다",
+   "ノート": "노트",
+   "スカイライン": "스카이라인",
+   "フォレスター": "포레스터",
+   "クロストレック": "크로스트렉",
+   "アウトバック": "아웃백",
+   "インプレッサ": "임프레자",
+   "レヴォーグ": "레보그",
+   "ジムニー": "짐니",
+   "エスクード": "에스쿠도",
+   "クロスビー": "크로스비",
+   "フロンクス": "프롱스",
+   "ハスラー": "허슬러",
+   "イグニス": "이그니스",
+   "スイフト": "스위프트",
+   "ブレッツァ": "브레짜",
+   "ロッキー": "로키",
+   "タフト": "태프트",
+   "パジェロ": "파제로",
+   "アウトランダー": "아웃랜더",
+   "エクリプスクロス": "이클립스 크로스",
+   "デリカ": "델리카",
+   "三菱ジープ": "미쓰비시 지프",
+   "モンテロ": "몬테로",
+   "トゥルーパー": "트루퍼",
+   "バディ": "버디",
+   "Gクラス": "G클래스",
+   "マイバッハSUV": "마이바흐 SUV",
+   "ティグアン": "티구안",
+   "トゥアレグ": "투아렉",
+   "カイエン": "카이엔",
+   "マカン": "마칸",
+   "ディフェンダー": "디펜더",
+   "ディスカバリー": "디스커버리",
+   "レンジローバー": "레인지로버",
+   "ラングラー": "랭글러",
+   "グランドチェロキー": "그랜드 체로키",
+   "チェロキー": "체로키",
+   "コンパス": "컴패스",
+   "レネゲード": "레니게이드",
+   "アベンジャー": "어벤저",
+   "グランドワゴニア": "그랜드 왜고니어",
+   "C3エアクロス": "C3 에어크로스",
+   "C5エアクロス": "C5 에어크로스",
+   "キャプチャー": "캡처",
+   "アルカナ": "아르카나",
+   "ウルス": "우루스",
+   "カリナン": "컬리넌",
+   "ベンテイガ": "벤테이가",
+   "レヴァンテ": "르반떼",
+   "グレカーレ": "그레칼레",
+   "プロサングエ": "푸로산게",
+   "ステルヴィオ": "스텔비오",
+   "トナーレ": "토날레",
+   "クロスオーバー": "크로스오버(컨트리맨)",
+   "モデルY": "모델Y",
+   "モデルX": "모델X",
+   "シーライオン": "씰라이언",
+   "コナ": "코나",
+   "サンタフェ": "싼타페",
+   "ツーソン": "투싼",
+   "クレタ": "크레타",
+   "エクスター": "엑스터",
+   "スポーテージ": "스포티지",
+   "ソレント": "쏘렌토",
+   "エスカレード": "에스컬레이드",
+   "タホ": "타호",
+   "サバーバン": "서버번",
+   "トレイルブレイザー": "트레일블레이저",
+   "トラバース": "트래버스",
+   "エクイノックス": "이쿼녹스",
+   "ブレイザー": "블레이저",
+   "コルベット": "콜벳",
+   "ユーコン": "유콘",
+   "ブロンコ": "브롱코",
+   "エクスプローラー": "익스플로러",
+   "エクスペディション": "익스페디션",
+   "エベレスト": "에베레스트",
+   "マスタング": "머스탱",
+   "エクスカージョン": "익스커전",
+   "デュランゴ": "듀랑고",
+   "ナイトロ": "나이트로",
+   "ナビゲーター": "내비게이터",
+   "차종·브랜드 탐색": "유형 미명시"
+  }
+ }
+}

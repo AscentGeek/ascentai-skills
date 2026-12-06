@@ -1,0 +1,1753 @@
+{
+ "_note": "Example (kr · 2026-11): scoped input 「마그네슘 영양제」 - head 마그네슘 · magnesium, scope context, concern / symptom axis with subcategory_multi; no extra columns (facets) unless the user asks. Built from a run's R1~R3 data; the concern subcategories' R2 was not yet called, so patterns are a first draft.",
+ "market": "kr",
+ "input": "마그네슘 영양제",
+ "input_type": "scoped",
+ "seed": "마그네슘 영양제",
+ "seed_aliases": [
+  "마그네슘 영양제",
+  "마그네슘영양제",
+  "마그네슘 보충제",
+  "마그네슘보충제",
+  "magnesium supplement",
+  "마그네슘 영양 제"
+ ],
+ "subcategories": [
+  {
+   "name": "반려동물 마그네슘",
+   "adjacent": true,
+   "patterns": [
+    "강아지",
+    "고양이",
+    "반려",
+    "애견",
+    "\\bdogs?\\b",
+    "\\bcats?\\b",
+    "\\bpets?\\b"
+   ],
+   "seeds": [
+    "강아지 마그네슘",
+    "강아지 마그네슘 영양제",
+    "고양이 마그네슘",
+    "고양이 마그네슘 영양제",
+    "반려동물 마그네슘",
+    "애견 마그네슘",
+    "dog magnesium supplement",
+    "magnesium for dogs",
+    "cat magnesium supplement"
+   ]
+  },
+  {
+   "name": "식물용 마그네슘 비료",
+   "adjacent": true,
+   "patterns": [
+    "농업",
+    "관주",
+    "엽면",
+    "비료",
+    "작물",
+    "식물",
+    "자닮",
+    "비소성",
+    "질산\\s*칼슘",
+    "고토",
+    "fertili",
+    "plants?\\b",
+    "야라",
+    "농약",
+    "\\byara\\b",
+    "엽면"
+   ],
+   "seeds": [
+    "식물 마그네슘 영양제",
+    "식물 마그네슘",
+    "농업용 마그네슘",
+    "마그네슘 비료",
+    "고토비료",
+    "칼슘 마그네슘 비료",
+    "관주용 칼슘 마그네슘 영양제",
+    "엽면시비 마그네슘",
+    "농업용 칼슘 마그네슘 영양제",
+    "magnesium fertilizer"
+   ]
+  },
+  {
+   "name": "눈떨림·근육떨림·경련",
+   "patterns": [
+    "떨림",
+    "눈밑",
+    "눈꺼풀",
+    "수전증",
+    "경련",
+    "쥐\\s*날",
+    "쥐가",
+    "다리\\s*저림",
+    "손발\\s*저림",
+    "저림",
+    "twitch",
+    "cramp",
+    "spasm"
+   ],
+   "seeds": [
+    "마그네슘 눈떨림",
+    "눈떨림 마그네슘",
+    "마그네슘 영양제 눈떨림",
+    "마그네슘 눈밑떨림",
+    "눈밑떨림 마그네슘",
+    "마그네슘 영양제 눈밑떨림",
+    "마그네슘 눈꺼풀 떨림",
+    "눈꺼풀 떨림 마그네슘",
+    "마그네슘 영양제 눈꺼풀 떨림",
+    "마그네슘 근육떨림",
+    "근육떨림 마그네슘",
+    "마그네슘 영양제 근육떨림",
+    "마그네슘 손떨림",
+    "손떨림 마그네슘",
+    "마그네슘 영양제 손떨림",
+    "마그네슘 근육경련",
+    "근육경련 마그네슘",
+    "마그네슘 영양제 근육경련",
+    "마그네슘 다리 쥐",
+    "다리 쥐 마그네슘",
+    "마그네슘 영양제 다리 쥐",
+    "마그네슘 다리 저림",
+    "다리 저림 마그네슘",
+    "마그네슘 영양제 다리 저림",
+    "마그네슘 수전증",
+    "수전증 마그네슘",
+    "마그네슘 영양제 수전증",
+    "magnesium for muscle cramps",
+    "magnesium for eye twitching",
+    "magnesium leg cramps"
+   ]
+  },
+  {
+   "name": "수면",
+   "patterns": [
+    "수면",
+    "불면",
+    "취침",
+    "자기\\s*전",
+    "잠(?!실)",
+    "sleep",
+    "insomnia"
+   ],
+   "seeds": [
+    "마그네슘 수면",
+    "수면 마그네슘",
+    "마그네슘 영양제 수면",
+    "마그네슘 불면증",
+    "불면증 마그네슘",
+    "마그네슘 영양제 불면증",
+    "마그네슘 숙면",
+    "숙면 마그네슘",
+    "마그네슘 영양제 숙면",
+    "마그네슘 잠",
+    "잠 마그네슘",
+    "마그네슘 영양제 잠",
+    "마그네슘 취침 전",
+    "취침 전 마그네슘",
+    "마그네슘 영양제 취침 전",
+    "magnesium for sleep",
+    "magnesium sleep",
+    "magnesium insomnia"
+   ]
+  },
+  {
+   "name": "스트레스·불안·우울",
+   "patterns": [
+    "스트레스",
+    "불안",
+    "공황",
+    "우울",
+    "자율신경",
+    "교감신경",
+    "신경",
+    "anxiety",
+    "depress",
+    "stress"
+   ],
+   "seeds": [
+    "마그네슘 스트레스",
+    "스트레스 마그네슘",
+    "마그네슘 영양제 스트레스",
+    "마그네슘 불안",
+    "불안 마그네슘",
+    "마그네슘 영양제 불안",
+    "마그네슘 공황장애",
+    "공황장애 마그네슘",
+    "마그네슘 영양제 공황장애",
+    "마그네슘 우울증",
+    "우울증 마그네슘",
+    "마그네슘 영양제 우울증",
+    "마그네슘 자율신경",
+    "자율신경 마그네슘",
+    "마그네슘 영양제 자율신경",
+    "magnesium for anxiety",
+    "magnesium for stress",
+    "magnesium depression"
+   ]
+  },
+  {
+   "name": "피로",
+   "patterns": [
+    "피로",
+    "피곤",
+    "energy",
+    "fatigue"
+   ],
+   "seeds": [
+    "마그네슘 피로",
+    "피로 마그네슘",
+    "마그네슘 영양제 피로",
+    "마그네슘 만성피로",
+    "만성피로 마그네슘",
+    "마그네슘 영양제 만성피로",
+    "마그네슘 피곤",
+    "피곤 마그네슘",
+    "마그네슘 영양제 피곤",
+    "magnesium for energy",
+    "magnesium fatigue"
+   ]
+  },
+  {
+   "name": "변비·장",
+   "patterns": [
+    "변비",
+    "과민성",
+    "배변",
+    "constipation",
+    "\\bibs\\b"
+   ],
+   "seeds": [
+    "마그네슘 변비",
+    "변비 마그네슘",
+    "마그네슘 영양제 변비",
+    "마그네슘 과민성대장",
+    "과민성대장 마그네슘",
+    "마그네슘 영양제 과민성대장",
+    "마그네슘 장",
+    "장 마그네슘",
+    "마그네슘 영양제 장",
+    "magnesium for constipation",
+    "magnesium constipation"
+   ]
+  },
+  {
+   "name": "두통·편두통",
+   "patterns": [
+    "두통",
+    "편두통",
+    "migraine",
+    "headache"
+   ],
+   "seeds": [
+    "마그네슘 두통",
+    "두통 마그네슘",
+    "마그네슘 영양제 두통",
+    "마그네슘 편두통",
+    "편두통 마그네슘",
+    "마그네슘 영양제 편두통",
+    "magnesium for migraines",
+    "magnesium headache"
+   ]
+  },
+  {
+   "name": "심장·혈압·혈관",
+   "patterns": [
+    "부정맥",
+    "심장",
+    "심부전",
+    "혈압",
+    "혈액\\s*순환",
+    "고지혈",
+    "콜레스테롤",
+    "heart",
+    "blood\\s*pressure"
+   ],
+   "seeds": [
+    "마그네슘 부정맥",
+    "부정맥 마그네슘",
+    "마그네슘 영양제 부정맥",
+    "마그네슘 심장",
+    "심장 마그네슘",
+    "마그네슘 영양제 심장",
+    "마그네슘 혈압",
+    "혈압 마그네슘",
+    "마그네슘 영양제 혈압",
+    "마그네슘 고혈압",
+    "고혈압 마그네슘",
+    "마그네슘 영양제 고혈압",
+    "마그네슘 혈액순환",
+    "혈액순환 마그네슘",
+    "마그네슘 영양제 혈액순환",
+    "magnesium for heart",
+    "magnesium blood pressure"
+   ]
+  },
+  {
+   "name": "신장·결석",
+   "patterns": [
+    "신장",
+    "결석",
+    "신부전",
+    "투석",
+    "kidney"
+   ],
+   "seeds": [
+    "마그네슘 신장",
+    "신장 마그네슘",
+    "마그네슘 영양제 신장",
+    "마그네슘 신장결석",
+    "신장결석 마그네슘",
+    "마그네슘 영양제 신장결석",
+    "마그네슘 요로결석",
+    "요로결석 마그네슘",
+    "마그네슘 영양제 요로결석",
+    "마그네슘 신부전",
+    "신부전 마그네슘",
+    "마그네슘 영양제 신부전",
+    "magnesium kidney",
+    "magnesium kidney stones"
+   ]
+  },
+  {
+   "name": "혈당·당뇨",
+   "patterns": [
+    "당뇨",
+    "혈당",
+    "인슐린",
+    "insulin",
+    "diabet"
+   ],
+   "seeds": [
+    "마그네슘 당뇨",
+    "당뇨 마그네슘",
+    "마그네슘 영양제 당뇨",
+    "마그네슘 혈당",
+    "혈당 마그네슘",
+    "마그네슘 영양제 혈당",
+    "마그네슘 인슐린 저항성",
+    "인슐린 저항성 마그네슘",
+    "마그네슘 영양제 인슐린 저항성",
+    "magnesium diabetes",
+    "magnesium insulin resistance"
+   ]
+  },
+  {
+   "name": "근육통·관절·뼈",
+   "patterns": [
+    "근육통",
+    "어깨",
+    "관절",
+    "통풍",
+    "gout",
+    "뼈",
+    "골절",
+    "골다공",
+    "muscle\\s*pain",
+    "bone"
+   ],
+   "seeds": [
+    "마그네슘 근육통",
+    "근육통 마그네슘",
+    "마그네슘 영양제 근육통",
+    "마그네슘 어깨통증",
+    "어깨통증 마그네슘",
+    "마그네슘 영양제 어깨통증",
+    "마그네슘 관절",
+    "관절 마그네슘",
+    "마그네슘 영양제 관절",
+    "마그네슘 골다공증",
+    "골다공증 마그네슘",
+    "마그네슘 영양제 골다공증",
+    "마그네슘 통풍",
+    "통풍 마그네슘",
+    "마그네슘 영양제 통풍",
+    "magnesium muscle pain",
+    "magnesium for bones"
+   ]
+  },
+  {
+   "name": "이명·어지럼",
+   "patterns": [
+    "이명",
+    "이석증",
+    "어지럼",
+    "tinnitus"
+   ],
+   "seeds": [
+    "마그네슘 이명",
+    "이명 마그네슘",
+    "마그네슘 영양제 이명",
+    "마그네슘 이석증",
+    "이석증 마그네슘",
+    "마그네슘 영양제 이석증",
+    "마그네슘 어지럼증",
+    "어지럼증 마그네슘",
+    "마그네슘 영양제 어지럼증",
+    "magnesium tinnitus"
+   ]
+  },
+  {
+   "name": "ADHD·집중·뇌",
+   "patterns": [
+    "adhd",
+    "집중",
+    "치매",
+    "뇌전\\s*증",
+    "\\b뇌\\b",
+    "기억력",
+    "brain"
+   ],
+   "seeds": [
+    "마그네슘 adhd",
+    "adhd 마그네슘",
+    "마그네슘 영양제 adhd",
+    "마그네슘 집중력",
+    "집중력 마그네슘",
+    "마그네슘 영양제 집중력",
+    "마그네슘 치매",
+    "치매 마그네슘",
+    "마그네슘 영양제 치매",
+    "마그네슘 뇌전증",
+    "뇌전증 마그네슘",
+    "마그네슘 영양제 뇌전증",
+    "magnesium adhd",
+    "magnesium for brain"
+   ]
+  },
+  {
+   "name": "여성 건강(생리통·PMS·갱년기)",
+   "patterns": [
+    "생리통",
+    "생리\\s*전",
+    "pms",
+    "갱년기",
+    "폐경",
+    "menopaus",
+    "pcos",
+    "입덧",
+    "period\\s*cramp"
+   ],
+   "seeds": [
+    "마그네슘 생리통",
+    "생리통 마그네슘",
+    "마그네슘 영양제 생리통",
+    "마그네슘 생리전증후군",
+    "생리전증후군 마그네슘",
+    "마그네슘 영양제 생리전증후군",
+    "마그네슘 pms",
+    "pms 마그네슘",
+    "마그네슘 영양제 pms",
+    "마그네슘 갱년기",
+    "갱년기 마그네슘",
+    "마그네슘 영양제 갱년기",
+    "magnesium pms",
+    "magnesium for period cramps",
+    "magnesium menopause"
+   ]
+  },
+  {
+   "name": "운동·근육 회복",
+   "patterns": [
+    "운동",
+    "헬스",
+    "웨이트",
+    "근력",
+    "러닝",
+    "마라톤",
+    "workout",
+    "athlet",
+    "recovery"
+   ],
+   "seeds": [
+    "마그네슘 운동",
+    "운동 마그네슘",
+    "마그네슘 영양제 운동",
+    "마그네슘 운동 후",
+    "운동 후 마그네슘",
+    "마그네슘 영양제 운동 후",
+    "마그네슘 헬스",
+    "헬스 마그네슘",
+    "마그네슘 영양제 헬스",
+    "마그네슘 근손실",
+    "근손실 마그네슘",
+    "마그네슘 영양제 근손실",
+    "magnesium after workout",
+    "magnesium for athletes"
+   ]
+  }
+ ],
+ "fallback_subcategory": "고민 미표기",
+ "facets": [],
+ "makers": [
+  {
+   "name": "나우푸드",
+   "aliases": [
+    "나우푸드",
+    "나우 푸드",
+    "나우",
+    "now foods",
+    "nowfoods",
+    "now"
+   ],
+   "company": "나우푸드",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "솔가",
+   "aliases": [
+    "솔가",
+    "solgar"
+   ],
+   "company": "솔가",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "닥터스베스트",
+   "aliases": [
+    "닥터스베스트",
+    "닥터스 베스트",
+    "닥터베스트",
+    "doctor's best",
+    "doctors best",
+    "dr best"
+   ],
+   "company": "닥터스베스트",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "블루보넷",
+   "aliases": [
+    "블루보넷",
+    "블루 보넷",
+    "bluebonnet"
+   ],
+   "company": "블루보넷",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "쏜리서치",
+   "aliases": [
+    "쏜리서치",
+    "쏜 리서치",
+    "쏜",
+    "thorne",
+    "thorne research"
+   ],
+   "company": "쏜리서치",
+   "confirmed": true,
+   "models": [
+    {
+     "name": "시트라메이트",
+     "aliases": [
+      "시트라메이트",
+      "citramate"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "솔라레이",
+   "aliases": [
+    "솔라레이",
+    "solaray"
+   ],
+   "company": "솔라레이",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "라이프익스텐션",
+   "aliases": [
+    "라이프익스텐션",
+    "라이프 익스텐션",
+    "life extension"
+   ],
+   "company": "라이프익스텐션",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "스완슨",
+   "aliases": [
+    "스완슨",
+    "swanson"
+   ],
+   "company": "스완슨",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "커클랜드",
+   "aliases": [
+    "커클랜드",
+    "kirkland"
+   ],
+   "company": "코스트코",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "네이처메이드",
+   "aliases": [
+    "네이처메이드",
+    "네이처 메이드",
+    "nature made"
+   ],
+   "company": "네이처메이드",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "캘리포니아골드뉴트리션",
+   "aliases": [
+    "캘리포니아골드뉴트리션",
+    "캘리포니아 골드",
+    "캘골",
+    "california gold nutrition",
+    "\\bcgn\\b"
+   ],
+   "company": "아이허브",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "퓨어인캡슐레이션",
+   "aliases": [
+    "퓨어인캡슐레이션",
+    "퓨어 인캡슐레이션",
+    "pure encapsulations"
+   ],
+   "company": "퓨어인캡슐레이션",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "소스내추럴스",
+   "aliases": [
+    "소스내추럴스",
+    "source naturals"
+   ],
+   "company": "소스내추럴스",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "닥터머콜라",
+   "aliases": [
+    "닥터머콜라",
+    "머콜라",
+    "mercola",
+    "dr mercola"
+   ],
+   "company": "닥터머콜라",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "칼",
+   "aliases": [
+    "kal"
+   ],
+   "company": "KAL",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "GNC",
+   "aliases": [
+    "gnc",
+    "지엔씨"
+   ],
+   "company": "GNC",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "헬시오리진",
+   "aliases": [
+    "헬시오리진",
+    "헬시 오리진",
+    "healthy origins"
+   ],
+   "company": "헬시오리진",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "네이처스바운티",
+   "aliases": [
+    "네이처스바운티",
+    "nature's bounty",
+    "natures bounty"
+   ],
+   "company": "네이처스바운티",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "메타제닉스",
+   "aliases": [
+    "메타제닉스",
+    "metagenics"
+   ],
+   "company": "메타제닉스",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "자이모겐",
+   "aliases": [
+    "자이모겐",
+    "xymogen"
+   ],
+   "company": "자이모겐",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "클레어랩스",
+   "aliases": [
+    "클레어랩스",
+    "klaire labs",
+    "klaire"
+   ],
+   "company": "클레어랩스",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "이네이트바이탈리티",
+   "aliases": [
+    "innate vitality"
+   ],
+   "company": "이네이트바이탈리티",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "네이처벨",
+   "aliases": [
+    "naturebell"
+   ],
+   "company": "네이처벨",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "네이처로",
+   "aliases": [
+    "naturelo"
+   ],
+   "company": "네이처로",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "미볼리스",
+   "aliases": [
+    "mivolis"
+   ],
+   "company": "미볼리스",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "웨버내추럴스",
+   "aliases": [
+    "webber naturals",
+    "webber"
+   ],
+   "company": "웨버내추럴스",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "리본",
+   "aliases": [
+    "livon"
+   ],
+   "company": "리본",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "뉴트리코어",
+   "aliases": [
+    "뉴트리코어",
+    "nutricore"
+   ],
+   "company": "뉴트리코어",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "종근당",
+   "aliases": [
+    "종근당",
+    "종근당건강"
+   ],
+   "company": "종근당",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "유한양행",
+   "aliases": [
+    "유한양행",
+    "유한 양행",
+    "유한"
+   ],
+   "company": "유한양행",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "안국건강",
+   "aliases": [
+    "안국건강",
+    "안국 건강"
+   ],
+   "company": "안국건강",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "뉴트리라이트",
+   "aliases": [
+    "뉴트리라이트",
+    "nutrilite",
+    "암웨이",
+    "amway"
+   ],
+   "company": "암웨이",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "허벌라이프",
+   "aliases": [
+    "허벌라이프",
+    "herbalife"
+   ],
+   "company": "허벌라이프",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "마이프로틴",
+   "aliases": [
+    "마이프로틴",
+    "myprotein"
+   ],
+   "company": "마이프로틴",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "임팩타민",
+   "aliases": [
+    "임팩타민"
+   ],
+   "company": "대웅제약",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "마그밀",
+   "aliases": [
+    "마그밀"
+   ],
+   "company": "삼남제약",
+   "confirmed": true,
+   "models": [],
+   "subcategory": "수산화마그네슘"
+  },
+  {
+   "name": "고약사",
+   "aliases": [
+    "고약사"
+   ],
+   "company": "고약사",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "닥터제안",
+   "aliases": [
+    "닥터제안"
+   ],
+   "company": "닥터제안",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "메이준뉴트리",
+   "aliases": [
+    "메이준뉴트리",
+    "메이준 뉴트리"
+   ],
+   "company": "메이준뉴트리",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "뉴트리메이드",
+   "aliases": [
+    "뉴트리메이드"
+   ],
+   "company": "뉴트리메이드",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "이롬",
+   "aliases": [
+    "이롬"
+   ],
+   "company": "이롬",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "그린스토어",
+   "aliases": [
+    "그린스토어"
+   ],
+   "company": "그린스토어",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "삼천당제약",
+   "aliases": [
+    "삼천당"
+   ],
+   "company": "삼천당제약",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "알비온",
+   "aliases": [
+    "albion",
+    "알비온"
+   ],
+   "company": "알비온",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "재로우",
+   "aliases": [
+    "재로우",
+    "jarrow",
+    "jarrow formulas"
+   ],
+   "company": "재로우",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "내추럴바이탈리티",
+   "aliases": [
+    "내추럴바이탈리티",
+    "natural vitality"
+   ],
+   "company": "내추럴바이탈리티",
+   "confirmed": true,
+   "models": [
+    {
+     "name": "캄",
+     "aliases": [
+      "calm",
+      "캄"
+     ],
+     "need_maker": true
+    }
+   ]
+  },
+  {
+   "name": "에이션트미네랄",
+   "aliases": [
+    "에이션트미네랄",
+    "ancient minerals"
+   ],
+   "company": "에이션트미네랄",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "트레이스미네랄",
+   "aliases": [
+    "트레이스미네랄",
+    "trace minerals"
+   ],
+   "company": "트레이스미네랄",
+   "confirmed": true,
+   "models": []
+  },
+  {
+   "name": "바이옵티마이저",
+   "aliases": [
+    "바이옵티마이저",
+    "bioptimizers"
+   ],
+   "company": "바이옵티마이저",
+   "confirmed": true,
+   "models": [
+    {
+     "name": "마그네슘 브레이크스루",
+     "aliases": [
+      "magnesium breakthrough",
+      "마그네슘 브레이크스루"
+     ]
+    }
+   ]
+  }
+ ],
+ "needs": [
+  {
+   "name": "구매·판매처",
+   "groups": [
+    {
+     "name": "약국",
+     "patterns": [
+      "약국",
+      "pharmacy"
+     ]
+    },
+    {
+     "name": "해외직구·온라인몰",
+     "patterns": [
+      "아이허브",
+      "iherb",
+      "직구",
+      "쿠팡",
+      "11번가",
+      "amazon",
+      "아마존",
+      "온라인",
+      "online",
+      "walmart",
+      "\\bdm\\b",
+      "watsons",
+      "shoppe"
+     ]
+    },
+    {
+     "name": "오프라인 매장",
+     "patterns": [
+      "코스트코",
+      "costco",
+      "다이소",
+      "편의점",
+      "돈키호테",
+      "near me",
+      "올리브영"
+     ]
+    },
+    {
+     "name": "구매 일반",
+     "patterns": [
+      "구매",
+      "구입",
+      "판매",
+      "파는\\s*곳",
+      "\\bbuy\\b",
+      "가품",
+      "정품",
+      "bulk"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "가격",
+   "groups": [
+    {
+     "name": "가격",
+     "patterns": [
+      "가격",
+      "가성\\s*비",
+      "저렴",
+      "\\bprice",
+      "cheap",
+      "얼마(?!나\\?)"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "후기·평판",
+   "groups": [
+    {
+     "name": "커뮤니티",
+     "patterns": [
+      "디시",
+      "갤러리",
+      "갤\\b",
+      "영양제갤",
+      "더쿠",
+      "클리앙",
+      "뽐뿌",
+      "펨코",
+      "reddit",
+      "나무위키",
+      "위키"
+     ]
+    },
+    {
+     "name": "후기·리뷰",
+     "patterns": [
+      "후기",
+      "리뷰",
+      "review",
+      "평가",
+      "rating"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "비교·차이",
+   "groups": [
+    {
+     "name": "비교·차이",
+     "patterns": [
+      "비교",
+      "차이",
+      "\\bvs\\b",
+      "versus",
+      "difference",
+      "or\\b.*\\bwhich"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "추천·순위",
+   "groups": [
+    {
+     "name": "추천·순위",
+     "patterns": [
+      "추천",
+      "순위",
+      "\\bbest\\b",
+      "좋은",
+      "최고의",
+      "top\\s*\\d",
+      "인기",
+      "brand"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "부작용·주의",
+   "groups": [
+    {
+     "name": "설사·위장장애",
+     "patterns": [
+      "설사",
+      "위장장애",
+      "diarrhea",
+      "laxative",
+      "poop",
+      "bowel movement"
+     ]
+    },
+    {
+     "name": "과다복용·독성",
+     "patterns": [
+      "과다",
+      "독성",
+      "toxicity",
+      "overdose",
+      "too much"
+     ]
+    },
+    {
+     "name": "함께 먹으면 안 되는 것·상호작용",
+     "patterns": [
+      "안\\s*되는",
+      "안되는",
+      "interaction",
+      "interact"
+     ]
+    },
+    {
+     "name": "부작용 일반",
+     "patterns": [
+      "부작용",
+      "side effect",
+      "위험",
+      "safe",
+      "주의",
+      "withdrawal",
+      "cause"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "복용법",
+   "groups": [
+    {
+     "name": "복용 시간",
+     "patterns": [
+      "시간",
+      "언제",
+      "공복",
+      "취침\\s*전",
+      "자기\\s*전",
+      "아침",
+      "저녁",
+      "morning",
+      "night",
+      "when\\s*to",
+      "before bed"
+     ]
+    },
+    {
+     "name": "복용량·권장량",
+     "patterns": [
+      "복용량",
+      "권장량",
+      "섭취량",
+      "용량",
+      "하루",
+      "dose",
+      "dosage",
+      "how much",
+      "\\bmg\\b",
+      "얼마나"
+     ]
+    },
+    {
+     "name": "함께 먹기",
+     "patterns": [
+      "같이",
+      "함께",
+      "together",
+      "with\\b",
+      "\\+",
+      "&",
+      "combo"
+     ]
+    },
+    {
+     "name": "복용법 일반",
+     "patterns": [
+      "복용법",
+      "먹는\\s*법",
+      "먹는\\s*방법",
+      "섭취\\s*방법",
+      "복용",
+      "섭취",
+      "\\btake\\b",
+      "\\bhow to"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "효능·효과",
+   "groups": [
+    {
+     "name": "변비약·제산제 용도",
+     "patterns": [
+      "변비약",
+      "제산제",
+      "antacid",
+      "laxative"
+     ]
+    },
+    {
+     "name": "효능·효과",
+     "patterns": [
+      "효능",
+      "효과",
+      "benefit",
+      "좋은\\s*점",
+      "\\bhelp",
+      "\\bfor\\b",
+      "does\\b.*\\bwork",
+      "작용",
+      "기능"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "성분·함량·흡수",
+   "groups": [
+    {
+     "name": "흡수율",
+     "patterns": [
+      "흡수",
+      "absor",
+      "bioavailab"
+     ]
+    },
+    {
+     "name": "함량",
+     "patterns": [
+      "함량",
+      "elemental",
+      "\\d+\\s*mg",
+      "고함량"
+     ]
+    },
+    {
+     "name": "성분 일반",
+     "patterns": [
+      "성분",
+      "ingredient",
+      "원료",
+      "stearate",
+      "vegan",
+      "organic",
+      "천연"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "제품 정보",
+   "groups": [
+    {
+     "name": "종류",
+     "patterns": [
+      "종류",
+      "types?\\b",
+      "kind"
+     ]
+    },
+    {
+     "name": "보관·유통기한",
+     "patterns": [
+      "유통기한",
+      "보관",
+      "변색",
+      "색깔",
+      "색\\b",
+      "냄새",
+      "expire"
+     ]
+    },
+    {
+     "name": "정의·의미",
+     "patterns": [
+      "뜻",
+      "무엇",
+      "what is",
+      "란\\b",
+      "이란",
+      "영어로",
+      "약리",
+      "mechanism",
+      "uses?\\b",
+      "용도"
+     ]
+    },
+    {
+     "name": "연구·논문",
+     "patterns": [
+      "pubmed",
+      "research",
+      "study",
+      "ncbi",
+      "논문",
+      "examine"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "마그네슘 식품·음식",
+   "groups": [
+    {
+     "name": "식품·음식",
+     "patterns": [
+      "음식",
+      "식품",
+      "food",
+      "아몬드",
+      "캐슈넛",
+      "견과",
+      "미역",
+      "시금치",
+      "바나나",
+      "우유",
+      "두유",
+      "김\\b",
+      "멸치",
+      "계란",
+      "땅콩",
+      "현미",
+      "카카오",
+      "다크\\s*초콜릿",
+      "해바라기씨",
+      "검은\\s*콩",
+      "브로콜리",
+      "양배추",
+      "두부",
+      "돼지고기",
+      "커피",
+      "요거트"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "부족·결핍",
+   "groups": [
+    {
+     "name": "부족·결핍",
+     "patterns": [
+      "부족",
+      "결핍",
+      "deficien",
+      "low\\s*magnesium",
+      "혈중",
+      "검사",
+      "test"
+     ]
+    }
+   ]
+  }
+ ],
+ "fallback_need": "유형 미지정",
+ "exclude": [
+  {
+   "reason": "화학·실험·물성 정보",
+   "patterns": [
+    "msds",
+    "\\bsds\\b",
+    "\\bcas\\b",
+    "분자량",
+    "분자식",
+    "화학식",
+    "몰질량",
+    "질량비",
+    "용해도",
+    "용해",
+    "solubility",
+    "soluble in",
+    "equation",
+    "반응식",
+    "반응기",
+    "반응열",
+    "molar",
+    "molecular",
+    "\\bmass\\b",
+    "structure",
+    "구조식",
+    "melting",
+    "boiling",
+    "끓는점",
+    "녹는점",
+    "녹는 점",
+    "실험",
+    "앙금",
+    "침전",
+    "precipitat",
+    "density",
+    "밀도",
+    "conductiv",
+    "전도",
+    "전기분해",
+    "기전력",
+    "적정",
+    "정량",
+    "수용액",
+    "\\bph\\b",
+    "산화수",
+    "환원",
+    "이온결합",
+    "ionic bond",
+    "covalent",
+    "cation",
+    "anion",
+    "periodic",
+    "lewis",
+    "dot",
+    "heptahydrate",
+    "hexahydrate",
+    "anhydrous",
+    "무수물",
+    "수화물",
+    "\\bmw\\b",
+    "sigma",
+    "aldrich",
+    "fisher",
+    "merck",
+    "pubchem",
+    "decomposition",
+    "열분해",
+    "thermal",
+    "phase diagram",
+    "formula of",
+    "chemical",
+    "화학",
+    "compound",
+    "\\bacid\\b.*\\bbase\\b",
+    "nitric",
+    "sodium hydroxide",
+    "가성소다",
+    "중화",
+    "열전도",
+    "nested",
+    "pcr",
+    "반응",
+    "염산",
+    "생성",
+    "성질",
+    "구조",
+    "질량",
+    "criss",
+    "피막",
+    "묽은",
+    "conduct",
+    "electricity",
+    "properties",
+    "원리",
+    "heavy",
+    "\\blight\\b",
+    "무엇입니까",
+    "작용기간",
+    "전기",
+    "열량",
+    "reaction"
+   ]
+  },
+  {
+   "reason": "공업·농업 외 용도",
+   "patterns": [
+    "공업",
+    "제설",
+    "난연",
+    "합금",
+    "금속",
+    "알루미늄",
+    "aluminum",
+    "alloy",
+    "제조공정",
+    "산화공정",
+    "산화 공정",
+    "공정",
+    "인두",
+    "마스카라",
+    "deodorant",
+    "탈취",
+    "화장품",
+    "응고제",
+    "두부",
+    "간수(?!치)",
+    "nigari",
+    "소금",
+    "silicate",
+    "분유",
+    "calcium magnesium acetate",
+    "\\bcma\\b",
+    "etchant",
+    "nitrate solution"
+   ]
+  },
+  {
+   "reason": "병원 주사·의약품 투여",
+   "patterns": [
+    "주사",
+    "투약",
+    "투여",
+    "간호",
+    "자간전증",
+    "전자간증",
+    "eclampsia",
+    "preterm",
+    "\\blabor\\b",
+    "antidote",
+    "\\biv\\b",
+    "saline",
+    "\\bmeq\\b",
+    "약물전달"
+   ]
+  }
+ ],
+ "display": {},
+ "subcategory_axis": "고민·증상 (섭취 목적)",
+ "subcategory_multi": "복합 고민",
+ "head": [
+  "마그네슘",
+  "magnesium"
+ ],
+ "scope": {
+  "reason": "범위 밖 (영양제 맥락 없음)",
+  "category_patterns": [
+   "영양제",
+   "보충제",
+   "영양\\s*성분",
+   "건강\\s*기능\\s*식품",
+   "건기식",
+   "supplement",
+   "비타민",
+   "vitamin",
+   "미네랄",
+   "mineral",
+   "약국",
+   "pharmacy",
+   "\\bpills?\\b",
+   "tablets?",
+   "capsules?",
+   "gumm",
+   "정\\b"
+  ],
+  "context_patterns": [
+   "효능",
+   "효과",
+   "부작용",
+   "복용",
+   "섭취",
+   "먹(?:는|으면|어도|을|기)",
+   "권장량",
+   "하루",
+   "부족",
+   "결핍",
+   "과다",
+   "추천",
+   "후기",
+   "디시",
+   "갤러리",
+   "더쿠",
+   "리뷰",
+   "음식",
+   "식품",
+   "많은",
+   "함량",
+   "흡수",
+   "\\bmg\\b",
+   "\\d+\\s*mg",
+   "benefit",
+   "side\\s*effect",
+   "dosage",
+   "\\bdose",
+   "deficien",
+   "foods?\\b",
+   "\\btak(e|ing)\\b",
+   "\\bhow much",
+   "reddit",
+   "best",
+   "산화",
+   "수산화",
+   "젖산",
+   "구연산",
+   "시트레이트",
+   "citrate",
+   "글리시네이트",
+   "킬레이트",
+   "glycinate",
+   "chelat",
+   "말산",
+   "말레이트",
+   "malate",
+   "트레온",
+   "threonate",
+   "마그테인",
+   "magtein",
+   "타우레이트",
+   "taurate",
+   "염화",
+   "chloride",
+   "oxide",
+   "hydroxide",
+   "아스파르트",
+   "aspartate",
+   "오로트",
+   "orotate",
+   "칼슘",
+   "calcium",
+   "아연",
+   "zinc",
+   "비타민",
+   "vitamin",
+   "\\bd3\\b",
+   "\\bb6\\b",
+   "칼륨",
+   "potassium",
+   "철분",
+   "임산부",
+   "pregnan",
+   "어린이",
+   "\\bkids?\\b",
+   "액상",
+   "liquid",
+   "분말",
+   "powder",
+   "젤리",
+   "구미",
+   "gumm",
+   "캡슐",
+   "capsule"
+  ],
+  "context_facets": [],
+  "context_needs": [],
+  "context_seeds": [
+   "마그네슘 효능",
+   "마그네슘 효과",
+   "마그네슘 부작용",
+   "마그네슘 복용법",
+   "마그네슘 먹는 시간",
+   "마그네슘 하루 권장량",
+   "마그네슘 부족 증상",
+   "마그네슘 결핍",
+   "마그네슘 많은 음식",
+   "마그네슘 추천",
+   "마그네슘 후기",
+   "마그네슘 디시",
+   "마그네슘 흡수율",
+   "마그네슘 종류",
+   "마그네슘 과다복용",
+   "마그네슘 같이 먹으면 안되는",
+   "마그네슘 공복",
+   "magnesium benefits",
+   "magnesium side effects",
+   "magnesium dosage",
+   "magnesium deficiency symptoms",
+   "magnesium rich foods",
+   "magnesium best",
+   "magnesium how much",
+   "magnesium when to take",
+   "마그네슘 눈떨림",
+   "마그네슘 수면",
+   "마그네슘 스트레스",
+   "마그네슘 피로",
+   "마그네슘 변비",
+   "마그네슘 두통",
+   "마그네슘 부정맥",
+   "마그네슘 신장",
+   "마그네슘 당뇨",
+   "마그네슘 근육통",
+   "마그네슘 이명",
+   "마그네슘 adhd"
+  ]
+ },
+ "axis_alternatives": [
+  {
+   "axis": "원료 형태",
+   "values": "산화 · 구연산 · 킬레이트 · 트레온산",
+   "fit": "원료별로 어떤 제품을 찾고 비교하는지 볼 수 있습니다."
+  },
+  {
+   "axis": "배합 성분",
+   "values": "단일 · 칼슘·마그네슘 · 마그네슘·아연 · 마그네슘·비타민D",
+   "fit": "어떤 조합 제품을 많이 찾는지 볼 수 있어 조합 제품 기획에 쓰기 좋습니다."
+  }
+ ]
+}

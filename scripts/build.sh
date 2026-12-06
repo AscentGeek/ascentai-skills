@@ -63,6 +63,21 @@ build_one() {
     cp "$sdir"/scripts/*.py            "$d/scripts/"
     cp "$sdir/SKILL.md"                "$d/SKILL.md"
     cp "$sdir"/references/*.md         "$d/references/" 2>/dev/null || true
+    # 참조용 JSON (예시 taxonomy 등) · 있으면 references/ 에 그대로 싣는다
+    cp "$sdir"/references/*.json       "$d/references/" 2>/dev/null || true
+
+    # standalone 스킬은 보통 라벨을 렌더러에 인라인하지만, labels/ 를 둔 스킬도 있다
+    # (엑셀 시트 문구처럼 키가 많아 코드에 넣기 어려운 경우). 있으면 싣고, 비표준
+    # 렌더러가 제 경로로 읽으므로 _shared 가 아니라 labels/ 그대로 둔다.
+    if compgen -G "$sdir/labels/*.json" >/dev/null; then
+      mkdir -p "$d/labels"
+      cp "$sdir"/labels/*.json         "$d/labels/"
+      for rl in $REPORT_LANGS; do
+        ls "$d/labels/"*."$rl".json >/dev/null 2>&1 \
+          || { echo "  ✗ $name · $rl 라벨 없음" >&2; rm -rf "$stage"; return 1; }
+      done
+    fi
+
     build_finish "$d" "$stage" "$name" "$skill_name" "$version"
     return $?
   fi
