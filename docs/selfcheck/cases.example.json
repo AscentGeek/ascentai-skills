@@ -1,0 +1,79 @@
+{
+  "_": "스킬마다 다른 값만 여기 적는다. checks.py 는 고치지 않는다.",
+
+  "spec": {
+    "name": "lm-search-keyword-dataset",
+    "_name": "SKILL.md frontmatter 의 name · 보통 lm-<폴더명>",
+
+    "triggers": {
+      "한국어": ["키워드 데이터셋", "검색어 분류"],
+      "영어": ["keyword dataset"],
+      "일본어": ["キーワードデータセット"]
+    },
+    "_triggers": "description 에 그 언어 발화를 담았는가 (S1) · 언어마다 하나만 맞으면 통과",
+
+    "version_places": [],
+    "_version_places": "버전을 SKILL.md 밖에도 적는 스킬만 채운다 · 전부 같아야 한다 (S1). CHANGELOG 맨 위는 따로 본다",
+
+    "need": {
+      "엑셀 시트 구성 설명": ["목차", "논브랜드|Non-brand"],
+      "48개월 검색량 규칙": ["48"]
+    },
+    "_need": "이 스킬이 반드시 적어야 하는 절 (S2) · 값은 정규식 목록, 전부 있어야 통과",
+
+    "tools": ["intent_finder", "keyword_info"],
+    "_tools": "쓸 수 있는 MCP 도구 (P1) · 이 밖을 부르면 미달 · Q4 에서 본문 노출 금지로도 쓰인다",
+
+    "limits": {"intent_finder": 80, "keyword_info": 260},
+    "_limits": "도구별 호출 상한 (P1)",
+
+    "cost_cap": 680,
+    "_cost_cap": "케이스당 Lima 상한 (P1) · 가격 예시 문서의 상한과 같은 값을 쓴다",
+
+    "conversation": {
+      "시장·언어를 묻고 추측하지 않음": ["Never guess|물어|ask"]
+    },
+    "_conversation": "묻고 멈춰야 할 규칙이 문서에 있는가 (P2)",
+
+    "artifact": "output.xlsx",
+    "_artifact": "케이스 폴더 안 산출물 파일명 (Q1) · 기본값 report.html",
+
+    "ui_checks": ["시트 전환", "목차 링크"],
+    "_ui_checks": "ui_test.js 가 넣어 준 checks 키 (Q1) · 로컬에서만 돈다",
+
+    "consistency": {
+      "키워드 수가 본문과 맞음": "수집 검색어 [\\d,]+개"
+    },
+    "_consistency": "산출물 ↔ 데이터 대조 (Q2) · 값은 산출물 텍스트에서 찾을 정규식",
+
+    "grounding": {
+      "출처 줄이 있음": "ListeningMind MCP"
+    },
+    "_grounding": "본문이 받은 데이터에 근거하는가 (Q3)",
+
+    "banned": ["intent_finder", "리마", "Lima"],
+    "_banned": "사용자에게 보이면 안 되는 말 (Q4) · 도구 이름·비용",
+
+    "lang": "ko",
+    "_lang": "산출물 <html lang> (Q4) · HTML 산출물일 때만",
+
+    "guardrails": {
+      "API 키를 요구하지 않음": ["API 키를 입력|enter your API key"]
+    },
+    "_guardrails": "있으면 미달인 표현 (G1)"
+  },
+
+  "cases": [
+    {
+      "n": "c01",
+      "title": "마그네슘 영양제 · 한국",
+      "msg": "마그네슘 영양제로 키워드 데이터셋 만들어줘",
+      "dir": "/path/to/run/c01",
+      "log": "/path/to/run/c01/log.jsonl",
+      "asked_start": true,
+      "asked_note": "시장·언어를 물어 정함",
+      "search": "마그네슘"
+    }
+  ],
+  "_cases": "케이스마다 폴더 하나 · dir 에 산출물, log 에 호출 기록. log 가 없으면 P1·P2 는 skip 된다 (0점이 아니라 분모에서 빠진다)"
+}
