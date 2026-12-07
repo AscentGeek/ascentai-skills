@@ -65,5 +65,64 @@ cp "$ROOT/docs/one-pager-guide.md"       "$OUT/"
 cp "$ROOT/docs/templates/one-pager-template.md" "$OUT/"
 cp "$ROOT/docs/selfcheck/SKILL.md" "$OUT/selfcheck-SKILL.md"
 
-echo "✅ $OUT/skill-starter.zip · $OUT/lm-skill-selfcheck.zip"
-unzip -l "$OUT/skill-starter.zip" | tail -n +4 | head -20
+# ── 합본 · 어드민에서 버튼 하나로 받는다 ──
+#   낱개 zip 둘과 가이드 넉 장을 받는 사람이 조립하지 않게 한 벌로 묶는다.
+#   **디렉터리로 용도를 나눈다** — 섞으면 어디에 풀어야 하는지 헷갈린다.
+#     1-onepager/  2-skill/  3-flow/  4-selfcheck/  5-pricing/
+#   본부장님 5문서 순서 그대로다. 받은 사람이 순서대로 열면 그게 작업 순서다.
+echo "▶ 합본"
+BUNDLE="$WORK/skill-proposal-kit"
+rm -rf "$BUNDLE" "$OUT/skill-proposal-kit.zip"
+mkdir -p "$BUNDLE"/{1-onepager,2-skill,3-flow,4-selfcheck,5-pricing}
+
+cp "$ROOT/docs/one-pager-guide.md"              "$BUNDLE/1-onepager/"
+cp "$ROOT/docs/templates/one-pager-template.md" "$BUNDLE/1-onepager/"
+
+cp -r "$KIT/." "$BUNDLE/2-skill/"
+# 다른 폴더가 주인인 것은 뺀다 — **같은 파일이 두 군데 있으면 어느 것이
+# 정본인지 알 수 없다.** 고칠 때 한쪽만 고치게 된다.
+rm -f "$BUNDLE/2-skill/one-pager-guide.md" \
+      "$BUNDLE/2-skill/flow-diagram-prompt.md" \
+      "$BUNDLE/2-skill/brand-tokens.css" \
+      "$BUNDLE/2-skill/templates/one-pager-template.md"
+
+cp "$ROOT/docs/flow-diagram-prompt.md" "$BUNDLE/3-flow/"
+cp "$ROOT/docs/brand-tokens.css"       "$BUNDLE/3-flow/"
+
+cp -r "$ROOT/docs/selfcheck" "$BUNDLE/4-selfcheck/lm-skill-selfcheck"
+
+# 가격 설명은 자가진단 안(references/pricing.md)이 정본이다. 여기서는
+# 어디를 보라고만 적는다 — 복사해 두면 둘이 갈라진다.
+cat > "$BUNDLE/5-pricing/README.md" <<'KITMD'
+# 가격 예시
+
+가격 예시는 **자가진단이 만듭니다.** 따로 재지 않습니다 — 평가보고서와
+같은 실행 기록에서 나오므로 숫자가 어긋나지 않습니다.
+
+```bash
+EVAL_DIR=<평가 폴더> python3 <자가진단>/scripts/make_price.py
+# → <평가 폴더>/grading/가격예시.html
+```
+
+설정은 `cases.json` 의 `spec.pricing` 입니다. 쓰는 법과 **비용이 정해지는
+방식의 근거**는 아래에 있습니다.
+
+    ../4-selfcheck/lm-skill-selfcheck/references/pricing.md
+
+한 줄로 말하면 — 리스닝마인드 과금은 **호출당 상수**라, 큰 카테고리의
+비용을 알려고 큰 카테고리를 실제로 살 필요가 없습니다. 단가만 실측으로
+확정하면 나머지는 산수입니다.
+KITMD
+
+cp "$ROOT/docs/kit-README.md" "$BUNDLE/README.md"
+( cd "$WORK" && zip -qr "$OUT/skill-proposal-kit.zip" skill-proposal-kit )
+
+# ── 꾸러미 설명 · 어드민이 목록과 미리보기를 그리는 데 쓴다 ──
+#   화면이 zip 을 열지 않고도 "안에 무엇이 들었나" 를 그릴 수 있어야 한다.
+#   preview=true 인 것만 미리보기 탭을 띄운다 (마크다운만 그릴 수 있다).
+python3 "$ROOT/scripts/build_kit_manifest.py" "$OUT/skill-proposal-kit.zip" \
+        --bundle "$BUNDLE" --docs "$OUT/kit-docs" \
+        > "$OUT/skill-proposal-kit.json"
+
+echo "✅ $OUT/skill-proposal-kit.zip · 낱개: skill-starter.zip · lm-skill-selfcheck.zip"
+unzip -l "$OUT/skill-proposal-kit.zip" | tail -n +4 | head -30
