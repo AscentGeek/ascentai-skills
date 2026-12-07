@@ -238,11 +238,16 @@ if LOGGED:
 
     bad_hash = []
     for n, L in LOGGED.items():
+        # 기록의 상대 경로는 **케이스 폴더** 기준이다 (실행이 거기서 돌았으므로).
+        # 평가 폴더 기준으로 풀면 멀쩡한 파일을 못 찾아 "해시 불일치" 로 찍힌다.
+        base = Path(CASES[n].get("dir") or EV)
         for r in L:
             f, want = r.get("file"), r.get("sha256")
             if not f or not want:
                 continue
-            p = Path(f) if Path(f).is_absolute() else EV / f
+            p = Path(f) if Path(f).is_absolute() else base / f
+            if not p.exists():
+                p = EV / f
             if not p.exists():
                 bad_hash.append(f"{n} 파일 없음")
             elif hashlib.sha256(p.read_bytes()).hexdigest() != want:
@@ -283,9 +288,20 @@ if ui:
     q1["1280px · 390px 가로 넘침 없음"] = all(not u.get("overflow") for u in ui.values())
     for label in SPEC.get("ui_checks") or []:
         q1[label] = all(u.get("checks", {}).get(label) for u in ui.values())
-elif made:
+elif made and SPEC.get("artifact", "report.html").lower().endswith((".html", ".htm")):
+    # HTML 일 때만 브라우저 점검을 요구한다 (엑셀 산출물에는 해당 없음)
     q1["브라우저 점검 (ui_*.json)"] = False
-item("Q1", q1, "" if ui else "브라우저 점검 결과가 없습니다 · run_all.sh 로 ui_test.js 를 먼저 돌리세요")
+if not arts:
+    q1_note = "케이스에 dir 이 없어 측정하지 않음"
+elif not any(p.exists() for p in arts.values()):
+    q1_note = "산출물이 없어 측정하지 않음 · 케이스를 먼저 돌리세요"
+elif not ui:
+    # 엑셀 등 HTML 이 아닌 산출물은 브라우저 점검 대상이 아니다
+    q1_note = ("브라우저 점검 결과가 없습니다 · HTML 산출물이면 run_all.sh 로 "
+               "ui_test.js 를 돌리세요")
+else:
+    q1_note = ""
+item("Q1", q1, q1_note)
 
 
 def art_text(n: str) -> str:
