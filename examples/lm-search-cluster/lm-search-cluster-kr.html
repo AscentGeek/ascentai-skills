@@ -113,6 +113,10 @@ section.col.closed>.sb{display:none}section.col.closed{padding-top:10px;padding-
 /* 키워드 상세 */
 .kwbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:8px;font-size:12.5px}
 .kwbar select,.kwbar input[type=search]{font:13px var(--sans);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+/* 정렬 select 은 가장 긴 선택지(「年間合計検索数の多い順」 등)만큼 늘어나,
+   폭 390px 화면에서 433px 이 되어 페이지를 가로로 넘치게 했다.
+   화면보다 넓어지지 않게 묶고, 넘치는 라벨은 … 로 줄인다. */
+.kwbar select{max-width:100%;text-overflow:ellipsis}
 .kwbar input[type=search]{flex:1;min-width:160px}.kwbar .kwf{display:inline-flex;gap:4px;align-items:center;color:var(--muted)}
 .kwwrap{overflow:auto;max-height:640px;border:1px solid var(--line);border-radius:8px}
 .kwt{width:100%;border-collapse:collapse;font-size:13px}
