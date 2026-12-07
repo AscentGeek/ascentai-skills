@@ -92,10 +92,21 @@ def main() -> int:
 
     version = a.version or st.get("version") or ""
     if not version:
-        md = (SKD / "SKILL.md").read_text(encoding="utf-8", errors="replace")
         import re
-        m = re.search(r'version:\s*"([^"]+)"', md)
-        version = m.group(1) if m else "0.0.0"
+        # 빌드된 스킬은 SKILL.md 에 version 이 박혀 있고, **소스는 없다**
+        # (AGENTS.md §7 · 빌드가 skill.yaml 에서 주입한다). 소스로 돌릴 때는
+        # skill.yaml 을 본다 — 못 찾고 0.0.0 으로 보내면 호출 기록이 틀린다.
+        md = (SKD / "SKILL.md").read_text(encoding="utf-8", errors="replace")
+        m = re.search(r'^version:\s*"?([0-9][^"\s]*)"?', md, re.M)
+        if not m:
+            y = SKD / "skill.yaml"
+            if y.is_file():
+                m = re.search(r'^version:\s*"?([0-9][^"\s]*)"?',
+                              y.read_text(encoding="utf-8", errors="replace"), re.M)
+        if not m:
+            sys.exit("version 을 찾지 못했습니다 — --version 으로 직접 넘기세요 "
+                     "(0.0.0 으로 호출하면 사용 기록이 틀립니다)")
+        version = m.group(1)
     st["version"] = version
     desc = {"name": a.skill, "version": version}
 
