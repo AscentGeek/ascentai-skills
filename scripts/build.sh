@@ -61,6 +61,15 @@ build_one() {
     mkdir -p "$d"/{scripts,references}
     cp "$CORE/LICENSE.txt"             "$d/LICENSE.txt"
     cp "$sdir"/scripts/*.py            "$d/scripts/"
+    # 렌더러가 실행 중에 읽는 자산 (CSS · JS · 라벨 JSON).
+    #
+    #   search-context 는 이것들을 렌더러에 인라인해 뒀지만, 파일로 두는 스킬도
+    #   있다 (page.js 가 5만 줄이면 파이썬 문자열에 넣을 수 없다).
+    #   `*.py` 만 복사하면 **zip 에서 조용히 빠져 리포트가 안 만들어진다.**
+    #   실제로 search-cluster 에서 129KB 가 빠질 뻔했다.
+    cp "$sdir"/scripts/*.css           "$d/scripts/" 2>/dev/null || true
+    cp "$sdir"/scripts/*.js            "$d/scripts/" 2>/dev/null || true
+    cp "$sdir"/scripts/*.json          "$d/scripts/" 2>/dev/null || true
     cp "$sdir/SKILL.md"                "$d/SKILL.md"
     cp "$sdir"/references/*.md         "$d/references/" 2>/dev/null || true
     # 참조용 JSON (예시 taxonomy 등) · 있으면 references/ 에 그대로 싣는다
@@ -76,6 +85,22 @@ build_one() {
         ls "$d/labels/"*."$rl".json >/dev/null 2>&1 \
           || { echo "  ✗ $name · $rl 라벨 없음" >&2; rm -rf "$stage"; return 1; }
       done
+    fi
+
+    # 렌더러가 읽는 파일이 실제로 실렸는지 본다.
+    #
+    #   복사 규칙을 늘려도 새 확장자가 생기면 또 조용히 빠진다. 그래서 규칙이
+    #   아니라 **결과**를 본다 — scripts 안의 .py 가 `HERE / "..."` 로 여는
+    #   파일 이름을 모아, 실린 것과 대조한다. 빠지면 빌드를 멈춘다.
+    local missing; missing=""
+    while IFS= read -r asset; do
+      [[ -z "$asset" ]] && continue
+      [[ -f "$d/scripts/$asset" ]] || missing="$missing $asset"
+    done < <(grep -hoE 'HERE */ *"[^"]+\.(css|js|json|txt|html)"' "$sdir"/scripts/*.py 2>/dev/null \
+             | sed 's/.*"\(.*\)"/\1/' | sort -u)
+    if [[ -n "$missing" ]]; then
+      echo "  ✗ $name · 렌더러가 읽는 파일이 zip 에 없음:$missing" >&2
+      rm -rf "$stage"; return 1
     fi
 
     build_finish "$d" "$stage" "$name" "$skill_name" "$version"

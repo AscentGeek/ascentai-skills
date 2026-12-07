@@ -1,0 +1,18 @@
+name: search-cluster
+version: "1.9.1"
+slug: search-cluster
+mcp_tools: [cluster_finder, keyword_info, serp]
+vendor_chart: false
+# 리포트를 쓸 수 있는 언어 · 실행 시 --lang 으로 고른다
+report_langs: [kr, jp, us]
+# 공용 렌더러(_core)를 쓰지 않는다.
+#
+# search-context 와 같은 이유다 — 산출물이 정적 리포트가 아니라 **페이지 안에서
+# 클러스터를 골라 분석하는 대화형 맵**이라, _shared/render 의 조립 방식과 맞지
+# 않는다. 렌더링은 scripts/scl.py 한 곳에서 한다.
+#
+# 다만 라벨은 코드에 인라인하지 않고 scripts/labels.json 에 둔다 (kr·jp·us 각
+# 162키). search-context 는 sc.py 안의 표에 뒀지만, 이쪽은 키가 많아 파일로
+# 분리하는 편이 읽기 쉽다. CSS·JS 도 같은 이유로 파일이다 (page.css 18KB ·
+# page.js 57KB). 빌드가 scripts/ 의 css·js·json 을 함께 싣는다.
+standalone: true
