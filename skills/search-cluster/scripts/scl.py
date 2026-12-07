@@ -22,7 +22,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-SKILL_VERSION = "1.9.1"
+SKILL_VERSION = "1.9.2"
 HERE = Path(__file__).resolve().parent
 KW_BATCH = 1000          # keyword_info 한 번에 담을 수 있는 최대 키워드 수 · 그래프의 키워드를 모두 1,000개씩 나눠 부른다
 CLUSTER_MIN = 6          # 클러스터마다 최소 조회 수 (허브 포함)
