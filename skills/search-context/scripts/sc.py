@@ -884,14 +884,9 @@ def cmd_render(a):
          f'{e(T["paths"])} <span id="kpi-paths">{plan["pathCount"]}</span>/{plan.get("total", plan["pathCount"])} · '
          f'{e(T["kws"])} {plan["keywordCount"]} · {e(T["vol"])} {fmt(plan["seedVolume"])}</div>'
          f'</div><div class="dash-purpose"><b>{e(T["hPurpose"])}</b><p>{e(T["hIntro"])}</p></div></div>',
-         '<div class="banner" id="banner" hidden></div>',
-         f'<section class="box"><h2>{e(T["summary"])}</h2><p style="margin:0">{e(summary)}</p>',
-         f'<h2 style="margin-top:14px">{e(T["actions"])}</h2><div class="acts">']
-    for i, x in enumerate(acts):
-        chips = "".join(f'<span class="chip" data-kw="{e(k)}">{e(k)}</span>' for k in x["keywords"])
-        H.append(f'<div class="act"><b class="t"><span class="no">M{i+1}</span>{e(x["title"])}</b>'
-                 f'<span><span class="lab">{e(T["why"])}</span> {e(x["why"])}</span><span><span class="lab">{e(T["how"])}</span> {e(x["how"])}</span><span>{chips}</span></div>')
-    H.append('</div></section>')
+         '<div class="banner" id="banner" hidden></div>']
+    # 경로 맵을 요약보다 먼저 둔다 — 먼저 보고 싶은 것이 맵이고,
+    # 요약·할 일은 맵에서 고른 경로를 설명하는 글이라 뒤가 자연스럽다.
     H.append(f'<section class="box" id="mapsec"><h2>{e(T["map"])}</h2><p class="muted" style="font-size:12.5px;margin:0 0 8px">{e(T["mapHint"])}</p>'
              f'<div class="mapgrid"><div><div class="find"><input type="search" id="fq" placeholder="{e(T["find"])}" aria-label="{e(T["find"])}" autocomplete="off">'
              f'<button type="button" class="btn" id="ftog">{e(T["listOpen"])}</button></div><div class="flist" id="flist" hidden></div>'
@@ -902,6 +897,13 @@ def cmd_render(a):
              f'<div class="side"><div class="box chat" id="chat"><div class="chat-h"><h2>{e(jt["chat"])}</h2><span class="muted" style="font-size:12px">{e(jt["chatHint"])}</span></div>'
              f'<div class="selbar" id="selbar"></div><div class="thread" id="thread"></div><div class="sug" id="sug"></div>'
              f'<div class="cin"><textarea id="q" rows="2" placeholder="{e(jt["chatPh"])}" aria-label="{e(jt["chat"])}"></textarea><button type="button" class="btn pri" id="send">{e(jt["send"])}</button></div></div></div></div></section>')
+    H.append(f'<section class="box"><h2>{e(T["summary"])}</h2><p style="margin:0">{e(summary)}</p>'
+             f'<h2 style="margin-top:14px">{e(T["actions"])}</h2><div class="acts">')
+    for i, x in enumerate(acts):
+        chips = "".join(f'<span class="chip" data-kw="{e(k)}">{e(k)}</span>' for k in x["keywords"])
+        H.append(f'<div class="act"><b class="t"><span class="no">M{i+1}</span>{e(x["title"])}</b>'
+                 f'<span><span class="lab">{e(T["why"])}</span> {e(x["why"])}</span><span><span class="lab">{e(T["how"])}</span> {e(x["how"])}</span><span>{chips}</span></div>')
+    H.append('</div></section>')
     H.append(f'<section class="box"{" hidden" if host == "chatgpt" else ""}><h2>{e(T["saved"])}</h2><div class="svl" id="savedlist"><p class="muted">…</p></div></section>')
     H.append('<div class="pop" id="pop" hidden></div>')
 

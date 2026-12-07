@@ -176,10 +176,13 @@ user_query · 사용자 발화를 그대로
 
     if stage == "kw":
         done = set(st.get("kw_done", []))
-        batches = sorted(EV.glob("kw_params_[0-9]*.json"),
-                         key=lambda p: int(p.stem.rsplit("_", 1)[1]))
-        nxt = next((p for p in batches
-                    if int(p.stem.rsplit("_", 1)[1]) not in done), None)
+        # kw_params_2r.json(빠진 것 재조회용)은 묶음이 아니다 — 숫자로만 끝나는 것만 센다
+        batches = sorted(
+            (q for q in EV.glob("kw_params_*.json")
+             if q.stem.rsplit("_", 1)[1].isdigit()),
+            key=lambda q: int(q.stem.rsplit("_", 1)[1]))
+        nxt = next((q for q in batches
+                    if int(q.stem.rsplit("_", 1)[1]) not in done), None)
         if nxt is not None:
             n = int(nxt.stem.rsplit("_", 1)[1])
             kws = json.loads(nxt.read_text(encoding="utf-8"))["keywords"]
@@ -199,9 +202,9 @@ user_query · 사용자 발화를 그대로
 """)
             return 0
         # 묶음이 다 끝났으면 plan
-        infos = ",".join(str(p) for p in sorted(
-            EV.glob("lm_keyword_info_*.json"),
-            key=lambda p: p.name))
+        # 재조회 응답(lm_keyword_info_2r.json)까지 모두 넘긴다 — 빼면 그 키워드는 검색량을 잃는다
+        infos = ",".join(str(q) for q in sorted(
+            EV.glob("lm_keyword_info_*.json"), key=lambda q: q.name))
         rc, msg = sh(str(SCRIPTS / "scl.py"), "plan",
                      "--cluster", str(EV / "lm_cluster.json"), "--info", infos,
                      "--seed", a.seed, "--gl", a.gl, "--lang", a.lang,

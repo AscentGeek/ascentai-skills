@@ -473,7 +473,14 @@ def cmd_render(a):
     H = [f'<!doctype html><html lang="{hl}"><head><meta charset="utf-8">',
          '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
          f'<title>{e(T["title"])} · {e(plan["seed"])}</title><style>{css}</style></head><body><div class="wrap">',
-         f'<div><div class="muted" style="font-size:12px">{e(T["title"])} · {e(T["market"])} {e(plan["gl"])} · {e(plan.get("date") or "")}</div><h1>「{e(plan["seed"])}」</h1></div>',
+         # 표지 카드 · 다른 배포 스킬(search-context·pathfinder 등)과 같은 모양으로 맞춘다.
+         # KPI 는 아래 칩으로 따로 두므로 메타 줄에는 수집 날짜만 넣는다 — 넣으면 같은 숫자가 두 번 나온다.
+         f'<div class="dash-card"><div class="dash-cover">'
+         f'<div class="dash-eyebrow">{e(T["title"])} · {e(T["market"])} {e(plan["gl"])}</div>'
+         f'<div class="dash-title">{e(T["hTitle"])}</div>'
+         f'<div class="dash-seed">「{e(plan["seed"])}」</div>'
+         f'<div class="dash-meta">{e(T["hDate"])}: {e(plan.get("date") or "")}</div>'
+         f'</div><div class="dash-purpose"><b>{e(T["hPurpose"])}</b><p>{e(T["hIntro"])}</p></div></div>',
          '<div class="banner" id="banner" hidden></div>',
          '<div class="kpis">'
          f'<div class="kpi"><small>{e(T["vol"])}</small><b class="mono">{fmt(plan["seedVolume"])}</b></div>'
