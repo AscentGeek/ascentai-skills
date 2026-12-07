@@ -376,6 +376,7 @@ ref_rows = [
     ["<th class=\"nw\">평가 기준</th>", "스킬 평가 가이드 · S·P·Q·G 10항목 (<code>references/rubric.md</code>)"],
     ["<th class=\"nw\">평가 대상</th>", e(F.get("target") or skill)],
     ["<th class=\"nw\">실행 환경</th>", e(F.get("run") or f"케이스 {len(CASES)}개 · MCP 호출 {calls}회")],
+    ["<th class=\"nw\">케이스</th>", "<code>make_cases.py</code> 로 초안 생성 → 저자가 손봄 (6종: 묻고 멈추기 · 거절 · 개인정보 · 정상 · 반복 · 빈 결과)"],
     ["<th class=\"nw\">채점</th>", "<code>checks.py</code> · 실행에 관여하지 않은 코드가 기록·결과물·스킬 파일을 대조"],
     ["<th class=\"nw\">브라우저</th>", "<code>ui_test.js</code> (Playwright · 1280·390px · 콘솔 오류 · 가로 넘침) · 로컬에서만 실행"],
     ["<th class=\"nw\">결과 파일</th>", "<code>grading/results.json</code> · <code>findings.json</code>"],
