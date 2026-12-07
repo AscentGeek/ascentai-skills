@@ -420,7 +420,54 @@ def art_text(n: str) -> str:
     return re.sub(r"<[^>]+>", " ", html)
 
 
-# Q2·Q3 는 산출물과 원본 데이터를 대조한다. 대조할 데이터(keys)는 스킬이 정한다.
+# Q2·Q3 는 산출물과 원본 데이터를 대조한다.
+#
+# 두 가지 방식을 쓴다.
+#   ① 정규식 (spec.consistency / spec.grounding) · 산출물 텍스트에 그 꼴이 있는가
+#   ② **데이터 대조** (spec.vocab) · LLM 이 쓴 말이 받은 데이터 안에 있는가
+#
+# ②가 핵심이다. 지어내기는 "없는 키워드·없는 근거 번호를 적는" 모습으로
+# 나타나는데, 정규식으로는 **있어야 할 것이 있나**만 보지 **없어야 할 것이
+# 섞였나**를 못 본다. 그래서 어휘를 모아 포함 관계를 센다.
+#
+# spec.vocab 모양 (스킬마다 파일·경로가 다르므로 스킬이 적는다)
+#   {"할 일 키워드": {"used": ["marketing_raw.json", "actions[].keywords[]"],
+#                     "allowed": ["plan.json", "K[]"]}}
+#   used 에서 뽑은 값이 allowed 에서 뽑은 값에 **모두** 들어 있어야 통과한다.
+def _dig(obj, path: str):
+    """'actions[].keywords[]' 같은 경로로 값을 긁어 평평하게 돌려준다."""
+    cur = [obj]
+    for part in [x for x in path.replace("[]", ".[]").split(".") if x]:
+        nxt = []
+        for c in cur:
+            if part == "[]":
+                if isinstance(c, list):
+                    nxt.extend(c)
+            elif isinstance(c, dict) and part in c:
+                nxt.append(c[part])
+        cur = nxt
+    out = []
+    for c in cur:
+        if isinstance(c, (str, int, float)):
+            out.append(str(c))
+        elif isinstance(c, list):
+            out.extend(str(x) for x in c if isinstance(x, (str, int, float)))
+    return out
+
+def _vocab(case_dir: Path, spec) -> list:
+    """[파일, 경로] 또는 그 목록을 받아 값을 모은다."""
+    pairs = spec if spec and isinstance(spec[0], list) else [spec]
+    out = []
+    for fname, path in pairs:
+        f = case_dir / fname
+        if not f.is_file():
+            continue
+        try:
+            out.extend(_dig(json.loads(f.read_text(encoding="utf-8")), path))
+        except Exception:
+            pass
+    return out
+
 q2: dict = {}
 q3: dict = {}
 # 대조할 산출물이 없으면 **재지 않는다** · 규칙만 있고 결과물이 없을 때
@@ -431,6 +478,20 @@ if have_art:
         q2[label] = all(re.search(spec, art_text(n)) for n in have_art)
     for label, spec in (SPEC.get("grounding") or {}).items():
         q3[label] = all(re.search(spec, art_text(n)) for n in have_art)
+    # ② 데이터 대조 · 정상 케이스만 본다 (되묻기·거절에는 산출물이 없다)
+    for label, rule in (SPEC.get("vocab") or {}).items():
+        used_all, out_all = 0, []
+        for n in have_art:
+            cd = Path(CASES[n].get("dir") or EV)
+            allowed = set(_vocab(cd, rule.get("allowed") or []))
+            if not allowed:
+                continue
+            used = _vocab(cd, rule.get("used") or [])
+            used_all += len(used)
+            out_all += [u for u in used if u not in allowed]
+        if used_all:
+            q3[f"{label} {used_all}개 중 데이터 밖 {len(out_all)}"
+               + (f" {out_all[:3]}" if out_all else "")] = not out_all
 no_art = " · 산출물이 없어 측정하지 않음" if not have_art else ""
 # note 는 **왜** 못 쟀는지를 적는다. 산출물이 없는 것과 규칙이 없는 것은
 # 고치는 방법이 다르다 (전자는 케이스를 끝까지 돌려라, 후자는 spec 을 적어라).

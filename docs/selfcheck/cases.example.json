@@ -123,6 +123,29 @@
       "kr": "패딩",
       "jp": "ダウンジャケット",
       "us": "puffer jacket"
+    },
+    "_vocab": "**지어내기를 잡는 자리 (Q3)** · LLM 이 쓴 말이 받은 데이터 안에 있는지 센다. 정규식(consistency/grounding)은 '있어야 할 것이 있나'만 보지 '없어야 할 것이 섞였나'를 못 보기 때문에, 어휘를 모아 포함 관계를 따로 본다. 모양 · {라벨: {used: [파일, 경로], allowed: [파일, 경로]}} · used 를 여러 곳에서 모으려면 [[파일,경로],[파일,경로]] 로 적는다. 경로는 'actions[].keywords[]' 처럼 점과 []로 쓴다. **파일 이름은 스킬마다 다르다** — 그 스킬이 케이스 폴더에 남기는 이름을 적는다 (marketing_raw.json · lm_groups_raw.json · lm_paths_raw.json 등). used 가 비면 재지 않는다 (케이스를 끝까지 돌리라는 뜻이다).",
+    "vocab": {
+      "할 일 키워드": {
+        "used": [
+          "marketing_raw.json",
+          "actions[].keywords[]"
+        ],
+        "allowed": [
+          "plan.json",
+          "K[]"
+        ]
+      },
+      "인용 클러스터": {
+        "used": [
+          "marketing_raw.json",
+          "actions[].cluster[]"
+        ],
+        "allowed": [
+          "plan.json",
+          "clusters[].name"
+        ]
+      }
     }
   },
   "cases": [
