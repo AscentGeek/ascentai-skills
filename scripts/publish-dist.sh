@@ -98,8 +98,11 @@ done
 #   전부 **스킬로 등록**하므로 한 칸 위에 두면 카탈로그에 스타터가 뜬다.
 #   sync 는 dist/* · examples/* 만 sparse-checkout 하니 한 단계 안쪽은 안 받아간다.
 if [[ -d "$REPO_ROOT/dist/templates" ]]; then
+  #   -r 이 필요하다 · 가이드 꾸러미의 미리보기 낱장이 kit-docs/ 폴더에 있다.
+  #   없으면 폴더가 통째로 빠져 어드민 미리보기가 전부 404 가 된다.
+  rm -rf "$WORK/templates"
   mkdir -p "$WORK/templates"
-  cp "$REPO_ROOT/dist/templates"/* "$WORK/templates/"
+  cp -r "$REPO_ROOT/dist/templates"/. "$WORK/templates/"
   echo "  ✓ templates/ · $(ls "$REPO_ROOT/dist/templates" | wc -l | tr -d ' ')개"
 fi
 
