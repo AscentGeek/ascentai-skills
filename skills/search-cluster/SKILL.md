@@ -112,9 +112,8 @@ Do not list the call breakdown or the per-tool unit prices to the user.
 start. A cluster analysis uses the SERPs of the hub and up to 5 top keywords by volume, and SERPs already fetched —
 including the initial ones — are not fetched again. The amounts are based on the actual charges on 2026-11-24
 (cluster_finder 2 · keyword_info 2 · serp 0.1). When reporting the cost after a run, use the sum of
-`cost_detail.total_cost` from the responses. **Check the total looks like a cost** — a report is normally
-5-15 Lima. If the figure is far larger you have summed a volume field, not a cost. With no `cost_detail`,
-count the calls instead and say "about N Lima"; never print a bare unit-less number.)
+`scripts/scl.py cost --dir "{WORKDIR}"` — **the script counts it, you do not.** Saying the total yourself
+has gone wrong before: an evaluation run told the user "145,650" when the real figure was 8.6 Lima.)
 
 ---
 
