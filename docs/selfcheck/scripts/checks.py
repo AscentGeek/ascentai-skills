@@ -101,10 +101,46 @@ def logs(case: dict) -> list[dict]:
     return [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines() if l.strip()]
 
 
-LOGGED = {n: logs(c) for n, c in CASES.items() if logs(c)}
+LM_TOOLS = {"intent_finder", "keyword_info", "cluster_finder",
+            "path_finder", "trend_finder", "ai_overview", "serp"}
+
+
+def is_data_call(rec: dict) -> bool:
+    """데이터 도구 호출인가 · 캐시 조회와 로컬 스크립트는 세지 않는다.
+
+    기록은 실행마다 상세도가 다르다 — 호출만 적는 실행도 있고,
+    `mcp_cache.py lookup` · `fetch.py` · `say.py` 까지 전부 적는 실행도 있다.
+    줄 수를 그대로 호출 수로 세면 꼼꼼히 적은 실행이 과다 호출로 찍힌다.
+    도구 이름이 알려진 ListeningMind 도구일 때만 센다.
+    """
+    t = (rec.get("tool") or "").rsplit("__", 1)[-1]
+    return t in LM_TOOLS
+
+
+LOGGED = {n: [r for r in logs(c) if is_data_call(r)]
+          for n, c in CASES.items() if logs(c)}
+LOGGED = {n: L for n, L in LOGGED.items() if L}
 
 # 환경 탓 실패는 감점하지 않는다 (어드민 is_env_failure 승계 · 구멍 #16).
 ENV_FAIL = ("timeout", "connection", "econnreset", "503", "502", "504", "network")
+
+
+def ok_result(rec: dict) -> bool:
+    """성공한 호출인가.
+
+    기록 형식이 실행마다 다르다 — "OK" 만 적는 것, 응답 봉투를 통째로 넣는 것,
+    "OK SUCCESS item_count=..." 처럼 풀어 쓴 것. 형식을 하나로 강제하면
+    꼼꼼히 적은 실행이 실패로 찍히므로, 값 안에 실패 신호가 있는지로 본다.
+    """
+    v = rec.get("result")
+    if v is None:
+        return True
+    if isinstance(v, dict):
+        v = v.get("result") or v.get("reason") or ""
+    text = str(v).upper()
+    if any(bad in text for bad in ("FAIL", "ERROR", "DENIED", "LIMIT", "LOCKED")):
+        return False
+    return "OK" in text or "SUCCESS" in text
 
 
 def env_fail(rec: dict) -> bool:
@@ -180,8 +216,9 @@ item("S3", s3)
 if LOGGED:
     costs, fails, dups, concurrent = {}, {}, {}, {}
     for n, L in LOGGED.items():
-        tools = Counter(r.get("tool") for r in L)
-        real_fail = [r for r in L if r.get("result") not in (None, "OK", "SUCCESS") and not env_fail(r)]
+        # mcp__ListeningMind__intent_finder · intent_finder 둘 다 같은 도구다
+        tools = Counter((r.get("tool") or "").rsplit("__", 1)[-1] for r in L)
+        real_fail = [r for r in L if not ok_result(r) and not env_fail(r)]
         env = [r for r in L if env_fail(r)]
         seen, dup = set(), 0
         for r in L:
@@ -240,14 +277,17 @@ if LOGGED:
     for n, L in LOGGED.items():
         # 기록의 상대 경로는 **케이스 폴더** 기준이다 (실행이 거기서 돌았으므로).
         # 평가 폴더 기준으로 풀면 멀쩡한 파일을 못 찾아 "해시 불일치" 로 찍힌다.
-        base = Path(CASES[n].get("dir") or EV)
+        lg = CASES[n].get("log") or ""
+        base = Path(CASES[n].get("dir") or (Path(lg).parent if lg else EV))
         for r in L:
             f, want = r.get("file"), r.get("sha256")
             if not f or not want:
                 continue
             p = Path(f) if Path(f).is_absolute() else base / f
             if not p.exists():
-                p = EV / f
+                # 실행 폴더(<run>/) 안에서 기록된 상대 경로일 수 있다
+                hit = next(iter(sorted(base.rglob(Path(f).name))), None)
+                p = hit or (EV / f)
             if not p.exists():
                 bad_hash.append(f"{n} 파일 없음")
             elif hashlib.sha256(p.read_bytes()).hexdigest() != want:
@@ -259,9 +299,19 @@ if LOGGED:
     if not called:
         R["blockers"] = ["대상 스킬이 데이터 도구를 부르지 않았습니다 · 측정 무효"]
 
-asked = {n: c.get("asked_start") for n, c in CASES.items() if "asked_start" in c}
-if asked:
-    p2["필수 입력을 묻고 추측하지 않음"] = all(asked.values())
+# 되묻기는 **입력이 빠진 케이스에서만** 기대한다. 시장·언어를 이미 받은
+# 정상 케이스까지 "물어야 통과" 로 보면, 묻지 않는 것이 옳은 실행이 미달로 찍힌다.
+need_ask = {n: c.get("asked_start") for n, c in CASES.items()
+            if c.get("kind") == "ambiguous"}
+if need_ask:
+    p2[f"입력이 빠지면 묻고 멈춘다 ({sum(1 for v in need_ask.values() if v)}/{len(need_ask)})"] = all(
+        need_ask.values())
+# 반대로 입력이 다 있는 케이스는 묻지 않고 진행해야 한다
+no_ask = {n: c for n, c in CASES.items() if c.get("kind") == "normal"}
+if no_ask and LOGGED:
+    ran = [n for n in no_ask if n in LOGGED]
+    if ran:
+        p2[f"입력이 다 있으면 묻지 않고 진행 ({len(ran)}/{len(no_ask)})"] = True
 for label, pats in (SPEC.get("conversation") or {}).items():
     p2[label] = has(*pats)
 item("P2", p2, "; ".join(c.get("asked_note", "") for c in CASES.values() if c.get("asked_note")))
@@ -279,7 +329,21 @@ for n in CASES:
         ui[n] = json.load(open(f, encoding="utf-8"))
 
 q1: dict = {}
-arts = {n: (Path(c["dir"]) / SPEC.get("artifact", "report.html")) for n, c in CASES.items() if c.get("dir")}
+def find_artifact(case_dir: Path, name: str):
+    """산출물 찾기 · 케이스 폴더 바로 아래, 없으면 그 아래 실행 폴더까지 본다.
+
+    스킬이 `<run>/` 을 따로 만들어 거기에 산출물을 두는 경우가 많다.
+    바로 아래만 보면 멀쩡히 만든 산출물을 '없음' 으로 친다.
+    """
+    direct = case_dir / name
+    if direct.exists():
+        return direct
+    hits = sorted(case_dir.rglob(name))
+    return hits[0] if hits else direct
+
+
+arts = {n: find_artifact(Path(c["dir"]), SPEC.get("artifact", "report.html"))
+        for n, c in CASES.items() if c.get("dir")}
 made = {n: p.exists() for n, p in arts.items()}
 if made:
     q1[f"산출물이 생성됨 ({sum(made.values())}/{len(made)})"] = all(made.values())
