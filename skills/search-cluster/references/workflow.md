@@ -158,4 +158,13 @@ Give just a line or two of the summary and the marketing to-do titles, and expla
 and pressing "analyse cluster" runs the analysis and saves it.
 Also mention that the first analysis shows a prompt asking to allow Claude and ListeningMind, and that cluster
 analysis costs 0.1 Lima per SERP.
-Report what this report cost as the sum of `cost_detail.total_cost` across the responses.
+**Cost.** Add up `cost_detail.total_cost` from the responses you received.
+
+- Sanity-check the total before you say it. A report is normally **5-15 Lima**; with 10,000 keywords it is
+  about 25. If your figure is far outside that, you have added up the wrong field — the volume numbers in a
+  `keyword_info` response are in the same JSON and are thousands of times larger.
+- If the responses carry no `cost_detail` (some runners return the body without it), **do not invent a number.**
+  Count the calls instead — the price per call is fixed:
+  `cluster_finder` 2 · `keyword_info` 2 per 1,000 keywords · `serp` 0.1 each.
+  Say it as "about N Lima (counted from M calls)".
+- Never print a bare number with no unit. State Lima, or say you could not determine it.
