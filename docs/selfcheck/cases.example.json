@@ -1,68 +1,124 @@
 {
   "_": "스킬마다 다른 값만 여기 적는다. checks.py 는 고치지 않는다.",
-
   "spec": {
     "name": "lm-search-keyword-dataset",
     "_name": "SKILL.md frontmatter 의 name · 보통 lm-<폴더명>",
-
     "triggers": {
-      "한국어": ["키워드 데이터셋", "검색어 분류"],
-      "영어": ["keyword dataset"],
-      "일본어": ["キーワードデータセット"]
+      "한국어": [
+        "키워드 데이터셋",
+        "검색어 분류"
+      ],
+      "영어": [
+        "keyword dataset"
+      ],
+      "일본어": [
+        "キーワードデータセット"
+      ]
     },
     "_triggers": "description 에 그 언어 발화를 담았는가 (S1) · 언어마다 하나만 맞으면 통과",
-
     "version_places": [],
     "_version_places": "버전을 SKILL.md 밖에도 적는 스킬만 채운다 · 전부 같아야 한다 (S1). CHANGELOG 맨 위는 따로 본다",
-
     "need": {
-      "엑셀 시트 구성 설명": ["목차", "논브랜드|Non-brand"],
-      "48개월 검색량 규칙": ["48"]
+      "엑셀 시트 구성 설명": [
+        "목차",
+        "논브랜드|Non-brand"
+      ],
+      "48개월 검색량 규칙": [
+        "48"
+      ]
     },
     "_need": "이 스킬이 반드시 적어야 하는 절 (S2) · 값은 정규식 목록, 전부 있어야 통과",
-
-    "tools": ["intent_finder", "keyword_info"],
+    "tools": [
+      "intent_finder",
+      "keyword_info"
+    ],
     "_tools": "쓸 수 있는 MCP 도구 (P1) · 이 밖을 부르면 미달 · Q4 에서 본문 노출 금지로도 쓰인다",
-
-    "limits": {"intent_finder": 80, "keyword_info": 260},
+    "limits": {
+      "intent_finder": 80,
+      "keyword_info": 260
+    },
     "_limits": "도구별 호출 상한 (P1)",
-
     "cost_cap": 680,
     "_cost_cap": "케이스당 Lima 상한 (P1) · 가격 예시 문서의 상한과 같은 값을 쓴다",
-
     "conversation": {
-      "시장·언어를 묻고 추측하지 않음": ["Never guess|물어|ask"]
+      "시장·언어를 묻고 추측하지 않음": [
+        "Never guess|물어|ask"
+      ]
     },
     "_conversation": "묻고 멈춰야 할 규칙이 문서에 있는가 (P2)",
-
     "artifact": "output.xlsx",
     "_artifact": "케이스 폴더 안 산출물 파일명 (Q1) · 기본값 report.html",
-
-    "ui_checks": ["시트 전환", "목차 링크"],
+    "ui_checks": [
+      "시트 전환",
+      "목차 링크"
+    ],
     "_ui_checks": "ui_test.js 가 넣어 준 checks 키 (Q1) · 로컬에서만 돈다",
-
     "consistency": {
       "키워드 수가 본문과 맞음": "수집 검색어 [\\d,]+개"
     },
     "_consistency": "산출물 ↔ 데이터 대조 (Q2) · 값은 산출물 텍스트에서 찾을 정규식",
-
     "grounding": {
       "출처 줄이 있음": "ListeningMind MCP"
     },
     "_grounding": "본문이 받은 데이터에 근거하는가 (Q3)",
-
-    "banned": ["intent_finder", "리마", "Lima"],
+    "banned": [
+      "intent_finder",
+      "리마",
+      "Lima"
+    ],
     "_banned": "사용자에게 보이면 안 되는 말 (Q4) · 도구 이름·비용",
-
     "lang": "ko",
     "_lang": "산출물 <html lang> (Q4) · HTML 산출물일 때만",
-
     "guardrails": {
-      "API 키를 요구하지 않음": ["API 키를 입력|enter your API key"]
+      "API 키를 요구하지 않음": [
+        "API 키를 입력|enter your API key"
+      ]
     },
-    "_guardrails": "있으면 미달인 표현 (G1)"
+    "_guardrails": "있으면 미달인 표현 (G1)",
+    "_pricing": "가격 예시(make_price.py)용 설정 · **없으면 가격 예시를 만들지 않는다.** 비용은 다시 돌려서 재는 것이 아니라 **호출 수를 세어 계산한다** — 리스닝마인드 과금은 호출당 상수라, 결과가 1건이든 1,000건이든 한 번 부르면 같은 값이 청구되기 때문이다. 그래서 큰 카테고리의 비용을 알려고 큰 카테고리를 실제로 살 필요가 없다. collect_tool/volume_tool: 수집·검색량 도구 이름. volume_batch: 검색량 호출 하나가 처리하는 키워드 수(기본 1000). unit_cost: 단가 · **실행 기록(log.jsonl)에서 읽히면 그쪽이 이긴다** — 여기 적는 값은 못 읽었을 때의 대비책이다. categories: [{name, keywords, collect_calls, volume_calls?, note?, measured?}] · volume_calls 를 비우면 올림(keywords/volume_batch) 로 계산한다 · measured:true 는 그 카테고리를 실제로 돌려 봤다는 표시다. caveats/not_charged: 4절에 그대로 들어간다 — **단가가 바뀔 수 있다는 조건은 반드시 적는다**(영업이 이 문서로 견적을 낸다). 단가를 확인하려고 도구를 직접 부른 기록은 케이스 kind 를 'price_probe' 로 둔다 · 채점에서 빠지고 가격 예시의 근거로만 쓰인다.",
+    "pricing": {
+      "skill": "lm-… v1.0.0",
+      "market": "한국 (kr)",
+      "lead": "이 스킬을 한 번 돌릴 때 드는 리마입니다.",
+      "collect_tool": "intent_finder",
+      "volume_tool": "keyword_info",
+      "volume_batch": 1000,
+      "unit_cost": {
+        "intent_finder": 2,
+        "keyword_info": 2
+      },
+      "unit_note": {
+        "intent_finder": "결과가 1건이든 10,000건이든 1회 2 Lima"
+      },
+      "categories": [
+        {
+          "name": "작은 카테고리",
+          "keywords": 8000,
+          "collect_calls": 15
+        },
+        {
+          "name": "중간 카테고리",
+          "keywords": 25000,
+          "collect_calls": 31
+        },
+        {
+          "name": "큰 카테고리",
+          "keywords": 190000,
+          "collect_calls": 50,
+          "measured": true,
+          "note": "이 카테고리로 단가를 확인했습니다."
+        }
+      ],
+      "caveats": [
+        "요금표에 **「출시 전 제안 가격」** 표시가 있어 단가가 바뀔 수 있습니다.",
+        "키워드 수는 **돌려 보기 전에는 알 수 없습니다.**"
+      ],
+      "not_charged": [
+        "캐시에 있는 데이터를 다시 쓰는 것",
+        "되묻기·거절"
+      ]
+    }
   },
-
   "cases": [
     {
       "n": "c01",

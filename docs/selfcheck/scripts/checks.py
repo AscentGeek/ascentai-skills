@@ -42,7 +42,15 @@ if not SKD or not SKD.is_dir():
 
 CFG = json.load(open(EV / "cases.json", encoding="utf-8"))
 SPEC = CFG.get("spec", {})
-CASES = {c["n"]: c for c in CFG.get("cases", [])}
+# `price_probe` 는 **스킬 평가 케이스가 아니다.**
+#
+# 가격 예시의 단가를 확인하려고 도구를 직접 한 번 부른 기록이다. 스킬이 한
+# 호출이 아니므로 `is_skills`·`skill_desc` 가 없고, 그대로 채점에 넣으면
+# P1 이 떨어지면서 **스킬의 결함이 아닌 것이 스킬의 결함으로 찍힌다.**
+# 비용 합계도 부풀어 "이 스킬을 한 번 돌리면 얼마" 라는 숫자가 틀어진다.
+# make_price.py 는 이 기록을 단가 근거로 읽는다 — 쓰는 곳이 다르다.
+CASES = {c["n"]: c for c in CFG.get("cases", [])
+         if c.get("kind") != "price_probe"}
 
 R: dict = {"items": {}, "cases": {n: {} for n in CASES}, "numbers": {}, "skipped": []}
 
