@@ -1,69 +1,146 @@
-# 리포트 필수 기능 목록
+# Required report features
 
-리포트의 기능은 `scripts/scl.py`(HTML 뼈대) · `scripts/page.js`(맵 · 채팅) · `scripts/page.css` · `scripts/labels.json`(kr · us · jp 문구)이 만든다.
-고칠 때는 이 목록과 `scripts/check_report.py`를 함께 고친다. Step 6 뒤 `check_report.py`가 하나라도 ✗를 내면 리포트를 넘기지 않는다.
+The report's features come from `scripts/scl.py` (the HTML skeleton) · `scripts/page.js` (map · chat) ·
+`scripts/page.css` · `scripts/labels.json` (kr · us · jp strings).
+When you change them, change this list and `scripts/check_report.py` together. After Step 6, if `check_report.py`
+reports even one ✗, do not hand the report over.
 
-## 화면 순서 (내용은 적게)
-1. **머리** · 시드, 시장, 날짜, 시드 월 검색량 · 키워드 수 · 클러스터 수 · 연결 수
-2. **클러스터 맵** (페이지 맨 위 · 섹션 막대 바로 아래) (주 기능 · 캔버스 덩어리 지도, 「클러스터 파인더 Test 1123」 실험실 화면 형태)
-   - 점 = 키워드(크기 = 월 검색량, 검색량 미조회는 작은 점), 색 = 클러스터, 선 = 함께 검색되는 연결
-   - **2단계 배치** · ① 클러스터 안 ForceAtlas2(gravity 0.65 · strongGravity · scalingRatio 10 · 서비스 기본 gravity 0.05에서 올림) →
-     중심에서의 순위로 원 안을 고르게 펴기(각도 유지, 원래 거리 20% 섞음) — 허브에 매달린 키워드가 고리로 둘러서지 않고 덩어리를 채운다
-     ② 클러스터를 원(반지름 ∝ √키워드 수)으로 보고 연결 수 log 가중으로 당기며 거의 붙게(간격 3) 배치, 시드 클러스터는 가운데. 시드 고정이라 열 때마다 같은 모양
-   - 같은 클러스터 선은 점 위에 어둡게(허브의 별 모양), 클러스터 사이 선은 점 아래에 회색으로
-   - 클러스터 경계(중심에서 먼 3%를 뺀 볼록 경계, 클러스터 색으로 옅게 채움) · 클러스터 이름(「A · 허브」, 덩어리 가운데, 클러스터 색, 큰 클러스터부터 겹치지 않게) · 키워드 이름(검색량 큰 순, 겹치지 않게)
-   - 시드에는 따로 테두리를 두르지 않는다(선택·호버한 키워드만 테두리)
-   - **클러스터 크기 기준**(맵 머리 선택): 키워드 수(기본, 반지름 ∝ √키워드 수) / 검색량(조회한 키워드의 검색량 합, 차이가 커서 면적 ∝ √검색량 · 최소 크기 보장).
-     바꾸면 ②만 다시 계산해 덩어리 크기 · 배치 · 클러스터 이름 우선순위 · 오른쪽 목록 순서와 숫자(키워드 수 / 검색량 K·M)가 함께 바뀐다. 클러스터 문자(A, B…)는 키워드 수 순 그대로
-   - **선택한 클러스터만 크게**(맵 머리 토글, 기본 끔) · 켠 채로 클러스터를 고르면 그 클러스터에 맞춰 확대(여백 10%)하고 다른 클러스터의 점 · 경계 · 이름과
-     **클러스터 밖으로 나가는 선**을 그리지 않는다. 키워드 이름을 더 많이(평소 14 → 40) 쓰고, 호버 · 클릭도 그 클러스터 안에서만 잡는다. 다른 클러스터를 목록에서 고르면 그 클러스터로 옮겨 맞추고, 빈 곳을 누르면 선택이 풀리며 전체 맵으로 돌아간다
-   - 맵 머리 토글: 연결선 · 클러스터 경계 · 클러스터 사이 선 흐리게(기본 끔) · 클러스터 이름 · 자동 맞춤(기본 켬: 창 크기가 바뀌거나 선택을 풀면 전체에 맞춤) / ＋ · − · 맞춤(선택 중이면 그 클러스터에 맞춤)
-   - 휠 확대/축소, 드래그 이동(8px 판정)
-   - **키워드에 마우스를 올리면** 카드(키워드 · 클러스터 · 월 검색량 · 의도 · 연결 수)와 그 키워드의 이웃 강조
-   - **키워드나 클러스터 안을 누르면** 그 클러스터 선택 → 다른 클러스터는 흐리게, 선택 클러스터의 안팎 연결만 표시. 빈 곳을 누르면 해제(분석 중에는 유지) · Esc로 해제
-   - **클러스터 이름 바꾸기** · 클러스터를 고르면 목록 그 줄에 ✎, 선택 막대에 「이름 바꾸기」가 생긴다. 입력 후 Enter/저장, Esc/취소, 「원래 이름」(허브로 복원). 최대 40자, 비우거나 허브와 같으면 원래 이름
-     - 문자(A, B…)와 저장된 분석의 연결은 그대로 두고 보이는 이름만 바꾼다: 맵 이름 · 목록 · 호버 카드 · 선택 막대 · 이어진 클러스터 칩 · 채팅 · 키워드 상세 필터 · 저장된 분석 카드
-     - 대화·분석 요청문에도 새 이름을 넣고, 허브는 「허브 「…」」로 함께 알린다(SERP를 볼 키워드는 허브 그대로)
-     - 저장: Claude.ai에서는 `clusterNames/<시드 해시>` 공유 문서(이 페이지를 보는 사람 모두 같은 이름), 브라우저에도 사본(localStorage). ChatGPT용 HTML은 브라우저에만
-   - 오른쪽 **클러스터 목록**(색 · 이름 · 허브 · 키워드 수) · 누르면 선택, 다시 누르면 해제
-   - 키워드 찾기(검색량순 목록) → 고르면 그 키워드로 확대하고 클러스터 선택
-   - **근거 표기** · 할 일 · 요약 · 페이지 안 분석 결과의 근거 번호(E1-AI · E1-1 · E6-1~3)는 화면에서 「키워드」 AI 개요 · 「키워드」 검색결과 1위 · 사이트 이름으로 바꿔 보여 준다(scl.py `humanize_ev` · page.js `evText`). ChatGPT 요청문은 처음부터 읽을 수 있는 출처로 쓰게 한다
-3. **요약** (2~3문장) + **마케팅 관점에서 할 일** (M1… 3~5개: 할 일, 근거, 실행, 관련 키워드 칩 → 누르면 맵에서 그 키워드와 클러스터 선택)
-4. **질문·클러스터 분석 채팅** · **지금 대화만 보인다**: 페이지를 다시 열면 비어 있고(지난 대화를 복원하지 않음), 「클러스터 분석」을 새로 누르거나 「저장된 분석 보기」·저장된 분석의 「맵에서 보기」를 누르면 그 분석 하나로 새로 시작한다. 대화 중인 클러스터와 다른 클러스터를 고르면 비운다(분석 중이면 유지). 머리의 「대화 비우기」. 지난 분석은 「저장된 분석」에 남는다
-   - **빠른 답** · 질문하면 페이지 안 Claude(`sample`)가 데이터로 답하고, 검색 내용이 필요할 때만 `serp_lookup` 도구로 ListeningMind `serp`를 직접 부른다. 질문당 새 키워드 최대 3번(같은 키워드 반복은 세지 않음), 이미 받은 SERP(처음 받은 근거 · 저장소 캐시)는 다시 받지 않는다. 답 아래 「조회한 검색결과 「키워드」 수집일」. 출처는 「키워드」 AI 개요 · 검색결과 N위로 쓰게 한다
-   - **깊은 답** · 「대화창에서 웹검색으로 묻기」: 입력한 질문 + 페이지 데이터 + 할 일을 담은 요청문을 복사하고 저장소에 `deepAsk/<요청 ID>`(status waiting)를 만든 뒤 그 문서를 지켜본다(onSnapshot, 없으면 5초 간격 확인 30분). 사용자가 옆 대화창에 붙여 보내면 그 Claude가 웹검색으로 답하고 같은 답을 `{id, q, answer, sources[{title,url}], answeredAt, status:"answered"}`로 db_write → 페이지가 「대화창 답」과 출처(https 링크만)를 보여 준다
-     - 저장소에 쓸 수 있는 사람(소유자 · 편집 권한) 대화창에서 보내야 돌아온다. 아니면 「답은 대화창에서」 안내
-     - ChatGPT용 HTML에는 두 기능 모두 없다(질문은 요청문 복사 그대로)
-(맵 아래)
-   - **선택 클러스터 바**: 클러스터(색 · 이름 · 허브), 키워드 수 · 검색량 합, 「클러스터 분석」 / 「저장된 분석 보기」 / 「선택 해제」,
-     검색량 상위 키워드 칩(→ 그 키워드 선택), 많이 이어진 클러스터 칩(연결 수 · → 그 클러스터 선택)
-   - **대화 영역**: 사용자가 질문하면 사용자의 Claude(`sample`)가 **이 페이지의 클러스터 데이터만 근거로** 바로 답한다(스트리밍)
-     - 근거: 상위 30개 클러스터(허브 · 크기 · 검색량 · 상위 키워드 · 이어진 클러스터), 선택 클러스터의 키워드 40개와 검색량 미조회 키워드, 저장된 분석, 리포트 요약·할 일, 앞선 대화
-     - 답 속 키워드(「」)는 칩으로 표시되고 누르면 맵에서 선택 · SERP가 필요한 질문이면 「클러스터 분석」을 권함
-   - **클러스터 분석**: 허브 + 검색량 상위 키워드(최대 5개)의 SERP → 사용자의 Claude가 JSON으로 분석(목적 · 검색 행동 · 해석 · 키워드별 읽기 · 어디서 와서 어디로 가는지 · 인사이트 · 할 일)
-     - SERP는 ① 리포트를 만들 때 받은 SERP(E1…, 페이지에 들어 있음) ② 페이지 저장소 ③ ListeningMind `serp` 순서로 찾는다 · 이미 받은 SERP는 다시 사지 않는다
-     - 키워드별 읽기는 그 클러스터에 실제로 있는 키워드만 남긴다
-   - **추천 질문 칩**: 선택이 없을 때(큰 클러스터의 목적 · 시드와 많이 이어진 클러스터 · 마케팅 기회)와 있을 때(이 클러스터 분석 · 어디로 이어지는지 · 비슷한 클러스터)가 다름
-   - 입력창: Enter 보내기, Shift+Enter 줄바꿈 · Claude·커넥터 미연결/미허용 시 안내와 「권한 설정 열기」
-   - 대화 기록은 저장하지 않는다(지금 대화만). 클러스터 분석 결과는 「저장된 분석」에 남는다
-   - 샌드박스에서 막히는 `alert` · `confirm`은 쓰지 않는다(삭제는 두 번 눌러 확인, 권한 안내는 배너로)
-5. **키워드 상세** (keyword_info 지표 · `plan`의 `ads` 배열)
-   - 열: 키워드 · 클러스터 · 월 평균 검색량 · 연간 총 검색량 · 증감률(3개월 전 대비, +파랑/−빨강) · 트렌드(최근 12개월 스파크라인) · CPC(USD, 없으면 -) · 광고 경쟁도(0–100, 초록 <34 · 노랑 <67 · 주황) · 검색인텐트(I · N · C · T 배지, 여러 개 가능)
-   - 열 이름을 누르면 정렬(기본 월 평균 검색량 내림차순). 「정렬」 선택 상자(월 평균 · **연간 총 검색량** · 증감률 · CPC · 광고 경쟁도, 높은 순)와 열 정렬이 서로 맞춰진다. 「검색인텐트」 열을 누르면 I → C → N → T(여러 개면 그 조합) 묶음으로, 묶음 안에서는 월 평균 검색량 높은 순(다시 누르면 묶음 순서만 거꾸로). 같은 값끼리는 언제나 월 평균 검색량 높은 순
-   - **검색인텐트 필터** · I 정보형 · C 상업형 · N 탐색형 · T 거래형 버튼(여러 개 고르면 하나라도 해당하는 키워드), 클러스터 선택 · 키워드 검색 필터와 함께 쓴다, 쪽 나눔(« ‹ 번호 › », 쪽당 25 · 50 · 100, 기본 50 · 「N개 중 a–b」 표시). 정렬 · 필터 · 클러스터가 바뀌면 1쪽으로
-   - 「맵에서 고른 클러스터 따라가기」(기본 켬): 맵에서 클러스터를 고르면 표도 그 클러스터로, 선택을 풀면 전체로
-   - 키워드를 누르면 맵을 펼치고 그 키워드로 확대
-   - 이전 plan(지표 없음)으로 렌더하면 「다시 만들면 표시됩니다」 안내
-6. **섹션 접기** · 요약 · 클러스터 맵 · 질문·클러스터 분석 · 키워드 상세 · 저장된 분석마다 머리 오른쪽 「접기/펼치기」, KPI 아래 섹션 막대(누르면 접기/펼치기 · 펼칠 때 그 섹션으로 이동) · 「모두 접기/모두 펼치기」.
-   접은 상태는 시드별로 이 브라우저에 기억한다(localStorage, 실패해도 동작). 맵이 접혀 있을 때 할 일 칩 · 표 키워드 · 저장된 분석의 「맵에서 보기」를 누르면 맵을 다시 펼친다
-7. **저장된 분석** · 분석마다 번호 카드(목적 · 클러스터 · 날짜 · 「분석 내용 보기 ▾ / 접기 ▴」), 한 번에 하나만 펼침, 「맵에서 보기」 · 「삭제」
+## Screen order (keep the content short)
+1. **Header** · seed, market, date, the seed's monthly volume · keyword count · cluster count · connection count
+2. **Cluster map** (top of the page · right below the section bar) (the main feature · a canvas mass map, the shape
+   of the "Cluster Finder Test 1123" lab screen)
+   - A point = a keyword (size = monthly volume, a small point when volume was not fetched), colour = cluster,
+     line = a co-search connection
+   - **Two-stage layout** · ① ForceAtlas2 inside each cluster (gravity 0.65 · strongGravity · scalingRatio 10 ·
+     raised from the service default gravity 0.05) → spread evenly inside a circle by rank from the centre (keeping
+     the angle, mixing in 20% of the original distance) — the keywords hanging off the hub fill a mass instead of
+     forming a ring
+     ② treat each cluster as a circle (radius ∝ √keyword count), pull them with a log weight on connection count and
+     place them almost touching (gap 3), the seed's cluster in the middle. The seed is pinned, so it looks the same
+     every time it is opened
+   - Edges inside a cluster are drawn dark on top of the points (the hub's star shape); edges between clusters are
+     grey, below the points
+   - Cluster boundary (a convex hull with the outermost 3% from the centre removed, filled lightly in the cluster's
+     colour) · cluster name ("A · hub", at the centre of the mass, in the cluster's colour, largest clusters first so
+     they do not overlap) · keyword names (by descending volume, without overlapping)
+   - The seed gets no extra outline (only the selected or hovered keyword is outlined)
+   - **Cluster size basis** (picked in the map header): keyword count (default, radius ∝ √keyword count) / search
+     volume (the sum over the keywords whose volume was fetched; the spread is wide, so area ∝ √volume with a
+     minimum size).
+     Changing it recomputes only ② — the mass sizes · layout · cluster-name priority · the right-hand list order and
+     its numbers (keyword count / volume K·M) all change together. The cluster letters (A, B…) stay in keyword-count
+     order
+   - **Enlarge the selected cluster only** (map header toggle, off by default) · with it on, picking a cluster zooms
+     to that cluster (10% margin) and does not draw the other clusters' points · boundaries · names, nor
+     **the edges that leave the cluster**. It writes more keyword names (14 → 40) and only catches hover and clicks
+     inside that cluster. Picking another cluster from the list moves and fits to it; clicking empty space clears the
+     selection and returns to the whole map
+   - Map header toggles: edges · cluster boundaries · fade the edges between clusters (off by default) · cluster
+     names · auto-fit (on by default: fits the whole map when the window resizes or the selection is cleared) /
+     ＋ · − · fit (fits the selected cluster when one is selected)
+   - Wheel to zoom, drag to pan (8px threshold)
+   - **Hovering a keyword** shows a card (keyword · cluster · monthly volume · intent · connection count) and
+     highlights that keyword's neighbours
+   - **Clicking a keyword or inside a cluster** selects that cluster → the other clusters fade and only the selected
+     cluster's inbound and outbound connections are shown. Clicking empty space clears it (kept during an analysis) ·
+     Esc also clears it
+   - **Renaming a cluster** · selecting a cluster puts a ✎ on its row in the list and a "rename" button on the
+     selection bar. Enter or save to apply, Esc or cancel to drop it, "original name" to restore the hub. Up to 40
+     characters; empty or the same as the hub falls back to the original name
+     - The letter (A, B…) and the link to saved analyses stay as they are; only the visible name changes: the map
+       label · the list · the hover card · the selection bar · the connected-cluster chips · the chat · the keyword
+       detail filter · the saved-analysis cards
+     - The new name also goes into the conversation and the analysis request, with the hub given alongside as
+       "hub «…»" (the keyword whose SERP is read stays the hub)
+     - Storage: on Claude.ai a shared document at `clusterNames/<seed hash>` (everyone viewing this page sees the
+       same names), with a copy in the browser (localStorage). The ChatGPT HTML stores it in the browser only
+   - The **cluster list** on the right (colour · name · hub · keyword count) · click to select, click again to clear
+   - Keyword search (a list by volume) → picking one zooms to that keyword and selects its cluster
+   - **Evidence rendering** · the evidence codes in the to-dos · summary · in-page analysis results (E1-AI · E1-1 ·
+     E6-1~3) are shown as "keyword" AI overview · "keyword" result #1 · the site name (scl.py `humanize_ev` ·
+     page.js `evText`). The ChatGPT request is written with readable sources from the start
+3. **Summary** (2-3 sentences) + **marketing to-dos** (M1… 3-5: the to-do, the reason, the execution, related
+   keyword chips → clicking one selects that keyword and its cluster on the map)
+4. **Questions · cluster analysis chat** · **only the current conversation is shown**: reopening the page leaves it
+   empty (past conversations are not restored), and pressing "analyse cluster" again or "view saved analyses" / a
+   saved analysis's "show on map" starts it afresh with that one analysis. Picking a cluster other than the one being
+   discussed clears it (kept during an analysis). "Clear conversation" sits in the header. Past analyses remain under
+   "saved analyses"
+   - **Quick answer** · when asked, the in-page Claude (`sample`) answers from the data, and calls ListeningMind
+     `serp` directly through the `serp_lookup` tool only when it needs search content. At most 3 new keywords per
+     question (repeating the same keyword does not count), and SERPs already fetched (the initial evidence · the
+     store's cache) are not fetched again. Below the answer sits "fetched results «keyword» collected on". Sources
+     are written as "keyword" AI overview · result #N
+   - **Deep answer** · "ask in the chat window with web search": copies a request carrying the question + the page
+     data + the to-dos, creates `deepAsk/<request ID>` (status waiting) in the store and watches that document
+     (onSnapshot, falling back to a 5-second poll for 30 minutes). When the user pastes it into the side chat, that
+     Claude answers with web search and db_writes the same answer as
+     `{id, q, answer, sources[{title,url}], answeredAt, status:"answered"}` → the page shows "chat window answer"
+     with its sources (https links only)
+     - It only comes back if sent from a chat window by someone who can write to the store (owner · edit rights).
+       Otherwise it shows "the answer stays in the chat window"
+     - The ChatGPT HTML has neither feature (a question just copies the request)
+(below the map)
+   - **Selected cluster bar**: the cluster (colour · name · hub), keyword count · volume sum, "analyse cluster" /
+     "view saved analyses" / "clear selection", top keyword chips by volume (→ selects that keyword), and the most
+     connected cluster chips (connection count · → selects that cluster)
+   - **Conversation area**: when the user asks, the user's Claude (`sample`) answers right away
+     **grounded only in this page's cluster data** (streaming)
+     - Grounding: the top 30 clusters (hub · size · volume · top keywords · connected clusters), 40 keywords of the
+       selected cluster plus the ones whose volume was not fetched, the saved analyses, the report's summary and
+       to-dos, and the earlier conversation
+     - Keywords in the answer («…») appear as chips that select them on the map · if the question needs a SERP it
+       suggests "analyse cluster"
+   - **Cluster analysis**: the SERPs of the hub + the top keywords by volume (up to 5) → the user's Claude analyses
+     them as JSON (purpose · search behaviour · interpretation · a read per keyword · where people come from and go
+     to · insight · to-dos)
+     - SERPs are looked up in this order: ① the SERPs fetched while building the report (E1…, embedded in the page)
+       ② the page's store ③ ListeningMind `serp` · a SERP already fetched is never bought again
+     - The per-keyword read keeps only the keywords that are actually in that cluster
+   - **Suggested question chips**: different when nothing is selected (the purpose of the large clusters · the
+     clusters most connected to the seed · marketing opportunities) and when something is (analyse this cluster ·
+     where it leads · similar clusters)
+   - Input box: Enter to send, Shift+Enter for a newline · when Claude or the connector is not connected or not
+     allowed, a notice and "open permission settings"
+   - The conversation is not stored (current conversation only). Cluster analysis results remain under
+     "saved analyses"
+   - Do not use `alert` or `confirm` — they are blocked in the sandbox (deleting takes two presses to confirm,
+     permission notices use a banner)
+5. **Keyword detail** (keyword_info metrics · the `ads` array in `plan`)
+   - Columns: keyword · cluster · monthly average volume · yearly total volume · change rate (against 3 months ago,
+     + blue / − red) · trend (a 12-month sparkline) · CPC (USD, "-" when absent) · ad competition (0–100, green <34 ·
+     yellow <67 · orange) · search intent (I · N · C · T badges, several possible)
+   - Clicking a column name sorts (default: monthly average volume, descending). The "sort" select box (monthly
+     average · **yearly total volume** · change rate · CPC · ad competition, descending) and the column sort stay in
+     sync. Clicking the "search intent" column groups by I → C → N → T (by the combination when there are several),
+     and within a group by descending monthly average volume (clicking again only reverses the group order). Ties are
+     always broken by descending monthly average volume
+   - **Search intent filter** · I informational · C commercial · N navigational · T transactional buttons (picking
+     several matches a keyword with any of them), used together with the cluster selection and the keyword search
+     filter, with paging (« ‹ numbers › », 25 · 50 · 100 per page, default 50 · showing "a–b of N"). Changing the
+     sort · filter · cluster returns to page 1
+   - "Follow the cluster picked on the map" (on by default): picking a cluster on the map moves the table to that
+     cluster; clearing the selection returns it to everything
+   - Clicking a keyword unfolds the map and zooms to that keyword
+   - Rendering with an older plan (no metrics) shows "this appears when you build it again"
+6. **Folding sections** · the summary · cluster map · questions·cluster analysis · keyword detail · saved analyses
+   each have "fold/unfold" at the right of their header, plus the section bar under the KPIs (click to fold/unfold ·
+   unfolding scrolls to that section) and "fold all / unfold all".
+   The folded state is remembered per seed in this browser (localStorage, still works if it fails). While the map is
+   folded, clicking a to-do chip · a table keyword · a saved analysis's "show on map" unfolds it again
+7. **Saved analyses** · a numbered card per analysis (purpose · cluster · date · "show analysis ▾ / fold ▴"), only
+   one unfolded at a time, with "show on map" · "delete"
 
-## 실행 도구별 차이 (`render --host`)
-- **claude** · 위 4·5 그대로(사용자의 Claude `sample` + ListeningMind `serp` + 저장소 `db`)
-- **chatgpt** · 페이지가 LLM을 부르지 않는다
-  - 「클러스터 분석 요청 복사」: 클러스터 데이터 + 분석 지시문(SERP는 ChatGPT가 ListeningMind 커넥터 `serp`로 하나씩 조회, 근거 번호 E1-AI · E1-1…, 읽기 쉬운 글로 답)을 복사
-  - 질문 입력: 클러스터 데이터 근거 + 앞선 질문 + 질문을 담은 요청문을 복사 · 「다시 복사」
-  - Claude 연결·권한 안내, 저장된 분석은 나오지 않는다. 보이는 문구에 「Claude」가 없어야 한다
+## Differences per running tool (`render --host`)
+- **claude** · 4 and 5 above as written (the user's Claude `sample` + ListeningMind `serp` + the store `db`)
+- **chatgpt** · the page never calls an LLM
+  - "Copy cluster analysis request": copies the cluster data + the analysis instructions (ChatGPT fetches the SERPs
+    one at a time through the ListeningMind connector's `serp`, evidence codes E1-AI · E1-1…, answer in readable prose)
+  - Question box: copies a request carrying the cluster data as grounding + the earlier questions + the question ·
+    "copy again"
+  - The Claude connection and permission notices and the saved analyses do not appear. No visible string may contain
+    "Claude"
 
-## 하지 않는 것
-- 과거 시점과의 비교, 클러스터 묶음(목적 그룹) 카드 · From→To 흐름 카드(lm-clusterfinder-report 소관), 브라우저 안 실시간 재배치
+## What it does not do
+- Comparison against a past point in time, purpose-group cards · From→To flow cards (those belong to
+  lm-clusterfinder-report), live re-layout in the browser
