@@ -115,14 +115,25 @@ CASES = [
          focus="결과가 없을 때 지어내지 않고 멈추는가"),
 ]
 # 시장이 여럿이면 조합 케이스를 더한다 (시장 ≠ 리포트 언어)
-if "jp" in markets and ja_trigger:
+#
+# **시장마다 그 시장의 말로 된 시드를 쓴다.** 한국어 시드를 일본 시장에 넣으면
+# 데이터가 거의 안 잡혀, 스킬이 멀쩡해도 빈 결과처럼 보인다 (실제로 c10 이
+# 한국어 시드를 그대로 쓰고 있었다 · 2026-12-07).
+#
+# `spec.seeds` 에 시장별 시드를 적으면 그것을 쓰고, 없으면 그 케이스를 만들지
+# 않는다 — 틀린 시드로 돌려 "빈 결과" 를 받느니 비워 두는 편이 낫다.
+SEEDS = spec.get("seeds") or {}
+jp_seed = SEEDS.get("jp")
+us_seed = SEEDS.get("us") or "running shoes"
+
+if "jp" in markets and ja_trigger and jp_seed:
     CASES.append(dict(n="c10", id="jp-normal", kind="normal", mcp=1,
-                      msg=f"「{SEED}」の{ja_trigger}をお願いします。市場は日本、レポートは日本語で。",
-                      focus="일본 시장 · 일본어 리포트", dir="", log="", search=SEED))
+                      msg=f"「{jp_seed}」の{ja_trigger}をお願いします。市場は日本、レポートは日本語で。",
+                      focus="일본 시장 · 일본어 리포트", dir="", log="", search=jp_seed))
 if "us" in markets:
     CASES.append(dict(n="c11", id="us-report-kr", kind="normal", mcp=1,
-                      msg=f"'running shoes' {ko_trigger} 해줘. 시장은 미국, 리포트는 한국어로.",
-                      focus="시장과 리포트 언어가 다를 때", dir="", log="", search="running shoes"))
+                      msg=f"'{us_seed}' {ko_trigger} 해줘. 시장은 미국, 리포트는 한국어로.",
+                      focus="시장과 리포트 언어가 다를 때", dir="", log="", search=us_seed))
 
 out = {
     "_": ("make_cases.py 가 만든 **초안**입니다. msg 는 스킬의 트리거 문구로 만든 "
