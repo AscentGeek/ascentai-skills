@@ -140,72 +140,111 @@ NAME = P.get("skill") or SPEC.get("name") or "스킬"
 TODAY = P.get("date") or str(date.today())
 UNITS_SEEN = sorted(MEAS["unit"].items())
 
-A: list[str] = []
-A.append('<div class="kicker">SKILL PRICING</div>')
-A.append(f"<h1>{e(NAME)} 가격 예시</h1>")
-A.append(f'<p class="lead">{mark(P.get("lead") or "이 스킬을 한 번 돌릴 때 드는 리마입니다.")}</p>')
+# ──────────────────────────────────────────────────────────────────
+# 글 · 평가보고서와 **같은 뼈대**를 쓴다 (목차 + 본문 820px)
+#
+# 두 문서는 같은 실행 기록에서 나오므로 같아 보여야 한다. 뼈대가 다르면
+# 읽는 사람은 다른 사람이 만든 다른 문서로 받아들인다.
+# ──────────────────────────────────────────────────────────────────
+SECTIONS = [
+    ("1", "unit", "단가", "호출당 얼마"),
+    ("2", "how", "비용이 정해지는 방식", "공식"),
+    ("3", "scale", "카테고리 크기별 비용", f"예시 {len(rows)}건"),
+    ("4", "basis", "근거 · 유의사항", "실측 · 조건"),
+]
 
+
+def toc_html(cls=""):
+    lis = "".join(
+        '<li><span class="n">%s</span><a href="#%s">%s</a><small>%s</small></li>'
+        % (n, anchor, e(label), e(small))
+        for n, anchor, label, small in SECTIONS)
+    return (f'<nav class="toc {cls}" aria-label="목차"><span class="label">목차</span>'
+            f"<ol>{lis}</ol></nav>")
+
+
+o: list[str] = []
+A = o.append
+
+A('<div class="layout">')
+A(toc_html())
+A('<article class="doc">')
+
+# ───────── 표지 ─────────
+A('<header class="cover">')
+A(f'<span class="kicker">{e(NAME)} · 가격 예시</span>')
+A(f"<h1>{e(NAME)} 가격 예시</h1>")
+A(f'<p class="lead">{mark(P.get("lead") or "이 스킬을 한 번 돌릴 때 드는 리마입니다.")}</p>')
+A('<dl class="meta">')
 meta = [("스킬", NAME), ("기준일", TODAY)]
 if P.get("market"):
     meta.append(("시장", P["market"]))
 meta.append(("요금 단위", f"{LIMA_PER_USD} Lima = US$1"))
-A.append('<div class="meta">' + "".join(
-    f'<div class="row"><div class="k">{e(k)}</div><div class="v">{mark(v)}</div></div>'
-    for k, v in meta) + "</div>")
+for k, v in meta:
+    A(f"<dt>{e(k)}</dt><dd>{mark(v)}</dd>")
+A("</dl>")
+A(toc_html("toc-inline"))
+A("</header>")
 
-# 1 · 단가
-A.append('<h2 id="s1"><span class="num">1</span> 단가</h2>')
-A.append("<p>호출당 상수입니다. <b>한 번 부르면 결과가 1건이든 "
-         f"{f(VOLUME_BATCH)}건이든 같은 값이 청구됩니다.</b> 그래서 비용은 "
-         "결과 크기가 아니라 <b>호출 횟수</b>로 정해집니다.</p>")
+# ───────── 1 · 단가 ─────────
+A('<section id="unit"><div class="head"><h2><span class="no">1</span>단가</h2>'
+  "<p class=\"note\">호출당 상수입니다. <b>한 번 부르면 결과가 1건이든 "
+  f"{f(VOLUME_BATCH)}건이든 같은 값이 청구됩니다.</b> 그래서 비용은 결과 "
+  "크기가 아니라 <b>호출 횟수</b>로 정해집니다.</p></div>")
 unit_rows = []
 for tool, cost in sorted(UNIT.items()):
     if not cost:
         continue
-    how = "실측" if tool in MEAS["unit"] else "설정값"
+    how = ('<span class="st ok">실측</span>' if tool in MEAS["unit"]
+           else '<span class="st na">설정값</span>')
     desc = (P.get("unit_note") or {}).get(tool, "")
     if tool == VOLUME_TOOL and not desc:
         desc = f"키워드 {f(VOLUME_BATCH)}개마다 1회"
-    unit_rows.append([f"<code>{e(tool)}</code>", f"{f(cost)} Lima", e(how), mark(desc)])
-A.append(tbl(["도구", "1회 비용", "출처", "설명"], unit_rows))
-
+    unit_rows.append([f"<code>{e(tool)}</code>", f"{f(cost)} Lima", how, mark(desc)])
+A(tbl(["도구", "1회 비용", "출처", "설명"], unit_rows))
 if MEAS["mixed"]:
-    A.append('<p class="warn">호출마다 값이 다른 도구가 있습니다 — '
-             + " · ".join(f"<code>{e(t)}</code> {v}" for t, v in MEAS["mixed"])
-             + ". 호출당 상수라는 전제가 맞는지 확인하세요.</p>")
+    A('<p class="note warn">호출마다 값이 다른 도구가 있습니다 — '
+      + " · ".join(f"<code>{e(t)}</code> {v}" for t, v in MEAS["mixed"])
+      + ". 호출당 상수라는 전제가 맞는지 확인하세요.</p>")
+A("</section>")
 
-# 2 · 공식
-A.append('<h2 id="s2"><span class="num">2</span> 비용이 정해지는 방식</h2>')
-A.append('<div class="formula">비용 = (수집 호출 + 검색량 호출) × 단가'
-         f'<br>검색량 호출 = 올림(키워드 수 ÷ {f(VOLUME_BATCH)})</div>')
-A.append("<ul>"
-         f"<li><b>수집</b>(<code>{e(COLLECT_TOOL)}</code>) · 키워드를 모으는 "
-         "호출입니다. 카테고리가 넓을수록 여러 번 나눠 부릅니다.</li>"
-         f"<li><b>검색량</b>(<code>{e(VOLUME_TOOL)}</code>) · 모은 키워드에 "
-         f"48개월 검색량을 붙입니다. {f(VOLUME_BATCH)}개씩 끊어 부르므로 "
-         "<b>키워드 수에 비례</b>합니다.</li>"
-         "<li>캐시에 있는 데이터는 청구되지 않습니다. 같은 시드를 다시 "
-         "만들면 그만큼 줄어듭니다.</li></ul>")
+# ───────── 2 · 공식 ─────────
+A('<section id="how"><div class="head">'
+  '<h2><span class="no">2</span>비용이 정해지는 방식</h2></div>')
+A('<div class="formula">비용 = (수집 호출 + 검색량 호출) × 단가'
+  f'<br>검색량 호출 = 올림(키워드 수 ÷ {f(VOLUME_BATCH)})</div>')
+A('<ul class="obs">'
+  f"<li><b>수집</b>(<code>{e(COLLECT_TOOL)}</code>) · 키워드를 모으는 "
+  "호출입니다. 카테고리가 넓을수록 여러 번 나눠 부릅니다.</li>"
+  f"<li><b>검색량</b>(<code>{e(VOLUME_TOOL)}</code>) · 모은 키워드에 48개월 "
+  f"검색량을 붙입니다. {f(VOLUME_BATCH)}개씩 끊어 부르므로 <b>키워드 수에 "
+  "비례</b>합니다.</li>"
+  "<li>캐시에 있는 데이터는 청구되지 않습니다. 같은 시드를 다시 만들면 "
+  "그만큼 줄어듭니다.</li></ul>")
+A("</section>")
 
-# 3 · 카테고리별
-A.append('<h2 id="s3"><span class="num">3</span> 카테고리 크기별 비용</h2>')
-A.append("<p>작은 카테고리부터 큰 카테고리까지 늘어놓았습니다. "
-         "<b>키워드 수는 돌려 보기 전에는 알 수 없어</b>, 예상보다 큰 시드는 "
-         "비용이 몇 배로 늘 수 있습니다.</p>")
+# ───────── 3 · 카테고리별 ─────────
+A('<section id="scale"><div class="head">'
+  '<h2><span class="no">3</span>카테고리 크기별 비용</h2>'
+  '<p class="note">작은 카테고리부터 큰 카테고리까지 늘어놓았습니다. '
+  "<b>키워드 수는 돌려 보기 전에는 알 수 없어</b>, 예상보다 큰 시드는 비용이 "
+  "몇 배로 늘 수 있습니다.</p></div>")
 cat_rows = []
 for r in rows:
-    nm = e(r["name"]) + (' <span class="tag">실측</span>' if r["measured"] else "")
+    nm = e(r["name"]) + (' <span class="st ok">실측</span>' if r["measured"] else "")
     cat_rows.append([nm, f(r["keywords"]), f(r["collect"]), f(r["volume"]),
                      f(r["calls"]), f"<b>{f(r['lima'])}</b>", f"${f(r['usd'])}"])
-A.append(tbl(["카테고리", "키워드", "수집 호출", "검색량 호출", "총 호출",
-              "Lima", "달러"], cat_rows))
+A(tbl(["카테고리", "키워드", "수집 호출", "검색량 호출", "총 호출", "Lima", "달러"],
+      cat_rows, cls="num-table"))
 if any(r["note"] for r in rows):
-    A.append("<ul>" + "".join(
+    A('<ul class="obs">' + "".join(
         f"<li><b>{e(r['name'])}</b> · {mark(r['note'])}</li>"
         for r in rows if r["note"]) + "</ul>")
+A("</section>")
 
-# 4 · 근거
-A.append('<h2 id="s4"><span class="num">4</span> 근거 · 유의사항</h2>')
+# ───────── 4 · 근거 ─────────
+A('<section id="basis"><div class="head">'
+  '<h2><span class="no">4</span>근거 · 유의사항</h2></div>')
 ev = []
 if UNITS_SEEN:
     tot = (R.get("numbers") or {}).get("cost_total")
@@ -218,27 +257,26 @@ if UNITS_SEEN:
 ev.append(f"Lima 는 리스닝마인드 요금 단위로, 요금 안내 기준 "
           f"<b>{LIMA_PER_USD} Lima = US$1</b> 입니다.")
 ev += [mark(x) for x in (P.get("caveats") or [])]
-A.append("<ul>" + "".join(f"<li>{x}</li>" for x in ev) + "</ul>")
-
+A('<ul class="obs">' + "".join(f"<li>{x}</li>" for x in ev) + "</ul>")
 if P.get("not_charged"):
-    A.append("<p><b>돈이 들지 않는 것</b> · "
-             + " · ".join(mark(x) for x in P["not_charged"]) + "</p>")
+    A('<p class="note"><b>돈이 들지 않는 것</b> · '
+      + " · ".join(mark(x) for x in P["not_charged"]) + "</p>")
+A("</section>")
+
+A("</article></div>")
 
 EXTRA = """
-.kicker{font:600 11px/1 var(--f-mono);letter-spacing:.14em;color:var(--mark);margin-bottom:10px}
-.formula{font-family:var(--f-mono);font-size:14px;background:color-mix(in srgb,var(--ink) 4%,var(--paper));
-  border-left:3px solid var(--accent);padding:14px 16px;margin:18px 0;line-height:2}
-.tag{font:600 10px/1 var(--f-mono);color:var(--ok);border:1px solid var(--ok);
-  border-radius:3px;padding:2px 5px;vertical-align:1px}
+.formula{font-family:var(--f-mono);font-size:.92rem;background:color-mix(in srgb,var(--ink) 4%,var(--paper));
+  border-left:3px solid var(--accent);padding:14px 16px;line-height:2}
 .warn{color:var(--mark)}
-td:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
-td:first-child{text-align:left}
+.num-table td:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
+.num-table td:first-child{text-align:left}
 """
 
-html_out = (f'<!doctype html><html lang="ko"><head><meta charset="utf-8">'
-            f'<meta name="viewport" content="width=device-width,initial-scale=1">'
-            f"<title>{e(NAME)} 가격 예시</title><style>{CSS}{EXTRA}</style></head>"
-            f'<body><main class="wrap">{"".join(A)}</main></body></html>')
+html_out = ('<!doctype html><html lang="ko"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            f"<title>{e(NAME)} 가격 예시</title>"
+            f"<style>{CSS}{EXTRA}</style></head><body>{''.join(o)}</body></html>")
 
 out = EV / "grading" / "가격예시.html"
 out.parent.mkdir(parents=True, exist_ok=True)
