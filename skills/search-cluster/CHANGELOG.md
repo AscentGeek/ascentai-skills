@@ -1,3 +1,19 @@
+## v1.0.0 · 2026-12-08 · 첫 배포
+AscentKorea 배포 스킬로 처음 나가는 판이다. **배포 스킬의 첫 버전은 1.0.0 으로 맞춘다**
+(lm-search-context · lm-ad-banner · lm-trend-issue-report … 모두 1.0.0 으로 시작했다).
+
+아래 1.9.x 는 **배포 전 사내 개발 이력**이다. 본부장님이 v1.9.1 까지 만든 것을 SaaS 규약에
+맞추며 1.9.5 까지 고쳤고, 그 내용이 이 1.0.0 에 전부 들어 있다. 무엇을 왜 고쳤는지는
+그대로 읽을 수 있게 남긴다.
+
+- 표지를 배포 스킬 표준(`.dash-cover`)으로 맞추고 한국어 제목을 「검색 클러스터 분석」로
+- 비용을 **스크립트가 센다** · `mcp_cache.py store` 가 장부를 쓰고 `scl.py cost` 가 합계를 낸다
+- 정렬 select 이 좁은 화면(390px)을 가로로 넘기던 것을 고침
+- py3.9 에서 컴파일되게 하고, 빌드가 렌더러 자산(css·js·json)을 싣게 함
+- 문서를 영문으로 옮기고 라벨을 kr·jp·us 세 벌로 분리
+
+---
+
 # lm-search-cluster 변경 이력
 
 버전은 `SKILL.md`의 `metadata.version` · `skill_desc` · `scripts/scl.py`의 `SKILL_VERSION`과 배포 파일 이름(`lm-search-cluster_v<버전>.skill`)을 함께 올린다.

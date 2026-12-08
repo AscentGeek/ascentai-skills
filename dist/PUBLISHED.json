@@ -20,6 +20,7 @@
     "lm-pathfinder-report-daas": "1.0.0",
     "lm-queryfinder-report-daas": "1.0.0",
     "lm-total-report-daas": "1.0.0",
-    "lm-search-context-daas": "1.0.0"
+    "lm-search-context-daas": "1.0.0",
+    "lm-search-cluster": "1.0.0"
   }
 }

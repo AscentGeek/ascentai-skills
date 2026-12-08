@@ -1,5 +1,5 @@
 name: search-cluster
-version: "1.9.5"
+version: "1.0.0"
 slug: search-cluster
 mcp_tools: [cluster_finder, keyword_info, serp]
 vendor_chart: false
