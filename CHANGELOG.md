@@ -5,6 +5,44 @@
 
 ---
 
+## `lm-context-comparison` 추가 · 2026-12-08
+
+**신규 스킬 추가**다. 기존 스킬의 버전은 건드리지 않았다.
+
+| 스킬 | 산출물 | 버전 | 쓰는 MCP 도구 |
+|---|---|---|---|
+| `lm-context-comparison` | 두 경로 맵 비교 (유사점 3 · 차이점 3 · 마케팅 할 일) | 1.0.0 | `path_finder` + `keyword_info` + `serp` |
+
+출처는 허진영님이 개발한 zip 1벌이고, 이 저장소의 소스 레이아웃으로 풀어 넣었다.
+`lm-search-context` 와 같은 **`standalone: true`** 스킬이다 — 산출물이 정적 리포트가 아니라
+두 경로 맵을 나란히 놓고 페이지 안에서 경로를 고르는 대화형 맵이라, `_core/render` 의
+조립 방식을 쓰지 않고 `scripts/cc.py` 한 곳에서 렌더한다. 라벨도 `_shared/labels` 가 아니라
+`cc.py` 안의 표에 있다.
+
+### 버전을 적는 곳을 다섯 곳에서 한 곳으로 줄였다
+
+받은 zip 은 버전을 `SKILL.md`(frontmatter · description 의 `[v1.0.0]` · 제목) ·
+`skill_desc` 예시 2곳 · `cc.py` 의 `SKILL_VERSION` 까지 **다섯 곳에 손으로** 적는 방식이었다.
+이 저장소 규약(`AGENTS.md` §7)은 출처를 `skill.yaml` 한 줄로 두고 빌드가 박아 넣는다.
+그래서 소스에서 버전을 걷어내고 `__SKILL_VERSION__` · `__SKILL_NAME__` 플레이스홀더로 바꿨다.
+스킬 `CHANGELOG.md` 의 "다섯 곳" 안내도 같이 고쳤다 — 안내를 남겨 두면 다음 사람이
+빌드가 버릴 값을 고치게 된다.
+
+### `mcp_cache.py` 는 `_core` 가 아니라 스킬 사본을 쓴다
+
+받은 사본은 `_core/scripts/mcp_cache.py` 와 다르다 (`serp` 를 아는 판 ·
+`_KEY_EXCLUDE` 에 `is_skills`·`skill_desc`·`response_format` 추가 · 실패 응답을 캐시에
+넣지 않음). 다만 **`skills/search-context/scripts/mcp_cache.py` 와는 바이트 동일**이라,
+`serp` 를 쓰는 standalone 스킬 둘이 같은 판을 쓰는 기존 상태를 그대로 따랐다.
+`_core` 쪽을 올리는 것은 `serp` 를 안 쓰는 스킬까지 건드리므로 이 작업에서 하지 않았다.
+
+### 산출물 예시 3개
+
+`examples/lm-context-comparison/lm-context-comparison-{kr,jp,us}.html` ·
+세 시장 모두 **나이키 vs 아디다스 키워드 비교**다. `check_report.py` 31항목을
+세 파일 모두 통과한다. **시점 비교(`time` 모드) 예시는 없다** — 두 모드 중 하나만
+예시로 나간다는 점을 알고 배포한다.
+
 ## 광고 제작 3종 추가 · 2026-12-01
 
 기존 리포트의 버전과 무관한 **신규 스킬 추가**다. 분석 리포트 버전은 건드리지 않았다.
