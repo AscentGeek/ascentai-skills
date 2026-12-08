@@ -55,6 +55,7 @@ NOTES = {
     "4-selfcheck/lm-skill-selfcheck/scripts/make_cases.py": "케이스 초안 생성",
     "4-selfcheck/lm-skill-selfcheck/scripts/doc_style.py": "두 문서가 함께 쓰는 서식",
     "4-selfcheck/lm-skill-selfcheck/scripts/run_all.sh": "브라우저 점검 + 채점을 한 번에",
+    "4-selfcheck/lm-skill-selfcheck/scripts/run_example.py": "예시 리포트 실행을 끌고 간다",
     "4-selfcheck/lm-skill-selfcheck/scripts/ui_test.js": "산출물 브라우저 점검 (로컬 전용)",
     "5-pricing/README.md": "가격 예시를 어떻게 내는가 · 근거 문서가 어디 있는가",
 }
