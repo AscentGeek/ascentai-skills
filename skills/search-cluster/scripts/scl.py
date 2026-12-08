@@ -22,7 +22,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-SKILL_VERSION = "1.9.3"
+SKILL_VERSION = "1.9.4"
 HERE = Path(__file__).resolve().parent
 KW_BATCH = 1000          # keyword_info 한 번에 담을 수 있는 최대 키워드 수 · 그래프의 키워드를 모두 1,000개씩 나눠 부른다
 CLUSTER_MIN = 6          # 클러스터마다 최소 조회 수 (허브 포함)
@@ -575,13 +575,19 @@ def cmd_cost(a):
         n, s_ = by.get(t, (0, 0.0))
         by[t] = (n + 1, s_ + c)
     total = sum(v[1] for v in by.values())
-    est = any(r.get("source") == "unit" for r in rows)
+    est = any(str(r.get("source", "")).startswith("unit") for r in rows)
+    # 응답값이 단가와 어긋나 버린 건은 **따로 알린다** — 요율이 바뀌었을 수도 있고
+    # 환경이 이상한 것일 수도 있어, 조용히 넘기면 다음 사람이 또 헤맨다.
+    odd = sorted({str(r["source"]) for r in rows
+                  if str(r.get("source", "")).startswith("unit (")})
     for t, (n, c) in sorted(by.items()):
         print(f"  {t:16} {n}회 · {c:5.1f} Lima")
     print(f"  {'합계':16} {len(rows)}회 · {total:5.1f} Lima  (≈ ${total/10:.2f})")
     if est:
-        # 봉투에 cost_detail 이 없어 단가로 센 건이 섞였다는 뜻이다.
-        print("  · 일부는 응답에 비용이 없어 **호출당 단가로 센 값**입니다")
+        # 봉투에 cost_detail 이 없거나 값이 이상해 단가로 센 건이 섞였다는 뜻이다.
+        print("  · 일부는 **호출당 단가로 센 값**입니다 (응답에 비용이 없거나 값이 어긋남)")
+    for o in odd:
+        print(f"  ⚠ {o}")
     print()
     print(f"사용자에게는 이렇게 전하세요 — 「이 리포트에 약 {total:.1f} Lima 가 들었습니다」")
 

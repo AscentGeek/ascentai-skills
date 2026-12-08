@@ -112,15 +112,26 @@ def _cache_file(sid: str, tool: str, key: str) -> Path:
 # 2026-11-24 실측 · 가격 예시 문서(references/pricing.md)와 같은 값을 쓴다.
 UNIT_COST = {"cluster_finder": 2.0, "keyword_info": 2.0, "serp": 0.1}
 
+# 덤프가 들어가는 하위 폴더 · 장부는 여기 말고 그 위(WORKDIR)에 모은다
+_SUBDIRS = {"serp", "cache", "raw"}
+
 
 def _ledger_path(dump: Path) -> Path:
-    """비용 장부는 **산출물 폴더(WORKDIR)** 에 둔다.
+    """비용 장부는 **산출물 폴더(WORKDIR)** 한 곳에 모은다.
 
     리포트 1건이 WORKDIR 하나이고 비용도 그 단위로 보고하므로, 세션 캐시가 아니라
     여기에 쌓아야 '이 리포트가 얼마였나' 가 정확히 나온다. 캐시 적중은 store 를
     부르지 않으니 장부에도 안 들어간다 — 다시 산 것이 아니니 맞는 동작이다.
+
+    **덤프 위치를 그대로 쓰면 안 된다.** SERP 는 `{WORKDIR}/serp/` 에 저장되어
+    `serp/_cost.jsonl` 이 따로 생기고, 합계를 내는 쪽은 그것을 못 본다 — 실제로
+    검수 3회차에서 장부가 둘로 갈라져 serp 6건이 합계에서 빠졌다.
+    하위 폴더면 한 단계 올려 WORKDIR 에 적는다.
     """
-    return dump.parent / "_cost.jsonl"
+    d = dump.parent
+    if d.name in _SUBDIRS:
+        d = d.parent
+    return d / "_cost.jsonl"
 
 
 def _append_cost(tool: str, dump: Path, payload) -> None:
@@ -137,9 +148,16 @@ def _append_cost(tool: str, dump: Path, payload) -> None:
         if isinstance(cd, dict) and isinstance(cd.get("total_cost"), (int, float)):
             cost = float(cd["total_cost"])
     source = "response"
+    unit = UNIT_COST.get(tool)
     if cost is None:
-        cost = UNIT_COST.get(tool, 0.0)
+        cost = unit or 0.0
         source = "unit"          # 봉투에 없어 단가로 셌다
+    elif unit and cost > unit * 5:
+        # 응답값이 아는 단가와 크게 어긋나면 **단가를 쓴다.**
+        # 검수 3회차에서 serp 가 10.0 으로 왔다 (실제 0.1 · 100배). 환경마다
+        # 과금 단위가 다른 것으로 보이는데, 어느 쪽이 맞는지 모르는 채 큰 값을
+        # 쓰면 영업이 그 숫자로 견적을 낸다. 아는 값을 쓰고 그렇게 적어 둔다.
+        cost, source = unit, f"unit (응답 {cost:g} 은 단가 {unit:g} 과 어긋나 쓰지 않음)"
     try:
         with _ledger_path(dump).open("a", encoding="utf-8") as f:
             f.write(json.dumps({"tool": tool, "cost": cost, "source": source},
