@@ -153,10 +153,15 @@ def _append_cost(tool: str, dump: Path, payload) -> None:
         cost = unit or 0.0
         source = "unit"          # 봉투에 없어 단가로 셌다
     elif unit and cost > unit * 5:
-        # 응답값이 아는 단가와 크게 어긋나면 **단가를 쓴다.**
-        # 검수 3회차에서 serp 가 10.0 으로 왔다 (실제 0.1 · 100배). 환경마다
-        # 과금 단위가 다른 것으로 보이는데, 어느 쪽이 맞는지 모르는 채 큰 값을
-        # 쓰면 영업이 그 숫자로 견적을 낸다. 아는 값을 쓰고 그렇게 적어 둔다.
+        # 응답값이 아는 단가와 크게 벌어지면 **단가를 쓴다.**
+        #
+        # 검수 환경은 DaaS API 를 MCP 응답 모양으로 중계하는데, DaaS 는 **결과
+        # 건수만큼** 과금한다(keyword_info 13개 → 13 크레딧 · path_finder 수천).
+        # Lima 는 호출당 상수라 두 값은 **단위가 다르다** — 틀린 값이 아니다.
+        # 검수 3회차의 serp 10.0 이 그것이다(num 10 → 10 크레딧, Lima 로는 0.1).
+        #
+        # 사용자는 Lima 로 과금되므로 Lima 기준을 쓴다. 큰 쪽을 그대로 쓰면
+        # 영업이 그 숫자로 견적을 낸다.
         cost, source = unit, f"unit (응답 {cost:g} 은 단가 {unit:g} 과 어긋나 쓰지 않음)"
     try:
         with _ledger_path(dump).open("a", encoding="utf-8") as f:
