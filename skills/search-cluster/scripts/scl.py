@@ -22,7 +22,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-SKILL_VERSION = "1.9.2"
+SKILL_VERSION = "1.0.0"
 HERE = Path(__file__).resolve().parent
 KW_BATCH = 1000          # keyword_info 한 번에 담을 수 있는 최대 키워드 수 · 그래프의 키워드를 모두 1,000개씩 나눠 부른다
 CLUSTER_MIN = 6          # 클러스터마다 최소 조회 수 (허브 포함)
@@ -542,6 +542,56 @@ def cmd_render(a):
             print(f"⚠ 없는 클러스터 {c}를 언급했습니다 · 요약·할 일을 고치세요")
 
 
+def cmd_cost(a):
+    """장부(_cost.jsonl)를 읽어 이 리포트의 비용을 낸다.
+
+    **왜 스크립트가 세나** · 지시만으로는 LLM 이 합계를 틀리게 적는 일이 실제로
+    있었다 — 검수 1회차에서 「도구 비용 합계 145,650」 이 사용자에게 나갔는데
+    실제는 8.6 Lima 였다(약 17,000배). 사람이 더하지 않게 한다.
+
+    장부는 mcp_cache.py store 가 호출마다 한 줄씩 적는다. 캐시 적중은 store 를
+    부르지 않으므로 장부에도 없다 — 다시 산 것이 아니니 맞다.
+    """
+    led = Path(a.dir) / "_cost.jsonl"
+    rows = []
+    if led.is_file():
+        for ln in led.read_text(encoding="utf-8").splitlines():
+            ln = ln.strip()
+            if not ln:
+                continue
+            try:
+                rows.append(json.loads(ln))
+            except json.JSONDecodeError:
+                continue
+    if not rows:
+        # 장부가 없으면 **숫자를 지어내지 않는다.** 없다고 말하는 편이 낫다.
+        print("비용을 확정하지 못했습니다 · 호출 기록(_cost.jsonl)이 없습니다.")
+        print("  → 사용자에게 금액을 말하지 마세요. 실행 기록을 참고하라고 안내하세요.")
+        return
+    by = {}
+    for r in rows:
+        t = r.get("tool", "?")
+        c = float(r.get("cost") or 0)
+        n, s_ = by.get(t, (0, 0.0))
+        by[t] = (n + 1, s_ + c)
+    total = sum(v[1] for v in by.values())
+    est = any(str(r.get("source", "")).startswith("unit") for r in rows)
+    # 응답값이 단가와 어긋나 버린 건은 **따로 알린다** — 요율이 바뀌었을 수도 있고
+    # 환경이 이상한 것일 수도 있어, 조용히 넘기면 다음 사람이 또 헤맨다.
+    odd = sorted({str(r["source"]) for r in rows
+                  if str(r.get("source", "")).startswith("unit (")})
+    for t, (n, c) in sorted(by.items()):
+        print(f"  {t:16} {n}회 · {c:5.1f} Lima")
+    print(f"  {'합계':16} {len(rows)}회 · {total:5.1f} Lima  (≈ ${total/10:.2f})")
+    if est:
+        # 봉투에 cost_detail 이 없거나 값이 이상해 단가로 센 건이 섞였다는 뜻이다.
+        print("  · 일부는 **호출당 단가로 센 값**입니다 (응답에 비용이 없거나 값이 어긋남)")
+    for o in odd:
+        print(f"  ⚠ {o}")
+    print()
+    print(f"사용자에게는 이렇게 전하세요 — 「이 리포트에 약 {total:.1f} Lima 가 들었습니다」")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = p.add_subparsers(dest="cmd", required=True)
@@ -559,8 +609,10 @@ def main():
     x.add_argument("--host", default="auto", choices=["auto", "claude", "chatgpt"], help="이 HTML을 만드는 LLM 도구 (페이지 안 분석·질문 방식이 달라짐)")
     x.add_argument("--lm-server", default="ListeningMind", help="ListeningMind 커넥터의 표시 이름")
     x.add_argument("--out", required=True)
+    x = s.add_parser("cost", help="이 리포트가 얼마였는지 장부에서 센다")
+    x.add_argument("--dir", required=True, help="산출물 폴더(WORKDIR) · _cost.jsonl 이 있는 곳")
     a = p.parse_args()
-    {"enrich-plan": cmd_enrich_plan, "check-sent": cmd_check_sent, "plan": cmd_plan, "serp-trim": cmd_serp_trim, "brief": cmd_brief, "render": cmd_render}[a.cmd](a)
+    {"cost": cmd_cost, "enrich-plan": cmd_enrich_plan, "check-sent": cmd_check_sent, "plan": cmd_plan, "serp-trim": cmd_serp_trim, "brief": cmd_brief, "render": cmd_render}[a.cmd](a)
 
 
 if __name__ == "__main__":

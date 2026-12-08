@@ -158,13 +158,16 @@ Give just a line or two of the summary and the marketing to-do titles, and expla
 and pressing "analyse cluster" runs the analysis and saves it.
 Also mention that the first analysis shows a prompt asking to allow Claude and ListeningMind, and that cluster
 analysis costs 0.1 Lima per SERP.
-**Cost.** Add up `cost_detail.total_cost` from the responses you received.
+**Cost — run the script, do not add it up yourself.**
+```bash
+python3 "$SKILL_DIR/scripts/scl.py" cost --dir "{WORKDIR}"
+```
+It prints the figure to tell the user. Say that line and nothing else about cost.
 
-- Sanity-check the total before you say it. A report is normally **5-15 Lima**; with 10,000 keywords it is
-  about 25. If your figure is far outside that, you have added up the wrong field — the volume numbers in a
-  `keyword_info` response are in the same JSON and are thousands of times larger.
-- If the responses carry no `cost_detail` (some runners return the body without it), **do not invent a number.**
-  Count the calls instead — the price per call is fixed:
-  `cluster_finder` 2 · `keyword_info` 2 per 1,000 keywords · `serp` 0.1 each.
-  Say it as "about N Lima (counted from M calls)".
-- Never print a bare number with no unit. State Lima, or say you could not determine it.
+`mcp_cache.py store` writes one line per call to `{WORKDIR}/_cost.jsonl`, taking `cost_detail.total_cost`
+from the response when it is there and the fixed per-call price when it is not (some runners save large
+responses to a file and the envelope is lost). Cache hits never reach `store`, so they are not billed —
+which is correct, nothing was bought again.
+
+If the script says it could not determine the cost, **say that**. Do not substitute a number of your own:
+a wrong figure here is worse than no figure — sales quote from this line.
