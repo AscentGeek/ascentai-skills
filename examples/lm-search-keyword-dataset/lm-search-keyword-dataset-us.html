@@ -15,6 +15,15 @@
   --x-green:#217346; --grid:#D9D9D9; --hdr:#F3F3F3; --hdr-line:#C6C6C6; --hdr-ink:#5B5B5B; --ink:#000; --ol-line:#8C8C8C;
 }
 *{box-sizing:border-box;margin:0;padding:0}
+/* 스크롤바 · 공용 렌더러(_core/styles/design-tokens.css 의 Global Scrollbar)와 같은 모양.
+   이 예시는 standalone 이라 그 파일을 안 받으므로 여기 옮겨 적는다. 안 넣으면 스킬 페이지
+   미리보기(iframe) 에 이 예시만 스크롤바가 드러나 다른 스킬과 달라 보인다. */
+*{scrollbar-width:thin;scrollbar-color:transparent transparent}
+.is-scrolling{scrollbar-color:var(--grid) transparent}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:transparent;border-radius:4px}
+.is-scrolling::-webkit-scrollbar-thumb{background:var(--grid)}
 html,body{height:100%;background:#fff;overflow:hidden}
 body{display:flex;flex-direction:column;font:13px/1.2 Arial,"Malgun Gothic","Apple SD Gothic Neo","Hiragino Sans","Yu Gothic",sans-serif;color:var(--ink)}
 .file{flex:none;display:flex;align-items:center;gap:10px;height:38px;padding:0 14px;background:var(--x-green);color:#fff;font-size:13px;font-weight:700}
