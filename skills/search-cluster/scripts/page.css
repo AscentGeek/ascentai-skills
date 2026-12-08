@@ -5,6 +5,15 @@
 :root[data-theme="dark"]{--bg:#14171c;--panel:#1c2027;--fg:#e6e9ee;--muted:#9aa3b2;--line:#2c323c;--chip:#262b34;--accent:#7f9cff;--hl:#ff8a6b;--ok:#5cc28a;--part:#e0a84b;--bad:#ff8a7c;color-scheme:dark}
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 var(--sans)}
+/* 스크롤바 · 공용 렌더러(_core/styles/design-tokens.css 의 Global Scrollbar)와 같은 모양.
+   이 스킬은 standalone 이라 그 파일을 안 받으므로 여기 옮겨 적는다. 안 넣으면 스킬 페이지
+   미리보기(iframe) 에 이 리포트만 스크롤바가 드러나 다른 스킬과 달라 보인다. */
+*{scrollbar-width:thin;scrollbar-color:transparent transparent}
+.is-scrolling{scrollbar-color:var(--line) transparent}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:transparent;border-radius:4px}
+.is-scrolling::-webkit-scrollbar-thumb{background:var(--line)}
 .wrap{max-width:1280px;margin:0 auto;padding:24px 18px 48px;display:flex;flex-direction:column;gap:14px}
 h1{font-size:22px;margin:0}h2{font-size:15px;margin:0 0 10px}h3{font-size:13px;margin:0 0 6px}
 .muted{color:var(--muted)}.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
