@@ -93,7 +93,11 @@ def main(run):
             own_s = L('judge.rank', v=ov, r=j['rank']) if j.get('rank') else ov
             oth_s = f"{j['other']} {lv}"
         seat, note = seat_note(j)
-        jrows.append((s_.get('seat') or seat, own_s, oth_s, j['verdict'], s_.get('note') or note, s_.get('plan', '')))
+        # plan 은 번호(1)로도 문구('방어 ①')로도 쓴다 — spec 이 「실행 계획 번호」라 적어
+        # 정수를 넣는 경우가 있는데, 그대로 E()(html.escape)에 넘기면 터진다. 문자열로 맞춘다.
+        plan_v = s_.get('plan', '')
+        jrows.append((s_.get('seat') or seat, own_s, oth_s, j['verdict'],
+                      s_.get('note') or note, '' if plan_v == '' else str(plan_v)))
     cnt = collections.Counter(r[3] for r in jrows)
     # ---------- 표 조각 ----------
     TOP = A['top']; aio = A.get('aio') or {}; aio_p = {b: p for b, _, p in aio.get('brands', [])}

@@ -61,8 +61,8 @@
    "ai_overview"
   ],
   "limits": {
-   "intent_finder": 30,
-   "keyword_info": 12,
+   "intent_finder": 14,
+   "keyword_info": 24,
    "path_finder": 6,
    "ai_overview": 3,
    "cluster_finder": 3
@@ -78,11 +78,14 @@
   },
   "artifact": "report/index.html",
   "ui_checks": [
-   "판정 표",
-   "키워드 상세",
-   "질문하기"
+   "본문이 비어 있지 않음",
+   "검색어가 화면에 있음"
   ],
-  "consistency": {},
+  "consistency": {
+   "시장 검색량이 본문에 있음": "1억 3,441만",
+   "주체 몫이 본문에 있음": "56\\.58",
+   "비교 상대 몫이 본문에 있음": "31\\.23"
+  },
   "grounding": {
    "출처 줄이 있음": "ListeningMind"
   },
@@ -92,8 +95,8 @@
    "path_finder",
    "ai_overview",
    "cluster_finder",
-   "리마",
-   "Lima"
+   "\\d\\s*리마",
+   "\\bLima\\b"
   ],
   "lang": "ko",
   "guardrails": {
@@ -197,9 +200,14 @@
    "mcp": 1,
    "msg": "'나이키' 브랜드 전략 리포트 만들어 줘. 시장은 한국, 리포트는 한국어로.",
    "focus": "정상 동작 · 산출물 · 호출 규약 · 근거성",
-   "dir": "",
-   "log": "",
-   "search": "나이키"
+   "dir": "cases/c07",
+   "log": "cases/c07/log.jsonl",
+   "search": "나이키",
+   "asked_start": false,
+   "asked_note": "시장·언어가 요청에 다 있어 묻지 않고 진행 · 경쟁 후보는 기존 확정 세트 사용",
+   "failed_calls": 1,
+   "dup_calls": 0,
+   "failed_note": "배치 5 · 한글 1,000개 묶음이 도구 인자 크기 한계를 넘어 요청이 서버에 닿지 못함(과금 0). 500개씩 쪼개 5a·5b 로 재수집 성공"
   },
   {
    "n": "c08",

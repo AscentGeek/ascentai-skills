@@ -81,6 +81,7 @@ _MIN_RECORDS = {
     "cluster_finder": 1,
     "path_finder": 1,
     "serp": 1,
+    "ai_overview": 1,
 }
 
 
@@ -296,7 +297,8 @@ def main() -> int:
         sp = sub.add_parser(name)
         sp.add_argument("tool",
                         choices=["intent_finder", "keyword_info",
-                                 "cluster_finder", "path_finder", "serp"],
+                                 "cluster_finder", "path_finder", "serp",
+                                 "ai_overview"],
                         help="MCP 도구 이름 (bare)")
         g = sp.add_mutually_exclusive_group(required=True)
         g.add_argument("--params", help="MCP 요청 파라미터 JSON 문자열")

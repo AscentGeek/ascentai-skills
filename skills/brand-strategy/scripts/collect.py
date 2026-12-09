@@ -43,6 +43,11 @@ def tokens(run, files):
     print(f'\n(config 브랜드 {len(known)}개)')
 
 
+# 한 호출에 실어 보낼 수 있는 keywords 배열의 최대 직렬화 크기(바이트).
+# 실측 한계는 약 54.8KB · 경계에서는 비결정적으로 실패해 여유를 둔다.
+BYTES = 46000
+
+
 def batches(run, files, extra=()):
     X = Run(run); seen = set(); kws = []
     def add(k):
@@ -58,10 +63,25 @@ def batches(run, files, extra=()):
         for k in items(f): add(k)
     W = os.path.join(run, 'work'); os.makedirs(W, exist_ok=True)
     for old in [x for x in os.listdir(W) if x.startswith('kw_params_')]: os.remove(os.path.join(W, old))
-    for i in range(0, len(kws), 1000):
-        json.dump({'keywords': kws[i:i + 1000], 'gl': X.cfg.get('gl', 'kr'), 'data_type': 'all'},
-                  open(os.path.join(W, f'kw_params_{i // 1000 + 1}.json'), 'w', encoding='utf-8'), ensure_ascii=False)
-    print(f'시장 규칙에 맞는 검색어 {n_market:,}개 · 추가 {len(kws) - n_market:,}개 → kw_params {(len(kws) + 999) // 1000}개 파일')
+    # 묶음 크기는 **개수가 아니라 직렬화 크기**로 정한다.
+    #
+    #   API 상한은 1,000개지만, 한글 키워드는 도구 인자에서 \uXXXX 로 이스케이프돼
+    #   1,000개가 50~59KB 가 된다. 도구 인자 크기 한계(실측 약 54.8KB)를 넘으면
+    #   **요청이 서버에 닿지도 못하고** InputValidationError 로 끝난다 — 과금도 안 되고
+    #   재시도해도 같다 (실측 2026-12-09 · kr 나이키 회차에서 배치 5~9 가 전부 실패).
+    #   영어 시장은 이스케이프가 없어 드러나지 않는다. kr·jp 에서만 터진다.
+    #
+    #   그래서 개수(1,000)와 크기(BYTES) 중 **먼저 걸리는 쪽**에서 끊는다.
+    batch, parts = [], []
+    for k in kws:
+        batch.append(k)
+        if len(batch) >= 1000 or len(json.dumps(batch)) >= BYTES:
+            parts.append(batch); batch = []
+    if batch: parts.append(batch)
+    for i, part in enumerate(parts, 1):
+        json.dump({'keywords': part, 'gl': X.cfg.get('gl', 'kr'), 'data_type': 'all'},
+                  open(os.path.join(W, f'kw_params_{i}.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    print(f'시장 규칙에 맞는 검색어 {n_market:,}개 · 추가 {len(kws) - n_market:,}개 → kw_params {len(parts)}개 파일')
     if n_market > LIMIT:
         print(f'⚠ {LIMIT:,}개 초과 · 모든 시드의 intent_finder volume_threshold 를 한 단계 올려(10→20→50→100) 다시 받으세요. '
               '브랜드마다 다르게 올리지 않습니다(몫이 왜곡됩니다).')
