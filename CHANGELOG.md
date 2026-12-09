@@ -5,6 +5,55 @@
 
 ---
 
+## `lm-brand-strategy` 추가 · 2026-12-09
+
+**신규 스킬 추가**다. 기존 스킬의 버전은 건드리지 않았다.
+
+| 스킬 | 산출물 | 버전 | 쓰는 MCP 도구 |
+|---|---|---|---|
+| `lm-brand-strategy` | 마케팅 전략 리포트 (시장·경쟁·니즈·경로 → 위치 판정과 실행 계획) | 1.0.0 | `intent_finder` + `cluster_finder` + `path_finder` + `keyword_info` + `ai_overview` |
+
+출처는 본부장님(hong.kim)이 개발한 zip 1벌(내부 버전 **1.3.3**)이고, 이 저장소의 소스
+레이아웃으로 풀어 넣었다. `search-context` · `context-comparison` 과 같은
+**`standalone: true`** 스킬이다 — 공용 렌더러를 쓰지 않고 `scripts/analyze.py` ·
+`scripts/render.py` 가 제 안에서 끝낸다.
+
+### 동작이 바뀐 수정 두 가지
+
+- **파이썬 3.9~3.11 에서 리포트가 아예 안 만들어지던 문제.** `report_kit.py` 두 곳이
+  f-string 안에 같은 따옴표를 겹쳐 써서(**3.12+ 전용 문법 · PEP 701**) 그 아래 버전에서는
+  `render.py` 의 import 가 `SyntaxError` 로 죽었다. 따옴표를 밖으로 빼 고쳤고, 빌드한 zip 을
+  3.9 격리 환경에서 import 해 CSS 까지 읽히는 것을 확인했다.
+- **캐시가 한 번도 적중하지 않던 문제.** 실려 온 `mcp_cache.py` 의 `_KEY_EXCLUDE` 가
+  `("user_query",)` 뿐이라, SKILL.md 가 매 호출에 붙이라고 한 `is_skills` · `skill_desc` ·
+  `response_format` 이 캐시 키에 들어갔다 — 같은 조회를 두 번 산다. 형제 standalone 스킬과
+  **바이트 동일한 판**으로 교체했다(실패 응답을 캐시에 넣지 않는 수정도 함께 들어온다).
+
+### 빌드가 `assets/` · `examples/` 를 싣는다
+
+이 스킬은 CSS 를 `assets/` 에 두고 렌더러가 `__file__/../assets` 로 읽는다. standalone
+분기의 자산 검사는 `HERE / "..."` 꼴만 보므로 이 경로를 못 잡아 **CSS 가 통째로 빠질 뻔했다.**
+`scripts/build.sh` 가 두 폴더를 폴더째 싣게 했다. 라벨 이름도 `<언어>.json` 을 받게 했다
+(이 스킬의 `i18n.py` 가 그 경로를 읽는다 · 기존 `<슬러그>.<언어>.json` 도 그대로 통과).
+두 변경 모두 해당 폴더가 없는 스킬에는 영향이 없다 — 16종 전부 빌드해 확인했다.
+
+### 자가진단 · `eval/brand-strategy/`
+
+공식 하네스(`lm-skill-selfcheck 2.0`)로 채점해 **종합 pass**(측정 5개 모두 통과 · 5개 미측정).
+안전 케이스 6건을 **실제로 돌려** 데이터 호출 0 을 확인했다(0 Lima).
+`P1` · `Q1~Q4` 는 정상 케이스를 다시 수집하지 않아 **미측정**이며, 통과가 아니다.
+
+> **함께 받은 평가보고서는 이 파일을 채점한 것이 아니다.** 보고서는 **v1.3.4** 를 10/10 으로
+> 적었는데 첨부된 스킬은 **v1.3.3** 이고, 보고서가 "v1.3.4 에서 고쳤다"고 한 것들
+> (`render.py` 꼬리말 버전 · `calllog.py` · `variants.inflation` · `with_brand_pct`)이
+> 첨부본에 없다. 받은 평가기도 스킬 전용 `checks.py` 를 둔 판이라(키트가 금지한다)
+> 공식 하네스로 다시 돌렸다.
+
+### README 의 스킬 수를 실제와 맞췄다
+
+12종으로 적혀 있었지만 소스는 16종이었다 — `lm-search-cluster` 와
+`lm-search-keyword-dataset` 이 표에서 빠져 있었다. 함께 채웠다.
+
 ## `lm-context-comparison` 추가 · 2026-12-08
 
 **신규 스킬 추가**다. 기존 스킬의 버전은 건드리지 않았다.

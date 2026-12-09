@@ -1,0 +1,57 @@
+# lm-brand-strategy · CHANGELOG
+
+버전은 `주.부.수(MAJOR.MINOR.PATCH)` 형식으로 관리한다. 기능이 바뀌면 부 버전, 고치기만 하면 수 버전을 올린다.
+
+**버전을 적는 곳은 `skill.yaml` 의 `version` 한 줄뿐이다.** 나머지는 `scripts/build.sh` 가
+플레이스홀더에 박아 넣는다 — `SKILL.md` frontmatter 의 `metadata.version`,
+`SKILL.md` 의 `skill_desc` 예시(`__SKILL_VERSION__`), `scripts/render.py` 의
+`SKILL_VERSION`(리포트 꼬리말).
+
+배포 파일 이름은 `lm-brand-strategy.zip` 이다. 버전은 파일 이름에 붙이지 않는다.
+
+## 1.0.0 · 2026-12-09
+
+- **첫 배포.** 아래 개발 이력의 마지막 내부 버전(1.3.3)을 바탕으로, 배포 전에 아래를 고쳤다.
+  배포 번호는 여기서 새로 시작한다 (AGENTS.md §3 — 첫 공개 배포는 1.0.0).
+
+### 고친 것 · 동작에 영향 있음
+
+- **파이썬 3.9~3.11 에서 리포트가 아예 안 만들어지던 문제.** `report_kit.py` 두 곳이 f-string 안에
+  같은 따옴표를 겹쳐 썼다 — **파이썬 3.12+ 에서만 되는 문법(PEP 701)** 이라 그 아래 버전에서는
+  `SyntaxError` 로 `render.py` 의 import 자체가 실패했다. 따옴표를 f-string 밖으로 빼
+  3.9 에서도 돌게 했다 (시즌 차트 월 이름 · 추이 차트 축 글자).
+- **캐시가 한 번도 적중하지 않던 문제.** 실려 온 `mcp_cache.py` 는 `_KEY_EXCLUDE` 가
+  `("user_query",)` 뿐이라, SKILL.md 가 매 호출에 붙이라고 한 `is_skills` · `skill_desc` ·
+  `response_format` 이 전부 캐시 키에 들어갔다. 같은 조회를 두 번 사게 된다.
+  형제 standalone 스킬(`search-context` · `context-comparison`)과 **바이트 동일한 판**으로 교체했다.
+  그 판은 실패 응답(`result` 가 OK·SUCCESS 가 아님)을 캐시에 넣지 않는 수정도 함께 들고 있다.
+- 리포트 꼬리말에 **스킬 이름과 버전**을 찍는다 (`lm-brand-strategy v1.0.0`). 어느 판으로 만든
+  리포트인지 화면에서 확인된다. 값은 빌드가 박으므로 사람이 적는 곳은 `skill.yaml` 하나다.
+
+### 고친 것 · 규약 맞추기 (동작 그대로)
+
+- `SKILL.md` 를 **영어**로 다시 쓰고 규약이 요구하는 절을 갖췄다 — `Prerequisites` · `Inputs` ·
+  `Execution` · `Output` · `MCP call protocol` · `Don'ts`. 받은 판에는 이 다섯 절이 하나도 없었다.
+- **frontmatter** · `allowed-tools`(쓰는 MCP 5종) · `metadata.tags` 를 넣고, `metadata.version` 은
+  뺐다 (출처는 `skill.yaml` · AGENTS.md §7). `license` 줄은 `LICENSE.txt` 로 대신한다.
+- **description** 에 한·영·일 트리거와 **이웃 스킬 경계**를 넣었다 (`lm-brand-competition` ·
+  `lm-search-demand-report`). 받은 판은 한국어 트리거만 있었다.
+- **행동 규칙 세 가지를 본문에** 적었다 — 지어내지 않기 · 입력이 없으면 묻고 멈추기 ·
+  캐시 확인 → 호출 → 저장. 받은 판에는 본문에 한 줄도 없었다.
+- **`user_query` · `is_skills` · `skill_desc`** 세 절을 템플릿 표준 문장 그대로 넣었다.
+  받은 판은 `is_skills` · `skill_desc` 를 한 줄로만 적었고 `user_query` 와 개인정보 규칙이 없었다.
+- **개인정보가 섞인 요청은 MCP 호출 전에 멈춘다**는 규칙을 Prerequisites 와 `user_query` 절에 넣었다.
+- `SKILL_DIR` 동적 탐색 절(AGENTS.md §8-4)과 실패 응답 처리(`Too Many Requests` 등) 추가.
+- 데이터 호출 비용을 미리 알리는 줄 추가.
+- 이 저장소 소스 레이아웃으로 옮기고 `skill.yaml` 을 두었다 (`standalone: true` — 공용 렌더러를
+  쓰지 않는다). 빌드는 `assets/` · `examples/` 를 폴더째 싣고, 라벨 이름 `<언어>.json` 도 받는다.
+
+## 배포 전 개발 이력 (내부 버전 · 배포 번호와 무관)
+
+받은 zip 의 버전은 **1.3.3** 이다. 1.3.x 까지의 상세 이력은 전달받지 못해 여기 옮기지 못했다.
+
+> **참고 · 평가보고서와 첨부본의 버전이 다르다.** 함께 받은 「스킬 평가 · 2회차」 보고서는
+> **v1.3.4** 를 10/10 통과로 채점했는데, 첨부된 스킬은 **v1.3.3** 이고 그 보고서가 "v1.3.4 에서
+> 고쳤다" 고 적은 것들(`render.py` 꼬리말 버전 · `calllog.py` · `analyze.py` 의
+> `variants.inflation` · `with_brand_pct`)이 첨부본에 없다. 즉 **그 보고서는 이 파일을 채점한 것이
+> 아니다.** 1.0.0 은 받은 v1.3.3 을 기준으로 만들었다.

@@ -1,0 +1,16 @@
+name: brand-strategy
+version: "1.0.0"
+slug: brand-strategy
+mcp_tools: [intent_finder, cluster_finder, path_finder, keyword_info, ai_overview]
+vendor_chart: false
+# 리포트를 쓸 수 있는 언어 · 실행 시 config 의 lang 으로 고른다
+report_langs: [kr, jp, us]
+# 공용 렌더러(_core)를 쓰지 않는다.
+#
+# 산출물이 _core/render 의 조립 방식(집계기 → 컴포넌트)과 맞지 않는다.
+# 분석은 scripts/analyze.py, 렌더는 scripts/render.py 가 제 안에서 끝낸다.
+# 스타일도 공용 CSS 가 아니라 assets/lm-theme.css 에 토큰만 맞춰 두었다.
+#
+# 라벨은 렌더러에 인라인하지 않고 labels/<lang>.json 으로 둔다
+# (i18n.py 가 ../labels 를 읽는다 · 키가 많아 코드에 넣기 어렵다).
+standalone: true
