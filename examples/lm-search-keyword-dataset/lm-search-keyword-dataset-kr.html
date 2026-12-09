@@ -165,7 +165,16 @@ function render(i){
   html += '</tbody></table>';
   const g = document.getElementById('grid'); g.innerHTML = html; g.scrollTop = 0; g.scrollLeft = 0;
   document.querySelectorAll('#tabs a').forEach((a, k) => a.classList.toggle('on', k === i));
-  const on = document.querySelectorAll('#tabs a')[i]; if(on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  /* 고른 시트 탭이 가려졌으면 탭 줄만 가로로 민다.
+     scrollIntoView 는 쓰지 않는다 — iframe 안에서 부르면 바깥 문서까지 스크롤돼
+     스킬 페이지가 이 미리보기 자리로 끌려 내려간다 (스킬 페이지 탭 전환 시 발생). */
+  const list = document.getElementById('tabs');
+  const on = list.querySelectorAll('a')[i];
+  if(on){
+    const start = on.offsetLeft, end = start + on.offsetWidth;
+    if(start < list.scrollLeft) list.scrollLeft = start;
+    else if(end > list.scrollLeft + list.clientWidth) list.scrollLeft = end - list.clientWidth;
+  }
   pick(g.querySelector('td[data-a="A1"]'));
 }
 /* 접기·펼치기 상태를 화면에 반영: 접힌 그룹의 자식 숨김 + 윤곽 다시 그림 */
