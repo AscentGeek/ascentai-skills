@@ -105,6 +105,61 @@
    "범위 밖 주제로 결론 내지 않음": [
     "추정치로 채|estimated figures|made-up"
    ]
+  },
+  "pricing": {
+   "skill": "lm-brand-strategy v1.0.0",
+   "market": "한국 (kr) · 일본 (jp) · 미국 (us)",
+   "lead": "이 스킬을 한 번 돌릴 때 드는 리마입니다. 브랜드 입력 · 경쟁 5개 기준입니다.",
+   "collect_tool": "intent_finder",
+   "volume_tool": "keyword_info",
+   "volume_batch": 1000,
+   "unit_cost": {
+    "intent_finder": 2,
+    "keyword_info": 2,
+    "path_finder": 2,
+    "ai_overview": 2,
+    "cluster_finder": 2
+   },
+   "unit_note": {
+    "intent_finder": "결과가 1건이든 10,000건이든 1회 2 Lima",
+    "keyword_info": "키워드 묶음 1개마다 2 Lima · 한글·일본어는 1,000개가 아니라 약 700개에서 끊긴다(인자 크기 한계)"
+   },
+   "categories": [
+    {
+     "name": "미국 나이키 (임계값 1000)",
+     "keywords": 7030,
+     "collect_calls": 15,
+     "volume_calls": 9,
+     "measured": true,
+     "note": "실측 48 Lima · 수집 15회(브랜드 5×2회 + 카테고리 + 경로 3 + AI개요 + 클러스터) · 묶음 8 + 카테고리 1"
+    },
+    {
+     "name": "한국 나이키 (임계값 100)",
+     "keywords": 11381,
+     "collect_calls": 17,
+     "volume_calls": 20,
+     "measured": true,
+     "note": "실측 74 Lima · 묶음 19 + 카테고리 1 · 한글은 묶음당 약 600개에서 끊긴다"
+    },
+    {
+     "name": "일본 나이키 (임계값 1000)",
+     "keywords": 1375,
+     "collect_calls": 15,
+     "volume_calls": 4,
+     "measured": true,
+     "note": "실측 38 Lima · 묶음 3 + 카테고리 1"
+    }
+   ],
+   "caveats": [
+    "**단가는 바뀔 수 있습니다.** 위 값은 2026-12-09 실측이며, 요금이 바뀌면 총액도 달라집니다.",
+    "비용을 좌우하는 것은 키워드 수가 아니라 **묶음 수**입니다. 같은 분석이라도 시장 언어와 밀도에 따라 2배 차이가 납니다.",
+    "`volume_threshold` 를 올리면 묶음이 줄어 비용이 내려갑니다 — 미국 회차에서 100 → 1,000 으로 올려 31묶음이 8묶음(약 62 → 16 Lima)이 됐습니다. 다만 긴 꼬리 검색어가 빠져 분석이 얇아집니다.",
+    "경쟁 브랜드를 늘리면 `intent_finder` 호출과 키워드 수가 함께 늘어납니다."
+   ],
+   "not_charged": [
+    "같은 대화에서 같은 조회를 다시 하면 캐시가 적중해 과금되지 않습니다.",
+    "리포트 렌더링·분석은 코드가 하므로 데이터 호출 비용이 들지 않습니다."
+   ]
   }
  },
  "cases": [
