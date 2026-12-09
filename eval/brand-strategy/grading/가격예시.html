@@ -1,0 +1,115 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>lm-brand-strategy v1.0.0 가격 예시</title><style>
+:root{
+  color-scheme:light;
+  /* 흰 바탕 기술 명세서 · 괘선은 옅게, 판정만 색을 쓴다 */
+  --paper:#ffffff; --ink:#17181a; --sub:#6b7076; --rule:#e2e5e8; --rule-strong:#2b2f33;
+  --tint:#f5f6f8; --accent:#2f6db5; --mark:#b4541a; --ok:#1f7a52;
+  --f-head:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.75;
+  margin:0;padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:48px 80px}
+h1,h2,h3{margin:0;text-wrap:balance;line-height:1.35}
+h1{font-family:var(--f-head);font-size:clamp(1.65rem,4vw,2.1rem);font-weight:700;letter-spacing:-.01em}
+h2{font-family:var(--f-head);font-size:1.3rem;font-weight:700;display:flex;gap:12px;align-items:baseline}
+h2 .no,h3 .no{font-family:var(--f-mono);font-weight:500;color:var(--accent);font-size:.9em}
+h3{font-size:1rem;font-weight:600;display:flex;gap:10px;align-items:baseline}
+p{margin:0}
+code,.mono{font-family:var(--f-mono);font-size:.85em}
+code{background:var(--tint);padding:1px 4px;border-radius:2px;overflow-wrap:anywhere}
+b{font-weight:600}
+.lead{color:var(--sub);max-width:68ch}
+.lead b{color:var(--ink)}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+.cover{display:flex;flex-direction:column;gap:18px;padding-bottom:28px;border-bottom:2px solid var(--rule-strong)}
+.cover .kicker{font-family:var(--f-mono);font-size:.78rem;color:var(--sub);letter-spacing:.02em}
+.meta{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 20px;font-size:.88rem;margin:0}
+.meta dt{color:var(--sub)}
+.meta dd{margin:0;min-width:0}
+
+.st{display:inline-block;font-family:var(--f-mono);font-size:.72rem;font-weight:500;letter-spacing:.04em;
+  padding:0 6px;border:1px solid var(--rule-strong);border-radius:2px;line-height:1.6;white-space:nowrap;vertical-align:1px}
+.st.ok{border-color:var(--ok);color:var(--ok)}
+.st.no{border-color:var(--mark);color:var(--paper);background:var(--mark)}
+.st.na{border-color:var(--accent);color:var(--accent)}
+
+.verdict{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--rule-strong)}
+.verdict div{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-right:1px solid var(--rule);min-width:0}
+.verdict div:last-child{border-right:0;background:var(--tint)}
+.verdict .c{font-family:var(--f-mono);font-size:.74rem;color:var(--sub)}
+.verdict b{font-size:.95rem}
+.verdict .fin b{color:var(--mark)}
+@media (max-width:680px){.verdict{grid-template-columns:1fr 1fr}
+  .verdict div{border-bottom:1px solid var(--rule)}
+  .verdict div:last-child{grid-column:1/-1;border-bottom:0}}
+.count{font-family:var(--f-mono);font-size:.86rem;color:var(--sub)}
+.count b{color:var(--ink);font-weight:500}
+
+.toc{display:flex;flex-direction:column;gap:8px}
+.toc-inline{display:none}
+.toc .label{font-size:.78rem;font-weight:600;color:var(--sub);letter-spacing:.06em}
+.toc ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.toc li{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:12px;align-items:baseline;
+  padding:7px 0;border-bottom:1px solid var(--rule);font-size:.93rem}
+.toc li.sub{padding-left:1.6em}
+.toc .n{font-family:var(--f-mono);font-size:.82rem;color:var(--accent)}
+.toc a{color:var(--ink);text-decoration:none}
+.toc a:hover{color:var(--accent);text-decoration:underline}
+.toc small{color:var(--sub);font-size:.8rem;text-align:right}
+@media (max-width:600px){.toc li{grid-template-columns:3em minmax(0,1fr)}
+  .toc small{grid-column:2;text-align:left}}
+
+section{display:flex;flex-direction:column;gap:20px;scroll-margin-top:16px}
+.head{display:flex;flex-direction:column;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+.block{display:flex;flex-direction:column;gap:10px;scroll-margin-top:16px}
+.note{font-size:.88rem;color:var(--sub);max-width:72ch}
+
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+thead th{text-align:left;font-weight:600;font-size:.8rem;color:var(--sub);padding:8px 12px;
+  border-top:1.5px solid var(--rule-strong);border-bottom:1px solid var(--rule-strong);white-space:nowrap}
+tbody td,tbody th{text-align:left;padding:9px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+tbody th{font-weight:600}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:1.5px solid var(--rule-strong)}
+td ul{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:2px}
+.nw{white-space:nowrap}
+.id{font-family:var(--f-mono);font-size:.82rem;color:var(--accent);white-space:nowrap}
+.w-items{min-width:860px}
+.w-res{min-width:700px}
+.w-cases{min-width:900px}
+tr.fail td,tr.fail th{background:color-mix(in srgb,var(--mark) 6%,var(--paper))}
+.num{font-variant-numeric:tabular-nums}
+
+.obs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:.93rem;max-width:72ch}
+.obs ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px;color:var(--sub)}
+
+pre{margin:0;background:var(--tint);border:1px solid var(--rule);padding:14px 16px;overflow-x:auto;
+  font-family:var(--f-mono);font-size:.8rem;line-height:1.6}
+
+.layout{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+.doc{display:flex;flex-direction:column;gap:56px;min-width:0}
+@media (min-width:1120px){
+  .layout{max-width:1100px;display:grid;grid-template-columns:220px minmax(0,820px);gap:56px;align-items:start}
+  .layout > .toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 32px);padding-top:4px}
+  .layout > .toc ol{border-top:0}
+  .layout > .toc li{grid-template-columns:2.6em minmax(0,1fr);border-bottom:0;padding:5px 0;font-size:.88rem}
+  .layout > .toc li.sub{padding-left:1em}
+  .layout > .toc small{display:none}
+  .layout > .toc a{color:var(--sub)}
+}
+@media (max-width:1119px){.layout > .toc{display:none}.layout{gap:0}.doc .toc-inline{display:flex}}
+footer{color:var(--sub);font-size:.8rem;border-top:1px solid var(--rule);padding-top:14px}
+
+.formula{font-family:var(--f-mono);font-size:.92rem;background:color-mix(in srgb,var(--ink) 4%,var(--paper));
+  border-left:3px solid var(--accent);padding:14px 16px;line-height:2}
+.warn{color:var(--mark)}
+.num-table td:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
+.num-table td:first-child{text-align:left}
+</style></head><body><div class="layout"><nav class="toc " aria-label="목차"><span class="label">목차</span><ol><li><span class="n">1</span><a href="#unit">단가</a><small>호출당 얼마</small></li><li><span class="n">2</span><a href="#how">비용이 정해지는 방식</a><small>공식</small></li><li><span class="n">3</span><a href="#scale">카테고리 크기별 비용</a><small>예시 3건</small></li><li><span class="n">4</span><a href="#basis">근거 · 유의사항</a><small>실측 · 조건</small></li></ol></nav><article class="doc"><header class="cover"><span class="kicker">lm-brand-strategy v1.0.0 · 가격 예시</span><h1>lm-brand-strategy v1.0.0 가격 예시</h1><p class="lead">이 스킬을 한 번 돌릴 때 드는 리마입니다. 브랜드 입력 · 경쟁 5개 기준입니다.</p><dl class="meta"><dt>스킬</dt><dd>lm-brand-strategy v1.0.0</dd><dt>기준일</dt><dd>2026-12-09</dd><dt>시장</dt><dd>한국 (kr) · 일본 (jp) · 미국 (us)</dd><dt>요금 단위</dt><dd>10 Lima = US$1</dd></dl><nav class="toc toc-inline" aria-label="목차"><span class="label">목차</span><ol><li><span class="n">1</span><a href="#unit">단가</a><small>호출당 얼마</small></li><li><span class="n">2</span><a href="#how">비용이 정해지는 방식</a><small>공식</small></li><li><span class="n">3</span><a href="#scale">카테고리 크기별 비용</a><small>예시 3건</small></li><li><span class="n">4</span><a href="#basis">근거 · 유의사항</a><small>실측 · 조건</small></li></ol></nav></header><section id="unit"><div class="head"><h2><span class="no">1</span>단가</h2><p class="note">호출당 상수입니다. <b>한 번 부르면 결과가 1건이든 1,000건이든 같은 값이 청구됩니다.</b> 그래서 비용은 결과 크기가 아니라 <b>호출 횟수</b>로 정해집니다.</p></div><div class="tbl"><table><thead><tr><th>도구</th><th>1회 비용</th><th>출처</th><th>설명</th></tr></thead><tbody><tr><td><code>ai_overview</code></td><td>2 Lima</td><td><span class="st ok">실측</span></td><td></td></tr><tr><td><code>cluster_finder</code></td><td>2 Lima</td><td><span class="st ok">실측</span></td><td></td></tr><tr><td><code>intent_finder</code></td><td>2 Lima</td><td><span class="st ok">실측</span></td><td>결과가 1건이든 10,000건이든 1회 2 Lima</td></tr><tr><td><code>keyword_info</code></td><td>2 Lima</td><td><span class="st ok">실측</span></td><td>키워드 묶음 1개마다 2 Lima · 한글·일본어는 1,000개가 아니라 약 700개에서 끊긴다(인자 크기 한계)</td></tr><tr><td><code>path_finder</code></td><td>2 Lima</td><td><span class="st ok">실측</span></td><td></td></tr></tbody></table></div></section><section id="how"><div class="head"><h2><span class="no">2</span>비용이 정해지는 방식</h2></div><div class="formula">비용 = (수집 호출 + 검색량 호출) × 단가<br>검색량 호출 = 올림(키워드 수 ÷ 1,000)</div><ul class="obs"><li><b>수집</b>(<code>intent_finder</code>) · 키워드를 모으는 호출입니다. 카테고리가 넓을수록 여러 번 나눠 부릅니다.</li><li><b>검색량</b>(<code>keyword_info</code>) · 모은 키워드에 48개월 검색량을 붙입니다. 1,000개씩 끊어 부르므로 <b>키워드 수에 비례</b>합니다.</li><li>캐시에 있는 데이터는 청구되지 않습니다. 같은 시드를 다시 만들면 그만큼 줄어듭니다.</li></ul></section><section id="scale"><div class="head"><h2><span class="no">3</span>카테고리 크기별 비용</h2><p class="note">작은 카테고리부터 큰 카테고리까지 늘어놓았습니다. <b>키워드 수는 돌려 보기 전에는 알 수 없어</b>, 예상보다 큰 시드는 비용이 몇 배로 늘 수 있습니다.</p></div><div class="tbl"><table class="num-table"><thead><tr><th>카테고리</th><th>키워드</th><th>수집 호출</th><th>검색량 호출</th><th>총 호출</th><th>Lima</th><th>달러</th></tr></thead><tbody><tr><td>일본 나이키 (임계값 1000) <span class="st ok">실측</span></td><td>1,375</td><td>15</td><td>4</td><td>19</td><td><b>38</b></td><td>$3.80</td></tr><tr><td>미국 나이키 (임계값 1000) <span class="st ok">실측</span></td><td>7,030</td><td>15</td><td>9</td><td>24</td><td><b>48</b></td><td>$4.80</td></tr><tr><td>한국 나이키 (임계값 100) <span class="st ok">실측</span></td><td>11,381</td><td>17</td><td>20</td><td>37</td><td><b>74</b></td><td>$7.40</td></tr></tbody></table></div><ul class="obs"><li><b>일본 나이키 (임계값 1000)</b> · 실측 38 Lima · 묶음 3 + 카테고리 1</li><li><b>미국 나이키 (임계값 1000)</b> · 실측 48 Lima · 수집 15회(브랜드 5×2회 + 카테고리 + 경로 3 + AI개요 + 클러스터) · 묶음 8 + 카테고리 1</li><li><b>한국 나이키 (임계값 100)</b> · 실측 74 Lima · 묶음 19 + 카테고리 1 · 한글은 묶음당 약 600개에서 끊긴다</li></ul></section><section id="basis"><div class="head"><h2><span class="no">4</span>근거 · 유의사항</h2></div><ul class="obs"><li>단가는 <b>이 스킬을 실제로 돌려 받은 청구액</b>(응답의 <code>cost_detail.total_cost</code>)입니다 — <code>ai_overview</code> 2 Lima · <code>cluster_finder</code> 2 Lima · <code>intent_finder</code> 2 Lima · <code>keyword_info</code> 2 Lima · <code>path_finder</code> 2 Lima. 그 실행의 합계는 160 Lima 였습니다.</li><li>Lima 는 리스닝마인드 요금 단위로, 요금 안내 기준 <b>10 Lima = US$1</b> 입니다.</li><li><b>단가는 바뀔 수 있습니다.</b> 위 값은 2026-12-09 실측이며, 요금이 바뀌면 총액도 달라집니다.</li><li>비용을 좌우하는 것은 키워드 수가 아니라 <b>묶음 수</b>입니다. 같은 분석이라도 시장 언어와 밀도에 따라 2배 차이가 납니다.</li><li><code>volume_threshold</code> 를 올리면 묶음이 줄어 비용이 내려갑니다 — 미국 회차에서 100 → 1,000 으로 올려 31묶음이 8묶음(약 62 → 16 Lima)이 됐습니다. 다만 긴 꼬리 검색어가 빠져 분석이 얇아집니다.</li><li>경쟁 브랜드를 늘리면 <code>intent_finder</code> 호출과 키워드 수가 함께 늘어납니다.</li></ul><p class="note"><b>돈이 들지 않는 것</b> · 같은 대화에서 같은 조회를 다시 하면 캐시가 적중해 과금되지 않습니다. · 리포트 렌더링·분석은 코드가 하므로 데이터 호출 비용이 들지 않습니다.</p></section></article></div></body></html>

@@ -21,9 +21,9 @@ ListeningMind **SaaS 고객용** 리포트 스킬. 데이터는 **ListeningMind 
 > `listeningmind-data-api.ascentlab.io` 송신이 들어오면 그 전제가 깨진다.
 > pre-commit 훅이 이를 차단한다.
 
-## 스킬 12종
+## 스킬 16종
 
-### 데이터 분석 9종
+### 데이터 분석 13종
 
 | 스킬 | 리포트 | 버전 | 쓰는 MCP 도구 |
 |---|---|---|---|
@@ -37,6 +37,9 @@ ListeningMind **SaaS 고객용** 리포트 스킬. 데이터는 **ListeningMind 
 | `lm-search-context` | 검색 맥락 맵 (경로를 골라 보는 대화형) | 1.0.0 | `path_finder` + `keyword_info` + `serp` |
 | `lm-context-comparison` | 검색 맥락 비교 (두 경로 맵을 나란히 · 키워드 또는 시점) | 1.0.0 | `path_finder` + `keyword_info` + `serp` |
 | `lm-trend-issue-report` | 트렌드 이슈 리포트 (구글이 본 최근 이슈와 브랜드 관련도) | 1.0.0 | `trend_finder` + `ai_overview` + `serp` + `keyword_info` |
+| `lm-brand-strategy` | 마케팅 전략 리포트 (시장·경쟁·니즈·경로 → 위치 판정과 실행 계획) | 1.0.0 | `intent_finder` + `cluster_finder` + `path_finder` + `keyword_info` + `ai_overview` |
+| `lm-search-cluster` | 검색 클러스터 분석 (클러스터 맵을 페이지 안에서 골라 보는 대화형) | 1.0.0 | `cluster_finder` + `keyword_info` + `serp` |
+| `lm-search-keyword-dataset` | 검색 키워드 데이터셋 (카테고리 전수 수집·분류 엑셀) | 1.0.0 | `intent_finder` + `keyword_info` |
 
 ### 광고 제작 3종
 

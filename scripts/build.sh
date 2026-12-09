@@ -75,14 +75,26 @@ build_one() {
     # 참조용 JSON (예시 taxonomy 등) · 있으면 references/ 에 그대로 싣는다
     cp "$sdir"/references/*.json       "$d/references/" 2>/dev/null || true
 
+    # scripts/ 밖에 자산을 두는 스킬 · 폴더째 싣는다.
+    #
+    #   brand-strategy 는 CSS 를 assets/ 에, 설정·전략 예시를 examples/ 에 두고
+    #   렌더러가 `__file__/../assets` 로 읽는다. 아래 자산 검사는 `HERE / "..."`
+    #   꼴만 보므로 이 경로는 못 잡는다 — 빠지면 CSS 없이 렌더가 죽는다.
+    for extra in assets examples; do
+      [[ -d "$sdir/$extra" ]] && cp -R "$sdir/$extra" "$d/$extra"
+    done
+
     # standalone 스킬은 보통 라벨을 렌더러에 인라인하지만, labels/ 를 둔 스킬도 있다
     # (엑셀 시트 문구처럼 키가 많아 코드에 넣기 어려운 경우). 있으면 싣고, 비표준
     # 렌더러가 제 경로로 읽으므로 _shared 가 아니라 labels/ 그대로 둔다.
     if compgen -G "$sdir/labels/*.json" >/dev/null; then
       mkdir -p "$d/labels"
       cp "$sdir"/labels/*.json         "$d/labels/"
+      # 이름은 두 가지를 받는다 · `<슬러그>.<언어>.json` 과 `<언어>.json`.
+      #   렌더러가 제 경로로 읽으므로 이름을 맞추라고 강요하면 스킬 코드를 고쳐야 한다
+      #   (brand-strategy 의 i18n.py 는 `labels/<lang>.json` 을 읽는다).
       for rl in $REPORT_LANGS; do
-        ls "$d/labels/"*."$rl".json >/dev/null 2>&1 \
+        ls "$d/labels/"*."$rl".json >/dev/null 2>&1 || [[ -f "$d/labels/$rl.json" ]] \
           || { echo "  ✗ $name · $rl 라벨 없음" >&2; rm -rf "$stage"; return 1; }
       done
     fi

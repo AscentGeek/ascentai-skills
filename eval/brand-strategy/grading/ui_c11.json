@@ -1,0 +1,10 @@
+{
+ "case": "c11",
+ "report": "/tmp/bseval/cases/c11/report/index.html",
+ "console_errors": [],
+ "overflow": [],
+ "checks": {
+  "본문이 비어 있지 않음": true,
+  "검색어가 화면에 있음": true
+ }
+}

@@ -1,0 +1,443 @@
+{
+ "mode": "brand",
+ "seed": "nike",
+ "subject": "Nike",
+ "lead": "Adidas",
+ "gl": "us",
+ "lang": "us",
+ "need_title": "Search purpose",
+ "category_regex": "(sneaker|running\\s*shoe|trainer|cleat|sportswear|athletic\\s*shoe)",
+ "strip_brands_for_tags": false,
+ "dedupe_variants": true,
+ "brands": {
+  "Nike": {
+   "aliases": [
+    "nike",
+    "air max",
+    "airmax",
+    "air force",
+    "airforce",
+    "jordan",
+    "vaporfly",
+    "pegasus",
+    "vomero",
+    "dunk",
+    "cortez",
+    "shox",
+    "alphafly",
+    "zoom fly",
+    "mercurial",
+    "tiempo",
+    "metcon",
+    "snkrs",
+    "nocta",
+    "blazer",
+    "air jordan"
+   ],
+   "exclude": [
+    "jordan peele",
+    "michael jordan stats",
+    "jordan country",
+    "jordan river"
+   ]
+  },
+  "Adidas": {
+   "aliases": [
+    "adidas",
+    "yeezy",
+    "samba",
+    "gazelle",
+    "superstar",
+    "stan smith",
+    "ultraboost",
+    "ultra boost",
+    "nmd",
+    "campus",
+    "adizero",
+    "predator",
+    "spezial",
+    "forum low"
+   ]
+  },
+  "Puma": {
+   "aliases": [
+    "puma",
+    "suede classic",
+    "rs-x",
+    "speedcat",
+    "palermo"
+   ]
+  },
+  "Under Armour": {
+   "aliases": [
+    "under armour",
+    "underarmour",
+    "ua ",
+    "curry brand",
+    "hovr"
+   ]
+  },
+  "New Balance": {
+   "aliases": [
+    "new balance",
+    "newbalance",
+    "nb 550",
+    "nb 990",
+    "990v",
+    "327",
+    "9060"
+   ]
+  }
+ },
+ "needs": [
+  [
+   "Store · locations",
+   [
+    "store",
+    "near me",
+    "outlet location",
+    "locations",
+    "hours"
+   ]
+  ],
+  [
+   "Official · online · app",
+   [
+    "nike.com",
+    "official site",
+    "app",
+    "snkrs",
+    "online store",
+    "website"
+   ]
+  ],
+  [
+   "Sale · outlet",
+   [
+    "sale",
+    "outlet",
+    "discount",
+    "promo code",
+    "coupon",
+    "clearance",
+    "black friday"
+   ]
+  ],
+  [
+   "Collab",
+   [
+    "collab",
+    "x ",
+    "collaboration",
+    "limited edition",
+    "off-white",
+    "travis scott"
+   ]
+  ],
+  [
+   "New · popular",
+   [
+    "new release",
+    "newest",
+    "latest",
+    "best ",
+    "top ",
+    "popular",
+    "recommend",
+    "2026",
+    "just dropped"
+   ]
+  ],
+  [
+   "Running",
+   [
+    "running",
+    "runner",
+    "marathon shoe",
+    "pegasus",
+    "vaporfly",
+    "ultraboost",
+    "adizero"
+   ]
+  ],
+  [
+   "Soccer · football",
+   [
+    "soccer",
+    "football boot",
+    "cleat",
+    "mercurial",
+    "predator",
+    "futsal"
+   ]
+  ],
+  [
+   "Basketball · other sports",
+   [
+    "basketball",
+    "golf",
+    "tennis",
+    "training shoe",
+    "gym shoe",
+    "lifting"
+   ]
+  ],
+  [
+   "Classic sneakers",
+   [
+    "air force 1",
+    "dunk",
+    "samba",
+    "gazelle",
+    "stan smith",
+    "superstar",
+    "cortez",
+    "550"
+   ]
+  ],
+  [
+   "Sandals · slides",
+   [
+    "slide",
+    "sandal",
+    "flip flop",
+    "slipper"
+   ]
+  ],
+  [
+   "Apparel",
+   [
+    "shirt",
+    "hoodie",
+    "jacket",
+    "pants",
+    "shorts",
+    "legging",
+    "tracksuit",
+    "sweatshirt"
+   ]
+  ],
+  [
+   "Bags · accessories",
+   [
+    "bag",
+    "backpack",
+    "sock",
+    "hat",
+    "cap",
+    "belt",
+    "glove"
+   ]
+  ],
+  [
+   "Company · stock · logo",
+   [
+    "stock",
+    "share price",
+    "logo",
+    "earnings",
+    "headquarters",
+    "ceo",
+    "swoosh"
+   ]
+  ]
+ ],
+ "cep": [
+  [
+   "Work · office",
+   [
+    "work shoe",
+    "office",
+    "dress sneaker",
+    "business casual",
+    "nurse",
+    "standing all day"
+   ]
+  ],
+  [
+   "School · PE",
+   [
+    "school",
+    "kids shoe size",
+    "back to school",
+    "gym class",
+    "student"
+   ]
+  ],
+  [
+   "Marathon · race",
+   [
+    "marathon",
+    "race day",
+    "5k",
+    "10k",
+    "half marathon",
+    "racing shoe"
+   ]
+  ],
+  [
+   "Gym · training",
+   [
+    "gym",
+    "workout",
+    "training",
+    "crossfit",
+    "lifting",
+    "weightlifting"
+   ]
+  ],
+  [
+   "Rain · cold",
+   [
+    "waterproof",
+    "rain",
+    "winter",
+    "cold weather",
+    "gore-tex",
+    "insulated"
+   ]
+  ],
+  [
+   "Comfort · foot health",
+   [
+    "comfortable",
+    "wide feet",
+    "wide width",
+    "flat feet",
+    "plantar",
+    "arch support",
+    "walking"
+   ]
+  ],
+  [
+   "Kids · baby",
+   [
+    "kids",
+    "toddler",
+    "baby",
+    "youth",
+    "boys",
+    "girls"
+   ]
+  ],
+  [
+   "Style · outfit",
+   [
+    "outfit",
+    "style",
+    "how to wear",
+    "streetwear",
+    "fit check",
+    "aesthetic"
+   ]
+  ],
+  [
+   "Travel",
+   [
+    "travel",
+    "airport",
+    "vacation",
+    "walking tour"
+   ]
+  ],
+  [
+   "Gift",
+   [
+    "gift",
+    "christmas",
+    "birthday present"
+   ]
+  ]
+ ],
+ "noise": [
+  "nike missile",
+  "jordan peele",
+  "jordan country",
+  "puma animal",
+  "cougar",
+  "new balance transfer",
+  "balance sheet",
+  "air force base",
+  "air force one plane"
+ ],
+ "own_lines": [
+  [
+   "Running (Pegasus · Vomero · Vaporfly)",
+   [
+    "pegasus",
+    "vomero",
+    "vaporfly",
+    "alphafly",
+    "zoom fly",
+    "invincible"
+   ]
+  ],
+  [
+   "Air Force · Dunk",
+   [
+    "air force",
+    "airforce",
+    "dunk"
+   ]
+  ],
+  [
+   "Air Max",
+   [
+    "air max",
+    "airmax"
+   ]
+  ],
+  [
+   "Jordan",
+   [
+    "jordan"
+   ]
+  ],
+  [
+   "Cortez · Blazer · P-6000",
+   [
+    "cortez",
+    "blazer",
+    "p-6000",
+    "p6000"
+   ]
+  ],
+  [
+   "Soccer (Mercurial · Tiempo)",
+   [
+    "mercurial",
+    "tiempo",
+    "phantom"
+   ]
+  ]
+ ],
+ "files": {
+  "keyword_info": [
+   "data/ki_1.json",
+   "data/ki_2.json",
+   "data/ki_3.json",
+   "data/ki_4.json",
+   "data/ki_5.json",
+   "data/ki_6.json",
+   "data/ki_7.json",
+   "data/ki_8.json"
+  ],
+  "category_keyword_info": [
+   "data/ki_cat.json"
+  ],
+  "aio": [
+   "data/aio.json"
+  ],
+  "paths": {
+   "own": [
+    "data/path_nike.json"
+   ],
+   "competitors": {
+    "Adidas": "data/path_adidas.json"
+   },
+   "category": [
+    "data/path_cat.json"
+   ]
+  }
+ }
+}
