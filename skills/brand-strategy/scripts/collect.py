@@ -7,7 +7,7 @@
   python3 collect.py batches <회차> <의도 파인더 파일...> [--extra 파일...]
       시장 규칙(config 의 brands 또는 category_regex)에 맞는 검색어만 골라 keyword_info 요청 파일
       work/kw_params_<n>.json (1,000개씩)을 만든다. 3,000개를 넘으면 경고한다:
-      그때는 모든 시드의 intent_finder 를 같은 volume_threshold 로 올려(10→20→50→100) 다시 받는다.
+      그때는 모든 시드의 intent_finder 를 같은 volume_threshold 로 올려(10→20→50→100→500→1000) 다시 받는다.
 """
 import collections, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -54,8 +54,11 @@ def batches(run, files, extra=()):
         u = k.replace(' ', '').lower()
         if u in seen: return
         seen.add(u); kws.append(k.lower() if k.isascii() else k)
+    file_rows = {}
     for f in files:
-        for k in items(f):
+        rows = list(items(f))
+        file_rows[f] = len(rows)          # 행 상한에 걸렸는지 보려고 센다
+        for k in rows:
             if X.is_noise(k): continue
             if (X.mode == 'brand' and X.brand_of(k)) or (X.mode == 'category' and X.in_category(k)): add(k)
     n_market = len(kws)
@@ -82,8 +85,21 @@ def batches(run, files, extra=()):
         json.dump({'keywords': part, 'gl': X.cfg.get('gl', 'kr'), 'data_type': 'all'},
                   open(os.path.join(W, f'kw_params_{i}.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     print(f'시장 규칙에 맞는 검색어 {n_market:,}개 · 추가 {len(kws) - n_market:,}개 → kw_params {len(parts)}개 파일')
+    # 받아 온 파일이 10,000(intent_finder 행 상한)을 찍었으면 그 시드는 **잘린 것**이다.
+    #   잘린 시드와 안 잘린 시드를 섞어 몫을 내면 **큰 브랜드가 과소평가된다** —
+    #   큰 브랜드일수록 상한에 먼저 걸리기 때문이다.
+    #   실측 2026-12-09 · us 나이키·아디다스가 둘 다 10,000 으로 잘렸다(임계값 100).
+    capped = [os.path.basename(f) for f, c in file_rows.items() if c >= 10000]
+    if capped:
+        print(f'⚠ 행 상한(10,000)에 걸린 파일: {", ".join(capped)} · 이 시드는 검색어가 잘렸습니다. '
+              'volume_threshold 를 올려 다시 받으세요 — 잘린 채로 가면 몫이 틀립니다.')
+    # 3,000 은 **비용·크기 기준의 권고**이지 분석의 상한이 아니다.
+    #   잘림(위 경고)은 몫을 틀리게 하므로 반드시 고쳐야 하지만, 3,000 초과는
+    #   호출이 몇 번 더 느는 것뿐이다. 임계값을 더 올리면 니즈·상황 분류가 기대는
+    #   긴 꼬리 검색어가 깎여 리포트가 얇아진다 — 숫자를 맞추려고 분석을 버리지 말 것.
+    #   (실측 2026-12-09 · us 는 임계값 1000 에서 7,030개 · 8묶음 16 Lima 로 진행했다)
     if n_market > LIMIT:
-        print(f'⚠ {LIMIT:,}개 초과 · 모든 시드의 intent_finder volume_threshold 를 한 단계 올려(10→20→50→100) 다시 받으세요. '
+        print(f'⚠ {LIMIT:,}개 초과 · 모든 시드의 intent_finder volume_threshold 를 한 단계 올려(10→20→50→100→500→1000) 다시 받으세요. '
               '브랜드마다 다르게 올리지 않습니다(몫이 왜곡됩니다).')
     per = collections.Counter(b for k in kws[:n_market] for b in X.brand_of(k))
     if per: print('브랜드별 검색어 수:', ', '.join(f'{b} {n}' for b, n in per.most_common()))

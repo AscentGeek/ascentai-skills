@@ -207,9 +207,17 @@ Produce the artifact itself. Do not stop at a plan.
 
 Tell the user in one line, in the REPORT LANGUAGE, before collecting:
 
-- **One report: roughly 20–60 Lima** — `intent_finder` × (brands + category words),
-  `keyword_info` × ceil(keywords ÷ 1,000), `path_finder` × 3–5, `ai_overview` × 1–2,
-  `cluster_finder` × 1. Brand mode with many competitors sits at the top of that range.
+- **One report: roughly 50–90 Lima** (measured 2026-12-09 · 5 brands, brand mode) —
+  `intent_finder` × (brands + category words), `keyword_info` × (one per batch),
+  `path_finder` × 3, `ai_overview` × 1, `cluster_finder` × 1.
+
+> Measured: **kr 74 Lima** (11,381 keywords · 19 batches) · **us 48 Lima** (7,030 · 8 batches).
+> `keyword_info` dominates the bill, and the batch count — not the keyword count — is what you pay
+> for. Two things drive it up: a dense market, and a market language that escapes (kr · jp), where
+> batches are cut by size rather than by the 1,000 cap. **Raising `volume_threshold` is the lever**
+> — in the US run, 100 → 1,000 cut 31 batches to 8 and the bill from ~62 to 16 Lima for the same
+> analysis, while also fixing truncated seeds. Tell the user the range before collecting, and the
+> measured total after.
 
 Do not quote per-tool unit prices. After the run, report the real cost as the sum of
 `cost_detail.total_cost` from the responses.

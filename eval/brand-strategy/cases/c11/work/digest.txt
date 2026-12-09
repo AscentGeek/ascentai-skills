@@ -1,0 +1,86 @@
+■ 표기 변형 묶음 3,313개 · 뺀 검색어 8,893개 · 뺀 12개월 검색량 1,417,610,290
+■ 시장 705,613,150 (검색어 6,736) · 전년 대비 -7.6% · 3년 전 대비 -2.6% · 연도 [724563320, 845592530, 763273580, 705613150]
+  시즌 지수 {1: 90, 2: 83, 3: 98, 4: 91, 5: 91, 6: 94, 7: 111, 8: 119, 9: 90, 10: 89, 11: 120, 12: 124}
+  검색자 {} (정보 있는 검색량 0%) 의도 {'i': 32.1, 'n': 17.0, 'c': 19.1, 't': 31.9}
+■ 브랜드 5개 · 주체 Nike 1위 · 비교 상대(lead) Adidas
+  Nike: 379,341,100 몫 53.76% (전년 52.04 · 3년 전 59.2) 전년 대비 -4.5% · ['nike', 'nike shoe']
+  Adidas: 143,072,290 몫 20.28% (전년 20.35 · 3년 전 15.93) 전년 대비 -7.9% · ['adidas', 'adidas samba']
+  New Balance: 121,929,980 몫 17.28% (전년 20.13 · 3년 전 17.39) 전년 대비 -20.6% · ['new balance', 'new balance 9060']
+  Puma: 37,974,460 몫 5.38% (전년 4.05 · 3년 전 3.63) 전년 대비 23.0% · ['puma', 'puma speedcat']
+  Under Armour: 23,991,570 몫 3.4% (전년 3.53 · 3년 전 3.96) 전년 대비 -10.9% · ['under armour', 'ua outlet']
+■ 니즈
+  Classic sneakers: 39,072,450 -36.4% 브랜드 100.0% 1위 ['Adidas', 58.1] · [('Adidas', 22724070), ('Nike', 14198360), ('New Balance', 2150020)] · ['adidas samba', 'nike dunk', 'samba adidas']
+  Apparel: 31,756,690 -8.8% 브랜드 100.0% 1위 ['Nike', 66.4] · [('Nike', 21087500), ('Adidas', 7155030), ('Under Armour', 2632520)] · ['nike sweatpants', 'nike shorts', 'adidas chinese new year jacket']
+  Bags · accessories: 24,783,600 -1.6% 브랜드 100.0% 1위 ['Nike', 84.5] · [('Nike', 20944100), ('Adidas', 2302580), ('Under Armour', 953570)] · ['nike backpack elite', 'nike socks', 'nike backpack']
+  Collab: 24,460,960 -12.2% 브랜드 100.0% 1위 ['Nike', 91.3] · [('Nike', 22331130), ('Adidas', 1227070), ('New Balance', 574860)] · ['nike mx air', 'nike shox', 'nike air max 90']
+  Sale · outlet: 22,429,530 -16.7% 브랜드 100.0% 1위 ['Nike', 58.9] · [('Nike', 13210080), ('Adidas', 3377420), ('New Balance', 2887910)] · ['nike outlet', 'ua outlet', 'promo code nike']
+  Store · locations: 21,553,790 -4.3% 브랜드 100.0% 1위 ['Nike', 56.1] · [('Nike', 12097130), ('Adidas', 5510940), ('New Balance', 2856160)] · ['nike near me', 'store nike', 'adidas near me']
+  Soccer · football: 16,384,260 -1.1% 브랜드 100.0% 1위 ['Nike', 53.1] · [('Nike', 8706280), ('Adidas', 5551260), ('New Balance', 948030)] · ['soccer shoes nike', 'nike cleats', 'adidas predator']
+  Basketball · other sports: 15,862,370 -4.5% 브랜드 100.0% 1위 ['Nike', 63.9] · [('Nike', 10131330), ('New Balance', 2790490), ('Adidas', 1903980)] · ['gym shoes new balance', 'basketball nike shoes', 'nike ja 3 basketball shoes']
+  Running: 15,718,680 3.0% 브랜드 100.0% 1위 ['Nike', 60.2] · [('Nike', 9455160), ('Adidas', 4623460), ('New Balance', 1378200)] · ['nike pegasus', 'adidas running shoes', 'adidas adizero evo sl running shoes']
+  Sandals · slides: 14,152,210 51.5% 브랜드 100.0% 1위 ['Nike', 81.2] · [('Nike', 11543870), ('Adidas', 2312450), ('Under Armour', 173390)] · ['nike slides', 'nike mind slides', 'nike calm slides']
+  Company · stock · logo: 9,714,140 11.9% 브랜드 100.0% 1위 ['Nike', 82.0] · [('Nike', 7963950), ('Adidas', 893600), ('Under Armour', 484400)] · ['stock nike', 'nike logo', 'nike stock quote']
+  New · popular: 3,058,960 4.1% 브랜드 100.0% 1위 ['Nike', 73.4] · [('Nike', 2244380), ('Adidas', 432590), ('New Balance', 300690)] · ['nike high top', 'nike promo code 2026', 'top nike running shoes']
+  Official · online · app: 1,951,610 14.7% 브랜드 100.0% 1위 ['Nike', 83.2] · [('Nike', 1624410), ('Adidas', 190460), ('New Balance', 76940)] · ['nike app promo code', 'app nike', 'nike snkrs']
+■ 상황
+  Kids · baby: 7,881,110 -23.3% · [('Nike', 4757620), ('New Balance', 1322640), ('Adidas', 656690)] · ['kids nike shoes', 'nike boys shoes', 'toddler nike shoes']
+  Gym · training: 5,683,630 -3.5% · [('New Balance', 1599800), ('Nike', 1517880), ('Adidas', 196700)] · ['gym shoes new balance', 'hoka gym shoes', 'nike romaleos 4 weightlifting shoes']
+  Rain · cold: 2,885,840 -14.8% · [('Nike', 1481080), ('New Balance', 306650), ('Adidas', 202590)] · ['waterproof sneakers', 'training shoes nike', 'waterproof sports shoes']
+  Comfort · foot health: 2,217,370 -18.2% · [('Nike', 637730), ('New Balance', 474800), ('Adidas', 116640)] · ['nike motiva walking shoes', 'comfortable sneakers', 'new balance walking shoes']
+  Marathon · race: 1,316,310 18.7% · [('Nike', 94810), ('Adidas', 35270), ('New Balance', 20830)] · ['marathon sportswear', 'running shoes marathon', 'marathon shoe']
+  Work · office: 867,750 -12.6% · [('New Balance', 143500), ('Nike', 121360), ('Adidas', 102300)] · ['dress sneakers men', 'dress sneakers', 'new balance work shoes']
+  Style · outfit: 676,650 -22.5% · [('Nike', 362520), ('Adidas', 130400), ('New Balance', 105630)] · ['women nike outfit', 'nike outfit', 'lifestyle sneakers']
+  Gift: 566,140 -16.0% · [('Nike', 411400), ('Adidas', 99560), ('Under Armour', 37220)] · ['nike gift card', 'nike gift card balance', 'nike gift card check balance']
+  School · PE: 453,480 -8.5% · [('Nike', 334980), ('Adidas', 65000), ('New Balance', 28900)] · ['nike discount student', 'nike promo code for students', 'student discount adidas']
+  Travel: 17,420 -11.6% · [('Puma', 17420)] · ['puma travel trailers']
+■ AI 개요 (브랜드 없는 검색어 247개, 월 8,958,062) ['2026-01-05', '2026-12-09']
+   [['Nike', 4224648, 47.2], ['New Balance', 2182119, 24.4], ['Adidas', 1840586, 20.5], ['Under Armour', 782494, 8.7], ['Puma', 369964, 4.1]]
+  Running (월 1,496,545): [['Nike', 764694, 51], ['New Balance', 692829, 46], ['Under Armour', 381898, 26]]
+  Store · locations (월 210,064): [['New Balance', 35566, 17], ['Nike', 35566, 17]]
+  New · popular (월 428,162): [['New Balance', 316298, 74], ['Nike', 280065, 65], ['Adidas', 181598, 42]]
+  Basketball · other sports (월 242,463): [['Nike', 199464, 82], ['Adidas', 142298, 59], ['Under Armour', 114332, 47]]
+  Collab (월 58,200): [['New Balance', 29100, 50], ['Under Armour', 12100, 21]]
+  Sale · outlet (월 115,533): [['New Balance', 87600, 76], ['Nike', 87600, 76], ['Adidas', 87600, 76]]
+  Apparel (월 42,299): []
+  인용 [('google.com', 215), ('youtube.com', 52), ('nordstrom.com', 50), ('adidas.com', 35), ('runrepeat.com', 35), ('amazon.com', 31), ('reddit.com', 28), ('dickssportinggoods.com', 28)]
+■ 브랜드 AI 개요의 상황 {'New Balance': [('Style · outfit', 100), ('Comfort · foot health', 83), ('Gym · training', 63)], 'Nike': [('Gym · training', 68), ('Style · outfit', 68), ('Rain · cold', 67)], 'Adidas': [('Gym · training', 92), ('Rain · cold', 92), ('Comfort · foot health', 73)], 'Puma': [('Rain · cold', 86), ('Style · outfit', 82), ('Gym · training', 68)]}
+■ 경로 path_nike.json 출발 188 · 나가는 길 []
+   다음 검색 [('what does ps mean on stockx', 20), ('what does gs mean in shoes', 9), ('why are jordan 1s so cheap now', 9), ('nike sports', 5), ('jordan true flight black and white', 5), ('what does td mean in shoes', 5)]
+■ 경로 Adidas 출발 59 · 나가는 길 [('Nike', 29)]
+■ 카테고리 경로 655 · 브랜드에 닿음 86 · 길 [('Nike', 14), ('New Balance', 2), ('Adidas', 1)] · 다음 [('기타', 166), ('Running', 17), ('Bags · accessories', 12), ('Collab', 9), ('브랜드', 5), ('Official · online · app', 2)]
+■ 판정
+  [share] 시장 몫: 53.76 vs Adidas 20.28 → 우위
+  [need:Store · locations] Store · locations (Search purpose+브랜드 검색): 12097130 vs Adidas 5510940 → 우위
+  [need:Official · online · app] Official · online · app (Search purpose+브랜드 검색): 1624410 vs Adidas 190460 → 우위
+  [need:Sale · outlet] Sale · outlet (Search purpose+브랜드 검색): 13210080 vs Adidas 3377420 → 우위
+  [need:Collab] Collab (Search purpose+브랜드 검색): 22331130 vs Adidas 1227070 → 우위
+  [need:New · popular] New · popular (Search purpose+브랜드 검색): 2244380 vs Adidas 432590 → 우위
+  [need:Running] Running (Search purpose+브랜드 검색): 9455160 vs Adidas 4623460 → 우위
+  [need:Soccer · football] Soccer · football (Search purpose+브랜드 검색): 8706280 vs Adidas 5551260 → 우위
+  [need:Basketball · other sports] Basketball · other sports (Search purpose+브랜드 검색): 10131330 vs New Balance 2790490 → 우위
+  [need:Classic sneakers] Classic sneakers (Search purpose+브랜드 검색): 14198360 vs Adidas 22724070 → 열위
+  [need:Sandals · slides] Sandals · slides (Search purpose+브랜드 검색): 11543870 vs Adidas 2312450 → 우위
+  [need:Apparel] Apparel (Search purpose+브랜드 검색): 21087500 vs Adidas 7155030 → 우위
+  [need:Bags · accessories] Bags · accessories (Search purpose+브랜드 검색): 20944100 vs Adidas 2302580 → 우위
+  [need:Company · stock · logo] Company · stock · logo (Search purpose+브랜드 검색): 7963950 vs Adidas 893600 → 우위
+  [cep:Work · office] 상황: Work · office: 121360 vs New Balance 143500 → 경합
+  [cep:School · PE] 상황: School · PE: 334980 vs Adidas 65000 → 우위
+  [cep:Marathon · race] 상황: Marathon · race: 94810 vs Adidas 35270 → 우위
+  [cep:Gym · training] 상황: Gym · training: 1517880 vs New Balance 1599800 → 경합
+  [cep:Rain · cold] 상황: Rain · cold: 1481080 vs New Balance 306650 → 우위
+  [cep:Comfort · foot health] 상황: Comfort · foot health: 637730 vs New Balance 474800 → 우위
+  [cep:Kids · baby] 상황: Kids · baby: 4757620 vs New Balance 1322640 → 우위
+  [cep:Style · outfit] 상황: Style · outfit: 362520 vs Adidas 130400 → 우위
+  [cep:Travel] 상황: Travel: 0 vs Puma 17420 → 열위
+  [cep:Gift] 상황: Gift: 411400 vs Adidas 99560 → 우위
+  [aio:all] AI 개요 언급 (브랜드 없는 검색어 전체): 47.2 vs New Balance 24.4 → 우위
+  [aio:Running] AI 개요: Running: 51 vs New Balance 46 → 우위
+  [aio:Store · locations] AI 개요: Store · locations: 17 vs New Balance 17 → 우위
+  [aio:New · popular] AI 개요: New · popular: 65 vs New Balance 74 → 경합
+  [aio:Basketball · other sports] AI 개요: Basketball · other sports: 82 vs Adidas 59 → 우위
+  [aio:Collab] AI 개요: Collab: 0 vs New Balance 50 → 열위
+  [aio:Sale · outlet] AI 개요: Sale · outlet: 76 vs New Balance 76 → 우위
+  [path:Adidas] Adidas ↔ Nike 경로: 29 vs Adidas 0 → 우위
+  [path:category] 카테고리 경로에서 닿는 길: 14 vs New Balance 2 → 우위
+■ 빈자리 []
+■ 주체 라인 [('(라인 언급 없음)', 318080850), ('Running (Pegasus · Vomero · Vaporfly)', 23213570), ('Air Force · Dunk', 13681470), ('Air Max', 9982170), ('Cortez · Blazer · P-6000', 6913040), ('Soccer (Mercurial · Tiempo)', 4198510), ('Jordan', 3271490)]

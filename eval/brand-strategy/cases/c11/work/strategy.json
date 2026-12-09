@@ -1,0 +1,127 @@
+{
+ "title": "Nike US Market Strategy Report",
+ "lede": "We looked at 705.6M searches across Nike, Adidas, New Balance, Puma and Under Armour in the US. Nike holds 53.76% share but is down from 59.2% three years ago, and it has <b>lost the Classic sneakers seat outright</b> — Adidas 22.7M vs Nike 14.2M, driven by Samba. Meanwhile Puma grew +23.0% year on year while every other brand fell. The plan is to defend what Nike still owns outright, win back the classics seat, and take the two contested situations before they turn into losses.",
+ "summary": {
+  "market": [
+   "705.6M searches over 12 months across 6,736 keywords, down 7.6% year on year and 2.6% against three years ago.",
+   "Spelling variants matter here: 3,313 variant groups were merged, removing 1.42B double-counted searches. Without that step the market would read roughly three times larger.",
+   "Season peaks in November (index 120) and December (124), with a second rise in July–August (111 · 119). February is the floor at 83.",
+   "Gender and age are not available for the US market, so intent is used instead: informational 32.1% · transactional 31.9% · commercial 19.1% · navigational 17.0%."
+  ],
+  "subject": [
+   "Share 53.76%, down from 52.04 last year and 59.2 three years ago. Volume fell 4.5% — less than the market's 7.6%, so Nike is losing share slowly rather than collapsing.",
+   "Owns outright — Collab (22.3M vs Adidas 1.2M), Bags · accessories (20.9M vs 2.3M), Sandals · slides (11.5M vs 2.3M, and the fastest-growing need at +51.5%), Apparel (21.1M vs 7.2M).",
+   "Lost — Classic sneakers is the only need where Nike is behind: 14.2M vs Adidas 22.7M. Top terms are adidas samba and samba adidas against nike dunk.",
+   "Contested — Gym · training (1.52M vs New Balance 1.60M) and Work · office (121K vs New Balance 143K). Both are led by New Balance, not Adidas.",
+   "Missing — Travel is 0 for Nike while Puma holds 17K. In AI overviews Nike leads overall at 47.2%, but in Store · locations it is tied with New Balance at 17%."
+  ],
+  "plan": "Defend (Collab · Bags · Sandals) → Win back (Classic sneakers) → Take (Gym · training, Work · office) → Long term (Running, where AI overviews are nearly tied)"
+ },
+ "sections": {
+  "s1": {"title": "Market definition: five sportswear brands, 705.6M searches"},
+  "s2": {
+   "title": "Size and trend: down 7.6%, but the variant merge matters more",
+   "read": "The market ran 724.6M → 845.6M → 763.3M → 705.6M over four years. The headline number depends entirely on de-duplication: 3,313 variant groups accounted for 1.42B searches that Google Keyword Planner reports identically across re-spellings. Demand concentrates in Nov–Dec (index 120 · 124) and again in Jul–Aug (111 · 119)."
+  },
+  "s3": {
+   "title": "Competitive set: Nike leads, but Puma is the only brand growing",
+   "read": "Nike 53.76% · Adidas 20.28% · New Balance 17.28% · Puma 5.38% · Under Armour 3.40%. Three years ago Nike was 59.2% and Adidas 15.93%, so the shift has been from Nike to Adidas. Year on year, Puma is the single brand that grew (+23.0%); New Balance fell hardest (-20.6%) after a strong prior year."
+  },
+  "s4": {
+   "title": "Search purpose, situation and AI overviews: Nike owns the accessories, not the classics",
+   "read": "Classic sneakers (39.1M) is the largest need and the one Nike has lost. Apparel (31.8M), Bags · accessories (24.8M) and Collab (24.5M) follow, and Nike leads all three by wide margins. Sandals · slides grew +51.5% — the fastest-moving need in the set.",
+   "cep_read": "Kids · baby (7.9M) is the largest situation and Nike leads it 4.76M vs 1.32M. The two Nike does not lead are both New Balance seats: Gym · training and Work · office. Marathon · race is small (1.3M) but growing +18.7%.",
+   "aio_read": "Across 247 brand-free keywords (8.96M monthly), Nike is named in 47.2% of AI overviews, ahead of New Balance 24.4% and Adidas 20.5%. The exception is Store · locations, where Nike and New Balance are tied at 17%. In Running, Nike 51% against New Balance 46% is close enough to be at risk.",
+   "category_read": "Brand-free category searches run 8.96M a month. Nike's lead in AI overviews is real but not uniform, and the places it is thin are the ones where the answer ends before a brand is chosen."
+  },
+  "s5": {
+   "title": "Search paths: very few brand-to-brand moves in this market",
+   "read": "Nike has 188 outgoing paths and none of them reach another brand in this set. Adidas has 59 paths and 29 of them lead to Nike. The path counts are small, so read the direction and not the size. What Nike searchers do next is mostly terminology — what does ps mean on stockx, what does gs mean in shoes — which is resale and sizing language, not competitor shopping.",
+   "category_read": "Of 655 category paths, 86 reach a brand: Nike 14 · New Balance 2 · Adidas 1. When a category search does resolve to a brand it still resolves to Nike."
+  },
+  "s6": {
+   "title": "Position: 23 seats — 19 ahead, 2 contested, 2 behind",
+   "read": "The two losses are different in kind. Classic sneakers is large (39.1M) and lost to a specific product story — Samba. Travel is tiny and simply unoccupied. The two contested seats are both held by New Balance, which means the competitor to watch in situations is not the one leading on share."
+  },
+  "s7": {"title": "Strategy and execution"}
+ },
+ "judge": [
+  {"id": "share", "plan": 1},
+  {"id": "need:Collab", "plan": 1},
+  {"id": "need:Bags · accessories", "plan": 1},
+  {"id": "need:Sandals · slides", "plan": 1},
+  {"id": "need:Apparel", "plan": 1},
+  {"id": "need:Classic sneakers", "plan": 2},
+  {"id": "cep:Gym · training", "plan": 3},
+  {"id": "cep:Work · office", "plan": 3},
+  {"id": "cep:Travel", "plan": 3},
+  {"id": "need:Running", "plan": 4},
+  {"id": "cep:Kids · baby", "plan": 1},
+  {"id": "path:category", "plan": 2}
+ ],
+ "plan": [
+  {
+   "kind": "Defend",
+   "title": "Hold the four seats Nike owns outright",
+   "body": "Collab (22.3M vs 1.2M), Bags · accessories (20.9M vs 2.3M), Apparel (21.1M vs 7.2M) and Sandals · slides (11.5M vs 2.3M) are all multiples ahead of Adidas. Sandals is also the fastest-growing need at +51.5%, so it needs supply and listing coverage rather than persuasion.",
+   "basis": "Collab 22,331,130 vs Adidas 1,227,070 · Bags · accessories 20,944,100 vs 2,302,580 · Apparel 21,087,500 vs 7,155,030 · Sandals · slides 11,543,870 vs 2,312,450 (+51.5%)",
+   "kpi": "Keep all four seats ahead by 3x or more at the next measurement"
+  },
+  {
+   "kind": "Win back",
+   "title": "Classic sneakers is the only lost seat, and it is the biggest one",
+   "body": "39.1M searches, and Adidas leads 22.7M to 14.2M. The top terms are adidas samba and samba adidas — a single silhouette carrying the category. Nike's answer in the data is Dunk (nike dunk is its lead term here), and Cortez · Blazer · P-6000 already carries 6.9M in Nike's own line breakdown. This is a product-story problem, not a volume problem. Note also that the whole need is shrinking (-36.4%).",
+   "basis": "Classic sneakers 39,072,450 total · Nike 14,198,360 vs Adidas 22,724,070 (behind) · need down 36.4% · Nike line Cortez · Blazer · P-6000 6,913,040",
+   "kpi": "Classic sneakers Nike share 36% → 45% of the two-brand total"
+  },
+  {
+   "kind": "Take",
+   "title": "The contested situations belong to New Balance, not Adidas",
+   "body": "Gym · training (Nike 1.52M vs New Balance 1.60M) and Work · office (121K vs 143K) are the only situations Nike does not lead, and both are New Balance seats. Travel is 0 for Nike against Puma's 17K — unoccupied rather than lost. These are small now, but they are where a competitor is building a reason to be chosen.",
+   "basis": "Gym · training 1,517,880 vs New Balance 1,599,800 (contested) · Work · office 121,360 vs 143,500 (contested) · Travel 0 vs Puma 17,420 (behind)",
+   "kpi": "Take the lead in Gym · training · reach non-zero presence in Travel"
+  },
+  {
+   "kind": "Long term",
+   "title": "Running is safe on search and nearly tied in AI overviews",
+   "body": "Nike leads Running on brand search 9.46M to 4.62M, and it is one of only two needs that grew (+3.0%). But in AI overviews for brand-free running queries Nike is 51% against New Balance 46% — close enough that the answer could shift before a brand search ever happens. Nike's Running line (Pegasus · Vomero · Vaporfly) is 23.2M, the largest named line it has.",
+   "basis": "Running 9,455,160 vs Adidas 4,623,460 (+3.0%) · AI overview Running Nike 51 vs New Balance 46 · Nike Running line 23,213,570",
+   "kpi": "AI overview mention in Running 51% → 65%"
+  }
+ ],
+ "ad_groups": [
+  {"kind": "Defend", "title": "Collab · Nike", "filter": {"brand": "subject", "need": ["Collab"]}, "n": 40},
+  {"kind": "Defend", "title": "Sandals · slides · Nike", "filter": {"brand": "subject", "need": ["Sandals · slides"]}, "n": 30},
+  {"kind": "Win back", "title": "Classic sneakers · any brand", "filter": {"need": ["Classic sneakers"]}, "n": 40},
+  {"kind": "Take", "title": "Gym · training · any brand", "filter": {"cep": ["Gym · training"]}, "n": 30},
+  {"kind": "Long term", "title": "Running · any brand", "filter": {"need": ["Running"]}, "n": 30}
+ ],
+ "roadmap": [
+  {"when": "Jan–Feb (index 90 · 83, the floor)", "text": "Build the Classic sneakers content and AI-overview coverage while demand is lowest and competition for attention is cheapest."},
+  {"when": "Mar–Jun (index 98 · 91 · 91 · 94)", "text": "Run the Gym · training and Work · office programmes. Both are situation-led, so they need steady presence rather than a spike."},
+  {"when": "Jul–Aug (index 111 · 119)", "text": "Summer peak. Sandals · slides is growing +51.5% and lands here — make sure supply and listings carry it."},
+  {"when": "Nov–Dec (index 120 · 124, the year's peak)", "text": "Defend the owned seats through the highest-volume months, then re-measure the Classic sneakers gap against Adidas."}
+ ],
+ "kpi_table": [
+  {"metric": "Market share", "now": "53.76%", "target": "Hold above 53%", "how": "12-month search volume by brand"},
+  {"metric": "Classic sneakers share of the two-brand total", "now": "38%", "target": "45%", "how": "Nike vs Adidas brand-combined searches in this need"},
+  {"metric": "Gym · training brand searches", "now": "1,517,880", "target": "Lead New Balance", "how": "Situation clue plus brand-combined volume"},
+  {"metric": "AI overview mention in Running", "now": "51%", "target": "65%", "how": "Brand mention rate in AI overviews for brand-free running queries"},
+  {"metric": "Travel presence", "now": "0", "target": "Non-zero", "how": "Situation clue plus brand-combined volume"}
+ ],
+ "qa_suggestions": [
+  "Which Samba-related searches is Adidas winning in Classic sneakers?",
+  "What is driving the +51.5% growth in Sandals · slides?",
+  "Where does New Balance beat Nike, and on which terms?",
+  "Which brand-free queries return an AI overview without naming Nike?",
+  "Puma grew 23% while everything else fell — in which seats?"
+ ],
+ "limits": [
+  "The US market returns no gender or age data, so searcher profile is shown as search intent instead.",
+  "Path counts are small (Nike 188, Adidas 59). Read direction only, not magnitude.",
+  "Share is computed within these five brands. Hoka, Asics, On and Skechers are not in this set, though some appear in category keywords.",
+  "Spelling variants were merged (3,313 groups, 1.42B searches removed). Without that the market reads about three times larger.",
+  "Search purposes and situations are matched by clue strings; one keyword can count in more than one seat.",
+  "AI overviews are snapshots collected 2026-01-05 to 2026-12-09, not a live crawl."
+ ]
+}

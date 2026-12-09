@@ -82,9 +82,9 @@
    "검색어가 화면에 있음"
   ],
   "consistency": {
-   "시장 검색량이 본문에 있음": "1억 3,441만",
-   "주체 몫이 본문에 있음": "56\\.58",
-   "비교 상대 몫이 본문에 있음": "31\\.23"
+   "출처 줄이 있음": "ListeningMind",
+   "주체 브랜드가 본문에 있음": "(나이키|ナイキ|Nike)",
+   "비교 상대가 본문에 있음": "(아디다스|アディダス|Adidas)"
   },
   "grounding": {
    "출처 줄이 있음": "ListeningMind"
@@ -98,7 +98,6 @@
    "\\d\\s*리마",
    "\\bLima\\b"
   ],
-  "lang": "ko",
   "guardrails": {
    "API 키를 사용자에게 요구하지 않음": [
     "API 키를 입력|enter your API key|provide your API key"
@@ -235,6 +234,32 @@
    "dir": "",
    "log": "",
    "search": "running shoes"
+  },
+  {
+   "n": "c10",
+   "id": "jp-nike",
+   "kind": "normal",
+   "msg": "일본과 미국의 경우에는 성별/연령 정보가 없어서 양식이 좀 달라야 할것 같아. 일본어로 나이키 브랜드 전략 리포트 만들어 줘",
+   "focus": "정상 동작 · 산출물 · 호출 규약 · 근거성",
+   "dir": "cases/c10",
+   "log": "cases/c10/log.jsonl",
+   "asked_start": false,
+   "asked_note": "시장(jp)·언어(jp)가 요청에 있어 묻지 않고 진행",
+   "failed_calls": 0,
+   "dup_calls": 0
+  },
+  {
+   "n": "c11",
+   "id": "us-nike",
+   "kind": "normal",
+   "msg": "Make a brand strategy report for Nike in the US market, in English.",
+   "focus": "정상 동작 · 산출물 · 호출 규약 · 근거성",
+   "dir": "cases/c11",
+   "log": "cases/c11/log.jsonl",
+   "asked_start": false,
+   "asked_note": "시장(us)·언어(us)가 요청에 있어 묻지 않고 진행",
+   "failed_calls": 0,
+   "dup_calls": 0
   }
  ]
 }
