@@ -52,6 +52,13 @@
   **묶음 수**라는 점과 `volume_threshold` 를 올리는 것이 유일한 지렛대라는 점을 적었다
   (미국 회차 실측 · 100 → 1000 으로 올려 31묶음 → 8묶음 · ~62 → 16 Lima, 분석 내용은 그대로).
 
+- **공용 스크롤바 규칙이 빠져 있었다.** 이 스킬은 standalone 이라 `_core/styles/design-tokens.css`
+  의 Global Scrollbar 를 안 받는데, 형제 standalone 스킬들처럼 `assets/report.css` 에 옮겨 적는 것을
+  빠뜨렸다. 스킬 페이지 미리보기(iframe)에서 이 리포트만 스크롤바가 드러나 다른 스킬과 달라 보였다.
+- **목차가 넘쳐 가로 스크롤이 생겼다.** 절 제목이 길어 11개 링크가 1,173px 가 되는데 본문은
+  1,024px 라, `.nav .wrap` 의 `overflow-x:auto` 가 가로 스크롤바를 만들었다. `flex-wrap:wrap` 으로
+  바꿔 두 줄로 내린다. 1280·390 양쪽에서 넘침 0 을 확인했다.
+
 ### 고친 것 · 규약 맞추기 (동작 그대로)
 
 - `SKILL.md` 를 **영어**로 다시 쓰고 규약이 요구하는 절을 갖췄다 — `Prerequisites` · `Inputs` ·

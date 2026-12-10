@@ -10,6 +10,15 @@
    LAYOUT: 1240px 본문, 섹션 링크 한 줄, 표는 좁은 화면에서 쌓기 */
 :root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#070f26);--panel:light-dark(#fff,#0e1a3d);--ink:light-dark(#0b1530,#e8ecf7);--mute:light-dark(#5a6482,#9aa6c6);--line:light-dark(#dde2ee,#22305a);--band:#0b1f4b;--acc:#e0115f;--accs:light-dark(#fde7ef,#3a0d22);--chip:light-dark(#eef1f8,#16244d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* 스크롤바 · 공용 렌더러(_core/styles/design-tokens.css 의 Global Scrollbar)와 같은 모양.
+   이 스킬은 standalone 이라 그 파일을 안 받으므로 여기 옮겨 적는다. 안 넣으면 스킬 페이지
+   미리보기(iframe) 에 이 리포트만 스크롤바가 드러나 다른 스킬과 달라 보인다. */
+*{scrollbar-width:thin;scrollbar-color:transparent transparent}
+.is-scrolling{scrollbar-color:var(--line) transparent}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:transparent;border-radius:4px}
+.is-scrolling::-webkit-scrollbar-thumb{background:var(--line)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,h4{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.15;text-wrap:balance;margin:0 0 .5em}
@@ -28,7 +37,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 10px;
 .hero{background:var(--band);color:#fff}.hero .k{color:#b9c4e4;font-size:14px}.hero h1{font-size:clamp(30px,4.4vw,48px);margin:.3em 0 .4em}
 .lede{font-size:clamp(18px,2vw,21px);max-width:66ch;color:#eef2ff}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:22px}.kpi{background:rgba(255,255,255,.08);border-radius:10px;padding:14px 16px}.kpi b{display:block;font:700 30px/1.1 "Red Hat Display",sans-serif;color:#fff}.kpi span{font-size:13px;color:#c9d2ee}
-.nav{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}.nav .wrap{display:flex;gap:2px;overflow-x:auto}.nav a{flex:none;padding:12px 9px;color:var(--ink);text-decoration:none;font-size:14px}.nav a:hover,.nav a:focus-visible{color:var(--acc)}
+.nav{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}.nav .wrap{display:flex;gap:2px;flex-wrap:wrap}.nav a{padding:12px 9px;color:var(--ink);text-decoration:none;font-size:14px}.nav a:hover,.nav a:focus-visible{color:var(--acc)}
 @media(max-width:900px){.nav{position:static}}
 .num{font:700 13px "Red Hat Display",sans-serif;color:var(--acc);letter-spacing:.06em}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
