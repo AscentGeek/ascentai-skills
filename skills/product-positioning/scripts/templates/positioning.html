@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="{{HTML_LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="{{FONT_URL}}" rel="stylesheet">
+<style>{{CSS}}:root{--ff:{{FONT_FAMILY}}}</style>
+</head>
+<body>
+<nav class="nav" id="nav"></nav><div class="cnt" id="cnt"></div>
+<main id="deck" class="deck"></main>
+<script>
+const WIDE=()=>innerWidth>720;
+function setZ(){const r=document.documentElement,on=WIDE(),was=r.classList.contains('sa');r.classList.toggle('sa',on);if(on)r.style.setProperty('--z',Math.min((innerWidth-32)/1280,(innerHeight-32)/720,1.3));if(was!==on&&window.fitSlides)fitSlides()}
+setZ();addEventListener('resize',setZ);
+{
+const D={{DATA}};
+const P={{REPORT}};
+const L={{LABELS}};
+const T=(k,o={})=>String(L[k]??k).replace(/\{(\w+)\}/g,(m,x)=>o[x]??m);
+const f=n=>n==null?'–':Number(n).toLocaleString(L.locale);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+const pg=v=>v==null?'–':(v>0?'+':v<0?'−':'')+Math.abs(v)+'%';
+const sg=v=>v==null?'–':`<span class="${v>=0?'up':'dn'}">${pg(v)}</span>`;
+function spark(t){if(!t)return '';const w=96,h=20,mx=Math.max(...t,1);const p=t.map((v,i)=>`${(i/(t.length-1)*w).toFixed(1)},${(h-2-(v/mx)*(h-4)).toFixed(1)}`).join(' ');return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${p}" fill="none" stroke="var(--ink2)" stroke-width="1.3" vector-effect="non-scaling-stroke"/></svg>`}
+const gt=rows=>`<table class="gt"><thead><tr><th>${T('col_kw')}</th><th class="r">${T('col_avg')}</th><th class="r">${T('col_yoy')}</th><th class="r">${T('col_spark')}</th></tr></thead><tbody>${rows.filter(Boolean).map(r=>`<tr><td>${esc(r.k)}</td><td class="r">${f(r.avg)}</td><td class="r">${sg(r.g)}</td><td class="r">${spark(r.t)}</td></tr>`).join('')}</tbody></table>`;
+const R=id=>D.rows.find(r=>r.id===id)||{name:id,avg:null,g:null,members:[]};
+const K=k=>D.K[k]||{k,avg:null,g:null};
+const C=D.cat;
+const M=D.months||[];
+const SRCB=T('src_body',{market:esc(P.meta.market||T('market_default')),from:M[0]||'',to:M[M.length-1]||''});
+const SRC=T('src_prefix')+SRCB;
+const DATE=esc(P.meta.date||'');
+const KICK=T('kick',{product:esc(P.meta.product)});
+const ALT=(P.alternatives&&P.alternatives.items||[]).length?1:0;
+const TOT=2+(P.evidence||[]).length+(P.check?1:0)+ALT;
+let N=0;
+const top=k=>`<div class="top"><span class="kick">${k}</span><span class="pg">${String(++N).padStart(2,'0')} / ${String(TOT).padStart(2,'0')}</span></div>`;
+const foot=(s=SRC)=>`<div class="foot"><span>${s}</span><span>${DATE}</span></div>`;
+const blk=(n,h,s,body)=>`<div class="blk"><div class="bh"><span class="n">${n}</span><span class="h">${esc(h)}</span>${s?`<span class="s">${esc(s)}</span>`:''}</div><div>${body}</div></div>`;
+const kp=a=>`<div class="kp">${a.map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>`;
+const spine=(kick,big,rk,h2,sit,k)=>`<div class="spine"><span class="kick">${kick}</span>${big?`<div class="big">${big}</div>`:'<div style="height:18px"></div>'}<p class="rk">${rk}</p><h2>${h2}</h2>${sit?`<p class="sit">${sit}</p>`:''}${k?kp(k):''}</div>`;
+const spread=(id,sp,kick,body,src)=>`<section class="sl" id="${id}"><div class="pz"><div class="sp">${sp}<div class="main">${top(kick)}<div class="blks eb">${body}</div>${foot(src)}</div></div></div></section>`;
+const page=(id,kick,h2,lede,body,src)=>`<section class="sl" id="${id}"><div class="pz"><div class="frame">${top(kick)}<h2 class="t">${esc(h2)}</h2>${lede?`<p class="lede2">${md(lede)}</p>`:''}${body}${foot(src)}</div></div></section>`;
+const n2=i=>String(i+1).padStart(2,'0');
+let H='';
+
+/* 1 표지 */
+const cv=P.cover;
+H+=`<section class="sl cv" id="s-cover"><div class="pz cv"><div class="frame">${top(T('cover_kick'))}
+<div class="cvg"><div><h1>${esc(P.meta.product)}<br><em>${T('cover_em')}</em></h1>
+<p class="lede">${md(cv.lede)}</p>${P.meta.assumed?`<p class="meta">${T('assumed_note')}</p>`:''}</div>
+<div>${cv.items.map((x,i)=>`<a class="tk" href="#${i===2?'s-ev-'+(P.evidence.length-1):'s-pos'}"><span class="no">${n2(i)}</span><div><p class="sit">${esc(x.label)}</p><p class="ln">${esc(x.line)}</p><span class="st">${md(x.stat||'')}</span></div></a>`).join('')}</div></div>${foot()}</div></div></section>`;
+
+/* 2 포지셔닝 제안 */
+const ps=P.positioning, pr=R(ps.group);
+const ms=ps.message;
+H+=spread('s-pos',spine('POSITIONING','',esc(ps.situation).replace(/\n/g,'<br>'),esc(ps.title).replace(/\n/g,'<br>'),esc(ps.note||''),
+ [[T('kp_avg'),f(pr.avg)],[T('kp_yoy'),sg(pr.g)],[T('kp_share',{cat:esc(C.k)}),`${pr.share??'–'}%`],[T('kp_cat_yoy',{cat:esc(C.k)}),sg(C.g)]]),KICK+T('sfx_conclusion'),
+ blk('01',T('b_statement'),'',`<p class="quote" style="font-size:18px!important">${md(ps.statement)}</p>`)+
+ blk('02',T('b_message'),T('b_message_sub'),`<p class="msg">${esc(ms.main)}</p>${ms.sub?`<p class="msg" style="font-size:19px;font-weight:700;color:var(--ink2)"><span class="tg" style="margin:0 8px 0 0">${T('tag_sub')}</span>${esc(ms.sub)}</p>`:''}${(ms.alt||[]).length?`<p class="alt">${T('alt_copy')}${ms.alt.map(a=>`“${esc(a)}”`).join(' · ')}</p>`:''}<ul class="lk">${(ms.links||[]).map(l=>`<li><b>${esc(l[0])}</b> ← ${esc(l[1])}</li>`).join('')}</ul>`)+
+ blk('03',T('b_features'),P.meta.assumed?T('assumed'):'',`<ul class="fe">${ps.features.map(x=>`<li><span><b>${esc(x[0])}</b> — ${esc(x[1])}</span></li>`).join('')}</ul>`));
+
+/* 3 근거 */
+const memtab=id=>{const r=R(id);return `<div class="sh2" style="display:flex;justify-content:space-between"><span>${esc(r.name)}</span><span>${T('memtab',{avg:f(r.avg),g:pg(r.g)})}</span></div>`+gt(r.members)};
+P.evidence.forEach((e,i)=>{
+ const kick=T('ev_kick',{n:n2(i),role:esc(e.role||T('role_default'))}), rk=T('ev_rk',{i:i+1,topic:esc(e.topic)});
+ let body='';
+ if(e.type==='path'){
+  // 경로가 없는 블록은 그리지 않는다 · 번호는 그린 블록 순서로 매긴다 (경로 0개를 「1개 중」처럼 보이지 않게)
+  const o=e.out_total||1; let bn=0; const nb=()=>n2(bn++);
+  if((e.prev||[]).length) body+=blk(nb(),T('b_prev'),T('b_prev_sub'),`<div class="flow">${e.prev.map(s=>`<span>${esc(s)}</span>`).join('<i>→</i>')}<i>→</i><span class="on">${esc(e.seed)}</span></div>`);
+  if((e.out||[]).length&&e.out_total) body+=blk(nb(),T('b_next'),T('b_next_sub',{n:o}),`<div class="hbw">`+e.out.map(x=>`<div class="hb"><span>${esc(x[0])}</span><i><b style="width:${x[1]/o*100}%"></b></i><em>${T('count',{n:x[1]})}</em></div>${x[2]?`<p class="rt">→ ${esc(x[2])}</p>`:''}`).join('')+'</div>');
+  if((e.products||[]).length) body+=blk(nb(),T('b_products'),e.products_total?T('b_products_sub',{n:e.products_total}):'',`<div class="pills" style="margin-top:0">${e.products.map(p=>`<span>${esc(p[0])}${p[1]!=null?' '+p[1]:''}</span>`).join('')}</div>`);
+  if((e.sub_keywords||[]).length) body+=blk(nb(),T('b_subkw'),T('b_subkw_sub',{seed:esc(e.seed)}),gt(e.sub_keywords.map(K)));
+ } else {
+  e.blocks.forEach((b,j)=>{body+=blk(n2(j),b.label,b.sub||'',(b.group?memtab(b.group):gt((b.keywords||[]).map(K)))+(b.cap?`<p class="cap">${md(b.cap)}</p>`:''))});
+ }
+ const src=e.type==='path'?T('path_note')+SRCB:SRC;
+ H+=spread('s-ev-'+i,spine(kick,n2(i),rk,esc(e.title),esc(e.note||''),null),KICK+T('sfx_evidence'),body,src);
+});
+
+/* 메시지 점검 */
+if(P.check){const c=P.check;
+H+=page('s-check',KICK+T('sfx_check'),T('check_title'),c.lede,
+`<div class="two" style="grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);margin-top:4px"><div><div class="exh"><span class="kick">01</span><b>${T('b_criteria')}</b></div>
+<table class="gt"><thead><tr><th>${T('col_crit')}</th><th>${T('col_crit_ai')}</th><th>${T('col_crit_ours')}${P.meta.assumed?T('assumed_paren'):''}</th></tr></thead><tbody>${c.criteria.map(x=>`<tr><td><b>${esc(x[0])}</b></td><td>${esc(x[1])}</td><td>${x[3]?'<span class="up">✓</span> ':'<span style="color:var(--dim)">–</span> '}${esc(x[2])}</td></tr>`).join('')}</tbody></table>
+<div class="obs" style="margin-top:14px"><span class="kick">${T('extra')}</span><p>${md(c.extra)}</p></div></div>
+<div><div class="exh"><span class="kick">02</span><b>${T('b_questions')}</b></div><ol class="stl">${c.questions.map(q=>`<li><b>${esc(q[0])}</b><span>${md(q[1])}</span><span style="grid-column:2;color:var(--ink2)">→ ${md(q[2])}</span></li>`).join('')}</ol></div></div>`,
+esc(c.source||T('aio_source'))+' · '+SRCB);}
+
+/* 다른 포지셔닝 후보 */
+if(ALT){const A=P.alternatives;
+H+=page('s-alt',KICK+T('sfx_alt'),T('alt_title'),A.lede,
+`<div class="two" style="margin-top:6px">${A.items.map((a,i)=>`<div><div class="exh"><span class="kick">${n2(i)}</span><b>${esc(a.title)}</b></div><p class="quote" style="font-size:18px!important;margin:14px 0 14px">${esc(a.situation)}</p><ol class="stl">${a.evidence.map(e=>`<li><b>${md(e[0])}</b><span>${md(e[1])}</span></li>`).join('')}</ol><div class="obs" style="margin-top:14px"><span class="kick">${T('why_not')}</span><p>${md(a.why_not)}</p></div></div>`).join('')}</div>`,
+SRC);}
+
+document.getElementById('deck').innerHTML=H;
+/* 16:9 장표 넘침 맞추기 · 장표는 1280×720 고정이라 넘치면 밑이 잘린다.
+   넘친 장표에서 가장 긴 목록(검색어 표 · 이후 경로)의 끝 행부터 숨기고, 목록 아래에 「더보기 +N」 버튼을 단다 ·
+   버튼은 전체 목록을 팝업으로 연다 (컨셉 리포트와 같은 방식) · 목록마다 3행은 남긴다.
+   스크롤 모드(.sa 아님)는 높이가 자라므로 숨기지 않는다. */
+function fitSlides(){
+ document.querySelectorAll('.fit-hid').forEach(e=>e.classList.remove('fit-hid'));document.querySelectorAll('.fit-more').forEach(e=>e.remove());
+ if(!document.documentElement.classList.contains('sa'))return;
+ const isT=l=>l.tagName==='TBODY', host=l=>isT(l)?l.closest('table'):l;
+ const items=l=>isT(l)?[...l.children].filter(r=>!r.classList.contains('fit-hid')).map(r=>[r])
+   :[...l.querySelectorAll(':scope>.hb')].filter(h=>!h.classList.contains('fit-hid')).map(h=>{const n=h.nextElementSibling;return n&&n.classList.contains('rt')?[h,n]:[h]});
+ const all=l=>isT(l)?[...l.children].map(r=>{const c=r.children;return [c[0].textContent,`${c[1].innerHTML} ${c[2].innerHTML}`]})
+   :[...l.querySelectorAll(':scope>.hb')].map(h=>{const n=h.nextElementSibling;return [h.querySelector('span').textContent+(n&&n.classList.contains('rt')?` <span style="color:var(--mute)">${esc(n.textContent)}</span>`:''),h.querySelector('em').textContent]});
+ let pid=0;
+ const mark=l=>{const h=host(l),nx=h.nextElementSibling;if(nx&&nx.classList.contains('fit-more'))nx.remove();
+   const n=isT(l)?l.querySelectorAll(':scope>tr.fit-hid').length:l.querySelectorAll(':scope>.hb.fit-hid').length,id='fp'+(pid++),
+     ttl=(h.closest('.blk')?.querySelector('.bh .h')?.textContent)||'';
+   h.insertAdjacentHTML('afterend',`<div class="mw fit-more"><div class="msum" style="justify-content:flex-end"><button class="mbtn" type="button" data-pop="${id}">${T('more_btn')} +${n}</button></div>
+<div class="pop" id="${id}" hidden><div class="poph"><b>${esc(ttl)}</b><span></span><button class="pclose" type="button" aria-label="${T('close_btn')}">×</button></div>
+<table class="mt">${all(l).map((r,j)=>`<tr><td><span class="pn">${j+1}</span>${isT(l)?esc(r[0]):r[0]}</td><td class="r">${r[1]}</td></tr>`).join('')}</table></div></div>`)};
+ document.querySelectorAll('.pz').forEach(z=>{const box=z.querySelector('.main')||z.querySelector('.frame');if(!box)return;
+  const lists=[...z.querySelectorAll('.gt tbody,.hbw')];
+  for(let g=0;g<300&&box.scrollHeight>box.clientHeight+1;g++){let best=null,bn=3;for(const l of lists){const k=items(l).length;if(k>bn){bn=k;best=l}}
+   if(!best)break;const it=items(best);it[it.length-1].forEach(e=>e.classList.add('fit-hid'));mark(best)}});
+}
+document.addEventListener('click',e=>{const b=e.target.closest('.mbtn');if(b){const p=document.getElementById(b.dataset.pop);const open=p.hidden;document.querySelectorAll('.pop').forEach(x=>x.hidden=true);p.hidden=!open;
+  /* 팝업은 버튼 위로 열린다 · 장표 위끝을 넘지 않게 높이를 버튼 위 공간에 맞춘다 (장표는 zoom 이 걸려 있어 화면 px 을 장표 px 로 나눈다) */
+  const z=p.closest('.pz');if(!p.hidden&&z){const k=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z'))||1;p.style.maxHeight=Math.max(160,Math.min(430,(b.getBoundingClientRect().top-z.getBoundingClientRect().top)/k-48))+'px'}
+  e.stopPropagation();return}
+ if(e.target.closest('.pclose')||!e.target.closest('.pop'))document.querySelectorAll('.pop').forEach(x=>x.hidden=true)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.pop').forEach(x=>x.hidden=true)});
+fitSlides();if(document.fonts)document.fonts.ready.then(fitSlides);
+const secs=[...document.querySelectorAll('.sl')];const nav=document.getElementById('nav'),cnt=document.getElementById('cnt');
+nav.innerHTML=secs.map((s,i)=>`<a href="#${s.id}" aria-label="${T('nav_aria',{n:i+1})}"></a>`).join('');
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const c=secs.indexOf(e.target);nav.querySelectorAll('a').forEach((a,j)=>a.classList.toggle('on',j===c));cnt.textContent=`${c+1} / ${secs.length}`}})},{threshold:[.5]});
+secs.forEach(s=>io.observe(s));
+}
+</script>
+</body>
+</html>
