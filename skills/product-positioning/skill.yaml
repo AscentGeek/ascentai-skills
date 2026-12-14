@@ -1,0 +1,7 @@
+name: product-positioning
+version: "1.0.0"
+slug: positioning
+mcp_tools: [intent_finder, keyword_info, path_finder, ai_overview]
+vendor_chart: false
+report_langs: [kr, jp, us]
+standalone: true

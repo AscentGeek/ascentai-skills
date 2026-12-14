@@ -70,6 +70,15 @@ build_one() {
     cp "$sdir"/scripts/*.css           "$d/scripts/" 2>/dev/null || true
     cp "$sdir"/scripts/*.js            "$d/scripts/" 2>/dev/null || true
     cp "$sdir"/scripts/*.json          "$d/scripts/" 2>/dev/null || true
+    # scripts/ 아래 한 단계 더 들어간 자산 폴더 · 폴더째 싣는다.
+    #
+    #   product-positioning 은 CSS 를 scripts/styles/ 에, product-concept 은 템플릿을
+    #   scripts/templates/ 에 두고 렌더러가 `ROOT/"styles"` · `ROOT/"templates"` 로 읽는다.
+    #   위의 `scripts/*.css` 는 한 단계만 보므로 이 경로를 못 잡는다 —
+    #   빠지면 zip 에서 조용히 사라져 렌더가 죽는다 (실제로 두 스킬 다 빠졌다).
+    for sub in styles templates; do
+      [[ -d "$sdir/scripts/$sub" ]] && cp -R "$sdir/scripts/$sub" "$d/scripts/$sub"
+    done
     cp "$sdir/SKILL.md"                "$d/SKILL.md"
     cp "$sdir"/references/*.md         "$d/references/" 2>/dev/null || true
     # 참조용 JSON (예시 taxonomy 등) · 있으면 references/ 에 그대로 싣는다
