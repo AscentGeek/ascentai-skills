@@ -1,0 +1,51 @@
+{
+ "_comment": "LLM 이 쓰는 주간 이슈 사양의 예시 (12/15 테스트 원자료). 숫자는 글로 쓰지 않고 evidence 로만 넣는다.",
+ "brand": "샘표",
+ "week": "2026-12-08~2026-12-14",
+ "captured_at": "2026-12-15",
+ "market": "kr",
+ "issues": [
+  {
+   "keyword": "김치찌개",
+   "source": "category",
+   "gt_file": "gt_food_kr",
+   "verdict": "via",
+   "summary": "급상승 사유는 한 제품의 대장균 부적합 보도예요. 냉동·밀키트 찌개 전반의 안전 문의로 번지는지 볼 만해요.",
+   "reason": "등록 키워드 김치찌개·냉동 김치찌개와 글자가 겹쳐요. 우리 제품이 아니라 같은 형태의 간편식에 대한 보도라 상황을 통한 관련으로 봤어요.",
+   "evidence": [["ki_main_01", "김치찌개", "2026-11"], ["ki_main_01", "냉동 김치찌개", "2026-11"], ["ki_main_01", "비비고 김치찌개", "2026-11"]],
+   "news": [{"url": "https://trends.google.com/trending?geo=KR&hours=168&category=5&q=%EA%B9%80%EC%B9%98%EC%B0%8C%EA%B0%9C", "title": "Google Trends 관련 뉴스"}]
+  },
+  {
+   "keyword": "순두부",
+   "source": "category",
+   "gt_file": "gt_food_kr",
+   "verdict": "none",
+   "summary": "급상승 사유는 주점 메뉴명 논란이에요. 순두부찌개 양념 수요와는 무관해 보여요.",
+   "reason": "등록 키워드 순두부찌개 양념과 글자가 겹치지만, 보도 내용이 메뉴 이름 논란이라 관련 없음으로 판정했어요.",
+   "evidence": [["ki_main_01", "순두부찌개 양념", "2026-11"]],
+   "news": [{"url": "https://trends.google.com/trending?geo=KR&hours=168&category=5&q=%EC%88%9C%EB%91%90%EB%B6%80", "title": "Google Trends 관련 뉴스"}]
+  },
+  {
+   "keyword": "김장 양념",
+   "source": "monthly",
+   "verdict": "direct",
+   "summary": "이번 주 급상승 목록에는 없고 월 검색량에서 찾은 이슈예요. 만드는 검색이 줄고 사는 검색이 늘었어요.",
+   "reason": "김치양념 제품라인의 카테고리 키워드예요. 검색 여정에서 양념 비율·포기 수를 묻는 흐름이 이어져요.",
+   "evidence": [["ki_main_01", "김장 양념", "2026-11"], ["ki_main_01", "코스트코 김장양념", "2026-11"]],
+   "deep": {"pf": "pf_kimjang", "seed": "김장 양념", "cf": "cf_kimjang_yangnyeom", "ki": "ki_cluster_kr", "month": "2026-11",
+            "clusters": [["1", "담그는 법 전반, 유명인 레시피", ["김장", "김대석 김장김치"]], ["0", "양념 만들기와 순서", ["김장김치 맛있게 담그는법", "김장김치 20kg 양념 만들기"]], ["3", "양과 비율 (40kg, 전라도식)", ["김장김치 40키로 양념", "전라도 김장김치 양념"]], ["2", "육수 내기", ["김장육수 만들기", "김장 육수"]]]}
+  },
+  {
+   "keyword": "スンドゥブ",
+   "market": "jp",
+   "source": "monthly",
+   "verdict": "watch",
+   "summary": "일본 흐름은 참고용이에요. 시판 양념과 레토르트 검색 묶음이 있어요.",
+   "reason": "간편식 국·탕·찌개 제품라인과 같은 요리예요. 할 일은 한국 시장 기준으로만 적어요.",
+   "evidence": [["ki_cluster_jp", "スンドゥブの素", "2026-11"]],
+   "deep": {"pf": "pf_sundubu_jp", "seed": "スンドゥブ", "cf": "cf_sundubu_jp", "ki": "ki_cluster_jp", "month": "2026-11",
+            "clusters": [["0", "대표 검색과 레시피", ["スンドゥブ", "スンドゥブ レシピ"]], ["15", "찌개 양념, 찌개와의 차이", ["スンドゥブチゲの素", "スンドゥブ とチゲの違い"]], ["2", "시판 양념·레토르트", ["スンドゥブの素", "スンドゥブ市販"]]]}
+  }
+ ],
+ "todo": ["냉동 김치찌개 제품의 안전 문의가 늘어나는지 다음 주에 다시 봐요.", "김장 양념은 사는 쪽 검색에 맞춘 제품 안내를 점검해요."]
+}

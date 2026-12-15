@@ -1,0 +1,8 @@
+# run.sh 가 만드는 산출물 · 원자료와 입력만 싣는다
+*/out/
+*/requests/
+*/state.json
+*/state_*.json
+*/keywords.json
+!weekly-sample/keywords.json
+*/changes.json

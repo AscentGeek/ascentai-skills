@@ -5,6 +5,22 @@
 
 ---
 
+## `lm-regular-check` 초안 추가 · 2026-12-15
+
+**신규 스킬 초안**이다. 기존 스킬은 건드리지 않았고, `dist/PUBLISHED.json` 에는 **올리지 않았다**
+(실제 MCP 호출로 끝까지 돈 실행이 아직 없다).
+
+| 스킬 | 산출물 | 버전 | 쓰는 MCP 도구 |
+|---|---|---|---|
+| `lm-regular-check` | 검색 수요 정기 점검 · 월간 스냅샷 CSV · 한 화면 요약 · 원인 찾기(상위 3개) · `state.json` · 주간 이슈(선택, 기본 끔) | 1.0.0 | `keyword_info` · `intent_finder` · `trend_finder` · `serp` · (주간) `path_finder` · `cluster_finder` |
+
+기존 스킬이 모두 "씨앗 하나 → 1회성 리포트" 인 데 비해, 이 스킬은 **고객의 키워드 목록을 매달 같은
+표로 갱신**한다. `standalone: true` 이고 기준값·열 구성·묶음 이름은 `scripts/config.json` 에 있다.
+화면의 숫자는 전부 `data-src` 를 달고 `scripts/verify.py` 가 원자료와 다시 대조한다.
+MCP 없이 재현하는 샘플은 `eval/regular-check/run.sh`, 예시 페이지는 `examples/lm-regular-check/`.
+
+---
+
 ## `lm-brand-strategy` 추가 · 2026-12-09
 
 **신규 스킬 추가**다. 기존 스킬의 버전은 건드리지 않았다.

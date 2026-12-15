@@ -1,0 +1,70 @@
+{
+  "_comment": "lm-regular-check settings. Edit values here instead of the scripts. rc.py and verify.py both read this file, so a changed threshold is enforced by the check as well.",
+
+  "thresholds": {
+    "_comment": "min_volume: a change line needs at least this much volume this month. change_pct: and at least this much difference from the same month last year (absolute %). small_base: when the comparison month is below this, no % is shown (the two values are shown side by side). cause_top_n: how many change lines get a cause search. max_changes: lines in the 'what changed' list. max_per_line: lines per product line in that list (and one line per group within a product line). ratio_cap: the change ratio used for ranking is capped at this many times.",
+    "min_volume": 1000,
+    "change_pct": 30,
+    "small_base": 300,
+    "cause_top_n": 3,
+    "max_changes": 5,
+    "max_per_line": 2,
+    "ratio_cap": 3
+  },
+
+  "group_weight": {
+    "_comment": "Ranking of change lines = |ln(this month / same month last year)| x log10(this month) x weight of the keyword's group. A last-year value below small_base counts as small_base. Raise 'ours' to put your own brand first.",
+    "ours": 3,
+    "competitor": 2,
+    "watch": 1,
+    "category": 1
+  },
+
+  "snapshot_columns": {
+    "_comment": "Columns of the snapshot CSV, in order. Allowed ids: brand, line, group, item, keyword, now, prev, last, yoy, mom, fetched_at, source. A user's own monthly report form is mapped onto these ids and saved in state.json (settings.columns), so every later run writes the same columns.",
+    "default": ["line", "group", "keyword", "now", "prev", "last", "yoy", "mom", "fetched_at", "source"]
+  },
+
+  "headers": {
+    "_comment": "Header names accepted when reading the keyword list (case and spaces ignored).",
+    "brand": ["브랜드", "광고주", "brand", "advertiser", "client", "ブランド", "広告主"],
+    "line": ["제품라인", "제품 라인", "product line", "productline", "line", "製品ライン", "商品ライン"],
+    "group": ["묶음", "구분", "group", "type", "区分", "グループ"],
+    "item": ["품목", "item", "品目"],
+    "keyword": ["키워드", "검색어", "keyword", "query", "キーワード", "検索語"]
+  },
+
+  "groups": {
+    "_comment": "Values accepted in the group column, mapped to the four fixed groups.",
+    "ours": ["우리", "자사", "우리 브랜드", "ours", "our", "own", "自社"],
+    "competitor": ["경쟁사", "경쟁", "competitor", "competition", "競合", "競合他社"],
+    "category": ["카테고리", "시장", "category", "market", "カテゴリー", "カテゴリ"],
+    "watch": ["지켜보는 것", "지켜볼 것", "관심", "watch", "watching", "ウォッチ", "注目"]
+  },
+
+  "bucket_markets": ["jp", "us"],
+  "_buckets_comment": "Google Ads volume steps. In bucket markets a difference of one step or less is shown as 'within the no-change range' instead of a %.",
+  "buckets": [10, 20, 30, 40, 50, 70, 90, 110, 140, 170, 210, 260, 320, 390, 480, 590, 720, 880, 1000, 1300, 1600, 1900, 2400, 2900, 3600, 4400, 5400, 6600, 8100, 9900, 12100, 14800, 18100, 22200, 27100, 33100, 40500, 49500, 60500, 74000, 90500, 110000, 135000, 165000, 201000, 246000, 301000, 368000, 450000, 550000, 673000, 823000, 1000000, 1220000, 1500000, 1830000, 2240000, 2740000, 3350000, 4090000, 5000000],
+
+  "keyword_info_batch": 1000,
+  "lima_per_call": {
+    "_comment": "Used only for the estimate shown before running. The actual cost is read from each response's cost_detail.total_cost. serp is null because its cost differs; it is reported after the call.",
+    "keyword_info": 2,
+    "intent_finder": 2,
+    "trend_finder": 2,
+    "path_finder": 2,
+    "cluster_finder": 2,
+    "serp": null
+  },
+  "cause_calls_per_item": ["intent_finder", "keyword_info", "trend_finder", "serp"],
+
+  "causal_words": {
+    "_comment": "Words that state a cause as fact. Text written into notes.json may not contain them; the build stops and names the line.",
+    "kr": ["때문", "덕분", "탓에", "로 인해", "으로 인해", "의 결과로", "영향으로"],
+    "jp": ["のため", "が原因", "のおかげ", "によって増", "によって減", "の影響で"],
+    "us": ["because", "due to", "caused by", "thanks to", "as a result of", "driven by"]
+  },
+
+  "keep_runs": 13,
+  "keep_action_months": 12
+}
