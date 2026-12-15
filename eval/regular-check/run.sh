@@ -31,4 +31,5 @@ for f in "$Z"/out/새미네부엌/weekly_*.html; do python3 "$S/verify.py" --wor
 if python3 "$S/rc.py" build --workdir "$Z" --run-at 2026-11-28 2>/dev/null; then echo "✗ 시점 검사가 막지 못함"; exit 1; fi
 python3 "$S/rc.py" build  --workdir "$Z" --run-at 2026-12-03 --actions "$Z/actions.csv"
 python3 "$S/verify.py" --workdir "$Z" "$Z/out/새미네부엌/check_2026-11.html" --stamp
-echo "✓ 샘플 재현 · 월간·주간·흐름 검사 통과"
+"$HERE/trends-export/check.sh"
+echo "✓ 샘플 재현 · 월간·주간·흐름·CSV 입력 검사 통과"

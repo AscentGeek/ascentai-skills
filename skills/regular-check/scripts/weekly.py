@@ -1,6 +1,14 @@
 #!/usr/bin/env python3
 """weekly.py · 검색 수요 정기 점검의 주간 이슈 (선택 기능 · 기본 끔).
 
+  weekly.py import-trends --workdir W --csv <trending_KR_7d_YYYYMMDD-HHMM.csv> --category <이름> [--week A~B]
+      Google Trends 급상승 화면의 "내보내기 → CSV 다운로드" 파일을 raw/gt_<분야>_<국가>_<날짜>.json 으로 옮기고,
+      원본 CSV 는 {WORKDIR}/weekly/<주차>/ 에 보관한다. 열: 트렌드 · 검색량(구간) · 시작일(분 단위 시각) ·
+      종료(비면 진행 중) · 트렌드 분석(함께 묶인 검색어) · 탐색 링크. 뉴스 링크는 CSV 에 없다.
+
+  weekly.py add-news --workdir W --gt raw/gt_x.json --keyword 급상승어 --url URL [--title 제목]
+      filter 로 남은 행에 한해 상세 화면에서 본 뉴스 링크를 원자료에 적는다 (검사가 링크를 원자료에서 찾는다).
+
   weekly.py filter --workdir W --gt raw/gt_food_kr.json [--brand 이름] [--related "급상승어=raw/if_x.json" ...]
       Google Trends 지난 7일 급상승 목록(브라우저에서 옮긴 것)에서 등록 키워드·제품라인과
       실제로 붙은 것만 남긴다. 붙는 방법은 둘이다.
@@ -54,6 +62,112 @@ def brand_rows(w, brand):
     return bs[0]
 
 
+# ───────────────────────── CSV 내보내기 ─────────────────────────
+
+CSV_HEADS = {  # 열 순서가 고정이라 위치로 읽고, 머리글은 확인만 한다 (한·영·일)
+    0: ("트렌드", "trends", "trend", "トレンド"),
+    1: ("검색량", "search volume", "検索ボリューム", "検索数"),
+    2: ("시작일", "started", "start", "開始日", "開始"),
+    3: ("종료", "ended", "end", "終了"),
+    4: ("트렌드 분석", "trend breakdown", "トレンドの内訳"),
+    5: ("탐색 링크", "explore link", "調べるリンク", "詳細リンク"),
+}
+
+
+def parse_when(s):
+    """'2026년 12월 15일 오후 1시 10분 0초 UTC+9' 같은 시각을 ISO 로. 모르는 형식은 원문 그대로 둔다."""
+    s = (s or "").strip()
+    if not s:
+        return None
+    tz = re.search(r"UTC([+-])(\d{1,2})(?::?(\d{2}))?", s)
+    off = f"{tz.group(1)}{int(tz.group(2)):02d}:{tz.group(3) or '00'}" if tz else ""
+    m = re.search(r"(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일\s*(오전|오후)\s*(\d{1,2})시\s*(\d{1,2})분", s)
+    if m:
+        y, mo, d, ap, h, mi = m.groups()
+        h = int(h) % 12 + (12 if ap == "오후" else 0)
+        return f"{y}-{int(mo):02d}-{int(d):02d}T{h:02d}:{int(mi):02d}{off}"
+    m = re.search(r"(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})日\s*(\d{1,2}):(\d{2})", s)
+    if m:
+        y, mo, d, h, mi = m.groups()
+        return f"{y}-{int(mo):02d}-{int(d):02d}T{int(h):02d}:{mi}{off}"
+    import datetime as _dt
+    m = re.search(r"([A-Z][a-z]+ \d{1,2}, \d{4})(?: at)? (\d{1,2}):(\d{2})(?::\d{2})?\s*([AP]M)", s)
+    if m:
+        dd = _dt.datetime.strptime(m.group(1), "%B %d, %Y")
+        h = int(m.group(2)) % 12 + (12 if m.group(4) == "PM" else 0)
+        return f"{dd:%Y-%m-%d}T{h:02d}:{m.group(3)}{off}"
+    return s
+
+
+def cmd_import(a):
+    import csv, datetime as dt, shutil
+    src = Path(a.csv)
+    mm = re.match(r"trending_([A-Za-z]{2})_(\d+[hd])_(\d{8})-(\d{4})", src.stem)
+    if not mm:
+        die(f"파일 이름이 trending_<국가>_<기간>_<날짜-시각>.csv 가 아닙니다: {src.name}")
+    geo, span, ymd, hm = mm.groups()
+    rows = list(csv.reader(src.read_text(encoding="utf-8-sig").splitlines()))
+    if not rows or len(rows[0]) < 6:
+        die("열이 6개가 아닙니다 · 급상승 화면의 '내보내기 → CSV 다운로드' 파일인지 확인하세요")
+    for i, names in CSV_HEADS.items():
+        if rows[0][i].strip().lower() not in names:
+            die(f"{i + 1}번째 열 머리글 '{rows[0][i]}' 을 모릅니다 · 기대: {names}")
+    captured = dt.datetime.strptime(ymd + hm, "%Y%m%d%H%M")
+    if a.week:
+        week = a.week
+    else:
+        days = int(span[:-1]) if span.endswith("d") else 1
+        week = f"{(captured - dt.timedelta(days=days - 1)):%Y-%m-%d}~{captured:%Y-%m-%d}"
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}~\d{4}-\d{2}-\d{2}", week):
+        die("--week 는 YYYY-MM-DD~YYYY-MM-DD")
+    items = []
+    for r in rows[1:]:
+        if not r or not r[0].strip():
+            continue
+        r = (r + [""] * 6)[:6]
+        link = r[5].strip()
+        if link.startswith("./"):
+            link = "https://trends.google.com/trends/" + link[2:]
+        items.append({"keyword": r[0].strip(), "bucket": r[1].strip(), "start": parse_when(r[2]),
+                      "end": parse_when(r[3]), "ongoing": not r[3].strip(),
+                      "related": [x.strip() for x in r[4].split(",") if x.strip()],
+                      "explore_url": link, "trends_url": link, "news_title": None, "news_url": None})
+    w = Path(a.workdir)
+    out = w / "raw" / f"gt_{a.category}_{geo.lower()}_{ymd}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    doc = {"source": f"Google Trends 급상승 · 내보내기 CSV ({src.name})", "export_file": src.name,
+           "geo": geo.upper(), "hours": span, "category": a.category,
+           "captured_at": f"{captured:%Y-%m-%dT%H:%M}", "week": week, "items": items}
+    out.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+    keep = w / "weekly" / week.replace("~", "_")
+    keep.mkdir(parents=True, exist_ok=True)
+    if src.resolve() != (keep / src.name).resolve():
+        shutil.copy2(src, keep / src.name)
+    print(f"✓ {out.relative_to(w)} · {len(items)}행 (진행 중 {sum(i['ongoing'] for i in items)}) · "
+          f"원본 보관 weekly/{keep.name}/{src.name}")
+
+
+def cmd_add_news(a):
+    p = Path(a.gt)
+    d = load_json(p)
+    hit = [x for x in d["items"] if x["keyword"] == a.keyword]
+    if not hit:
+        die(f"{p.name} 에 '{a.keyword}' 행이 없습니다")
+    hit[0]["news_url"] = a.url
+    hit[0]["news_title"] = a.title or hit[0].get("news_title")
+    p.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"✓ {a.keyword} · 뉴스 링크 기록")
+
+
+def near(q, s):
+    """글자가 서로 포함되는가 · 한 글자 말은 완전히 같을 때만 (예: '약' 이 '양념약' 에 붙지 않게)"""
+    if not q or not s:
+        return False
+    if q == s:
+        return True
+    return (len(q) >= 2 and q in s) or (len(s) >= 2 and s in q)
+
+
 def cmd_filter(a):
     b = brand_rows(a.workdir, a.brand)
     terms = {r["keyword"] for r in b["rows"]} | {r["line"] for r in b["rows"] if r["line"] != "-"}
@@ -67,18 +181,20 @@ def cmd_filter(a):
         rel[k.strip()] = [r if isinstance(r, str) else r.get("keyword", "") for r in d]
     kept = []
     for it in gt["items"]:
-        q = squash(it["keyword"])
-        text = sorted(t for t, s in tq.items() if s and (q in s or s in q))
+        qs = [squash(it["keyword"])] + [squash(x) for x in it.get("related", [])]
+        text = sorted(t for t, s in tq.items() if any(near(q, s) for q in qs))
         related = sorted({t for r in rel.get(it["keyword"], []) for t, s in tq.items() if s and s in squash(r)})
         if text or related:
-            kept.append({"keyword": it["keyword"], "bucket": it.get("bucket"), "news_url": it.get("news_url"),
+            kept.append({"keyword": it["keyword"], "bucket": it.get("bucket"), "start": it.get("start"),
+                         "news_url": it.get("news_url"), "explore_url": it.get("explore_url") or it.get("trends_url"),
                          "match_text": text[:8], "match_related": related[:8]})
     if not kept:
         L = load_json(HERE.parent / "labels" / f"regular-check.{a.lang}.json")
         print(L["w_none"])
         sys.exit(3)
     print(json.dumps({"source": gt.get("source"), "captured_at": gt.get("captured_at"),
-                      "total": len(gt["items"]), "kept": kept}, ensure_ascii=False, indent=1))
+                      "total": len(gt["items"]), "kept": kept,
+                      "next": "남은 행만 상세 화면(explore_url)을 열어 뉴스 링크를 add-news 로 적는다"}, ensure_ascii=False, indent=1))
 
 
 # ───────────────────────── 렌더 ─────────────────────────
@@ -349,13 +465,24 @@ def main():
     s.add_argument("--brand")
     s.add_argument("--lang", default="kr", choices=["kr", "jp", "us"])
     s.add_argument("--related", nargs="*")
+    s = sp.add_parser("import-trends")
+    s.add_argument("--workdir", required=True)
+    s.add_argument("--csv", required=True)
+    s.add_argument("--category", required=True, help="분야 이름 · 예: food, all")
+    s.add_argument("--week", help="YYYY-MM-DD~YYYY-MM-DD · 기본은 파일 시각에서 거꾸로 7일")
+    s = sp.add_parser("add-news")
+    s.add_argument("--workdir", required=True)
+    s.add_argument("--gt", required=True)
+    s.add_argument("--keyword", required=True)
+    s.add_argument("--url", required=True)
+    s.add_argument("--title")
     s = sp.add_parser("render")
     s.add_argument("--workdir", required=True)
     s.add_argument("--spec", required=True)
     s.add_argument("--lang", default="kr", choices=["kr", "jp", "us"])
     s.add_argument("--terms")
     a = ap.parse_args()
-    {"filter": cmd_filter, "render": cmd_render}[a.cmd](a)
+    {"filter": cmd_filter, "render": cmd_render, "import-trends": cmd_import, "add-news": cmd_add_news}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ MCP 를 부르지 않고 스킬 스크립트를 끝까지 돌려 보는 자료�
 |---|---|
 | `sample/` | `keywords.csv`(입력 예시 50키워드 · 제품라인 3개) · `raw/` · `notes.json`(LLM 이 쓰는 파일의 예시) |
 | `weekly-sample/` | `raw/`(급상승 목록 · 검색 경로 · 클러스터) · `weekly.json` · `ko_terms.json` · `keywords.json` |
+| `trends-export/` | Google Trends 급상승 "내보내기 → CSV" 시험 파일 두 개(12/15 · 한국·지난 7일 · 식음료 17행, 전체 1,047행) · `check.sh` 가 `weekly.py import-trends` → `filter` → `add-news` → `render` → 검사를 돈다 |
 | `simulation/` | 가상의 새미네부엌 김치양념 담당자의 2026년 11월 · `keywords.csv`(고민 묶음 2개 포함 52키워드) · `raw/` · 첫 실행용 `notes-first.json` · 주간 `weekly-1~4.json` · 12월 초 `notes.json` · `actions.csv`(가정한 행사) |
 
 원자료 출처 · 사내 리뷰용 샘플(월간 정기 점검 · 주간 이슈 5판)의 `raw/` 에서 가져왔다. 두 가지만 손댔다.

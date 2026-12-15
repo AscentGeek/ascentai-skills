@@ -1,0 +1,19 @@
+{
+ "_comment": "CSV 내보내기에서 남은 행으로 쓴 주간 사양의 예시 · 판정 문구는 시험용",
+ "brand": "샘표",
+ "week": "2026-12-09~2026-12-15",
+ "captured_at": "2026-12-15",
+ "market": "kr",
+ "issues": [
+  {
+   "keyword": "김치찌개",
+   "source": "category",
+   "gt_file": "gt_food_kr_20261215",
+   "verdict": "via",
+   "summary": "식음료 분야 급상승에 올랐어요. 상세 화면의 뉴스로 사유를 확인해요.",
+   "reason": "등록 키워드 김치찌개와 같은 말이에요.",
+   "check": ["김치찌개", "냉동 김치찌개"],
+   "news": [{"url": "https://trends.google.com/trends/explore?q=%EA%B9%80%EC%B9%98%EC%B0%8C%EA%B0%9C&geo=KR", "title": "Google Trends 상세"}]
+  }
+ ]
+}

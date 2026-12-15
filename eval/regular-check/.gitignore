@@ -5,5 +5,8 @@
 */state_*.json
 */keywords.json
 !weekly-sample/keywords.json
+!trends-export/keywords.json
+trends-export/raw/
+trends-export/weekly/
 */changes.json
 */actions.csv.bak

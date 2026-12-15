@@ -8,7 +8,7 @@ week cannot be looked at again. Each render saves that week's verdicts into `{WO
 and the next monthly report checks them against monthly volume.
 
 **Materials** (use what is available, say which):
-1. Google Trends rising searches, last 7 days, category list (browser · Step W1)
+1. Google Trends rising searches, last 7 days — the exported CSV, or the screen table (browser · Step W1)
 2. `trend_finder` seeded with registered keywords — dated issue records (Step W1b). Seeding with
    the customer's own keywords keeps the noise low; the whole-market ranking is mostly noise
 3. Google Trends Explore daily interest for one or two key terms (browser · Step W1c)
@@ -17,21 +17,73 @@ The weekly page is about this week's rising searches. It does **not** repeat the
 "what changed" or the competitor table. Other countries are reference only; to-dos are written for
 the customer's own market.
 
-## Step W1 — Read Google Trends (browser)
+## Step W1 — Get the Google Trends rising list (browser)
 
-Open the last-7-days rising list for the market and the user's interest category, e.g.
+Open the last-7-days rising list for the market, e.g.
 `https://trends.google.com/trending?geo=KR&hours=168&category=5` (5 = food & drink; ask which
-category when unsure). Copy what the screen shows into `{WORKDIR}/raw/gt_<category>_<market>.json`:
+category when unsure; the all-topics list has no `category`).
 
-```json
-{"source": "<the URL you opened>", "captured_at": "<ISO time>",
- "items": [{"keyword": "...", "bucket": "2만+", "start": "12/10",
-            "news_title": "...", "news_url": "<article URL or null>", "trends_url": "<item URL>"}]}
+**Tell the user before you start**: this step downloads a file to their computer, and the
+download needs their confirmation in the browser. Say which list (market · 7 days · category)
+you will export.
+
+### First choice · export the CSV
+
+Press **내보내기 (Export) → CSV 다운로드**. One file holds the whole filtered list (tested
+2026-12-15: Korea · 7 days · all topics = 1,047 rows in one 220 KB file; food & drink = 17 rows).
+The file is named `trending_<country>_7d_<YYYYMMDD-HHMM>.csv` and has six columns:
+trend · search volume (bucket) · started (to the minute) · ended (empty = still going) ·
+trend breakdown (queries grouped with it) · explore link. **There are no news links and no
+growth-rate column.**
+
+```bash
+python3 "$SKILL_DIR/scripts/weekly.py" import-trends --workdir "$WORKDIR" \
+    --csv "<downloaded file>" --category <food|all|…> [--week YYYY-MM-DD~YYYY-MM-DD]
 ```
 
-Copy only what is on the screen. When an article URL cannot be copied, leave `news_url` null and
-use `trends_url` as the news link. When the category list is thin, the all-topics list may be read
-into a second file — its issues are marked source `all`.
+It writes `raw/gt_<category>_<country>_<YYYYMMDD>.json` and keeps the original CSV in
+`{WORKDIR}/weekly/<week>/` (the week defaults to the 7 days ending on the file's date). Keep these
+folders — a past week's list cannot be downloaded again.
+
+### Fallback · read the table page by page
+
+When the download does not happen (blocked, no file appears), read the table on the screen,
+**turning every page** (the list shows a limited number of rows per page), and save the same
+fields to `raw/gt_<category>_<country>_<YYYYMMDD>.json`:
+
+```json
+{"source": "<the URL you opened>", "captured_at": "<ISO time>", "week": "<YYYY-MM-DD~YYYY-MM-DD>",
+ "items": [{"keyword": "...", "bucket": "2만+", "start": "<as shown>", "related": ["..."],
+            "explore_url": "<item link>", "trends_url": "<item link>", "news_title": null, "news_url": null}]}
+```
+
+Copy only what is on the screen. Say in the report that the list was read from the screen.
+
+### What we learned in testing (2026-12-15)
+
+- **Clicks made by a script** (JavaScript `click()` from a page tool) downloaded the first file only;
+  from the second download on they were blocked. **Real mouse clicks** (a click tool that moves
+  the pointer, or the user clicking) worked every time. Use real clicks for Export, and when it
+  still fails, ask the user to press Export themselves and give you the file.
+- **"클립보드에 복사" (Copy to clipboard)** left the clipboard empty when clicked by a script.
+  Do not rely on it.
+- **The RSS feed** (`trends.google.com/trending/rss?geo=KR`) carries only about 10 items per
+  country — not enough for filtering; do not use it as the list.
+- **Downloading a file needs the user's confirmation.** Announce it before Step W1 and wait.
+
+## Step W1a — Keep the rows that touch us, then open news only for those
+
+Filter first (next step), and **only for the rows that remain**, open the item's detail
+(its `explore_url`, or the row on the rising screen) and copy the news headline and link:
+
+```bash
+python3 "$SKILL_DIR/scripts/weekly.py" add-news --workdir "$WORKDIR" \
+    --gt "$WORKDIR/raw/gt_<...>.json" --keyword "<rising term>" --url "<article URL>" --title "<headline>"
+```
+
+This writes the link into the raw file, so the page's link check can find it. Never open the
+detail of every row — the all-topics list has a thousand. When no article link can be copied,
+use the `explore_url` as the news link and say so.
 
 ## Step W1b — Issue records seeded by registered keywords
 
@@ -66,7 +118,8 @@ python3 "$SKILL_DIR/scripts/weekly.py" filter --workdir "$WORKDIR" --gt "$WORKDI
     [--brand "<brand>"] [--related "<rising term>=$WORKDIR/raw/if_w_<n>.json" ...]
 ```
 
-An item stays when it shares text with a registered keyword or product line, or when its related
+An item stays when it — or a query grouped with it in the export's trend breakdown — shares text
+with a registered keyword or product line (one-character terms must match exactly), or when its related
 searches (an `intent_finder` result saved for that rising term — ask before spending on it) contain
 a registered keyword. **Exit 3 prints one line saying nothing is attached — say that line and stop
 the weekly part.** Do not pad the page.

@@ -43,7 +43,8 @@ Never hand-write the HTML or type a number into the page.
 - ListeningMind MCP connected. Do not ask for an API key or look for one.
 - Python 3 standard library only.
 - Weekly issues only: a browser tool (Claude in Chrome or similar). Without one, skip the weekly
-  part and say so in one line.
+  part and say so in one line. The weekly step **downloads a CSV file** from Google Trends —
+  tell the user before running it, since the download needs their confirmation.
 
 ## Inputs
 
