@@ -1,0 +1,39 @@
+{
+ "brand": "새미네부엌",
+ "week": "2026-11-23~2026-11-30",
+ "captured_at": "2026-11-30",
+ "market": "kr",
+ "daily": {
+  "file": "gt_daily",
+  "term": "절임배추"
+ },
+ "issues": [
+  {
+   "keyword": "배추 10 포기 김장",
+   "source": "issue_log",
+   "tf_file": "tf_kimjang_score",
+   "verdict": "via",
+   "summary": "",
+   "reason": "열 포기 분량을 찾아요. 소량과 대량 사이예요."
+  },
+  {
+   "keyword": "김장 가격",
+   "source": "issue_log",
+   "tf_file": "tf_kimjang_score",
+   "verdict": "via",
+   "summary": "",
+   "reason": "4인 가족 김장 비용 조사가 나왔어요. 비용 부담은 소량 김장 메시지의 근거가 돼요."
+  },
+  {
+   "keyword": "편스토랑 이찬원황윤성",
+   "source": "issue_log",
+   "tf_file": "tf_kimjang_score",
+   "verdict": "none",
+   "summary": "",
+   "reason": "방송에서 수백 포기 김장에 도전했어요. 화제지만 제품과 붙은 검색은 없어요."
+  }
+ ],
+ "todo": [
+  "12월 콘텐츠에 \"남은 양념 활용\"과 함께 비용 얘기를 써요."
+ ]
+}

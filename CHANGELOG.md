@@ -18,6 +18,8 @@
 표로 갱신**한다. `standalone: true` 이고 기준값·열 구성·묶음 이름은 `scripts/config.json` 에 있다.
 화면의 숫자는 전부 `data-src` 를 달고 `scripts/verify.py` 가 원자료와 다시 대조한다.
 MCP 없이 재현하는 샘플은 `eval/regular-check/run.sh`, 예시 페이지는 `examples/lm-regular-check/`.
+같은 날 가상의 담당자로 한 달을 돌린 시뮬레이션 결과(월간 보고는 다음 달 초에만 · 고민 묶음 · 주간 판정의 저장과
+월간 후속 · 한 일 전후의 작년·카테고리 비교 · 목록 추가 제안 · 한국 연령·성별)를 반영했다 — 스킬 `CHANGELOG.md` 참고.
 
 ---
 

@@ -1,0 +1,46 @@
+{
+ "brand": "새미네부엌",
+ "week": "2026-11-09~2026-11-15",
+ "captured_at": "2026-11-15",
+ "market": "kr",
+ "daily": {
+  "file": "gt_daily",
+  "term": "절임배추"
+ },
+ "issues": [
+  {
+   "keyword": "김장 밀 키트",
+   "source": "issue_log",
+   "tf_file": "tf_yangnyeom_score",
+   "verdict": "direct",
+   "summary": "",
+   "reason": "양념과 재료를 묶어 파는 형태예요. 김치양념과 같은 고객을 두고 경쟁해요.",
+   "check": [
+    "김장 밀키트"
+   ],
+   "add_terms": [
+    "김장 밀키트"
+   ]
+  },
+  {
+   "keyword": "네이버 김장 대전",
+   "source": "issue_log",
+   "tf_file": "tf_kimjang_score",
+   "verdict": "via",
+   "summary": "",
+   "reason": "네이버 장보기 행사예요. 행사 기간에 김치양념 검색광고 노출을 확인할 만해요."
+  },
+  {
+   "keyword": "배추 40 포기 양념",
+   "source": "issue_log",
+   "tf_file": "tf_kimjang_score",
+   "verdict": "none",
+   "summary": "",
+   "reason": "대량 김장 양념 레시피예요. 소량용 제품과 대상이 달라요."
+  }
+ ],
+ "todo": [
+  "등록 키워드에 \"김장 밀키트\"를 지켜보는 것으로 추가해요.",
+  "행사 기간 새미네마켓 노출을 확인해요."
+ ]
+}

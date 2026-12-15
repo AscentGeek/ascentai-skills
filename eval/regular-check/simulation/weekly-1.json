@@ -1,0 +1,43 @@
+{
+ "brand": "새미네부엌",
+ "week": "2026-11-01~2026-11-08",
+ "captured_at": "2026-11-08",
+ "market": "kr",
+ "daily": {
+  "file": "gt_daily",
+  "term": "절임배추"
+ },
+ "issues": [
+  {
+   "keyword": "김장 배추 가격 전망",
+   "source": "issue_log",
+   "tf_file": "tf_kimjang_score",
+   "verdict": "via",
+   "summary": "",
+   "reason": "배추가 싸지면 직접 담그는 쪽이 늘 수 있어요. 소량 김장 메시지를 낼 근거가 돼요.",
+   "check": [
+    "절임배추",
+    "김장"
+   ]
+  },
+  {
+   "keyword": "토깽이 아주머니 김장김치",
+   "source": "issue_log",
+   "tf_file": "tf_kimjang_score",
+   "verdict": "watch",
+   "summary": "",
+   "reason": "유튜브 레시피가 화제예요. 직접 만드는 양념 쪽 흐름이라 우리 제품과는 반대편이에요."
+  },
+  {
+   "keyword": "괴산김장축제",
+   "source": "issue_log",
+   "tf_file": "tf_kimjang_score",
+   "verdict": "none",
+   "summary": "",
+   "reason": "지역 축제예요. 제품과 붙은 검색이 없어요."
+  }
+ ],
+ "todo": [
+  "\"알배추 한 포기\" 메시지에 배추값 하락을 함께 써요."
+ ]
+}

@@ -24,7 +24,7 @@ from xml.etree import ElementTree as ET
 HERE = Path(__file__).resolve().parent
 CFG = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
 SKILL = {"name": "__SKILL_NAME__", "version": "__SKILL_VERSION__"}
-GROUPS = ("ours", "competitor", "category", "watch")
+GROUPS = ("ours", "competitor", "category", "watch", "concern")
 
 
 def die(msg):
@@ -102,6 +102,8 @@ def alias_map(section):
     for k, vals in CFG[section].items():
         if k.startswith("_"):
             continue
+        if not isinstance(vals, list):
+            continue
         for v in vals:
             out[norm_key(v)] = k
     return out
@@ -124,8 +126,11 @@ def cmd_ingest(a):
         if not kw:
             continue
         g = gmap.get(norm_key(rec.get("group", "")))
+        concern = ""
+        if not g and any(norm_key(rec.get("group", "")).startswith(norm_key(x)) for x in CFG["concern_prefixes"]["values"]):
+            g, concern = "concern", rec.get("group", "")
         if not g:
-            problems.append(f"{i}행 '{kw}': 묶음 값 '{rec.get('group', '')}' 을 모릅니다 (우리/경쟁사/카테고리/지켜보는 것)")
+            problems.append(f"{i}행 '{kw}': 묶음 값 '{rec.get('group', '')}' 을 모릅니다 (우리/경쟁사/카테고리/지켜보는 것/고민 …)")
             continue
         brand = rec.get("brand") or a.brand or "brand"
         if a.brands and brand not in a.brands:
@@ -136,7 +141,7 @@ def cmd_ingest(a):
         if key in b["_seen"]:
             continue
         b["_seen"].add(key)
-        b["rows"].append({"line": line, "group": g, "item": rec.get("item", ""), "keyword": kw})
+        b["rows"].append({"line": line, "group": g, "item": rec.get("item", ""), "keyword": kw, "concern": concern})
     if problems:
         die("목록을 고쳐 주세요:\n  " + "\n  ".join(problems[:20]))
     if not brands:
@@ -151,7 +156,9 @@ def cmd_ingest(a):
     for b in brands.values():
         lines = sorted({r["line"] for r in b["rows"]})
         cnt = {g: sum(r["group"] == g for r in b["rows"]) for g in GROUPS}
-        print(f"✓ {b['brand']}: 키워드 {len(b['rows'])}개 · 제품라인 {len(lines)}개 {lines} · 묶음 {cnt}")
+        concerns = list(dict.fromkeys(r["concern"] for r in b["rows"] if r.get("concern")))
+        print(f"✓ {b['brand']}: 키워드 {len(b['rows'])}개 · 제품라인 {len(lines)}개 {lines} · 묶음 {cnt}"
+              + (f" · 고민 {concerns}" if concerns else ""))
 
 
 def load_keywords(w):
@@ -198,7 +205,7 @@ def cmd_request(a):
     rq.mkdir(exist_ok=True)
     for i in range(0, len(kws), batch):
         n = i // batch + 1
-        params = {"keywords": kws[i:i + batch], "gl": a.market, "data_type": "ads_info"}
+        params = {"keywords": kws[i:i + batch], "gl": a.market, "data_type": CFG["keyword_info_data_type"][a.market]}
         f = rq / f"ki_main_{n:02d}.params.json"
         f.write_text(json.dumps(params, ensure_ascii=False), encoding="utf-8")
         print(f"✓ {f.name} · 키워드 {len(params['keywords'])}개 → 결과는 raw/ki_main_{n:02d}.json")
@@ -215,7 +222,7 @@ class Raw:
         if not self.dir.is_dir():
             die(f"원자료 폴더가 없습니다: {self.dir}")
         files = sorted(self.dir.glob("*.json"), key=lambda p: (not p.stem.startswith("ki_main"), p.stem))
-        self.src, self.cache = {}, {}
+        self.src, self.cache, self.rec = {}, {}, {}
         self.main = set()
         for p in files:
             d = self.load(p.stem)
@@ -224,6 +231,7 @@ class Raw:
                     k = r.get("keyword")
                     if k and k not in self.src:
                         self.src[k] = (p.stem, {m["month"]: vol(m) for m in r.get("monthly_volume") or []})
+                        self.rec[k] = r
                 if p.stem.startswith("ki_main"):
                     self.main.add(p.stem)
         if not self.main:
@@ -266,6 +274,11 @@ def shift(month, n):
 
 def pct(a, b):
     return round((a / b - 1) * 100)
+
+
+def fmt_ratio(x):
+    """배수 표기 · 10 이상은 정수, 0.1 미만은 소수 둘째 자리 (0.0배 가 나오지 않게)"""
+    return f"{x:.0f}" if x >= 10 else (f"{x:.1f}" if x >= 0.1 else f"{x:.2f}")
 
 
 def bucket_idx(v):
@@ -336,9 +349,11 @@ class Brand:
             cand.append((ratio * math.log10(a) * w.get(r["group"], 1), r))
         cand.sort(key=lambda x: -x[0])
         out, per, pair = [], {}, set()
+        # 제품라인이 적으면 줄 상한을 넓힌다 (제품라인 하나면 max_changes 줄까지)
+        cap = max(t["max_per_line"], math.ceil(t["max_changes"] / max(len(self.lines), 1)))
         for _, r in cand:
             # 한 제품라인 안에서 같은 묶음은 한 줄만 · 제품라인당 max_per_line 줄까지
-            if per.get(r["line"], 0) >= t["max_per_line"] or (r["line"], r["group"]) in pair:
+            if per.get(r["line"], 0) >= cap or (r["line"], r["group"]) in pair:
                 continue
             per[r["line"]] = per.get(r["line"], 0) + 1
             pair.add((r["line"], r["group"]))
@@ -411,6 +426,41 @@ class R:
             return f"{html.escape(self.L['last_prefix'])} {self.SUM(items, b.last)}"
         return num(f"{pct(a, c):+d}%", {"k": "sumpct", "i": items, "a": b.now, "b": b.last})
 
+    def RATIO(self, k, a, b):
+        """b 달 → a 달 배수 · b 달 값이 작으면 두 값을 나란히"""
+        s = self.b.raw.src[k][1]
+        x, y = s.get(a, 0), s.get(b, 0)
+        if y < CFG["thresholds"]["small_base"]:
+            return f"{self.V(k, b)} → {self.V(k, a)}"
+        return num(html.escape(self.L["ratio_fmt"].replace("{x}", fmt_ratio(x / y))), {"k": "ratio", "f": self.b.f(k), "q": k, "a": a, "b": b})
+
+    def SUMRATIO(self, items, a, b):
+        x = sum(self.b.raw.src[k][1].get(a, 0) for _, k in items)
+        y = sum(self.b.raw.src[k][1].get(b, 0) for _, k in items)
+        if y < CFG["thresholds"]["small_base"]:
+            return f"{self.SUM(items, b)} → {self.SUM(items, a)}"
+        return num(html.escape(self.L["ratio_fmt"].replace("{x}", fmt_ratio(x / y))), {"k": "sumratio", "i": items, "a": a, "b": b})
+
+    def DEMO(self, k, fld):
+        d = (self.b.raw.rec.get(k) or {}).get("demography") or {}
+        if fld not in d or d[fld] is None:
+            return None
+        return num(f"{round(d[fld])}%", {"k": "demo", "f": self.b.f(k), "q": k, "fld": fld})
+
+    def WHO(self, k):
+        """누가 찾나 · 여성 비중과 가장 큰 연령대 (한국만 · data_type=all)"""
+        d = (self.b.raw.rec.get(k) or {}).get("demography") or {}
+        ages = [x for x in ("a0_ratio", "a13_ratio", "a20_ratio", "a25_ratio", "a30_ratio", "a40_ratio", "a50_ratio") if d.get(x) is not None]
+        if not ages or d.get("f_gender_ratio") is None:
+            return "—"
+        top = max(ages, key=lambda x: d[x])
+        return (f'{html.escape(self.L["who_female"])} {self.DEMO(k, "f_gender_ratio")} · '
+                f'{html.escape(self.L["age_" + top.split("_")[0]])} {self.DEMO(k, top)}')
+
+    def CFGS(self, sec, key):
+        v = CFG[sec][key]
+        return num(f"{v:,}", {"k": "cfg", "sec": sec, "key": key})
+
     def CFGV(self, key):
         v = CFG["thresholds"][key]
         t = f"{v:,}%" if key == "change_pct" else f"{v:,}"
@@ -428,7 +478,7 @@ class R:
                 f'<circle cx="{w - 2}" cy="{h - 3 - (h - 6) * d[-1] / mx:.1f}" r="2.5" class="dot"/></svg>')
 
 
-TOKEN = re.compile(r"\[\[(v|yoy|mom|link):(.+?)\]\]")
+TOKEN = re.compile(r"\[\[(v|yoy|mom|link|sum|sumyoy|demo|ratio):(.+?)\]\]")
 LOOSE = re.compile(r"\d{1,3}(?:,\d{3})+|\d{3,}|\d+(?:\.\d+)?\s*%")
 
 
@@ -451,6 +501,37 @@ def rich(text, r, lang, where):
         if kind == "link":
             url, _, label = arg.partition("|")
             out.append(f'<a class="src" href="{html.escape(url.strip())}" target="_blank" rel="noopener">{plain(label.strip() or url)}</a>')
+        elif kind in ("sum", "sumyoy"):
+            # [[sum:키워드1;키워드2]] · [[sum:키워드1;키워드2:YYYY-MM]] · 48개월 값이 같은 오타 변형은 한 번만 더한다
+            body, month = arg, None
+            mm = re.search(r":(\d{4}-\d{2})$", arg)
+            if mm:
+                body, month = arg[:mm.start()], mm.group(1)
+            items, seen = [], set()
+            for kw in [x.strip() for x in body.split(";") if x.strip()]:
+                k = r.b.raw.find(kw)
+                if not k:
+                    die(f"notes.json {where}: 원자료에 없는 키워드 '{kw}'")
+                sig = json.dumps(sorted(r.b.raw.src[k][1].items()))
+                if sig in seen and any(r.b.raw.src[k][1].values()):
+                    continue
+                seen.add(sig)
+                items.append([r.b.f(k), k])
+            out.append(r.SUM(items, month) if kind == "sum" else r.SUMCH(items))
+        elif kind == "demo":
+            kw, _, fld = arg.rpartition(":")
+            k = r.b.raw.find(kw.strip())
+            v = r.DEMO(k, fld.strip()) if k else None
+            if v is None:
+                die(f"notes.json {where}: '{kw}' 의 {fld} 연령·성별 값이 원자료에 없습니다 (한국 · data_type=all 만 있음)")
+            out.append(v)
+        elif kind == "ratio":
+            # [[ratio:키워드:YYYY-MM:YYYY-MM]] · 뒤 달 → 앞 달 배수
+            parts = arg.split(":")
+            k = r.b.raw.find(parts[0].strip())
+            if not k or len(parts) != 3:
+                die(f"notes.json {where}: ratio 토큰은 [[ratio:키워드:이후 달:이전 달]] 입니다 → {arg!r}")
+            out.append(r.RATIO(k, parts[1].strip(), parts[2].strip()))
         else:
             kw, _, month = arg.partition(":") if kind == "v" else (arg, "", "")
             k = r.b.raw.find(kw.strip())
@@ -566,6 +647,9 @@ details[open] .more .o,details:not([open]) .more .c{display:none}
 .ev dt{font-weight:600;color:var(--muted);white-space:nowrap}.ev dd{margin:0;min-width:0;overflow-wrap:anywhere}
 a.src{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
 .note{border-left:3px solid var(--line);padding:2px 0 2px 14px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+.ans{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.ans h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.addl{margin:0;padding-left:18px}
 textarea{width:100%;font:12px var(--mono);background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px}
 @media (max-width:560px){.ev{grid-template-columns:1fr}.chg li{grid-template-columns:1fr}.chg .k{grid-row:auto;grid-column:1;text-align:left}}
 """
@@ -593,7 +677,7 @@ def gname(L, g):
     return L[f"g_{g}"]
 
 
-def render(b, L, lang, notes, prev_run, prev_state_b, actions, run_at, csv_text, state_text, has_item):
+def render(b, L, lang, notes, prev_run, prev_state_b, actions, run_at, csv_text, state_text, has_item, weeks=()):
     r = R(b, L)
     esc = html.escape
     t = CFG["thresholds"]
@@ -642,6 +726,67 @@ def render(b, L, lang, notes, prev_run, prev_state_b, actions, run_at, csv_text,
              + (f'<ul class="chg">{"".join(li)}</ul>' if li else f'<p class="muted">{esc(L["s1_empty"])}</p>')
              + f'<p class="small muted">{fill(L["s1_note"], small_base=r.CFGV("small_base"))}'
              + (f' {esc(L["s1_band_note"])}' if b.market in CFG["bucket_markets"] else "") + '</p></section>')
+
+    # 고민에 대한 답 · 고민 묶음(질문 단위)마다 키워드 표 + 묶음 합계 + LLM 의 답과 근거 강도
+    concerns = list(dict.fromkeys(x["concern"] for x in b.rows if x.get("concern")))
+    if concerns:
+        ans = notes.get("concerns", {})
+        for name in ans:
+            if name not in concerns:
+                die(f"notes.json concerns: '{name}' 는 키워드 목록의 고민 묶음이 아닙니다 · 있는 것: {concerns}")
+        cards = []
+        for name in concerns:
+            rs = [x for x in b.rows if x.get("concern") == name]
+            items = b.sum_items(rs)
+            trs = "".join(f'<tr><td>{esc(x["keyword"])}' + (f' <span class="tag">{esc(L["dup_tag"])}</span>' if x["dup_of"] else "")
+                          + f'</td><td class="r">{r.V(x["rk"])}</td><td class="r">{r.V(x["rk"], b.last) if x["rk"] else "—"}</td>'
+                          f'<td class="r">{r.CH(x["rk"])}</td><td>{r.WHO(x["rk"]) if x["rk"] else "—"}</td></tr>' for x in rs)
+            if items:
+                trs += (f'<tr class="tot"><td>{esc(L["total_row"])}</td><td class="r">{r.SUM(items)}</td><td class="r">{r.SUM(items, b.last)}</td>'
+                        f'<td class="r">{r.SUMCH(items)}</td><td></td></tr>')
+            a = ans.get(name)
+            if a:
+                grade = a.get("grade", "weak")
+                if grade not in ("strong", "medium", "weak"):
+                    die(f"notes.json concerns[{name}].grade 는 strong / medium / weak 중 하나여야 합니다")
+                head = f'<span class="lv {grade}">{esc(L["grade_" + grade])}</span>'
+                body = (f'<p>{rich(a.get("answer", ""), r, lang, f"concerns[{name}].answer")}</p>'
+                        + "".join(f'<p class="small">{rich(t, r, lang, f"concerns[{name}].evidence")}</p>' for t in a.get("evidence", [])))
+            else:
+                head, body = "", f'<p class="muted">{esc(L["concern_unanswered"])}</p>'
+            cards.append(f'<div class="ans"><h3>{esc(name)} {head}</h3>{body}<div class="scroll"><table><thead><tr><th>{esc(L["th_keyword"])}</th>'
+                         f'<th class="r">{esc(L["th_now"])}</th><th class="r">{esc(L["th_last"])}</th><th class="r">{esc(L["th_yoy"])}</th><th>{esc(L["th_who"])}</th></tr></thead>'
+                         f'<tbody>{trs}</tbody></table></div></div>')
+        o.append(f'<section id="sq"><h2 class="chap"><span class="n">0</span><span>{esc(L["sq_title"])} <small>{esc(L["sq_sub"])}</small></span></h2>'
+                 + "".join(cards) + f'<p class="small muted">{esc(L["sq_note"])}</p></section>')
+
+    # 이번 달·다음 달에 올 것 · 작년 같은 달 전후의 배수 (철이 있는 검색의 예고)
+    n1, n2 = shift(b.now, 1), shift(b.now, 2)
+    l0, l1, l2 = shift(b.now, -12), shift(n1, -12), shift(n2, -12)
+    sea = CFG["season"]
+    cand = []
+    for x in b.rows:
+        k = x["rk"]
+        if not k or x["dup_of"]:
+            continue
+        sr = b.raw.src[k][1]
+        v0, v1, v2 = sr.get(l0, 0), sr.get(l1, 0), sr.get(l2, 0)
+        if v0 < t["small_base"] or v1 < t["small_base"]:
+            continue
+        sc = max(abs(math.log(v1 / v0)), abs(math.log(v2 / v1)) if v2 >= t["small_base"] else 0)
+        if sc >= math.log(sea["ratio"]):
+            cand.append((sc * math.log10(max(v0, v1, v2)), x))
+    cand.sort(key=lambda z: -z[0])
+    if cand:
+        trs = "".join(f'<tr><td>{esc(x["keyword"])}</td><td class="r">{r.V(x["rk"], l0)}</td><td class="r">{r.V(x["rk"], l1)}</td>'
+                      f'<td class="r">{r.RATIO(x["rk"], l1, l0)}</td><td class="r">{r.V(x["rk"], l2)}</td><td class="r">{r.RATIO(x["rk"], l2, l1)}</td></tr>'
+                      for _, x in cand[:sea["top_n"]])
+        fc = (f'<div class="scroll"><table><thead><tr><th>{esc(L["th_keyword"])}</th><th class="r">{tm(l0)}</th><th class="r">{tm(l1)}</th>'
+              f'<th class="r">{esc(L["th_ratio"])}</th><th class="r">{tm(l2)}</th><th class="r">{esc(L["th_ratio"])}</th></tr></thead><tbody>{trs}</tbody></table></div>')
+    else:
+        fc = f'<p class="muted">{esc(L["sf_empty"])}</p>'
+    o.append(f'<section id="sf"><h2 class="chap"><span class="n">0</span><span>{fill(L["sf_title"], m1=tm(n1), m2=tm(n2))} <small>{esc(L["sf_sub"])}</small></span></h2>'
+             + fc + f'<p class="small muted">{fill(L["sf_note"], ratio=r.CFGS("season", "ratio"))}</p></section>')
 
     # 2 우리 대 경쟁사
     unit = "item" if has_item and any(x["item"] for x in b.rows) else "line"
@@ -701,8 +846,34 @@ def render(b, L, lang, notes, prev_run, prev_state_b, actions, run_at, csv_text,
     sec = [f'<section id="s4"><h2 class="chap"><span class="n">4</span><span>{esc(L["s4_title"])} <small>{esc(L["s4_sub"])}</small></span></h2>']
     pw = (prev_state_b or {}).get("watch", [])
     fol = notes.get("followups", {})
-    if not prev_run and not actions:
+    if not prev_run and not actions and not weeks:
         sec.append(f'<p class="muted">{esc(L["s4_first"])}</p>')
+    # 주간에서 본 것의 후속 · 이 달에 걸친 주간 이슈를 월 검색량으로 확인
+    wk = [w for w in weeks if w.get("from", "")[:7] <= b.now <= w.get("to", "")[:7]]
+    if wk:
+        trs = []
+        for w in wk:
+            for it in w.get("issues", []):
+                if it.get("verdict") in ("none",):
+                    continue
+                if not it.get("check"):
+                    continue
+                ks = [b.raw.find(q) for q in it["check"]]
+                items = [[b.f(k), k] for k in dict.fromkeys(k for k in ks if k)]
+                if not items:
+                    status, vals = "not_listed", "—"
+                else:
+                    a_ = sum(b.raw.src[k][1].get(b.now, 0) for _, k in items)
+                    c_ = sum(b.raw.src[k][1].get(b.last, 0) for _, k in items)
+                    up = (a_ >= t["small_base"]) if c_ < t["small_base"] else (pct(a_, c_) >= t["change_pct"])
+                    status = "confirmed" if up else "not_up"
+                    vals = ", ".join(f'{esc(k)} {r.V(k)} ({r.CH(k)})' for _, k in items)
+                trs.append(f'<tr><td>{tm(w["from"])}~{tm(w["to"])}</td><td>{esc(it["keyword"])} <span class="tag">{esc(L["w_verdict_" + it["verdict"]])}</span></td>'
+                           f'<td class="cell">{vals}</td><td><span class="lv {"strong" if status == "confirmed" else "none"}">{esc(L["wf_" + status])}</span></td></tr>')
+        if trs:
+            sec.append(f'<h3>{esc(L["s4_weekly"])}</h3><div class="scroll"><table><thead><tr><th>{esc(L["th_week"])}</th><th>{esc(L["th_issue"])}</th>'
+                       f'<th>{esc(L["th_monthly"])}</th><th>{esc(L["th_status"])}</th></tr></thead><tbody>{"".join(trs)}</tbody></table></div>'
+                       f'<p class="small muted">{fill(L["s4_weekly_note"], change_pct=r.CFGV("change_pct"))}</p>')
     if pw:
         trs = []
         for wi in pw:
@@ -715,27 +886,35 @@ def render(b, L, lang, notes, prev_run, prev_state_b, actions, run_at, csv_text,
                    f'<th class="r">{esc(L["th_then"])}</th><th class="r">{esc(L["th_now"])}</th><th class="r">{esc(L["th_yoy"])}</th><th>{esc(L["th_check"])}</th><th>{esc(L["th_note"])}</th></tr></thead>'
                    f'<tbody>{"".join(trs)}</tbody></table></div>')
     if actions:
+        # 한 일의 전후 · 지난달 대비만 보지 않는다. 작년 같은 기간의 배수와 같은 제품라인 카테고리의 배수를 나란히
         trs = []
         for ac in actions:
             am = ac["date"][:7]
             before = shift(am, -1)
-            done = am < b.now
-            kcells_b, kcells_a = [], []
-            lines = set()
+            done = am <= b.now
+            lines, cells = set(), []
             for kw in ac["keywords"]:
                 k = b.raw.find(kw)
                 row = next((x for x in b.rows if x["rk"] == k), None)
                 if row:
                     lines.add(row["line"])
-                kcells_b.append(f'<div>{esc(kw)} {r.V(k, before)}</div>')
-                kcells_a.append(f'<div>{esc(kw)} {r.V(k) if done else esc(L["pending"])}</div>')
-            comp = b.sum_items([x for x in b.rows if x["group"] == "competitor" and x["line"] in lines])
-            compc = (f'{r.SUM(comp, before)} → {r.SUM(comp) if done else esc(L["pending"])}' if comp else "—")
-            trs.append(f'<tr><td>{tm(ac["date"])}</td><td>{esc(ac["what"])}</td><td class="cell">{"".join(kcells_b)}</td>'
-                       f'<td class="cell">{"".join(kcells_a)}</td><td>{compc}</td></tr>')
+                if not k:
+                    cells.append((f'{esc(kw)} {esc(L["not_found"])}', "—", "—"))
+                elif not done:
+                    cells.append((f'{esc(kw)} {r.V(k, before)} → {esc(L["pending"])}', "—", "—"))
+                else:
+                    cells.append((f'{esc(kw)} {r.V(k, before)} → {r.V(k, am)}', r.RATIO(k, am, before), r.RATIO(k, shift(am, -12), shift(before, -12))))
+            cat = b.sum_items([x for x in b.rows if x["group"] == "category" and x["line"] in lines])
+            if cat and done:
+                catc = (f'{r.SUMRATIO(cat, am, before)} · {esc(L["last_prefix"])} {r.SUMRATIO(cat, shift(am, -12), shift(before, -12))}')
+            else:
+                catc = "—"
+            trs.append(f'<tr><td>{tm(ac["date"])}</td><td>{esc(ac["what"])}</td><td class="cell">{"".join(f"<div>{c[0]}</div>" for c in cells)}</td>'
+                       f'<td class="cell">{"".join(f"<div>{c[1]}</div>" for c in cells)}</td><td class="cell">{"".join(f"<div>{c[2]}</div>" for c in cells)}</td>'
+                       f'<td>{catc}</td></tr>')
         sec.append(f'<h3>{esc(L["s4_actions"])}</h3><div class="scroll"><table><thead><tr><th>{esc(L["th_date"])}</th><th>{esc(L["th_what"])}</th>'
-                   f'<th>{esc(L["th_before"])}</th><th>{esc(L["th_after"])}</th><th>{esc(L["th_comp"])}</th></tr></thead><tbody>{"".join(trs)}</tbody></table></div>'
-                   f'<p class="small muted">{esc(L["s4_action_note"])}</p>')
+                   f'<th>{esc(L["th_before_after"])}</th><th class="r">{esc(L["th_ratio_this"])}</th><th class="r">{esc(L["th_ratio_last"])}</th><th>{esc(L["th_cat_ratio"])}</th></tr></thead>'
+                   f'<tbody>{"".join(trs)}</tbody></table></div><p class="small muted">{esc(L["s4_action_note"])}</p>')
     sec.append("</section>")
     o.append("".join(sec))
 
@@ -748,6 +927,21 @@ def render(b, L, lang, notes, prev_run, prev_state_b, actions, run_at, csv_text,
                f'<th class="r">{esc(L["th_last"])}</th><th>{esc(L["th_check"])}</th></tr></thead><tbody>{trs}</tbody></table></div>')
     else:
         tbl = f'<p class="muted">{esc(L["s5_empty"])}</p>'
+    # 다음 달 목록에 추가 제안 · 주간에서 새로 본 말과 notes 의 add_terms 중 목록에 없는 것
+    have = {x["keyword"].lower() for x in b.rows}
+    sug = {}
+    for w in wk:
+        for it in w.get("issues", []):
+            for q in it.get("add_terms", []):
+                if q.lower() not in have:
+                    sug.setdefault(q, f'{w["from"]}~{w["to"]}')
+    for q in notes.get("add_terms", []):
+        if q.lower() not in have:
+            sug.setdefault(q, "")
+    if sug:
+        tbl += (f'<h3>{esc(L["s5_add"])}</h3><ul class="addl">'
+                + "".join(f'<li><b>{esc(q)}</b>' + (f' <span class="muted small">{esc(L["s5_add_from"])} {tm(src_)}</span>' if src_ else "") + '</li>' for q, src_ in sug.items())
+                + f'</ul><p class="small muted">{esc(L["s5_add_note"])}</p>')
     o.append(f'<section id="s5"><h2 class="chap"><span class="n">5</span><span>{esc(L["s5_title"])} <small>{esc(L["s5_sub"])}</small></span></h2>{tbl}</section>')
 
     # 6 전체 표
@@ -773,11 +967,14 @@ def render(b, L, lang, notes, prev_run, prev_state_b, actions, run_at, csv_text,
              f'<b>snapshot_{tm(b.now)}.csv</b><textarea readonly rows="8">{esc(csv_text)}</textarea>'
              f'<b>state.json</b><textarea readonly rows="8">{esc(state_text)}</textarea></div></details></section>')
 
+    body = "".join(o)
+    cnt = iter(range(1, 100))
+    body = re.sub(r'<h2 class="chap"><span class="n">\d+</span>', lambda m: f'<h2 class="chap"><span class="n">{next(cnt)}</span>', body)
     title = f'{L["eyebrow"]} · {b.name} · {b.now}'
     return (f'<!doctype html><html lang="{HTML_LANG[lang]}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<meta name="rc-lang" content="{lang}"><meta name="rc-market" content="{b.market}"><meta name="rc-brand" content="{esc(b.name)}">'
             f'<meta name="rc-skill" content="{SKILL["name"]} {SKILL["version"]}">'
-            f'<title>{esc(title)}</title><style>{CSS}</style></head><body><div class="wrap">{"".join(o)}</div><script>{JS}</script></body></html>')
+            f'<title>{esc(title)}</title><style>{CSS}</style></head><body><div class="wrap">{body}</div><script>{JS}</script></body></html>')
 
 
 def new_watch(b, notes, prev_state_b, causes):
@@ -868,7 +1065,14 @@ def cmd_build(a):
     base = base_month(raw, a)
     L = labels(a.lang)
     run_at = a.run_at
-    notes_all = json.loads((w / "notes.json").read_text(encoding="utf-8")) if (w / "notes.json").exists() else {}
+    # 그 달의 검색량은 다음 달에 들어온다 · 월간 보고는 기준 달이 끝난 뒤(다음 달 초)에만 만든다
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", run_at or ""):
+        die("--run-at 은 YYYY-MM-DD 로 적어 주세요")
+    if base >= run_at[:7]:
+        die(f"기준 달 {base} 이 조회 시점 {run_at} 과 같은 달이거나 뒤입니다 · 그 달의 검색량은 다음 달 초에 들어옵니다. "
+            "달 마지막 주에는 주간 이슈 모음까지만 내고, 월간 보고는 다음 달 초에 만드세요")
+    npath = Path(a.notes) if a.notes else w / "notes.json"
+    notes_all = json.loads(npath.read_text(encoding="utf-8")) if npath.exists() else {}
     prev = load_state(w)
     new_actions = read_actions(a.actions)
     state = {"schema": 1, "skill": SKILL["name"], "market": a.market, "lang": a.lang,
@@ -899,15 +1103,16 @@ def cmd_build(a):
         watch = new_watch(b, notes, prev_watch_state, causes)
         values = {x["keyword"]: b.v(x) for x in b.rows if x["rk"]}
         runs = runs + [{"base_month": base, "run_at": run_at, "values": values, "watch": watch}]
-        state["brands"][b.name] = {"runs": runs[-CFG["keep_runs"]:], "watch": watch, "actions": acts}
+        weeks = pb.get("weekly", [])[-CFG["keep_weeks"]:]
+        state["brands"][b.name] = {"runs": runs[-CFG["keep_runs"]:], "watch": watch, "actions": acts, "weekly": weeks}
         csv_text = snapshot_csv(b, L, cols, run_at)
-        outs.append((b, pb, prev_run, prev_watch_state, acts, notes, csv_text))
+        outs.append((b, pb, prev_run, prev_watch_state, acts, notes, csv_text, weeks))
     state_text = json.dumps(state, ensure_ascii=False, indent=1)
-    for b, pb, prev_run, pws, acts, notes, csv_text in outs:
+    for b, pb, prev_run, pws, acts, notes, csv_text, weeks in outs:
         d = w / "out" / slug(b.name)
         d.mkdir(parents=True, exist_ok=True)
         (d / f"snapshot_{base}.csv").write_text(csv_text, encoding="utf-8-sig")
-        page = render(b, L, a.lang, notes, prev_run, pws, acts, run_at, csv_text, state_text, kwj.get("has_item"))
+        page = render(b, L, a.lang, notes, prev_run, pws, acts, run_at, csv_text, state_text, kwj.get("has_item"), weeks)
         (d / f"check_{base}.html").write_text(page, encoding="utf-8")
         print(f"✓ {b.name}: out/{slug(b.name)}/check_{base}.html · snapshot_{base}.csv · 숫자 {page.count('data-src=')}개 · 달라진 것 {len(b.changes())}줄")
     if prev and (w / "state.json").exists():
@@ -937,6 +1142,7 @@ def main():
             s.add_argument("--actions", help="한 일 기록 CSV (날짜, 무엇, 관련 키워드[, 브랜드])")
             s.add_argument("--columns", help="스냅샷 열 id 를 쉼표로 · state.json 에 저장돼 다음 점검도 같은 열")
             s.add_argument("--run-at", required=True, help="조회 시점 YYYY-MM-DD")
+            s.add_argument("--notes", help="LLM 이 쓴 읽기 파일 · 기본 {WORKDIR}/notes.json")
     a = p.parse_args()
     {"ingest": cmd_ingest, "plan": cmd_plan, "request": cmd_request, "changes": cmd_changes, "build": cmd_build}[a.cmd](a)
 

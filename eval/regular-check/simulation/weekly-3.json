@@ -1,0 +1,55 @@
+{
+ "brand": "새미네부엌",
+ "week": "2026-11-16~2026-11-22",
+ "captured_at": "2026-11-22",
+ "market": "kr",
+ "daily": {
+  "file": "gt_daily",
+  "term": "절임배추"
+ },
+ "issues": [
+  {
+   "keyword": "코스트코 김치양념",
+   "source": "issue_log",
+   "tf_file": "tf_yangnyeom_score",
+   "verdict": "direct",
+   "summary": "",
+   "reason": "이슈 기록의 요약이 \"새미네부엌 김치양념 9개가 주요 제품\"이에요. 사람들이 우리 제품을 브랜드 이름 없이 \"코스트코\"로 찾고 있어요.",
+   "check": [
+    "코스트코 김치양념",
+    "코스트코 김장양념"
+   ]
+  },
+  {
+   "keyword": "배추 세 포기 김장",
+   "source": "issue_log",
+   "tf_file": "tf_kimjang_score",
+   "verdict": "direct",
+   "summary": "",
+   "reason": "소량 김장을 찾는 검색이 이슈 기록에 올라왔어요. 담당자의 첫 번째 고민과 닿아요.",
+   "check": [
+    "김치 3포기 양념"
+   ]
+  },
+  {
+   "keyword": "이마트 김장 배추",
+   "source": "issue_log",
+   "tf_file": "tf_yangnyeom_score",
+   "verdict": "via",
+   "summary": "",
+   "reason": "이마트 김장 행사 소식이에요. 배추값이 내렸다는 내용이에요."
+  },
+  {
+   "keyword": "해남절임배추 중국산",
+   "source": "issue_log",
+   "tf_file": "tf_kimjang_score",
+   "verdict": "watch",
+   "summary": "",
+   "reason": "절임배추 원산지 논란이에요. 번지면 직접 절이거나 소량으로 담그는 쪽에 영향이 있을 수 있어요."
+  }
+ ],
+ "todo": [
+  "검색광고와 상세페이지에 \"코스트코 김치양념\", \"코스트코 김장양념\"을 넣고, 포장과 콘텐츠에 브랜드 이름이 보이는지 확인해요.",
+  "\"세 포기\" 분량 레시피를 콘텐츠로 내요."
+ ]
+}

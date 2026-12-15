@@ -10,6 +10,11 @@ WORKDIR="$PWD/regular-check/<customer>"; mkdir -p "$WORKDIR/raw"
 
 If the user uploaded last month's `state.json`, copy it to `{WORKDIR}/state.json` first.
 
+**Timing.** The base month is the last full month in the data. Run the monthly report early in
+the following month; `rc.py build` stops when `--run-at` falls in the base month or before it.
+When the user asks in a month's last week, offer the weekly digest instead and schedule the
+monthly report for the first days of next month.
+
 ## Step 1 — Read the keyword list
 
 Save a pasted list to `{WORKDIR}/keywords_input.tsv` exactly as pasted. Uploaded CSV · TSV · xlsx
@@ -20,7 +25,8 @@ python3 "$SKILL_DIR/scripts/rc.py" ingest --in "<file>" --workdir "$WORKDIR" \
     [--brand "<name, when there is no brand column>"] [--sheet "<sheet>"] [--brands "A,B"]
 ```
 
-It stops and lists the rows to fix when a group value is unknown. Show the user the printed
+It stops and lists the rows to fix when a group value is unknown. Group values starting with
+고민 · 질문 · concern · question · 悩み become **concerns** (the whole value is the concern's name). Show the user the printed
 counts (keywords · product lines · groups per brand) in one short block.
 
 ## Step 2 — Cost, then a yes
@@ -49,7 +55,8 @@ python3 "$SKILL_DIR/scripts/mcp_cache.py" lookup keyword_info \
     --params-file "$WORKDIR/requests/ki_main_NN.params.json" --out "$WORKDIR/raw/ki_main_NN.json"
 ```
 
-On a miss, call `keyword_info` with the file's contents (`keywords` · `gl` · `"data_type": "ads_info"`)
+On a miss, call `keyword_info` with the file's contents (`keywords` · `gl` · `data_type` — `"all"` for
+Korea, which adds age and gender shares; `"ads_info"` for Japan and the US, which have none)
 plus `"response_format": "download_url"`, `user_query`, `"is_skills": true` and
 `"skill_desc": {"name": "__SKILL_NAME__", "version": "__SKILL_VERSION__"}`. Then:
 
@@ -98,6 +105,10 @@ or %) or on causal wording (`causal_words` in config).
 |---|---|
 | `[[v:키워드]]` · `[[v:키워드:2026-10]]` | volume this month · in that month |
 | `[[yoy:키워드]]` · `[[mom:키워드]]` | change vs same month last year · last month (small-base and range rules applied) |
+| `[[sum:키워드1;키워드2]]` · `[[sum:키워드1;키워드2:2025-11]]` | total of several keywords (identical typo variants counted once) |
+| `[[sumyoy:키워드1;키워드2]]` | change of that total vs the same month last year |
+| `[[ratio:키워드:2026-11:2026-10]]` | how many times the later month is of the earlier one |
+| `[[demo:키워드:a50_ratio]]` | an age or gender share (Korea only · `f_gender_ratio`, `a30_ratio` …) |
 | `[[link:URL|이름]]` | a link — the URL must appear in a raw file |
 
 Keywords in tokens must exist in some `raw/ki_*.json`.
@@ -114,8 +125,12 @@ Keywords in tokens must exist in some `raw/ki_*.json`.
                  {"label": "함께 움직인 검색", "text": "X [[v:X]] ([[yoy:X]])"},
                  {"label": "근거 강도", "text": "why this grade"}]
   }],
+  "concerns": {"<concern name as in the list>": {
+    "answer": "a direct answer with tokens", "grade": "strong | medium | weak",
+    "evidence": ["one line per supporting point", "what the data cannot answer"]}},
   "watch": [{"keyword": "...", "check": "what to look at next month"}],
-  "followups": {"<last month's watch keyword>": "one-line reading"}
+  "followups": {"<last month's watch keyword>": "one-line reading"},
+  "add_terms": ["terms worth adding to next month's list"]
 }}}
 ```
 
@@ -125,6 +140,12 @@ Keywords in tokens must exist in some `raw/ki_*.json`.
   `"confirmed": false` the card says **cause not confirmed**; a confirmed cause needs at least one link.
 - Write possibilities ("dates overlap with", "candidates are"), never causation.
 - Without `watch`, last month's list is carried over and unconfirmed causes are added.
+- **Concerns**: answer each concern in one or two sentences first, then the evidence. The page
+  adds the concern's keyword table, their total and "who searches" (Korea) by itself. Say what
+  the listed keywords cannot answer, and put the missing terms in `add_terms`.
+- **First run**: there is nothing to follow up. Write only `watch` (what to check next month);
+  the page shows the baseline and "what comes this month and next".
+- `--notes <file>` reads another notes file (e.g. one per month) instead of `{WORKDIR}/notes.json`.
 
 ## Step 7 — Build
 
@@ -136,6 +157,12 @@ python3 "$SKILL_DIR/scripts/rc.py" build --workdir "$WORKDIR" --market <kr|jp|us
 - `--run-at` is today's date (the retrieval date shown on the page and in the CSV).
 - Action log CSV columns: `날짜,무엇,관련 키워드[,브랜드]` (also `date,what,keywords,brand`); several
   keywords separated by `;`. Logged actions stay in `state.json` for `keep_action_months`.
+  The page compares the month before the action with the action's month, and puts this year's
+  ratio next to **the same period last year** and **the category keywords of the same product
+  line** — seasonal searches always look up against last month alone.
+- Weekly runs saved in `state.json` (see `references/weekly.md`) are followed up automatically:
+  each finding with `check` terms is marked confirmed (up `change_pct` or more on last year, or
+  new), did not grow, or not on the list; `add_terms` from those weeks are suggested for next month.
 - `--columns` maps the user's own form onto column ids (`brand, line, group, item, keyword, now,
   prev, last, yoy, mom, fetched_at, source`). It is saved in `state.json`, so later months keep it.
 - Running the build twice for the same month is safe: the previous month's watch list is taken

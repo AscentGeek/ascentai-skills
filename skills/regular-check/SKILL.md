@@ -25,6 +25,14 @@ metadata:
 The customer brings **their own keyword list** and gets the same table every month, a short
 "what changed" summary, cautious notes on why, and a file the next month continues from.
 
+**When it can run.** A month's search volume arrives early the next month, so the monthly report
+for November is made in early December — never in November's last week (the build refuses it).
+In a month's last week only the weekly issue digest is possible. Say this when the user asks for
+a schedule.
+
+**First run** gives a baseline (last month's values) and "what comes this month and next"
+(last year's month-to-month ratios around the same months). Later runs add the follow-ups.
+
 **Code builds every number, table and page.** `scripts/rc.py` reads the raw MCP files and renders;
 you (the LLM) only fetch data, explain the plan and cost, and write `notes.json` (headlines,
 cause notes, watch list). `scripts/verify.py` re-checks every number and link separately.
@@ -48,12 +56,17 @@ Ask for everything missing **in one message**, then stop until the user answers.
 | Report language | first run | no | language of the request |
 | Output columns (their own monthly report form) | first run | no | `scripts/config.json` default |
 | Weekly issues on/off and interest category | first run | no | **off** |
+| Questions to answer every month (concerns) | first run | no | — |
 | Action log · date, what, related keywords | every month | no | — |
 | Last state file `state.json` | every month after the first | yes if it exists | read from the work folder |
 
 - The list can be pasted (tab or comma separated) or uploaded as CSV · TSV · xlsx. Header names
   in Korean, English or Japanese are accepted (see `headers` in `scripts/config.json`).
-- **Group** must be one of 우리 · 경쟁사 · 카테고리 · 지켜보는 것 (ours · competitor · category · watching).
+- **Group** must be one of 우리 · 경쟁사 · 카테고리 · 지켜보는 것 (ours · competitor · category · watching),
+  **or a concern**: a value starting with 고민 · 질문 · concern · question · 悩み (e.g. `고민 1 소량 김치`).
+  A concern groups the keywords that answer one of the user's questions; the monthly page
+  answers each concern with its keywords, their total and an evidence strength. Suggest concerns
+  when the user describes questions they want answered every month.
 - **Several brands / advertisers in one file**: add a brand column. Each brand gets its own CSV
   and page; one `keyword_info` call covers all of them.
 - **No list yet**: ask for the brand name and product names, draft a list in the three-column
@@ -80,7 +93,11 @@ user turned weekly issues on.
 | 7 | `rc.py build` → CSV · page · `state.json` | code |
 | 8 | `verify.py --stamp` on every page · fix and rebuild until it passes | code |
 | 9 | Hand over: page(s), CSV(s), `state.json` · remind them to keep `state.json` | LLM |
-| W | (weekly on) `references/weekly.md` | browser + MCP + code |
+| W | (weekly on, once a week) `references/weekly.md` · each run is saved into `state.json` | browser + MCP + code |
+
+Weekly findings flow into the next monthly report: "follow-up of weekly findings" checks each
+one against monthly volume (confirmed · did not grow · not on the list), and new terms seen in a
+week become "suggested additions for next month". The user decides whether to add them.
 
 ### Settings live in `scripts/config.json`
 
@@ -165,8 +182,9 @@ Per brand in `{WORKDIR}/out/<brand>/`:
 
 - `snapshot_<YYYY-MM>.csv` — same columns every month (default: product line, group, keyword,
   this month, last month, same month last year, vs last year, vs last month, retrieved, source)
-- `check_<YYYY-MM>.html` — one page: what changed · us vs competitors · causes · follow-up ·
-  next watch list · full table · settings and files
+- `check_<YYYY-MM>.html` — one page: what changed · answers to concerns (with "who searches"
+  in Korea) · what comes this month and next · us vs competitors · causes · follow-up (watch list,
+  weekly findings, action log) · next watch list and suggested additions · full table · settings and files
 - `check_<YYYY-MM>.verify.json` — the check result
 
 And `{WORKDIR}/state.json` — this month's values, watch list and action log for the next run
@@ -178,6 +196,8 @@ And `{WORKDIR}/state.json` — this month's values, watch list and action log fo
 - When the comparison month is below `small_base` (300), **no %** — the two values side by side.
 - In range markets (jp · us) a difference of one step or less is shown as **within the no-change range**.
 - Typo variants that return identical 48-month values are **not added twice** to any total.
+- An action's before/after is never read against last month alone: the page puts this year's
+  ratio next to the same period last year and the category's ratio.
 - Every number on the page carries `data-src`; numbers without it, or links not found in the raw
   files, fail the check.
 

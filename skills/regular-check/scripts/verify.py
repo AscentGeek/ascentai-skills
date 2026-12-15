@@ -94,8 +94,41 @@ def expect(d, S, ctx):
             raise ValueError(f"합계 비교 값 {b} 이 {small} 미만인데 변화율을 표시함")
         return f"{round((a / b - 1) * 100):+d}%"
     if k == "cfg":
+        if d.get("sec"):
+            return f'{CFG[d["sec"]][d["key"]]:,}'
         v = CFG["thresholds"][d["key"]]
         return f"{v:,}%" if d["key"] == "change_pct" else f"{v:,}"
+    if k in ("ratio", "sumratio"):
+        if k == "ratio":
+            s = S.series(d["f"], d["q"])
+            a, b = s.get(d["a"], 0), s.get(d["b"], 0)
+        else:
+            sers = [S.series(f, q) for f, q in d["i"]]
+            sig = [json.dumps(sorted(x.items())) for x in sers if any(x.values())]
+            if len(sig) != len(set(sig)):
+                raise ValueError("48개월 값이 같은 키워드(오타 변형)를 합계에 두 번 넣음")
+            a = sum(x.get(d["a"], 0) for x in sers)
+            b = sum(x.get(d["b"], 0) for x in sers)
+        if b < small:
+            raise ValueError(f"비교 값 {b} 이 {small} 미만인데 배수를 표시함")
+        x = a / b
+        return ctx["L"]["ratio_fmt"].replace("{x}", f"{x:.0f}" if x >= 10 else (f"{x:.1f}" if x >= 0.1 else f"{x:.2f}"))
+    if k == "demo":
+        rec = next((r for r in S.load(d["f"]) if isinstance(r, dict) and r.get("keyword") == d["q"]), None)
+        if not rec or d["fld"] not in (rec.get("demography") or {}):
+            raise LookupError(f'연령·성별 값 없음: {d["q"]}/{d["fld"]}')
+        return f'{round(rec["demography"][d["fld"]])}%'
+    if k == "gtavg":
+        ser = S.load(d["f"])["series"][d["term"]]
+        xs = [v for day, v in ser.items() if d["a"] <= day <= d["b"]]
+        if not xs:
+            raise LookupError("기간 안에 일별 값이 없음")
+        return str(round(sum(xs) / len(xs)))
+    if k == "tfdate":
+        rec = next((r for r in S.load(d["f"]) if r.get("keyword") == d["q"]), None)
+        if not rec:
+            raise LookupError(f'이슈 기록에 없음: {d["q"]}')
+        return (rec.get("index_date") or rec.get("recorded_at") or "")[:10]
     if k in ("nkw", "nlines", "nmore"):
         rows = next(b["rows"] for b in ctx["kw"]["brands"] if b["brand"] == d["brand"])
         if k == "nkw":

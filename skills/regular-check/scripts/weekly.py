@@ -13,6 +13,10 @@
       리포트 언어가 kr 이고 이슈 시장이 jp/us 면 검색어 뒤에 한국어 뜻을 붙인다 ·
       번역 목록(--terms)에 없는 말이 하나라도 있으면 빌드를 멈추고 빠진 말을 모두 알린다.
 
+  렌더할 때마다 그 주의 판정을 {WORKDIR}/state.json 의 brands.<브랜드>.weekly 에 저장한다 ·
+  Google Trends 급상승은 지난 7일만 보여 주므로 지난주는 다시 볼 수 없다. 월간 보고가 이 기록을
+  "주간에서 본 것의 후속" 칸에서 월 검색량으로 확인한다.
+
 월 단위 스냅샷·달라진 것은 여기서 다시 내놓지 않는다 (월간 점검의 몫).
 """
 import argparse, collections, html, json, re, sys
@@ -21,7 +25,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SKILL = {"name": "__SKILL_NAME__", "version": "__SKILL_VERSION__"}
 VERDICTS = ("direct", "via", "watch", "none", "hold")
-SOURCES = ("category", "all", "monthly")
+SOURCES = ("category", "all", "issue_log", "monthly")
 HTML_LANG = {"kr": "ko", "jp": "ja", "us": "en"}
 
 
@@ -187,6 +191,7 @@ def plain(s, where):
 
 
 CSS_EXTRA = """
+.chart{width:100%;height:auto;display:block}.tick{fill:var(--muted);font-size:10px;font-family:var(--mono)}.bar-on{fill:var(--accent)}.bar-off{fill:var(--line)}
 .card.wk>summary{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 .card .body h4{margin:6px 0 0;font-size:14px}
 .ko{color:var(--muted);font-size:.92em;font-weight:400}
@@ -228,11 +233,20 @@ def cmd_render(a):
             die(f"issues[{i}].verdict 는 {VERDICTS} 중 하나")
         if s not in SOURCES:
             die(f"issues[{i}].source 는 {SOURCES} 중 하나 · 이슈의 출처를 반드시 밝힙니다")
+        if s == "issue_log":
+            rec = next((x for x in C.load(it["tf_file"]) if x.get("keyword") == it["keyword"]), None)
+            if not rec:
+                die(f"issues[{i}]: 이슈 기록 {it['tf_file']} 에 '{it['keyword']}' 가 없습니다")
+            if not it.get("news"):
+                links = [u for u in rec.get("source_links") or [] if "?" not in u and "%" not in u][:2]
+                it["news"] = [{"url": u, "title": f'{L["w_news"]} {n + 1}'} for n, u in enumerate(links)]
         if not it.get("news") and s != "monthly":
-            die(f"issues[{i}]: 급상승 목록에서 온 이슈에는 뉴스 링크(news)가 있어야 합니다")
+            die(f"issues[{i}]: 급상승 목록·이슈 기록에서 온 이슈에는 뉴스 링크(news)가 있어야 합니다")
         gtb = ""
         if s in ("category", "all"):
             gtb = f' · {esc(L["w_trend_bucket"])} {num(esc(next((x["bucket"] for x in C.load(it["gt_file"])["items"] if x["keyword"] == it["keyword"]), "?")), {"k": "gt", "f": it["gt_file"], "q": it["keyword"]})}'
+        if s == "issue_log":
+            gtb = f' · {esc(L["w_recorded"])} {num(esc((rec.get("index_date") or rec.get("recorded_at") or "")[:10]), {"k": "tfdate", "f": it["tf_file"], "q": it["keyword"]})}'
         ev = ", ".join(f'{C.T(k, mk)} {num(f"{C.series(f, k).get(m, 0):,}", {"k": "vol", "f": f, "q": k, "m": m})} (<time>{m}</time>)'
                        for f, k, m in it.get("evidence", []))
         news = " · ".join(A(n["url"], esc(n.get("title") or n["url"])) for n in it.get("news", []))
@@ -240,6 +254,10 @@ def cmd_render(a):
                 f'<dt>{esc(L["w_evidence"])}</dt><dd>{ev or "—"}</dd>']
         if news:
             body.append(f'<dt>{esc(L["w_news"])}</dt><dd>{news}</dd>')
+        if it.get("check"):
+            body.append(f'<dt>{esc(L["w_check"])}</dt><dd>{", ".join(C.T(q, mk) for q in it["check"])}</dd>')
+        if it.get("add_terms"):
+            body.append(f'<dt>{esc(L["w_add_terms"])}</dt><dd>{", ".join(C.T(q, mk) for q in it["add_terms"])}</dd>')
         body.append("</dl>")
         deep = it.get("deep")
         if deep:
@@ -252,12 +270,26 @@ def cmd_render(a):
         cards.append(f'<details class="card wk"{" open" if (i == 0 or deep) else ""}><summary><span><span class="vd {v}">{esc(L["w_verdict_" + v])}</span>'
                       f'<span class="tag">{esc(L["w_source"])}: {esc(L["w_src_" + s])}</span>{mkl}'
                       f'<span class="more"><span class="o">{esc(L["open"])}</span><span class="c">{esc(L["close"])}</span></span></span>'
-                      f'<span class="it">{C.T(it["keyword"], mk)}</span><span class="is">{plain(it.get("summary"), f"issues[{i}].summary")}{gtb}</span></summary>'
+                      f'<span class="it">{C.T(it["keyword"], mk)}</span><span class="is">{" · ".join(x for x in (plain(it.get("summary"), f"issues[{i}].summary"), gtb.lstrip(" ·")) if x)}</span></summary>'
                       f'<div class="body">{"".join(body)}</div></details>')
     if C.missing:
         die("번역 목록에 없는 검색어가 있습니다 · ko_terms.json 에 넣고 다시 실행하세요:\n  " + "\n  ".join(sorted(C.missing)))
+    m = re.fullmatch(r"(\d{4}-\d{2}-\d{2})\s*~\s*(\d{4}-\d{2}-\d{2})", spec["week"])
+    if not m:
+        die("weekly.json week 는 'YYYY-MM-DD~YYYY-MM-DD' 로 적어 주세요")
+    wfrom, wto = m.groups()
+    daily = ""
+    if spec.get("daily"):
+        dsp = spec["daily"]
+        ser = C.load(dsp["file"])["series"][dsp["term"]]
+        xs = [v for d, v in ser.items() if wfrom <= d <= wto]
+        if not xs:
+            die("daily: 이번 주 날짜의 일별 값이 없습니다")
+        avg = num(str(round(sum(xs) / len(xs))), {"k": "gtavg", "f": dsp["file"], "term": dsp["term"], "a": wfrom, "b": wto})
+        daily = (f'<div class="ans"><h3>{esc(L["w_daily"])} · {C.T(dsp["term"], home)}</h3>'
+                 f'<p class="small muted">{esc(L["w_daily_note"]).replace("{avg}", avg)}</p>{daily_bars(ser, wfrom, wto)}</div>')
     todo = "".join(f"<li>{plain(t, 'todo')}</li>" for t in spec.get("todo", []))
-    main = ("".join(cards) if cards else f'<p class="muted">{esc(L["w_none"])}</p>')
+    main = daily + ("".join(cards) if cards else f'<p class="muted">{esc(L["w_none"])}</p>')
     if todo:
         main += f'<section><h2 class="chap"><span>{esc(L["w_todo"])}</span></h2><ul>{todo}</ul><p class="small muted">{esc(L["w_todo_note"])}</p></section>'
     week = f'<time>{esc(spec["week"])}</time>'
@@ -275,7 +307,37 @@ def cmd_render(a):
     out.mkdir(parents=True, exist_ok=True)
     p = out / f"weekly_{re.sub(r'[^0-9-]+', '_', spec['week']).strip('_')}.html"
     p.write_text(page, encoding="utf-8")
-    print(f"✓ {p.relative_to(w)} · 이슈 {len(cards)}개 · 숫자 {page.count('data-src=')}개")
+    save_week(w, spec, wfrom, wto)
+    print(f"✓ {p.relative_to(w)} · 이슈 {len(cards)}개 · 숫자 {page.count('data-src=')}개 · state.json 에 이번 주 저장")
+
+
+def save_week(w, spec, wfrom, wto):
+    """이번 주 판정을 상태 파일에 남긴다 · 같은 주를 다시 돌리면 덮어쓴다"""
+    sp = Path(w) / "state.json"
+    st = load_json(sp) if sp.exists() else {"schema": 1, "skill": SKILL["name"], "market": spec.get("market", "kr"), "settings": {}, "brands": {}}
+    bs = st.setdefault("brands", {}).setdefault(spec["brand"], {"runs": [], "watch": [], "actions": [], "weekly": []})
+    entry = {"week": spec["week"], "from": wfrom, "to": wto,
+             "issues": [{"keyword": it["keyword"], "verdict": it["verdict"], "source": it["source"],
+                         "market": it.get("market", spec.get("market", "kr")),
+                         "check": it.get("check", []), "add_terms": it.get("add_terms", [])}
+                        for it in spec.get("issues", [])]}
+    bs["weekly"] = [x for x in bs.get("weekly", []) if x.get("week") != spec["week"]] + [entry]
+    bs["weekly"].sort(key=lambda x: x["from"])
+    sp.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def daily_bars(ser, a, b, w=520, h=110):
+    """일별 관심도 막대 · 이번 주만 진하게 (시뮬레이션 샘플의 gt_bars 를 옮김)"""
+    ds = sorted(ser)
+    bw = (w - 20) / max(len(ds), 1)
+    o = [f'<svg viewBox="0 0 {w} {h}" class="chart" role="img" aria-hidden="true">']
+    for i, d in enumerate(ds):
+        bh = (h - 30) * ser[d] / 100
+        o.append(f'<rect x="{10 + i * bw + 1:.1f}" y="{h - 20 - bh:.1f}" width="{max(bw - 2, 1):.1f}" height="{bh:.1f}" class="{"bar-on" if a <= d <= b else "bar-off"}"/>')
+        if i % 7 == 0:
+            o.append(f'<text x="{10 + i * bw + bw / 2:.1f}" y="{h - 6}" text-anchor="middle" class="tick">{int(d[5:7])}/{int(d[8:10])}</text>')
+    o.append("</svg>")
+    return "".join(o)
 
 
 def main():
