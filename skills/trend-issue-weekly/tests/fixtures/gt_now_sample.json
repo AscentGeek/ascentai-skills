@@ -1,0 +1,243 @@
+{
+ "source": "https://trends.google.com/trending?geo=KR&hours=168",
+ "geo": "KR",
+ "hours": 168,
+ "captured_at": "2026-12-16T15:37+09:00",
+ "items": [
+  {
+   "keyword": "하늘 ai",
+   "geo": "KR",
+   "start": "2026-12-14T07:20+09:00",
+   "end": "",
+   "active": true,
+   "volume": 50000,
+   "bucket": "50000+",
+   "growth_pct": 1000,
+   "related": [
+    "하늘 ai",
+    "하늘ai",
+    "하늘봇",
+    "ai 에이전트",
+    "카카오"
+   ],
+   "category_ids": [
+    11
+   ],
+   "news_count": 1
+  },
+  {
+   "keyword": "노바",
+   "geo": "KR",
+   "start": "2026-12-10T07:30+09:00",
+   "end": "",
+   "active": true,
+   "volume": 50000,
+   "bucket": "50000+",
+   "growth_pct": 1000,
+   "related": [
+    "노바",
+    "노바 ai",
+    "메타",
+    "ai 에이전트"
+   ],
+   "category_ids": [
+    11
+   ],
+   "news_count": 1
+  },
+  {
+   "keyword": "nova",
+   "geo": "KR",
+   "start": "2026-12-10T07:30+09:00",
+   "end": "",
+   "active": true,
+   "volume": 20000,
+   "bucket": "20000+",
+   "growth_pct": 800,
+   "related": [
+    "nova",
+    "nova ai"
+   ],
+   "category_ids": [
+    11
+   ],
+   "news_count": 1
+  },
+  {
+   "keyword": "meta nova",
+   "geo": "KR",
+   "start": "2026-12-10T10:20+09:00",
+   "end": "2026-12-10T15:30+09:00",
+   "active": false,
+   "volume": 200,
+   "bucket": "200+",
+   "growth_pct": 200,
+   "related": [
+    "meta nova"
+   ],
+   "category_ids": [
+    11
+   ],
+   "news_count": 1
+  },
+  {
+   "keyword": "구름챗 에이전트",
+   "geo": "KR",
+   "start": "2026-12-15T08:30+09:00",
+   "end": "",
+   "active": true,
+   "volume": 2000,
+   "bucket": "2000+",
+   "growth_pct": 400,
+   "related": [
+    "구름챗 에이전트"
+   ],
+   "category_ids": [
+    18
+   ],
+   "news_count": 1
+  },
+  {
+   "keyword": "구름챗에이전트",
+   "geo": "KR",
+   "start": "2026-12-15T10:40+09:00",
+   "end": "2026-12-15T16:00+09:00",
+   "active": false,
+   "volume": 200,
+   "bucket": "200+",
+   "growth_pct": 200,
+   "related": [
+    "구름챗에이전트"
+   ],
+   "category_ids": [
+    18
+   ],
+   "news_count": 1
+  },
+  {
+   "keyword": "피망",
+   "geo": "KR",
+   "start": "2026-12-14T08:50+09:00",
+   "end": "2026-12-14T13:40+09:00",
+   "active": false,
+   "volume": 2000,
+   "bucket": "2000+",
+   "growth_pct": 75,
+   "related": [
+    "피망",
+    "ai 에이전트"
+   ],
+   "category_ids": [
+    11
+   ],
+   "news_count": 1
+  },
+  {
+   "keyword": "하늘봇 오류",
+   "geo": "KR",
+   "start": "2026-12-16T09:10+09:00",
+   "end": "",
+   "active": true,
+   "volume": 1000,
+   "bucket": "1000+",
+   "growth_pct": 300,
+   "related": [
+    "하늘봇 오류",
+    "하늘봇 접속"
+   ],
+   "category_ids": [
+    18
+   ],
+   "news_count": 1
+  },
+  {
+   "keyword": "별빛 콘서트",
+   "geo": "KR",
+   "start": "2026-12-15T19:00+09:00",
+   "end": "",
+   "active": true,
+   "volume": 5000,
+   "bucket": "5000+",
+   "growth_pct": 500,
+   "related": [
+    "별빛 콘서트",
+    "별빛 티켓"
+   ],
+   "category_ids": [
+    4
+   ],
+   "news_count": 1
+  },
+  {
+   "keyword": "로또 1등",
+   "geo": "KR",
+   "start": "2026-12-13T21:00+09:00",
+   "end": "2026-12-14T02:00+09:00",
+   "active": false,
+   "volume": 100000,
+   "bucket": "100000+",
+   "growth_pct": 1000,
+   "related": [
+    "로또 1등",
+    "무료 ai"
+   ],
+   "category_ids": [
+    11
+   ],
+   "news_count": 1
+  },
+  {
+   "keyword": "카카오",
+   "geo": "KR",
+   "start": "2026-12-13T10:00+09:00",
+   "end": "2026-12-13T14:00+09:00",
+   "active": false,
+   "volume": 500,
+   "bucket": "500+",
+   "growth_pct": 100,
+   "related": [
+    "카카오",
+    "카카오 주가"
+   ],
+   "category_ids": [
+    3
+   ],
+   "news_count": 1
+  },
+  {
+   "keyword": "약",
+   "geo": "KR",
+   "start": "2026-12-14T06:50+09:00",
+   "end": "",
+   "active": true,
+   "volume": 50000,
+   "bucket": "50000+",
+   "growth_pct": 1000,
+   "related": [
+    "약"
+   ],
+   "category_ids": [
+    7
+   ],
+   "news_count": 1
+  },
+  {
+   "keyword": "미스터트롯",
+   "geo": "KR",
+   "start": "2026-12-10T07:30+09:00",
+   "end": "",
+   "active": true,
+   "volume": 20000,
+   "bucket": "20000+",
+   "growth_pct": 500,
+   "related": [
+    "미스터트롯"
+   ],
+   "category_ids": [
+    4
+   ],
+   "news_count": 1
+  }
+ ],
+ "count": 13
+}

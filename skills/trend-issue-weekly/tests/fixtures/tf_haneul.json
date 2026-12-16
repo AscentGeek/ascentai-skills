@@ -1,0 +1,127 @@
+{
+ "total": 7,
+ "data": [
+  {
+   "keyword": "하늘 ai 설치",
+   "issue_score": 80,
+   "content_type": "news",
+   "topic": "하늘 ai",
+   "category": "trend",
+   "freshness": 0.7,
+   "summary": [
+    "하늘 AI 가 무료로 나왔습니다.",
+    "설치 방법을 안내합니다."
+   ],
+   "key_phrase": [],
+   "source_links": [
+    "https://www.example.com/a1",
+    "https://haneul.example.kr/guide"
+   ],
+   "recorded_at": "2026-12-15T09:00:00",
+   "index_date": "2026-12-15"
+  },
+  {
+   "keyword": "하늘 ai 사용법",
+   "issue_score": 70,
+   "content_type": "news",
+   "topic": "하늘 ai",
+   "category": "trend",
+   "freshness": 0.7,
+   "summary": [
+    "사용법 영상입니다."
+   ],
+   "key_phrase": [],
+   "source_links": [
+    "https://www.youtube.com/watch?v=x1"
+   ],
+   "recorded_at": "2026-12-15T09:00:00",
+   "index_date": "2026-12-15"
+  },
+  {
+   "keyword": "하늘봇 pc",
+   "issue_score": 60,
+   "content_type": "news",
+   "topic": "하늘봇",
+   "category": "trend",
+   "freshness": 0.7,
+   "summary": [
+    "PC 에서 쓰는 방법."
+   ],
+   "key_phrase": [],
+   "source_links": [
+    "https://blog.example.net/p/1"
+   ],
+   "recorded_at": "2026-12-16T09:00:00",
+   "index_date": "2026-12-16"
+  },
+  {
+   "keyword": "하늘 ai 후기",
+   "issue_score": 50,
+   "content_type": "news",
+   "topic": "하늘 ai",
+   "category": "trend",
+   "freshness": 0.7,
+   "summary": [
+    "써 본 사람들의 후기."
+   ],
+   "key_phrase": [],
+   "source_links": [
+    "https://news.example.org/n/2",
+    "https://haneul.example.kr/faq"
+   ],
+   "recorded_at": "2026-12-16T09:00:00",
+   "index_date": "2026-12-16"
+  },
+  {
+   "keyword": "하늘 ai 다운로드",
+   "issue_score": 40,
+   "content_type": "news",
+   "topic": "하늘 ai",
+   "category": "trend",
+   "freshness": 0.7,
+   "summary": [
+    "내려받기 안내."
+   ],
+   "key_phrase": [],
+   "source_links": [
+    "https://m.example.com/d"
+   ],
+   "recorded_at": "2026-12-14T09:00:00",
+   "index_date": "2026-12-14"
+  },
+  {
+   "keyword": "하늘 사진 명소",
+   "issue_score": 30,
+   "content_type": "news",
+   "topic": "하늘",
+   "category": "trend",
+   "freshness": 0.7,
+   "summary": [
+    "노을 사진 명소."
+   ],
+   "key_phrase": [],
+   "source_links": [
+    "https://photo.example.com/s"
+   ],
+   "recorded_at": "2026-12-13T09:00:00",
+   "index_date": "2026-12-13"
+  },
+  {
+   "keyword": "구름챗 요금",
+   "issue_score": 20,
+   "content_type": "news",
+   "topic": "구름챗",
+   "category": "trend",
+   "freshness": 0.7,
+   "summary": [
+    "요금제 안내."
+   ],
+   "key_phrase": [],
+   "source_links": [
+    "https://cloud.example.com/p"
+   ],
+   "recorded_at": "2026-12-12T09:00:00",
+   "index_date": "2026-12-12"
+  }
+ ]
+}

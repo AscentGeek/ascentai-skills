@@ -1,0 +1,46 @@
+{
+ "version": 1,
+ "_doc": "select 규칙. 코드(wklib/select.py)는 이 값만 읽는다. 바꾸면 references/select-rules.md 의 예시도 맞춘다.",
+ "group_map": {
+  "우리": "우리",
+  "경쟁": "경쟁",
+  "카테고리": "카테고리",
+  "지켜보는": "지켜봄",
+  "지켜봄": "지켜봄",
+  "고민": "고민"
+ },
+ "common_words": [
+  "ai", "앱", "app", "무료", "유료", "추천", "사용법", "사용", "방법", "차이", "강의", "교육", "개인",
+  "전화", "채팅", "후기", "가격", "사이트", "다운로드", "다운", "설치", "pc", "버전", "뜻",
+  "핸드폰", "휴대폰", "아이폰", "갤럭시", "비서", "뉴스", "오늘", "이번", "출시", "공식", "한국", "서비스",
+  "news", "free", "the", "new", "2026", "2027"
+ ],
+ "min_hangul": 2,
+ "min_latin": 3,
+ "keep_min_level": 2,
+ "noise": {
+  "_doc": "patterns 에 걸리면 버린다(풀 키워드와 똑같은 검색어는 예외). weak_categories 는 구글 카테고리 id: 이 카테고리뿐인 묶음은 한 단계 낮춰 본다(스포츠 17 · 엔터테인먼트 4 · 정치 14).",
+  "keywords": [],
+  "patterns": ["로또", "날씨", "운세", "\\bvs\\b", "\\d+\\s*회차", "경기 결과", "중계"],
+  "weak_categories": [17, 4, 14]
+ },
+ "merge": {
+  "_doc": "같은 이슈 합치기. same_text: 띄어쓰기만 다름. keyword_in_related: 한쪽 검색어가 다른 쪽 묶인 검색어에 있고 시작이 hours_window 안. token_superset: '메타 뮤즈' ⊇ '뮤즈', 시작이 hours_window 안. 번역·음역(뮤즈/muse)은 규칙으로 못 잡아서 aliases(state 에 쌓임)로 합친다.",
+  "same_text": true,
+  "keyword_in_related": true,
+  "token_superset": true,
+  "hours_window": 72
+ },
+ "plan": {
+  "max_seeds_per_issue": 1,
+  "max_seeds_total": 8,
+  "lima_per_call": 2,
+  "period_days": 7,
+  "limit": 100,
+  "fallback_groups": ["우리", "경쟁"],
+  "fallback_max": 8
+ },
+ "state": {
+  "max_weeks": 26
+ }
+}

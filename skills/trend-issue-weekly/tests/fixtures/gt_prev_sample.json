@@ -1,0 +1,129 @@
+{
+ "source": "내보내기 CSV 표본 (가상 자료)",
+ "geo": "KR",
+ "hours": "7d",
+ "captured_at": "2026-12-15T18:03",
+ "items": [
+  {
+   "keyword": "하늘 ai",
+   "bucket": "5만+",
+   "start": "2026-12-14T07:20+09:00",
+   "end": null,
+   "ongoing": true,
+   "related": [
+    "하늘 ai",
+    "하늘ai",
+    "하늘봇",
+    "ai 에이전트",
+    "카카오"
+   ]
+  },
+  {
+   "keyword": "노바",
+   "bucket": "2만+",
+   "start": "2026-12-10T07:30+09:00",
+   "end": null,
+   "ongoing": true,
+   "related": [
+    "노바",
+    "노바 ai",
+    "ai 에이전트"
+   ]
+  },
+  {
+   "keyword": "nova",
+   "bucket": "1만+",
+   "start": "2026-12-10T07:30+09:00",
+   "end": null,
+   "ongoing": true,
+   "related": [
+    "nova",
+    "nova ai"
+   ]
+  },
+  {
+   "keyword": "meta nova",
+   "bucket": "200+",
+   "start": "2026-12-10T10:20+09:00",
+   "end": "2026-12-10T15:30+09:00",
+   "ongoing": false,
+   "related": [
+    "meta nova"
+   ]
+  },
+  {
+   "keyword": "구름챗 에이전트",
+   "bucket": "1천+",
+   "start": "2026-12-15T08:30+09:00",
+   "end": null,
+   "ongoing": true,
+   "related": [
+    "구름챗 에이전트"
+   ]
+  },
+  {
+   "keyword": "피망",
+   "bucket": "2천+",
+   "start": "2026-12-14T08:50+09:00",
+   "end": "2026-12-14T13:40+09:00",
+   "ongoing": false,
+   "related": [
+    "피망",
+    "ai 에이전트"
+   ]
+  },
+  {
+   "keyword": "하늘 ai 라운지",
+   "bucket": "500+",
+   "start": "2026-12-12T09:00+09:00",
+   "end": "2026-12-12T12:00+09:00",
+   "ongoing": false,
+   "related": [
+    "하늘 ai 라운지"
+   ]
+  },
+  {
+   "keyword": "로또 1등",
+   "bucket": "10만+",
+   "start": "2026-12-13T21:00+09:00",
+   "end": "2026-12-14T02:00+09:00",
+   "ongoing": false,
+   "related": [
+    "로또 1등",
+    "무료 ai"
+   ]
+  },
+  {
+   "keyword": "카카오",
+   "bucket": "500+",
+   "start": "2026-12-13T10:00+09:00",
+   "end": "2026-12-13T14:00+09:00",
+   "ongoing": false,
+   "related": [
+    "카카오",
+    "카카오 주가"
+   ]
+  },
+  {
+   "keyword": "약",
+   "bucket": "5만+",
+   "start": "2026-12-14T06:50+09:00",
+   "end": null,
+   "ongoing": true,
+   "related": [
+    "약"
+   ]
+  },
+  {
+   "keyword": "하늘",
+   "bucket": "1천+",
+   "start": "2026-12-11T06:00+09:00",
+   "end": null,
+   "ongoing": true,
+   "related": [
+    "하늘",
+    "하늘 사진"
+   ]
+  }
+ ]
+}

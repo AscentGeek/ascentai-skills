@@ -1,0 +1,341 @@
+<title>주간 이슈</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* 위에서 아래로: 한 줄 결론 → 숫자 → 지난주 대비 → 시간별 곡선(있으면) → 이슈 목록 → 사람들이 친 말 → 원래 있던 수요 → 다른 나라 → 할 일 → 기록 */
+:root {
+  --bg:#f3f5f8; --panel:#ffffff; --sunk:#eaeef3; --fg:#141a24; --muted:#586273; --faint:#8a94a4; --line:#dbe1ea;
+  --accent:#1f4fd8; --accent-soft:#e4ebfd;
+  --ours:#1f4fd8; --ours-soft:#e4ebfd; --rival:#b4470f; --rival-soft:#fbe9dd; --watch:#586273; --watch-soft:#e6eaf0;
+  --good:#0a7a3c; --good-soft:#def3e6;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac;
+  --body:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --num:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg:#0f131a; --panel:#171c26; --sunk:#1f2632; --fg:#e8ecf3; --muted:#a3adbd; --faint:#7a8597; --line:#2b3442;
+  --accent:#8fb0ff; --accent-soft:#1c2a4d;
+  --ours:#8fb0ff; --ours-soft:#1c2a4d; --rival:#f0a070; --rival-soft:#3d2414; --watch:#a3adbd; --watch-soft:#262e3b;
+  --good:#5fd08f; --good-soft:#143524;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg:#0f131a; --panel:#171c26; --sunk:#1f2632; --fg:#e8ecf3; --muted:#a3adbd; --faint:#7a8597; --line:#2b3442;
+  --accent:#8fb0ff; --accent-soft:#1c2a4d;
+  --ours:#8fb0ff; --ours-soft:#1c2a4d; --rival:#f0a070; --rival-soft:#3d2414; --watch:#a3adbd; --watch-soft:#262e3b;
+  --good:#5fd08f; --good-soft:#143524;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; color-scheme: dark }
+
+body { background:var(--bg); color:var(--fg); font-family:var(--body); font-size:15px; line-height:1.6;
+  padding-block:1.5rem 3rem; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); }
+.page { max-width:1120px; margin:0 auto; display:grid; gap:1.5rem; }
+.page * { box-sizing:border-box; }
+.num { font-family:var(--num); font-variant-numeric:tabular-nums; }
+h1 { font-size:1.75rem; line-height:1.25; margin:0; font-weight:700; text-wrap:balance; }
+h2 { font-size:1.15rem; margin:0; font-weight:700; text-wrap:balance; }
+h3 { font-size:.95rem; margin:0; font-weight:600; }
+p { margin:0; }
+a { color:var(--accent); }
+a:focus-visible, summary:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }
+.sub { color:var(--muted); font-size:.9rem; }
+.tiny { color:var(--faint); font-size:.8rem; }
+
+.top { display:grid; gap:.75rem; }
+.meta { display:flex; flex-wrap:wrap; gap:.4rem .5rem; align-items:center; }
+.tag { font-size:.78rem; padding:.15rem .55rem; border-radius:999px; background:var(--sunk); color:var(--muted); white-space:nowrap; }
+.tag.week { background:var(--accent-soft); color:var(--accent); font-weight:600; }
+.lead { font-size:1.05rem; max-width:62ch; }
+
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:.75rem; }
+.tile { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:.9rem 1rem; display:grid; gap:.15rem; align-content:start; min-width:0; }
+.tile .k { font-size:.8rem; color:var(--muted); }
+.tile .v { font-size:1.7rem; font-weight:500; line-height:1.2; }
+.tile .n { font-size:.82rem; color:var(--muted); }
+
+.card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:1.1rem 1.1rem 1.2rem; display:grid; gap:.9rem; min-width:0; }
+.card > header { display:grid; gap:.2rem; }
+.two { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:1.5rem; }
+.two > * { min-width:0; }
+
+.legend { display:flex; flex-wrap:wrap; gap:.3rem 1rem; font-size:.85rem; color:var(--muted); }
+.legend span { display:inline-flex; align-items:center; gap:.4rem; }
+.legend i { width:14px; height:3px; border-radius:2px; display:inline-block; }
+.chart { position:relative; width:100%; }
+.chart svg { display:block; width:100%; height:auto; overflow:visible; }
+.tip { position:absolute; pointer-events:none; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:.45rem .6rem; font-size:.8rem; box-shadow:0 6px 18px rgba(0,0,0,.12); min-width:150px; z-index:2; }
+.tip b { display:block; margin-bottom:.2rem; font-weight:600; }
+.tip div { display:flex; justify-content:space-between; gap:.8rem; }
+.tip i { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:.35rem; }
+
+.scroll { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-size:.88rem; }
+th, td { text-align:left; padding:.45rem .6rem; border-bottom:1px solid var(--line); vertical-align:top; }
+th { font-weight:600; color:var(--muted); font-size:.78rem; white-space:nowrap; }
+td.r, th.r { text-align:right; }
+details.tbl > summary { cursor:pointer; color:var(--muted); font-size:.85rem; }
+
+.issues { display:grid; gap:.6rem; }
+.issue { border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+.issue > summary { list-style:none; cursor:pointer; padding:.85rem 1rem; display:grid; grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(70px,.5fr)) minmax(110px,.8fr); gap:.5rem 1rem; align-items:center; }
+.issue > summary::-webkit-details-marker { display:none; }
+.issue .name { display:grid; gap:.2rem; min-width:0; }
+.issue .name b { font-size:1.02rem; }
+.issue .cell { display:grid; gap:.05rem; }
+.issue .cell .k { font-size:.72rem; color:var(--faint); }
+.issue .cell .v { font-size:.98rem; }
+.chips { display:flex; flex-wrap:wrap; gap:.3rem; align-items:center; }
+.chip { font-size:.74rem; padding:.1rem .5rem; border-radius:999px; font-weight:600; white-space:nowrap; }
+.chip.ours { background:var(--ours-soft); color:var(--ours); }
+.chip.rival { background:var(--rival-soft); color:var(--rival); }
+.chip.watch { background:var(--watch-soft); color:var(--watch); }
+.chip.live { background:var(--good-soft); color:var(--good); }
+.chip.done { background:var(--watch-soft); color:var(--watch); }
+.daybars { display:flex; align-items:flex-end; gap:2px; height:30px; }
+.daybars i { flex:1; background:var(--faint); border-radius:2px 2px 0 0; min-height:2px; opacity:.55; }
+.daybars i.on { background:var(--accent); opacity:1; }
+.issue .body { border-top:1px solid var(--line); padding:1rem; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1.1rem 1.5rem; }
+.issue .body > div { display:grid; gap:.45rem; align-content:start; min-width:0; }
+.kws { display:flex; flex-wrap:wrap; gap:.3rem; }
+.kw { font-size:.8rem; padding:.12rem .5rem; border-radius:6px; background:var(--sunk); color:var(--fg); overflow-wrap:anywhere; }
+ul.plain { margin:0; padding-left:1.1rem; display:grid; gap:.25rem; }
+.issue > summary .more { font-size:.78rem; color:var(--accent); }
+@media (max-width:720px) { .issue > summary { grid-template-columns:repeat(3,minmax(0,1fr)); } .issue .name, .issue .trend { grid-column:1 / -1; } }
+
+.hbars { display:grid; gap:.55rem; }
+.hbar { display:grid; grid-template-columns:minmax(120px,11rem) minmax(0,1fr) 2.2rem; gap:.6rem; align-items:center; font-size:.88rem; }
+.hbar .track { height:12px; background:var(--sunk); border-radius:3px; overflow:hidden; }
+.hbar .fill { height:100%; background:var(--accent); border-radius:0 3px 3px 0; }
+.hbar .ex { grid-column:2 / -1; font-size:.78rem; color:var(--muted); overflow-wrap:anywhere; }
+.hbar .n { text-align:right; }
+
+.minis { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:.75rem; }
+.mini { border:1px solid var(--line); border-radius:8px; padding:.7rem .8rem; display:grid; gap:.25rem; min-width:0; }
+.mini .v { font-size:1.25rem; }
+.mini svg { width:100%; height:auto; display:block; overflow:visible; }
+.stamp { font-size:.76rem; padding:.1rem .5rem; border-radius:4px; background:var(--watch-soft); color:var(--watch); display:inline-block; width:max-content; max-width:100%; }
+
+.flow { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:.75rem; align-items:center; }
+.flow .col { display:grid; gap:.3rem; }
+.flow .row { display:flex; justify-content:space-between; gap:.5rem; font-size:.85rem; padding:.25rem .5rem; background:var(--sunk); border-radius:6px; }
+.flow .seed { background:var(--fg); color:var(--bg); padding:.5rem .8rem; border-radius:8px; font-weight:600; white-space:nowrap; }
+@media (max-width:560px) { .flow { grid-template-columns:1fr; } .flow .seed { justify-self:start; } }
+
+.todo { display:grid; gap:.7rem; counter-reset:t; }
+.todo > div { display:grid; grid-template-columns:1.8rem minmax(0,1fr); gap:.2rem .6rem; }
+.todo > div::before { counter-increment:t; content:counter(t); font-family:var(--num); width:1.8rem; height:1.8rem; border-radius:50%; background:var(--accent-soft); color:var(--accent); display:grid; place-items:center; font-size:.85rem; grid-row:1 / span 2; }
+.todo b { font-weight:600; }
+.note { background:var(--sunk); border-radius:8px; padding:.7rem .9rem; font-size:.88rem; color:var(--muted); }
+pre.state { margin:0; padding:.7rem; font-family:var(--num); font-size:.72rem; background:var(--sunk); border-radius:8px; overflow-x:auto; color:var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .hbar .fill { transition:width .4s ease; } }
+.chip.new { background:var(--accent-soft); color:var(--accent); }
+.chip.cont { background:var(--good-soft); color:var(--good); }
+.chip.fade { background:var(--rival-soft); color:var(--rival); }
+.chip.gone { background:var(--watch-soft); color:var(--watch); text-decoration:line-through; }
+.counts { display:flex; flex-wrap:wrap; gap:.5rem; }
+.counts .chip { font-size:.85rem; padding:.2rem .7rem; }
+.warn { border-left:3px solid var(--rival); }
+</style>
+
+<div class="page" id="app"></div>
+<pre class="state" id="state" hidden>/*STATE*/</pre>
+
+<script>
+const D = /*DATA*/null;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const fmt = n => n == null ? "–" : Number(n).toLocaleString("ko-KR");
+const md = iso => { const m = /(\d+)-(\d+)-(\d+)(?:T(\d+):(\d+))?/.exec(iso || ""); return m ? `${+m[2]}월 ${+m[3]}일` + (m[4] ? ` ${m[4]}:${m[5]}` : "") : (iso || ""); };
+const day = iso => md(iso).replace(/ \d+:\d+$/, "");
+const grp = g => g === "우리" ? "ours" : (g === "경쟁" ? "rival" : "watch");
+const growth = g => g == null ? "–" : "+" + fmt(g) + "%";
+const safeUrl = u => /^https?:\/\//.test(u) ? u : "";
+const COL = ["var(--s1)","var(--s2)","var(--s3)","var(--s4)","var(--s5)"];
+const ST = {"새로 뜸":"new","계속":"cont","잦아듦":"fade","사라짐":"gone"};
+const MARKET = {kr:"한국", jp:"일본", us:"미국"};
+
+function tiles() {
+  const m = D.issues.find(i => i.group === "우리");
+  const rivals = D.issues.filter(i => i.group !== "우리");
+  const base = D.base && (D.base.find(b => b.kw === D.tile_base_kw) || D.base[0]);
+  const t = [];
+  t.push(m && m.in_gt
+    ? `<div class="tile"><span class="k">우리 이슈 크기</span><span class="v num">${esc(m.bucket)}</span><span class="n">"${esc(m.name)}" 급상승 검색 수 · 평소 대비 ${growth(m.growth)}</span></div>`
+    : `<div class="tile"><span class="k">우리 이슈</span><span class="v num">없음</span><span class="n">이번 주 급상승에 우리 이름이 없어요</span></div>`);
+  t.push(`<div class="tile"><span class="k">같은 주 다른 이슈</span><span class="v num">${rivals.length}건</span><span class="n">${rivals.map(r => esc(r.name)).join(", ") || "없음"}</span></div>`);
+  if (m && D.our_tf_total != null) t.push(`<div class="tile"><span class="k">이슈 기록에 남은 검색어</span><span class="v num">${fmt(D.our_tf_total)}개</span><span class="n">"${esc(m.name)}" 씨앗으로 받은 기록</span></div>`);
+  if (base) t.push(`<div class="tile"><span class="k">원래 있던 수요</span><span class="v num">${fmt(base.now)}</span><span class="n">"${esc(base.kw)}" ${+String(D.base_month).slice(5)}월 검색량 · 이슈 전 기준</span></div>`);
+  return `<div class="tiles">${t.join("")}</div>`;
+}
+
+function compareCard() {
+  const C = D.compare;
+  if (C.first) return "";
+  const s = C.summary || {};
+  const rows = D.issues.map(i => `<tr><td><b>${esc(i.name)}</b> <span class="tiny">${esc(i.group)}</span></td><td class="num">${i.prev ? esc(i.prev.bucket) + (i.prev.active === false ? " (끝남)" : "") : "–"}</td><td class="num">${esc(i.bucket) || "–"}${i.active === false ? " (끝남)" : ""}</td><td><span class="chip ${ST[i.status] || "watch"}">${esc(i.status)}</span></td></tr>`)
+    .concat(C.gone.map(g => `<tr><td><b>${esc(g.name)}</b> <span class="tiny">${esc(g.group)}</span></td><td class="num">${esc(g.bucket)}</td><td>–</td><td><span class="chip gone">사라짐</span></td></tr>`)).join("");
+  return `<section class="card"><header><h2>지난주 대비</h2><p class="sub">지난 기록(${day(C.prev_week[0])} ~ ${day(C.prev_week[1])})과 이번 주 이슈를 나란히 놓았어요.</p></header>
+    <div class="counts">${["새로 뜸","계속","잦아듦","사라짐"].map(k => `<span class="chip ${ST[k]}">${k} ${s[k] || 0}</span>`).join("")}</div>
+    <div class="scroll"><table><thead><tr><th>이슈</th><th>지난주 검색 수</th><th>이번 주 검색 수</th><th>상태</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="tiny">두 주 모두 이슈가 없어요</td></tr>'}</tbody></table></div>
+    <p class="tiny">잦아듦: 급상승이 끝났거나 검색 수 구간이 줄었어요. 사라짐: 지난주에 있었는데 이번 주 목록에 없어요.</p></section>`;
+}
+
+function lineChart() {
+  if (!D.hourly) return "";
+  const SER = Object.keys(D.hourly.series);
+  const table = `<details class="tbl"><summary>표로 보기 (하루 중 가장 높았던 값)</summary><div class="scroll"><table><thead><tr><th>날짜</th>${SER.map(s => `<th class="r">${esc(s)}</th>`).join("")}</tr></thead><tbody>${
+    [...new Set(D.hourly.times.map(t => t.slice(0,10)))].map(dd => `<tr><td>${md(dd)}</td>${SER.map(s => { const v = D.hourly.times.map((t,i) => t.startsWith(dd) ? D.hourly.series[s][i] : -1); return `<td class="r num">${Math.max(...v)}</td>`; }).join("")}</tr>`).join("")
+  }</tbody></table></div></details>`;
+  return `<section class="card"><header><h2>이번 주, 시간별 관심도</h2><p class="sub">구글 트렌드 상대값이에요. 이 검색어들 가운데 가장 높았던 시점이 100이에요. 검색량 자체는 아니에요.</p></header>
+    <div class="legend">${SER.map((s,i) => `<span><i style="background:${COL[i % COL.length]}"></i>${esc(s)}</span>`).join("")}</div>
+    <div class="chart" id="lc"></div>
+    <p class="tiny">${md(D.hourly.times[0])}부터 ${md(D.hourly.times[D.hourly.times.length-1])}까지.</p>
+    ${table}</section>`;
+}
+
+function drawLine() {
+  const host = document.getElementById("lc"); if (!host || !D.hourly) return;
+  const SER = Object.keys(D.hourly.series);
+  const w = Math.max(320, host.clientWidth), h = Math.round(Math.min(340, Math.max(220, w * 0.32)));
+  const pad = {l:30, r:14, t:22, b:26}, T = D.hourly.times, n = T.length;
+  const x = i => pad.l + (w - pad.l - pad.r) * i / (n - 1), y = v => pad.t + (h - pad.t - pad.b) * (1 - v / 100);
+  let g = "";
+  [0,25,50,75,100].forEach(v => { g += `<line x1="${pad.l}" x2="${w-pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${pad.l-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--faint)" font-family="var(--num)">${v}</text>`; });
+  T.forEach((t,i) => { if (t.endsWith("T00:00")) g += `<line x1="${x(i)}" x2="${x(i)}" y1="${pad.t}" y2="${h-pad.b}" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 3"/><text x="${x(i)+4}" y="${h-8}" font-size="11" fill="var(--faint)">${+t.slice(5,7)}/${+t.slice(8,10)}</text>`; });
+  const order = SER.map((_, k) => k).slice(1).concat([0]);
+  order.forEach(k => { const s = D.hourly.series[SER[k]]; const d = s.map((v,i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1)).join(" ");
+    if (k === 0) g += `<path d="${d} L${x(n-1)} ${y(0)} L${x(0)} ${y(0)} Z" fill="var(--s1)" opacity=".1"/>`;
+    g += `<path d="${d}" fill="none" stroke="${COL[k % COL.length]}" stroke-width="${k === 0 ? 2.5 : 1.75}" stroke-linejoin="round" stroke-linecap="round"/>`; });
+  const s0 = D.hourly.series[SER[0]], pk = s0.indexOf(Math.max(...s0));
+  const right = x(pk) > w * 0.7;
+  g += `<circle cx="${x(pk)}" cy="${y(s0[pk])}" r="4.5" fill="var(--s1)" stroke="var(--panel)" stroke-width="2"/><text x="${x(pk) + (right ? -10 : 10)}" y="${y(s0[pk]) + 4}" text-anchor="${right ? "end" : "start"}" font-size="12" font-weight="600" fill="var(--fg)">${esc(SER[0])} · ${md(T[pk])}</text>`;
+  g += `<line id="lc-x" x1="0" x2="0" y1="${pad.t}" y2="${h-pad.b}" stroke="var(--faint)" stroke-width="1" visibility="hidden"/>`;
+  g += `<rect id="lc-hit" x="${pad.l}" y="${pad.t}" width="${w-pad.l-pad.r}" height="${h-pad.t-pad.b}" fill="transparent"/>`;
+  host.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="검색어별 시간별 관심도">${g}</svg><div class="tip" hidden></div>`;
+  const tip = host.querySelector(".tip"), cross = host.querySelector("#lc-x"), hit = host.querySelector("#lc-hit");
+  const move = e => { const r = host.getBoundingClientRect(), px = (e.clientX - r.left) * (w / r.width);
+    const i = Math.max(0, Math.min(n - 1, Math.round((px - pad.l) / (w - pad.l - pad.r) * (n - 1))));
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+    tip.innerHTML = `<b>${md(T[i])}</b>` + SER.map((s,k) => `<div><span><i style="background:${COL[k % COL.length]}"></i>${esc(s)}</span><span class="num">${D.hourly.series[s][i]}</span></div>`).join("");
+    tip.hidden = false; const tx = x(i) * (r.width / w); tip.style.left = Math.max(0, Math.min(r.width - 170, tx + (tx > r.width / 2 ? -175 : 12))) + "px"; tip.style.top = "8px"; };
+  hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move);
+  hit.addEventListener("pointerleave", () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); });
+}
+
+function issueRow(i, open) {
+  const mx = Math.max(1, ...i.tf_days.map(d => d.n));
+  const st = D.compare.first ? "" : `<span class="chip ${ST[i.status] || "watch"}">${esc(i.status)}</span>`;
+  const live = i.active == null ? "" : `<span class="chip ${i.active ? "live" : "done"}">${i.active ? "진행 중" : "끝남"}</span>`;
+  const prev = i.prev ? ` · 지난주 ${esc(i.prev.bucket)}` : "";
+  return `<details class="issue" id="issue-${esc(i.id)}"${open ? " open" : ""}><summary>
+    <div class="name"><div class="chips"><span class="chip ${grp(i.group)}">${esc(i.group)}</span><span class="chip ${i.verdict === "지켜봄" ? "watch" : grp(i.group)}">${esc(i.verdict)}</span>${live}${st}</div><b>${esc(i.name)}</b><span class="sub">${esc(i.line)}</span></div>
+    <div class="cell"><span class="k">급상승 검색 수${prev}</span><span class="v num">${esc(i.bucket) || "–"}</span></div>
+    <div class="cell"><span class="k">평소 대비</span><span class="v num">${growth(i.growth)}</span></div>
+    <div class="cell"><span class="k">시작</span><span class="v num">${i.start ? day(i.start) : "–"}</span></div>
+    <div class="cell trend"><span class="k">이슈 기록 ${fmt(i.tf_count)}건 · 날짜별</span><div class="daybars" title="${i.tf_days.map(d => md(d.d) + " " + d.n + "건").join(", ")}">${i.tf_days.map(d => `<i class="${d.n ? "on" : ""}" style="height:${Math.max(6, d.n / mx * 100)}%"></i>`).join("")}</div><span class="more">펼쳐서 보기</span></div>
+  </summary><div class="body">
+    <div><h3>왜 이렇게 봤나</h3><p>${esc(i.why) || '<span class="tiny">판정 근거가 비어 있어요</span>'}</p><p class="tiny">${i.start ? "급상승 시작 " + md(i.start) + (i.end ? " · 끝 " + md(i.end) : " · 아직 진행 중") : "이번 주 급상승 목록에는 없어요"}${i.merged.length > 1 ? " · 합쳐 본 검색어: " + i.merged.map(esc).join(", ") : ""}</p>
+      ${i.check && i.check.length ? `<p class="tiny">다음 달 검색량에서 확인할 검색어: ${i.check.map(esc).join(", ")}</p>` : ""}</div>
+    <div><h3>무슨 일인가</h3>${i.tf_top.length ? `<ul class="plain">${i.tf_top.map(t => `<li><b>${esc(t.kw)}</b> <span class="tiny">${md(t.date)}</span><br>${(t.sum || []).map(esc).join(" ")}</li>`).join("")}</ul><p class="tiny">검색 결과를 요약한 문장이에요. 원문은 아래 출처에서 확인하세요.</p>` : '<p class="tiny">이슈 기록이 없어요</p>'}</div>
+    <div><h3>구글이 함께 묶은 검색어</h3><div class="kws">${i.related.length ? i.related.map(k => `<span class="kw">${esc(k)}</span>`).join("") : '<span class="tiny">없음</span>'}</div>
+      <h3>이슈 기록에 남은 검색어</h3><div class="kws">${i.tf_kws.length ? i.tf_kws.map(k => `<span class="kw">${esc(k)}</span>`).join("") : '<span class="tiny">없음</span>'}</div></div>
+    <div><h3>출처</h3><ul class="plain">${i.links.map(l => safeUrl(l.url) ? `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.site)}</a></li>` : `<li>${esc(l.site)}</li>`).join("") || '<li class="tiny">없음</li>'}</ul></div>
+  </div></details>`;
+}
+
+function intents() {
+  if (!D.intents) return "";
+  const mx = Math.max(1, ...D.intents.map(r => r.n));
+  return `<section class="card"><header><h2>사람들이 실제로 친 말</h2><p class="sub">"${esc(D.our.name)}" 이슈 기록의 검색어 ${fmt(D.our_tf_total)}개를 뜻이 비슷한 것끼리 묶었어요.</p></header>
+    <div class="hbars">${D.intents.map(r => `<div class="hbar"><span>${esc(r.name)}</span><div class="track"><div class="fill" style="width:${r.n / mx * 100}%"></div></div><span class="n num">${r.n}</span><span class="ex">${r.ex.map(esc).join(" · ")}</span></div>`).join("")}</div>
+    <p class="tiny">한 검색어는 위에서부터 처음 맞는 묶음 하나에만 넣었어요.</p></section>`;
+}
+function sites() {
+  if (!D.top_sites || !D.top_sites.length) return "";
+  const mx = Math.max(...D.top_sites.map(r => r.n));
+  const own = D.own_link_items != null ? `<p class="note">우리 누리집(${D.own_domains.map(esc).join(", ")})이 출처에 들어 있는 기록은 <b class="num">${D.own_link_items}</b>건이에요.</p>` : "";
+  return `<section class="card"><header><h2>그 검색에 뜨는 곳</h2><p class="sub">이슈 기록 ${fmt(D.our_tf_total)}건의 출처 링크에 자주 나온 사이트예요.</p></header>
+    <div class="hbars">${D.top_sites.map(r => `<div class="hbar"><span style="overflow-wrap:anywhere">${esc(r.site)}</span><div class="track"><div class="fill" style="width:${r.n / mx * 100}%"></div></div><span class="n num">${r.n}</span></div>`).join("")}</div>${own}</section>`;
+}
+
+function spark(series) {
+  const w = 220, h = 54, mx = Math.max(...series.map(p => p.v)) || 1, n = series.length;
+  const x = i => 3 + (w - 6) * i / (n - 1), y = v => 4 + (h - 8) * (1 - v / mx);
+  const d = series.map((p,i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p.v).toFixed(1)).join(" ");
+  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="최근 13개월 검색량"><path d="${d} L${x(n-1)} ${h-4} L${x(0)} ${h-4} Z" fill="var(--accent)" opacity=".12"/><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/><circle cx="${x(n-1)}" cy="${y(series[n-1].v)}" r="3.5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/></svg>`;
+}
+function baseline() {
+  if (!D.base || !D.base.length) return "";
+  const mo = +String(D.base_month).slice(5);
+  const demo = D.demo, j = D.journey;
+  const amax = demo ? Math.max(...demo.ages.map(a => a.pct), 1) : 1;
+  const extra = (demo || j) ? `<div class="two">
+      ${demo ? `<div style="display:grid;gap:.6rem;align-content:start"><h3>"${esc(demo.kw)}"를 검색하는 사람</h3>
+        <div class="hbars">${demo.ages.map(a => `<div class="hbar" style="grid-template-columns:5rem minmax(0,1fr) 3rem"><span>${esc(a.age)}</span><div class="track"><div class="fill" style="width:${a.pct / amax * 100}%"></div></div><span class="n num">${(+a.pct).toFixed(1)}%</span></div>`).join("")}</div>
+        <p class="tiny">여성 <span class="num">${(+demo.gender.f).toFixed(1)}%</span> · 남성 <span class="num">${(+demo.gender.m).toFixed(1)}%</span></p></div>` : ""}
+      ${j ? `<div style="display:grid;gap:.6rem;align-content:start"><h3>"${esc(j.seed)}" 앞뒤로 검색한 말</h3>
+        <div class="flow"><div class="col">${j.before.map(r => `<div class="row"><span>${esc(r.kw)}</span><span class="num">${r.n}</span></div>`).join("")}</div><div class="seed">${esc(j.seed)}</div><div class="col">${j.after.map(r => `<div class="row"><span>${esc(r.kw)}</span><span class="num">${r.n}</span></div>`).join("")}</div></div>
+        <p class="tiny">검색 경로 ${fmt(j.paths)}개에서 바로 앞, 바로 뒤에 나온 횟수예요.</p></div>` : ""}
+    </div>` : "";
+  return `<section class="card"><header><h2>이슈가 떨어진 자리: 원래 있던 수요</h2><p class="sub">여기부터는 월 단위 자료예요. ${mo}월까지만 들어 있어서 이번 주 이슈는 아직 반영되지 않았어요.</p><span class="stamp">${esc(D.base_month)} 기준 · 이슈 전</span></header>
+    <div class="minis">${D.base.map(b => `<div class="mini"><h3>${esc(b.kw)}</h3><span class="v num">${fmt(b.now)}</span>${b.series ? spark(b.series) + `<span class="tiny">작년 ${mo}월 <span class="num">${fmt(b.last_year)}</span> · 전달 <span class="num">${fmt(b.prev)}</span></span>` : ""}</div>`).join("")}</div>
+    ${extra}</section>`;
+}
+
+function refCountries() {
+  if (!D.ref) return "";
+  const codes = Object.keys(D.ref).filter(c => D.ref[c].rows.length);
+  if (!codes.length) return "";
+  const one = code => { const r = D.ref[code]; return `<div style="display:grid;gap:.5rem;align-content:start"><h3>${esc(MARKET[code] || code)} <span class="tiny">7일 급상승 ${fmt(r.total)}건 중</span></h3><div class="scroll"><table><thead><tr><th>검색어</th><th class="r">검색 수</th><th>시작</th><th>함께 묶인 말</th></tr></thead><tbody>${
+    r.rows.map(x => `<tr><td><b>${esc(x.kw)}</b>${x.ko && x.ko !== x.kw ? ` <span class="tiny">(${esc(x.ko)})</span>` : ""}</td><td class="r num" style="white-space:nowrap">${esc(x.bucket)}</td><td class="num" style="white-space:nowrap">${day(x.start)}</td><td class="sub">${x.related.filter(q => q !== x.kw).slice(0,2).map(esc).join(", ")}</td></tr>`).join("")}</tbody></table></div></div>`; };
+  return `<section class="card"><header><h2>다른 나라에서는 (참고)</h2><p class="sub">같은 이슈·같은 분야가 다른 나라 급상승에 뜬 것이에요. 대응할 대상이 아니라 참고용이에요.</p></header><div class="two">${codes.map(one).join("")}</div></section>`;
+}
+
+function todoNext() {
+  if (!D.todos.length && !D.next.length) return "";
+  return `<div class="two">
+    ${D.todos.length ? `<section class="card"><header><h2>이번 주 할 일</h2></header><div class="todo">${D.todos.map(t => `<div><b>${esc(t.t)}</b><span class="sub">${esc(t.b)}</span></div>`).join("")}</div></section>` : ""}
+    <section class="card"><header><h2>다음 주에 볼 것</h2></header>${D.next.length ? `<ul class="plain">${D.next.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
+      <p class="note">이 페이지가 기록 저장소예요. 다음 주 실행이 이번 주 이슈 ${D.issues.length}건을 읽어서 "계속", "새로 뜸", "잦아듦", "사라짐"으로 나란히 보여 줘요.</p></section>
+  </div>`;
+}
+
+function history() {
+  if (!D.history || D.history.length < 2) return "";
+  return `<section class="card"><header><h2>쌓인 기록</h2><p class="sub">최근 ${D.history.length}주. 오래된 주는 정해진 주 수를 넘으면 지워져요.</p></header><div class="scroll"><table><thead><tr><th>주</th><th class="r">이슈</th><th>이름</th></tr></thead><tbody>${
+    D.history.slice().reverse().map(w => `<tr><td class="num" style="white-space:nowrap">${day(w.start)} ~ ${day(w.end)}</td><td class="r num">${w.n}</td><td class="sub">${w.names.map(esc).join(", ")}</td></tr>`).join("")}</tbody></table></div></section>`;
+}
+
+function sources() {
+  const r = [];
+  if (D.source === "google_trends") r.push(`<tr><td>급상승 목록</td><td>구글 트렌드</td><td>${md(D.week[0])} ~ ${md(D.week[1])}</td><td>검색 수, 평소 대비, 시작 시각, 묶인 검색어${D.ref ? ", 다른 나라" : ""}</td></tr>`);
+  if (D.hourly) r.push(`<tr><td>시간별 관심도</td><td>구글 트렌드 탐색</td><td>${md(D.hourly.times[0])} ~ ${md(D.hourly.times[D.hourly.times.length-1])}</td><td>시간별 곡선</td></tr>`);
+  r.push(`<tr><td>이슈 기록</td><td>리스닝마인드 trend_finder</td><td>최근 7일, 일별</td><td>무슨 일인가, 기록에 남은 검색어, 출처${D.intents ? ", 사람들이 친 말" : ""}</td></tr>`);
+  if (D.base) r.push(`<tr><td>월 검색량${D.demo ? ", 검색자" : ""}</td><td>리스닝마인드 keyword_info</td><td>${esc(D.base_month)}까지 (이슈 전)</td><td>원래 있던 수요</td></tr>`);
+  if (D.journey) r.push(`<tr><td>검색 경로</td><td>리스닝마인드 path_finder</td><td>월 단위 (이슈 전)</td><td>앞뒤로 검색한 말</td></tr>`);
+  return `<section class="card"><header><h2>자료와 기준 시점</h2></header><div class="scroll"><table><thead><tr><th>자료</th><th>어디서</th><th>기준 시점</th><th>이 페이지에서 쓴 곳</th></tr></thead><tbody>${r.join("")}</tbody></table></div><p class="tiny">급상승 검색 수는 구간 값이에요("5만+"는 5만 이상). 월 검색량과 직접 비교하지 않아요.</p></section>`;
+}
+
+function render() {
+  const cmpTag = D.compare.first ? "첫 주 · 지난주와 비교 없음" : `지난주(${day(D.compare.prev_week[1])}) 대비`;
+  const srcTag = D.source === "google_trends" ? `급상승 목록 ${md(D.captured)} 받음` : "급상승 목록 없음 · 이슈 기록으로만";
+  document.getElementById("app").innerHTML = `
+  <header class="top">
+    <div class="meta"><span class="tag week">${md(D.week[0])} ~ ${md(D.week[1])}</span><span class="tag">${cmpTag}</span><span class="tag">${srcTag}</span><span class="tag">${esc(MARKET[D.market] || D.market)}</span></div>
+    <h1>${esc(D.brand)} 주간 이슈</h1>
+    <p class="lead">${esc(D.lead)}</p>
+    <p class="tiny">${D.source === "google_trends" ? `이번 주 급상승 ${fmt(D.gt_total)}건을 키워드 풀 ${fmt(D.pool_size)}개와 맞춰 ${D.kept}건을 골랐어요.` : `구글 트렌드 급상승을 받지 못해, 키워드 풀 ${fmt(D.pool_size)}개의 이름으로 이슈 기록을 찾았어요.`}</p>
+  </header>
+  ${tiles()}
+  ${compareCard()}
+  ${lineChart()}
+  <section class="card"><header><h2>이번 주 이슈 ${D.issues.length}건</h2><p class="sub">검색 수와 평소 대비는 구글 트렌드 급상승 목록, 이슈 기록은 리스닝마인드예요. 줄을 누르면 근거가 펼쳐져요.</p></header>
+    <div class="issues">${D.issues.map((i,k) => issueRow(i, k === 0)).join("") || '<p class="tiny">이번 주에는 풀과 겹친 이슈가 없어요.</p>'}</div></section>
+  ${D.intents || D.top_sites ? `<div class="two">${intents()}${sites()}</div>` : ""}
+  ${baseline()}
+  ${refCountries()}
+  ${todoNext()}
+  ${history()}
+  ${sources()}`;
+  drawLine();
+}
+render();
+let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(drawLine, 150); });
+</script>

@@ -1,0 +1,58 @@
+{
+ "brand": "하늘 AI",
+ "market": "kr",
+ "lead": "\"{our.name}\"가 {our.start}부터 급상승에 올라 {our.bucket}까지 갔어요. 같은 주 다른 이슈는 {count.rivals}건이에요.",
+ "issues": [
+  {
+   "name": "하늘 ai",
+   "gt": [
+    "하늘 ai"
+   ],
+   "group": "우리",
+   "verdict": "직접",
+   "tf_match": [
+    "하늘 ai",
+    "하늘봇"
+   ],
+   "line": "우리 서비스 이름이 급상승에 올랐어요.",
+   "why": "급상승 검색어가 서비스 이름 그대로예요.",
+   "tf": "tf_haneul.json",
+   "id": "haneul"
+  },
+  {
+   "name": "노바",
+   "gt": [
+    "노바",
+    "nova",
+    "meta nova"
+   ],
+   "group": "경쟁",
+   "verdict": "경쟁 출시",
+   "line": "같은 주에 나온 경쟁 서비스예요.",
+   "why": "묶인 검색어에 ai 에이전트가 있어요."
+  },
+  {
+   "name": "구름챗 에이전트",
+   "gt": [
+    "구름챗 에이전트",
+    "구름챗에이전트"
+   ],
+   "group": "경쟁",
+   "verdict": "비교 대상",
+   "line": "비교 대상이에요.",
+   "why": "경쟁 서비스의 새 기능이에요. 3배 늘었어요."
+  }
+ ],
+ "own_domains": [
+  "haneul.example.kr"
+ ],
+ "todos": [
+  {
+   "t": "설치 안내 올리기",
+   "b": "기록 {our.tf_total}건 가운데 설치 {intent.설치·내려받기}건이에요. 모르는 {없는.자리}"
+  }
+ ],
+ "next": [
+  "\"하늘 ai\"가 다음 주에도 남는지"
+ ]
+}
