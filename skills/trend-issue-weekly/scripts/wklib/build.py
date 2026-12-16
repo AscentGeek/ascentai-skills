@@ -48,10 +48,15 @@ def rows_of(o):
 
 
 def domain(u):
+    """출처 사이트 이름. 앞머리의 'www.' 와 모바일 'm.' 만 뗀다 ('instagram.com' 가운데의 'm.' 은 그대로)."""
     try:
-        return urllib.parse.urlparse(u).netloc.replace("www.", "").replace("m.", "", 1)
+        host = urllib.parse.urlparse(u).netloc.lower()
     except ValueError:
         return u
+    for pre in ("www.", "m."):
+        if host.startswith(pre):
+            host = host[len(pre):]
+    return host
 
 
 def md(iso):
@@ -61,20 +66,35 @@ def md(iso):
 
 # ---------- 이슈 ----------
 def _tf_items(raw_dir, cfg):
-    # plan 이 정한 파일 이름(tf_<slug(이슈 이름)>.json)을 기본으로 찾는다. notes 의 tf 가 있으면 그것.
-    name = cfg.get("tf") or ("tf_%s.json" % slug(cfg["name"]))
-    if not name.endswith(".json"):
-        name += ".json"
-    path = os.path.join(raw_dir, name)
-    if not os.path.exists(path):
-        return None, name
-    return rows_of(_load(path)), name
+    """이슈 기록 파일 읽기.
+    tf 없음 → plan 이 정한 이름(tf_<slug(이슈 이름)>.json) · 문자열 → 그 파일 · 목록 → 여러 씨앗 결과를 합침
+    (같은 검색어·같은 날 기록은 한 번만) · null → 이슈 기록 없이 급상승만으로 본 이슈(경고 안 함).
+    돌려줌: (기록 목록 또는 None, 파일 이름 문자열)"""
+    if "tf" in cfg and cfg["tf"] is None:
+        return [], "-"
+    names = cfg.get("tf") or ("tf_%s.json" % slug(cfg["name"]))
+    names = names if isinstance(names, list) else [names]
+    rows, seen, found = [], set(), []
+    for name in names:
+        if not name.endswith(".json"):
+            name += ".json"
+        path = os.path.join(raw_dir, name)
+        if not os.path.exists(path):
+            continue
+        found.append(name)
+        for r in rows_of(_load(path)):
+            k = (r.get("keyword"), r.get("index_date"))
+            if k not in seen:
+                seen.add(k)
+                rows.append(r)
+    label = ", ".join(names)
+    return (rows if found else None), label
 
 
-def make_issue(cfg, gt_by, raw_dir, days, d):
+def make_issue(cfg, gt_by, raw_dir, days, d, exclude_words=()):
     name = cfg["name"]
     iid = cfg.get("id") or slug(name)
-    gts = cfg.get("gt") or [name]
+    gts = cfg["gt"] if cfg.get("gt") is not None else [name]  # [] = 급상승에서 찾지 않음 (이슈 기록만 있는 이슈)
     rows, seen_ids = [], set()
     for k in gts:  # '클로드 듀엣' · '클로드듀엣' 은 같은 키라 두 번 나온다 → 한 번만
         for r in gt_by.get(compact(k), []):
@@ -89,7 +109,8 @@ def make_issue(cfg, gt_by, raw_dir, days, d):
                 related.append(q)
     tf_all, tf_file = _tf_items(raw_dir, cfg)
     pats = [p.lower() for p in (cfg.get("tf_match") or ([name] + [r["keyword"] for r in rows]))]
-    excl = [x.lower() for x in cfg.get("tf_exclude") or []]
+    # 이슈별 tf_exclude + 기록의 빼는 말(브랜드 이름이 다른 뜻으로 쓰인 기록: 보험사 이름 ↔ 같은 이름의 e스포츠 팀)
+    excl = [x.lower() for x in list(cfg.get("tf_exclude") or []) + list(exclude_words or [])]
     rel = []
     for i in tf_all or []:
         text = (str(i.get("keyword", "")) + " " + str(i.get("topic") or "")).lower()
@@ -117,6 +138,7 @@ def make_issue(cfg, gt_by, raw_dir, days, d):
         check = check[:3]
     return {
         "id": iid, "name": name, "group": cfg.get("group", "지켜봄"), "verdict": cfg.get("verdict", "지켜봄"),
+        "tier": cfg.get("tier") or ("우리" if cfg.get("group") == "우리" else "함께 볼 만한"),
         "line": cfg.get("line", ""), "why": cfg.get("why", ""),
         "in_gt": bool(main),
         "volume": main["volume"] if main else None, "bucket": main["bucket"] if main else "",
@@ -285,19 +307,68 @@ def auto_lead(data):
     parts = []
     if our and our["in_gt"]:
         parts.append('"%s"가 %s부터 급상승에 올라 %s까지 갔어요.' % (our["name"], md(our["start"]), our["bucket"]))
+    elif our and our.get("tf_count"):
+        parts.append('"%s"는 이번 주 급상승 목록에는 없고, 이슈 기록에 %d건이 남았어요.' % (our["name"], our["tf_count"]))
     elif our:
         parts.append('"%s"는 이번 주 급상승 목록에 없어요.' % our["name"])
+    else:
+        parts.append("이번 주에는 우리 브랜드 이슈가 없어요.")
     rivals = [i for i in data["issues"] if i["group"] != "우리"]
     if rivals:
         parts.append("같은 주에 풀과 겹친 다른 이슈는 %s예요." % ", ".join(i["name"] for i in rivals[:4]))
     if not data["issues"]:
-        parts.append("이번 주에는 풀과 겹친 급상승 이슈가 없어요.")
+        parts = ["이번 주에는 키워드 풀과 이어지는 이슈가 없어요. 조용한 주예요."]
     return " ".join(parts)
+
+
+# ---------- 키워드 풀 칸 ----------
+def pool_view(pool, issues, st):
+    """풀을 묶음별로, 이번 주 이슈에 걸린 키워드와 만든 방법(origin)을 붙여 화면용으로."""
+    from .pool import GROUP_ORDER, ORIGINS
+    from .text import tokens
+    texts = []
+    for i in issues:
+        for q in [i["name"]] + list(i.get("merged") or []) + list(i.get("related") or []):
+            texts.append((i["name"], compact(q), None))
+        for q in i.get("tf_kws") or []:
+            texts.append((i["name"], None, set(compact(t) for t in tokens(q))))
+    groups = collections.OrderedDict((g, []) for g in GROUP_ORDER)
+    hits = 0
+    for p in pool:
+        kc = compact(p["keyword"])
+        ktoks = set(compact(t) for t in tokens(p["keyword"]))
+        by = []
+        if len(kc) >= 2:
+            for name, tc, ttoks in texts:
+                ok = (kc in tc) if tc is not None else (ktoks and ktoks <= ttoks)
+                if ok and name not in by:
+                    by.append(name)
+        hits += bool(by)
+        groups.setdefault(p["group"], []).append({"kw": p["keyword"], "origin": p.get("origin") or "직접 넣음",
+                                                  "hit": by[:3], "added": p.get("added"), "why": p.get("why", "")})
+    origin_counts = collections.Counter(p.get("origin") or "직접 넣음" for p in pool)
+    return {"groups": [{"group": g, "items": v} for g, v in groups.items() if v],
+            "size": len(pool), "hits": hits,
+            "origins": [{"origin": o, "n": origin_counts.get(o, 0)} for o in ORIGINS if origin_counts.get(o)],
+            "exclude": (st or {}).get("exclude") or [], "field": (st or {}).get("field") or {}}
+
+
+def _mdate(path):
+    try:
+        return dt.date.fromtimestamp(os.path.getmtime(path)).isoformat()
+    except OSError:
+        return ""
+
+
+CARRY_KEYS = {"hourly": ["hourly"], "base": ["base", "base_month", "demo"], "journey": ["journey"], "ref": ["ref"]}
 
 
 # ---------- 전체 ----------
 def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None, pf_path=None, hourly_path=None,
-          ref_paths=None, defaults=None, template_path=None, source="google_trends"):
+          ref_paths=None, defaults=None, template_path=None, source="google_trends", carry=None,
+          ki_asof=None, pf_asof=None):
+    """carry: 지난 판 페이지의 화면 데이터(state.extract_page_data). 이번에 새로 받지 않은 칸
+    (시간별 관심도 · 원래 있던 수요 · 앞뒤 검색 · 다른 나라)을 그 기준일 그대로 이어 붙이고 '새로 받지 않음'으로 표시한다."""
     d = _load(DEFAULTS)
     d.update(defaults or {})
     warnings = []
@@ -317,46 +388,65 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
     days = [(wend - dt.timedelta(days=6 - n)).isoformat() for n in range(7)]
 
     prev = statemod.upgrade(copy.deepcopy(prev_state)) if prev_state else None
+    st = prev or statemod.new_state()
     if pool is None:
-        pool = (prev or {}).get("pool") or []
+        pool = st.get("pool") or []
+    st["pool"] = [dict(p, origin=p.get("origin") or "직접 넣음") for p in pool]
+    statemod.merge_exclude(st, notes.get("exclude"))
+    if notes.get("field"):
+        st["field"] = {"name": notes["field"].get("name", ""),
+                       "gt_categories": [int(c) for c in notes["field"].get("gt_categories") or []]}
+    added = statemod.add_pool_terms(st, notes.get("pool_add"), week[1])
+    pool = st["pool"]
+    ex_words = [x["word"] for x in st.get("exclude") or []]
 
-    issues = [make_issue(cfg, gt_by, raw_dir, days, d) for cfg in notes.get("issues", [])]
+    issues = [make_issue(cfg, gt_by, raw_dir, days, d, ex_words) for cfg in notes.get("issues", [])]
     for i in issues:
-        if not i["in_gt"] and source == "google_trends":
+        if not i["in_gt"] and source == "google_trends" and cfg_has_gt(notes, i["name"]):
             warnings.append("이슈 '%s': 급상승 목록에서 못 찾음 (notes.issues[].gt 확인)" % i["name"])
         if not i["tf_loaded"]:
             warnings.append("이슈 '%s': trend_finder 파일 %s 없음" % (i["name"], i["tf_file"]))
 
     # 지난주 대비
     pw = statemod.last_week(prev, before_end=week[1]) if prev else None
-    aliases = list((prev or {}).get("aliases") or []) + [list(a) for a in notes.get("aliases", [])]
+    aliases = list(st.get("aliases") or []) + [list(a) for a in notes.get("aliases", [])]
     compared, gone = diffmod.compare(pw["issues"] if pw else None, issues, aliases)
     for i, c in zip(issues, compared):
         i["status"], i["prev"], i["change"] = c["status"], c["prev"], c["change"]
     dsum = diffmod.summary(compared, gone) if pw else None
 
-    our = next((i for i in issues if i["group"] == "우리"), None)
+    our = next((i for i in issues if i["group"] == "우리" and (i["tf_loaded"] or i["in_gt"])), None) or \
+        next((i for i in issues if i["group"] == "우리"), None)
     data = {
-        "brand": notes.get("brand") or (prev or {}).get("brand") or "", "market": notes.get("market", "kr"),
+        "brand": notes.get("brand") or st.get("brand") or "", "market": notes.get("market", "kr"),
         "week": week, "captured": cap, "gt_total": gt["count"], "has_growth": gt.get("has_growth", True),
         "source": source, "pool_size": len(pool), "kept": len(issues), "issues": issues, "our": None,
+        "quiet": not issues, "our_missing": not any(i["tier"] == "우리" for i in issues),
         "compare": {"first": pw is None, "prev_week": [pw["start"], pw["end"]] if pw else None,
                     "summary": dsum, "gone": [{"name": g.get("name"), "bucket": g.get("bucket"),
                                                "verdict": g.get("verdict"), "group": g.get("group")} for g in gone]},
-        "diff_summary": dsum,
+        "diff_summary": dsum, "asof": {}, "footnote": notes.get("footnote", ""),
+        "quiet_note": notes.get("quiet_note", ""),
     }
     if our:
         items = our["_tf_all"] if notes.get("intents_scope", d["intents_scope"]) == "all" else \
             [i for i in our["_tf_all"] if i["keyword"] in set(our["tf_kws"])]
+        if ex_words:
+            items = [i for i in items if not any(w.lower() in (str(i.get("keyword", "")) + " " +
+                                                              str(i.get("topic") or "")).lower() for w in ex_words)]
         data["our"] = {k: our[k] for k in ("id", "name", "bucket", "growth", "start", "in_gt", "tf_count")}
-        if our["tf_loaded"]:
+        data["our_tf_total"] = len(items)
+        if our["tf_loaded"] and len(items) < d.get("intents_min", 5):
+            data["intents_skipped"] = len(items)  # 몇 건 안 되는 기록을 막대로 그리지 않는다
+        elif our["tf_loaded"] and items:
             data["intents"] = intents_of(items, notes.get("intents") or d["intents"])
             data["our_tf_total"] = len(items)
             data["top_sites"], data["own_link_items"] = sites_of(items, notes.get("own_domains") or [], d["sites_max"])
             data["own_domains"] = notes.get("own_domains") or []
     if hourly_path:
         data["hourly"] = _load(hourly_path)
-    vol_month, vols = (prev or {}).get("last_volume_month"), (prev or {}).get("volumes") or {}
+        data["asof"]["hourly"] = {"date": (data["hourly"].get("captured_at") or "")[:10] or _mdate(hourly_path), "fresh": True}
+    vol_month, vols = st.get("last_volume_month"), st.get("volumes") or {}
     if ki_path:
         ki_rows = rows_of(_load(ki_path))
         kws = notes.get("base_keywords")
@@ -367,12 +457,10 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
         bm, base, demo = base_from_ki(ki_rows, kws, notes.get("demo_keyword"))
         data.update({"base_month": bm, "base": base, "demo": demo})
         vol_month, vols = statemod.volumes_from_ki(ki_rows, [p["keyword"] for p in pool])
-    elif vols:
-        kws = notes.get("base_keywords") or sorted(vols, key=lambda k: -vols[k])[:d["base_max"]]
-        data.update({"base_month": vol_month, "base": [{"kw": k, "now": vols[k], "series": None} for k in kws if k in vols],
-                     "demo": None})
+        data["asof"]["base"] = {"date": ki_asof or _mdate(ki_path), "fresh": True}
     if pf_path and notes.get("journey_seed"):
-        data["journey"] = journey_of(_load(pf_path), notes["journey_seed"])
+        data["journey"] = journey_of(rows_of(_load(pf_path)) or _load(pf_path), notes["journey_seed"])
+        data["asof"]["journey"] = {"date": pf_asof or _mdate(pf_path), "fresh": True}
     if ref_paths:
         auto = {}
         for i in issues:
@@ -384,6 +472,25 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
                 if names:
                     auto.setdefault(compact(x), auto[compact(names[0])])
         data["ref"] = {g: ref_of(p, (notes.get("ref") or {}).get(g), auto, d["ref_max"]) for g, p in ref_paths.items()}
+        caps = [load_gt(p)["captured_at"][:10] for p in ref_paths.values()]
+        data["asof"]["ref"] = {"date": min(c for c in caps if c) if any(caps) else "", "fresh": True}
+    # 이번에 새로 받지 않은 칸: 지난 판에서 기준일 그대로 이어 붙인다
+    for sec, keys in CARRY_KEYS.items():
+        if sec in data["asof"] or not carry or not carry.get(keys[0]):
+            continue
+        for k in keys:
+            if k in carry:
+                data[k] = carry[k]
+        old = (carry.get("asof") or {}).get(sec) or {}
+        data["asof"][sec] = {"date": old.get("date") or (carry.get("captured") or "")[:10], "fresh": False}
+    if "base" not in data and vols:
+        kws = notes.get("base_keywords") or sorted(vols, key=lambda k: -vols[k])[:d["base_max"]]
+        data.update({"base_month": vol_month, "base": [{"kw": k, "now": vols[k], "series": None} for k in kws if k in vols],
+                     "demo": None})
+        data["asof"]["base"] = {"date": "", "fresh": False}
+    for sec, a in data["asof"].items():  # 기준일이 이번 주 시작보다 앞이면 새로 받았어도 지난 자료로 표시
+        if a.get("date") and a["date"] < week[0]:
+            a["fresh"] = False
 
     # 글
     ctx = context(data)
@@ -391,6 +498,7 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
         i["line"] = fill(i["line"], ctx, warnings, "issues[%s].line" % i["name"])
         i["why"] = fill(i["why"], ctx, warnings, "issues[%s].why" % i["name"])
     data["lead"] = fill(notes.get("lead"), ctx, warnings, "lead") or auto_lead(data)
+    data["quiet_note"] = fill(data["quiet_note"], ctx, warnings, "quiet_note")
     data["todos"] = [{"t": fill(t["t"], ctx, warnings, "todos.t"), "b": fill(t.get("b", ""), ctx, warnings, "todos.b")}
                      for t in notes.get("todos", [])]
     data["next"] = [fill(n, ctx, warnings, "next") for n in notes.get("next", [])]
@@ -399,15 +507,19 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
         i.pop("_tf_all", None)
 
     # 새 기록
-    st = prev or statemod.new_state()
     st["brand"] = data["brand"]
     st["market"] = data["market"]
-    st["pool"] = [{k: p.get(k) for k in ("keyword", "group", "category", "brand", "market", "aliases")} for p in pool]
+    st["pool"] = [{k: p.get(k) for k in ("keyword", "group", "category", "brand", "market", "aliases", "origin",
+                                         "added", "why") if p.get(k) not in (None, "")} for p in pool]
+    for p in st["pool"]:
+        p.setdefault("aliases", [])
     statemod.merge_aliases(st, [i["merged"] for i in issues if len(i["merged"]) > 1] + notes.get("aliases", []))
     st["last_volume_month"], st["volumes"] = vol_month, vols
     statemod.add_week(st, {"start": week[0], "end": week[1], "captured_at": cap, "gt_total": gt["count"],
                            "source": source, "issues": issues})
     st["updated_at"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    data["pool_view"] = pool_view(pool, issues, st)
+    data["pool_added"] = added
     data["weeks_kept"] = len(st["weeks"])
     data["history"] = [{"start": w["start"], "end": w["end"], "n": len(w["issues"]),
                         "names": [x["name"] for x in w["issues"]]} for w in st["weeks"]]
@@ -420,6 +532,14 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
     page = page.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"), 1)
     page = statemod.embed(page, st)
     return page, data, st, warnings
+
+
+def cfg_has_gt(notes, name):
+    """급상승에서 찾으라고 적은 이슈인지. gt 를 비워 둔 이슈(이슈 기록만 있는 이슈)는 경고하지 않는다."""
+    for c in notes.get("issues", []):
+        if c.get("name") == name:
+            return c.get("gt") is None or bool(c.get("gt"))
+    return True
 
 
 def _esc(s):

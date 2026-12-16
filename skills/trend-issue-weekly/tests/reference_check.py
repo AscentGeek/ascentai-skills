@@ -110,6 +110,11 @@ def main():
     print("\n## 3. build 12/16 ↔ 실물 data.json\n")
     notes = json.load(open(a.notes, encoding="utf-8"))
     ref = json.load(open(a.reference, encoding="utf-8"))
+    # 첫 실물의 알려진 결함을 대조 전에 고쳐 둔다: 출처 이름에서 'm.' 을 가운데서도 지워
+    # 'instagram.com' 이 'instagracom' 으로 깨졌다 (2차에서 앞머리만 떼도록 고침). 건수는 그대로다.
+    KNOWN_FIX = {"instagracom": "instagram.com"}
+    for r in ref.get("top_sites") or []:
+        r["site"] = KNOWN_FIX.get(r["site"], r["site"])
     out_dir = a.out_dir or tempfile.mkdtemp(prefix="weekly_ref_")
     page, data, st, warnings = buildmod.build(a.gt_now, notes, raw_dir=a.raw, pool=pool, ki_path=a.ki,
                                               pf_path=a.pf, hourly_path=a.hourly)

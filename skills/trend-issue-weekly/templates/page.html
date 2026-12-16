@@ -133,6 +133,22 @@ pre.state { margin:0; padding:.7rem; font-family:var(--num); font-size:.72rem; b
 .counts { display:flex; flex-wrap:wrap; gap:.5rem; }
 .counts .chip { font-size:.85rem; padding:.2rem .7rem; }
 .warn { border-left:3px solid var(--rival); }
+.stamp.fresh { background:var(--good-soft); color:var(--good); }
+.stamp.stale { background:transparent; border:1px dashed var(--faint); color:var(--muted); }
+.stamps { display:flex; flex-wrap:wrap; gap:.35rem; }
+.tier-h { display:flex; align-items:baseline; gap:.6rem; flex-wrap:wrap; }
+.quiet { background:var(--sunk); border-radius:8px; padding:.9rem 1rem; display:grid; gap:.3rem; }
+.quiet b { font-size:1rem; }
+details.pool > summary { cursor:pointer; list-style:none; display:grid; gap:.2rem; }
+details.pool > summary::-webkit-details-marker { display:none; }
+details.pool > summary .more { font-size:.8rem; color:var(--accent); }
+.pgrp { display:grid; gap:.4rem; padding-top:.8rem; border-top:1px solid var(--line); margin-top:.8rem; }
+.pgrp h3 { display:flex; gap:.5rem; align-items:baseline; }
+.pkw { font-size:.8rem; padding:.15rem .5rem; border-radius:6px; background:var(--sunk); color:var(--fg); display:inline-flex; gap:.35rem; align-items:center; overflow-wrap:anywhere; }
+.pkw.hit { background:var(--accent-soft); color:var(--accent); font-weight:600; box-shadow:inset 0 0 0 1px var(--accent); }
+.pkw .o { font-size:.68rem; color:var(--faint); font-weight:400; }
+.pkw.hit .o { color:var(--accent); }
+.foot { color:var(--faint); font-size:.8rem; text-align:center; padding-top:.5rem; }
 </style>
 
 <div class="page" id="app"></div>
@@ -151,6 +167,14 @@ const COL = ["var(--s1)","var(--s2)","var(--s3)","var(--s4)","var(--s5)"];
 const ST = {"새로 뜸":"new","계속":"cont","잦아듦":"fade","사라짐":"gone"};
 const MARKET = {kr:"한국", jp:"일본", us:"미국"};
 
+function asof(sec) {
+  const a = (D.asof || {})[sec];
+  if (!a) return "";
+  const when = a.date ? `기준 ${md(a.date)}` : "기준일 모름";
+  return a.fresh ? `<span class="stamp fresh">${when} · 이번 주에 받음</span>`
+                 : `<span class="stamp stale">${when} · 이번 주에 새로 받지 않은 자료</span>`;
+}
+
 function tiles() {
   const m = D.issues.find(i => i.group === "우리");
   const rivals = D.issues.filter(i => i.group !== "우리");
@@ -158,9 +182,10 @@ function tiles() {
   const t = [];
   t.push(m && m.in_gt
     ? `<div class="tile"><span class="k">우리 이슈 크기</span><span class="v num">${esc(m.bucket)}</span><span class="n">"${esc(m.name)}" 급상승 검색 수 · 평소 대비 ${growth(m.growth)}</span></div>`
-    : `<div class="tile"><span class="k">우리 이슈</span><span class="v num">없음</span><span class="n">이번 주 급상승에 우리 이름이 없어요</span></div>`);
-  t.push(`<div class="tile"><span class="k">같은 주 다른 이슈</span><span class="v num">${rivals.length}건</span><span class="n">${rivals.map(r => esc(r.name)).join(", ") || "없음"}</span></div>`);
-  if (m && D.our_tf_total != null) t.push(`<div class="tile"><span class="k">이슈 기록에 남은 검색어</span><span class="v num">${fmt(D.our_tf_total)}개</span><span class="n">"${esc(m.name)}" 씨앗으로 받은 기록</span></div>`);
+    : m ? `<div class="tile"><span class="k">우리 이슈</span><span class="v num">${D.issues.filter(i => i.tier === "우리").length}건</span><span class="n">급상승 목록에는 없고 이슈 기록으로만 잡혔어요</span></div>`
+    : `<div class="tile"><span class="k">우리 이슈</span><span class="v num">없음</span><span class="n">이번 주에는 우리 브랜드 이슈가 없어요</span></div>`);
+  t.push(`<div class="tile"><span class="k">함께 볼 만한 이슈</span><span class="v num">${rivals.length}건</span><span class="n">${rivals.map(r => esc(r.name)).join(", ") || "없음"}</span></div>`);
+  if (m && D.our_tf_total != null) t.push(`<div class="tile"><span class="k">씨앗으로 받은 기록 (전체)</span><span class="v num">${fmt(D.our_tf_total)}건</span><span class="n">"${esc(m.name)}" 씨앗으로 받은 기록</span></div>`);
   if (base) t.push(`<div class="tile"><span class="k">원래 있던 수요</span><span class="v num">${fmt(base.now)}</span><span class="n">"${esc(base.kw)}" ${+String(D.base_month).slice(5)}월 검색량 · 이슈 전 기준</span></div>`);
   return `<div class="tiles">${t.join("")}</div>`;
 }
@@ -183,7 +208,7 @@ function lineChart() {
   const table = `<details class="tbl"><summary>표로 보기 (하루 중 가장 높았던 값)</summary><div class="scroll"><table><thead><tr><th>날짜</th>${SER.map(s => `<th class="r">${esc(s)}</th>`).join("")}</tr></thead><tbody>${
     [...new Set(D.hourly.times.map(t => t.slice(0,10)))].map(dd => `<tr><td>${md(dd)}</td>${SER.map(s => { const v = D.hourly.times.map((t,i) => t.startsWith(dd) ? D.hourly.series[s][i] : -1); return `<td class="r num">${Math.max(...v)}</td>`; }).join("")}</tr>`).join("")
   }</tbody></table></div></details>`;
-  return `<section class="card"><header><h2>이번 주, 시간별 관심도</h2><p class="sub">구글 트렌드 상대값이에요. 이 검색어들 가운데 가장 높았던 시점이 100이에요. 검색량 자체는 아니에요.</p></header>
+  return `<section class="card"><header><h2>이번 주, 시간별 관심도</h2><p class="sub">구글 트렌드 상대값이에요. 이 검색어들 가운데 가장 높았던 시점이 100이에요. 검색량 자체는 아니에요.</p><div class="stamps">${asof("hourly")}</div></header>
     <div class="legend">${SER.map((s,i) => `<span><i style="background:${COL[i % COL.length]}"></i>${esc(s)}</span>`).join("")}</div>
     <div class="chart" id="lc"></div>
     <p class="tiny">${md(D.hourly.times[0])}부터 ${md(D.hourly.times[D.hourly.times.length-1])}까지.</p>
@@ -229,7 +254,7 @@ function issueRow(i, open) {
     <div class="cell"><span class="k">급상승 검색 수${prev}</span><span class="v num">${esc(i.bucket) || "–"}</span></div>
     <div class="cell"><span class="k">평소 대비</span><span class="v num">${growth(i.growth)}</span></div>
     <div class="cell"><span class="k">시작</span><span class="v num">${i.start ? day(i.start) : "–"}</span></div>
-    <div class="cell trend"><span class="k">이슈 기록 ${fmt(i.tf_count)}건 · 날짜별</span><div class="daybars" title="${i.tf_days.map(d => md(d.d) + " " + d.n + "건").join(", ")}">${i.tf_days.map(d => `<i class="${d.n ? "on" : ""}" style="height:${Math.max(6, d.n / mx * 100)}%"></i>`).join("")}</div><span class="more">펼쳐서 보기</span></div>
+    <div class="cell trend"><span class="k">이슈로 센 기록 ${fmt(i.tf_count)}건${i.tf_total > i.tf_count ? ` <span title="씨앗으로 받은 기록 ${fmt(i.tf_total)}건 가운데 이 이슈에 맞는 것만 셌어요">/ 받은 ${fmt(i.tf_total)}</span>` : ""} · 날짜별</span><div class="daybars" title="${i.tf_days.map(d => md(d.d) + " " + d.n + "건").join(", ")}">${i.tf_days.map(d => `<i class="${d.n ? "on" : ""}" style="height:${Math.max(6, d.n / mx * 100)}%"></i>`).join("")}</div><span class="more">펼쳐서 보기</span></div>
   </summary><div class="body">
     <div><h3>왜 이렇게 봤나</h3><p>${esc(i.why) || '<span class="tiny">판정 근거가 비어 있어요</span>'}</p><p class="tiny">${i.start ? "급상승 시작 " + md(i.start) + (i.end ? " · 끝 " + md(i.end) : " · 아직 진행 중") : "이번 주 급상승 목록에는 없어요"}${i.merged.length > 1 ? " · 합쳐 본 검색어: " + i.merged.map(esc).join(", ") : ""}</p>
       ${i.check && i.check.length ? `<p class="tiny">다음 달 검색량에서 확인할 검색어: ${i.check.map(esc).join(", ")}</p>` : ""}</div>
@@ -240,18 +265,54 @@ function issueRow(i, open) {
   </div></details>`;
 }
 
+function issueSections() {
+  const ours = D.issues.filter(i => i.tier === "우리"), rel = D.issues.filter(i => i.tier !== "우리");
+  const head = `<p class="sub">검색 수와 평소 대비는 구글 트렌드 급상승 목록, 이슈 기록은 리스닝마인드예요. 줄을 누르면 근거가 펼쳐져요.</p>`;
+  if (D.quiet) return `<section class="card"><header><h2>이번 주 이슈 없음</h2>${head}</header>
+    <div class="quiet"><b>조용한 주예요.</b><span class="sub">${esc(D.quiet_note) || `이번 주 급상승 ${fmt(D.gt_total)}건과 이슈 기록에서 키워드 풀과 이어지는 이슈를 찾지 못했어요. 억지로 채우지 않았어요.`}</span></div></section>`;
+  const sec = (title, sub, list, emptyMsg, openFirst) => `<section class="card"><header><div class="tier-h"><h2>${title} ${list.length}건</h2></div><p class="sub">${sub}</p></header>
+    ${list.length ? `<div class="issues">${list.map((i,k) => issueRow(i, openFirst && k === 0)).join("")}</div>` : `<div class="quiet"><b>${emptyMsg}</b></div>`}</section>`;
+  return sec("우리 이슈", "우리 브랜드·제품·서비스와 직접 이어지는 이슈예요. 검색 수와 평소 대비는 구글 트렌드 급상승, 이슈 기록은 리스닝마인드예요.", ours,
+             D.quiet_note || "이번 주에는 우리 브랜드와 직접 이어지는 이슈가 없어요.", true)
+       + sec("함께 볼 만한 이슈", "직접 관련은 없어도 경쟁사·카테고리·같은 분야에서 떠서 우리 고객에게 닿을 수 있는 이슈예요.", rel,
+             "이번 주에는 함께 볼 만한 이슈가 없어요.", !ours.length);
+}
+
+function poolCard() {
+  const P = D.pool_view;
+  if (!P || !P.size) return "";
+  const groups = P.groups.map(g => { const hit = g.items.filter(x => x.hit.length).length;
+    return `<div class="pgrp"><h3>${esc(g.group)} <span class="tiny">${g.items.length}개${hit ? ` · 이번 주 걸림 ${hit}` : ""}</span></h3>
+      <div class="kws">${g.items.map(x => `<span class="pkw${x.hit.length ? " hit" : ""}" title="${esc(x.hit.length ? "걸린 이슈: " + x.hit.join(", ") : "이번 주에 걸리지 않음")}${x.why ? " · " + esc(x.why) : ""}">${esc(x.kw)}<span class="o">${esc(x.origin)}${x.added ? " " + day(x.added) : ""}</span></span>`).join("")}</div></div>`; }).join("");
+  const ex = P.exclude && P.exclude.length ? `<div class="pgrp"><h3>빼는 말 <span class="tiny">브랜드 이름이 다른 뜻으로 쓰인 기록을 이 말로 걸러요</span></h3><div class="kws">${P.exclude.map(x => `<span class="pkw" title="${esc(x.why || "")}">${esc(x.word)}</span>`).join("")}</div>${P.exclude.some(x => x.why) ? `<p class="tiny">${P.exclude.filter(x => x.why).map(x => esc(x.word) + ": " + esc(x.why)).join(" · ")}</p>` : ""}</div>` : "";
+  const fld = P.field && P.field.name ? `<p class="tiny">고객 분야: ${esc(P.field.name)} (구글 분류 번호 ${(P.field.gt_categories || []).join(", ")}). 풀과 겹치지 않아도 이 분류로 뜬 급상승은 "같은 분야" 후보로 봐요.</p>` : "";
+  return `<section class="card"><details class="pool"><summary><h2>키워드 풀 ${fmt(P.size)}개 <span class="tiny">· 이번 주 걸린 키워드 ${P.hits}개</span></h2>
+      <span class="sub">급상승 목록과 이슈 기록을 이 풀로 걸러요. 만든 방법: ${P.origins.map(o => esc(o.origin) + " " + o.n + "개").join(" · ")}</span><span class="more">펼쳐서 보기</span></summary>
+    ${groups}${ex}
+    <p class="tiny" style="margin-top:.8rem">파란 테두리는 이번 주 이슈(이름·합친 검색어·묶인 검색어·이슈 기록 검색어)에 들어 있던 키워드예요. 키워드 옆 작은 글씨가 만든 방법이에요 — 연관 검색어에서 / 직접 넣음 / 이슈에서 추가됨(판정으로 남긴 새 이름).</p>${fld}
+  </details></section>`;
+}
+
 function intents() {
   if (!D.intents) return "";
   const mx = Math.max(1, ...D.intents.map(r => r.n));
-  return `<section class="card"><header><h2>사람들이 실제로 친 말</h2><p class="sub">"${esc(D.our.name)}" 이슈 기록의 검색어 ${fmt(D.our_tf_total)}개를 뜻이 비슷한 것끼리 묶었어요.</p></header>
+  return `<section class="card"><header><h2>사람들이 실제로 친 말</h2><p class="sub">"${esc(D.our.name)}" 씨앗으로 받은 기록 전체 ${fmt(D.our_tf_total)}건의 검색어를 뜻이 비슷한 것끼리 묶었어요.${D.our.tf_count !== D.our_tf_total ? ` 위 이슈 카드의 ${fmt(D.our.tf_count)}건은 이 가운데 이슈에 맞는 것만 센 수예요.` : ""}</p></header>
     <div class="hbars">${D.intents.map(r => `<div class="hbar"><span>${esc(r.name)}</span><div class="track"><div class="fill" style="width:${r.n / mx * 100}%"></div></div><span class="n num">${r.n}</span><span class="ex">${r.ex.map(esc).join(" · ")}</span></div>`).join("")}</div>
     <p class="tiny">한 검색어는 위에서부터 처음 맞는 묶음 하나에만 넣었어요.</p></section>`;
 }
+function intentsEmpty() {
+  const why = D.intents_skipped != null
+    ? `우리 이슈 기록이 ${fmt(D.intents_skipped)}건뿐이라 뜻별로 묶거나 출처를 세지 않았어요. 기록은 위 우리 이슈 칸에서 그대로 볼 수 있어요.`
+    : D.our ? "우리 이슈의 이슈 기록을 받지 않아 이번 주에는 비어 있어요."
+    : "이번 주에는 우리 브랜드 이슈가 없어 사람들이 친 말과 그 검색에 뜨는 곳을 셀 기록이 없어요.";
+  return `<section class="card"><header><h2>사람들이 실제로 친 말 · 그 검색에 뜨는 곳</h2></header><div class="quiet"><span class="sub">${why}</span></div></section>`;
+}
+
 function sites() {
   if (!D.top_sites || !D.top_sites.length) return "";
   const mx = Math.max(...D.top_sites.map(r => r.n));
   const own = D.own_link_items != null ? `<p class="note">우리 누리집(${D.own_domains.map(esc).join(", ")})이 출처에 들어 있는 기록은 <b class="num">${D.own_link_items}</b>건이에요.</p>` : "";
-  return `<section class="card"><header><h2>그 검색에 뜨는 곳</h2><p class="sub">이슈 기록 ${fmt(D.our_tf_total)}건의 출처 링크에 자주 나온 사이트예요.</p></header>
+  return `<section class="card"><header><h2>그 검색에 뜨는 곳</h2><p class="sub">씨앗으로 받은 기록 전체 ${fmt(D.our_tf_total)}건의 출처 링크에 자주 나온 사이트예요.</p></header>
     <div class="hbars">${D.top_sites.map(r => `<div class="hbar"><span style="overflow-wrap:anywhere">${esc(r.site)}</span><div class="track"><div class="fill" style="width:${r.n / mx * 100}%"></div></div><span class="n num">${r.n}</span></div>`).join("")}</div>${own}</section>`;
 }
 
@@ -274,7 +335,7 @@ function baseline() {
         <div class="flow"><div class="col">${j.before.map(r => `<div class="row"><span>${esc(r.kw)}</span><span class="num">${r.n}</span></div>`).join("")}</div><div class="seed">${esc(j.seed)}</div><div class="col">${j.after.map(r => `<div class="row"><span>${esc(r.kw)}</span><span class="num">${r.n}</span></div>`).join("")}</div></div>
         <p class="tiny">검색 경로 ${fmt(j.paths)}개에서 바로 앞, 바로 뒤에 나온 횟수예요.</p></div>` : ""}
     </div>` : "";
-  return `<section class="card"><header><h2>이슈가 떨어진 자리: 원래 있던 수요</h2><p class="sub">여기부터는 월 단위 자료예요. ${mo}월까지만 들어 있어서 이번 주 이슈는 아직 반영되지 않았어요.</p><span class="stamp">${esc(D.base_month)} 기준 · 이슈 전</span></header>
+  return `<section class="card"><header><h2>이슈가 떨어진 자리: 원래 있던 수요</h2><p class="sub">여기부터는 월 단위 자료예요. ${mo}월까지만 들어 있어서 이번 주 이슈는 아직 반영되지 않았어요.</p><div class="stamps"><span class="stamp">${esc(D.base_month)} 월 자료 · 이슈 전</span>${asof("base")}${D.journey ? asof("journey").replace("기준", "앞뒤 검색 기준") : ""}</div></header>
     <div class="minis">${D.base.map(b => `<div class="mini"><h3>${esc(b.kw)}</h3><span class="v num">${fmt(b.now)}</span>${b.series ? spark(b.series) + `<span class="tiny">작년 ${mo}월 <span class="num">${fmt(b.last_year)}</span> · 전달 <span class="num">${fmt(b.prev)}</span></span>` : ""}</div>`).join("")}</div>
     ${extra}</section>`;
 }
@@ -285,7 +346,7 @@ function refCountries() {
   if (!codes.length) return "";
   const one = code => { const r = D.ref[code]; return `<div style="display:grid;gap:.5rem;align-content:start"><h3>${esc(MARKET[code] || code)} <span class="tiny">7일 급상승 ${fmt(r.total)}건 중</span></h3><div class="scroll"><table><thead><tr><th>검색어</th><th class="r">검색 수</th><th>시작</th><th>함께 묶인 말</th></tr></thead><tbody>${
     r.rows.map(x => `<tr><td><b>${esc(x.kw)}</b>${x.ko && x.ko !== x.kw ? ` <span class="tiny">(${esc(x.ko)})</span>` : ""}</td><td class="r num" style="white-space:nowrap">${esc(x.bucket)}</td><td class="num" style="white-space:nowrap">${day(x.start)}</td><td class="sub">${x.related.filter(q => q !== x.kw).slice(0,2).map(esc).join(", ")}</td></tr>`).join("")}</tbody></table></div></div>`; };
-  return `<section class="card"><header><h2>다른 나라에서는 (참고)</h2><p class="sub">같은 이슈·같은 분야가 다른 나라 급상승에 뜬 것이에요. 대응할 대상이 아니라 참고용이에요.</p></header><div class="two">${codes.map(one).join("")}</div></section>`;
+  return `<section class="card"><header><h2>다른 나라에서는 (참고)</h2><p class="sub">같은 이슈·같은 분야가 다른 나라 급상승에 뜬 것이에요. 대응할 대상이 아니라 참고용이에요.</p><div class="stamps">${asof("ref")}</div></header><div class="two">${codes.map(one).join("")}</div></section>`;
 }
 
 function todoNext() {
@@ -305,11 +366,12 @@ function history() {
 
 function sources() {
   const r = [];
-  if (D.source === "google_trends") r.push(`<tr><td>급상승 목록</td><td>구글 트렌드</td><td>${md(D.week[0])} ~ ${md(D.week[1])}</td><td>검색 수, 평소 대비, 시작 시각, 묶인 검색어${D.ref ? ", 다른 나라" : ""}</td></tr>`);
-  if (D.hourly) r.push(`<tr><td>시간별 관심도</td><td>구글 트렌드 탐색</td><td>${md(D.hourly.times[0])} ~ ${md(D.hourly.times[D.hourly.times.length-1])}</td><td>시간별 곡선</td></tr>`);
+  const A = s => { const a = (D.asof || {})[s]; return a ? (a.fresh ? "" : ` <span class="tiny">(${a.date ? md(a.date) + "에 받은 것, " : ""}이번 주 새로 받지 않음)</span>`) : ""; };
+  if (D.source === "google_trends") r.push(`<tr><td>급상승 목록</td><td>구글 트렌드</td><td>${md(D.week[0])} ~ ${md(D.week[1])}</td><td>검색 수, 평소 대비, 시작 시각, 묶인 검색어${D.ref ? ", 다른 나라" + A("ref") : ""}</td></tr>`);
+  if (D.hourly) r.push(`<tr><td>시간별 관심도</td><td>구글 트렌드 탐색</td><td>${md(D.hourly.times[0])} ~ ${md(D.hourly.times[D.hourly.times.length-1])}${A("hourly")}</td><td>시간별 곡선</td></tr>`);
   r.push(`<tr><td>이슈 기록</td><td>리스닝마인드 trend_finder</td><td>최근 7일, 일별</td><td>무슨 일인가, 기록에 남은 검색어, 출처${D.intents ? ", 사람들이 친 말" : ""}</td></tr>`);
-  if (D.base) r.push(`<tr><td>월 검색량${D.demo ? ", 검색자" : ""}</td><td>리스닝마인드 keyword_info</td><td>${esc(D.base_month)}까지 (이슈 전)</td><td>원래 있던 수요</td></tr>`);
-  if (D.journey) r.push(`<tr><td>검색 경로</td><td>리스닝마인드 path_finder</td><td>월 단위 (이슈 전)</td><td>앞뒤로 검색한 말</td></tr>`);
+  if (D.base) r.push(`<tr><td>월 검색량${D.demo ? ", 검색자" : ""}</td><td>리스닝마인드 keyword_info</td><td>${esc(D.base_month)}까지 (이슈 전)${A("base")}</td><td>원래 있던 수요</td></tr>`);
+  if (D.journey) r.push(`<tr><td>검색 경로</td><td>리스닝마인드 path_finder</td><td>월 단위 (이슈 전)${A("journey")}</td><td>앞뒤로 검색한 말</td></tr>`);
   return `<section class="card"><header><h2>자료와 기준 시점</h2></header><div class="scroll"><table><thead><tr><th>자료</th><th>어디서</th><th>기준 시점</th><th>이 페이지에서 쓴 곳</th></tr></thead><tbody>${r.join("")}</tbody></table></div><p class="tiny">급상승 검색 수는 구간 값이에요("5만+"는 5만 이상). 월 검색량과 직접 비교하지 않아요.</p></section>`;
 }
 
@@ -326,14 +388,15 @@ function render() {
   ${tiles()}
   ${compareCard()}
   ${lineChart()}
-  <section class="card"><header><h2>이번 주 이슈 ${D.issues.length}건</h2><p class="sub">검색 수와 평소 대비는 구글 트렌드 급상승 목록, 이슈 기록은 리스닝마인드예요. 줄을 누르면 근거가 펼쳐져요.</p></header>
-    <div class="issues">${D.issues.map((i,k) => issueRow(i, k === 0)).join("") || '<p class="tiny">이번 주에는 풀과 겹친 이슈가 없어요.</p>'}</div></section>
-  ${D.intents || D.top_sites ? `<div class="two">${intents()}${sites()}</div>` : ""}
+  ${issueSections()}
+  ${poolCard()}
+  ${D.intents || D.top_sites ? `<div class="two">${intents()}${sites()}</div>` : intentsEmpty()}
   ${baseline()}
   ${refCountries()}
   ${todoNext()}
   ${history()}
-  ${sources()}`;
+  ${sources()}
+  ${D.footnote ? `<p class="foot">${esc(D.footnote)}</p>` : ""}`;
   drawLine();
 }
 render();

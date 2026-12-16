@@ -8,6 +8,7 @@
   {"name": "가격·요금", "keys": ["가격", "요금", "무료", "유료", "구독"]}
  ],
  "intents_scope": "all",
+ "intents_min": 5,
  "base_max": 4,
  "ref_max": 6,
  "tf_top": 3,

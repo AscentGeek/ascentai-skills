@@ -211,7 +211,7 @@ class DiffTest(unittest.TestCase):
 
 class StateTest(unittest.TestCase):
     def test_roundtrip_and_escape(self):
-        st = statemod.new_state("하늘 AI", pool=[{"keyword": "</pre><script>x</script>", "group": "우리"}])
+        st = statemod.new_state("하늘 AI", pool=[{"keyword": "</pre><script>x</script>", "group": "우리", "origin": "직접 넣음"}])
         page = statemod.embed('<div></div><pre class="state" id="state" hidden>/*STATE*/</pre>', st)
         self.assertNotIn("<script>x", page)
         self.assertEqual(statemod.extract(page), st)
@@ -340,6 +340,122 @@ class CliTest(unittest.TestCase):
             r = self.run_cli("state-extract", "--page", p, "--out", os.path.join(t, "s.json"))
             self.assertEqual(r.returncode, 3)
             self.assertTrue(r.stdout.startswith("FAIL 3"))
+
+
+class V2FeatureTest(unittest.TestCase):
+    """2차: 키워드 풀 칸 · 두 층 · 같은 분야 · 빼는 말 · 조용한 주 · 묵은 칸 · 내려받기"""
+
+    def test_contains_words(self):
+        cw = selmod.contains_words
+        self.assertTrue(cw(["연금", "개혁"], ["연금"]))
+        self.assertTrue(cw(["부산", "kcc", "이지스"], ["kcc"]))
+        self.assertTrue(cw(["에이닷올"], ["에이닷"]))          # 한글 세 글자 이상은 낱말 앞부분도
+        self.assertFalse(cw(["seoul", "airport"], ["irp"]))   # 라틴은 낱말 안에 숨은 것 안 침
+        self.assertFalse(cw(["셀트리온"], ["트리"]))
+        self.assertFalse(cw(["토스트"], ["토스"]))           # 한글 두 글자는 낱말 전체만
+
+    def test_field_candidates_and_exclude(self):
+        now = gtmod.load(fx("gt_now_sample.json"))
+        field = {"name": "엔터테인먼트", "gt_categories": [4]}
+        s = selmod.select(now, pool(), RULES, field=field)
+        c = by_name(s)
+        self.assertEqual((c["미스터트롯"]["status"], c["미스터트롯"]["group"], c["미스터트롯"]["tier"]),
+                         ("needs_judgement", "같은 분야", "함께 볼 만한"))
+        self.assertIn("고객 분야(엔터테인먼트)", c["미스터트롯"]["reasons"][0])
+        self.assertEqual(c["하늘 ai"]["tier"], "우리")
+        s2 = selmod.select(now, pool(), RULES, field=field, exclude=["티켓"])
+        self.assertNotIn("별빛 콘서트", by_name(s2))  # 묶인 검색어 '별빛 티켓' 에 빼는 말
+        self.assertIn("빼는 말 '티켓'", [d["why"] for d in s2["dropped"]])
+        s3 = selmod.select(now, pool(), RULES, field=field, decisions={"drop_pending": True})
+        self.assertFalse([x for x in s3["candidates"] if x["status"] == "needs_judgement"])
+
+    def test_pool_view_origin_and_additions(self):
+        n = notes()
+        n["pool_add"] = [{"keyword": "노바", "group": "경쟁", "why": "판정으로 남김"}]
+        n["exclude"] = [{"word": "사진", "why": "하늘 사진 검색"}]
+        page, d, st, w = buildmod.build(fx("gt_now_sample.json"), n, raw_dir=FX, pool=pool())
+        pv = d["pool_view"]
+        self.assertEqual(pv["size"], 9)
+        self.assertEqual({o["origin"]: o["n"] for o in pv["origins"]}, {"직접 넣음": 8, "이슈에서 추가됨": 1})
+        items = {x["kw"]: x for g in pv["groups"] for x in g["items"]}
+        self.assertEqual(items["노바"]["origin"], "이슈에서 추가됨")
+        self.assertIn("하늘 ai", items["하늘 ai"]["hit"])
+        self.assertFalse(items["무료 ai"]["hit"])
+        self.assertEqual(st["exclude"], [{"word": "사진", "why": "하늘 사진 검색"}])
+        self.assertEqual([p["keyword"] for p in st["pool"] if p.get("origin") == "이슈에서 추가됨"], ["노바"])
+        # 빼는 말이 이슈 기록 세기에도 적용된다 ('하늘 사진 명소' 는 원래도 안 셈 → 개수 그대로)
+        self.assertEqual({i["name"]: i["tier"] for i in d["issues"]}["노바"], "함께 볼 만한")
+
+    def test_quiet_week(self):
+        n = notes()
+        n["issues"] = []
+        n["lead"] = ""
+        page, d, st, w = buildmod.build(fx("gt_now_sample.json"), n, raw_dir=FX, pool=pool())
+        self.assertTrue(d["quiet"] and d["our_missing"])
+        self.assertIn("조용한 주", d["lead"])
+        self.assertEqual(st["weeks"][-1]["issues"], [])  # 이슈 없음도 기록
+        self.assertTrue(d["pool_view"]["size"])           # 남는 칸(키워드 풀)은 그대로
+
+    def test_tf_only_our_issue_and_tf_list(self):
+        n = notes()
+        n["issues"] = [{"name": "하늘 기록", "gt": [], "group": "우리", "verdict": "직접",
+                        "tf": ["tf_haneul.json", "tf_haneul.json"], "tf_match": ["하늘"]},
+                       {"name": "노바", "gt": ["노바"], "group": "경쟁", "verdict": "지켜봄", "tf": None}]
+        n["lead"] = ""
+        page, d, st, w = buildmod.build(fx("gt_now_sample.json"), n, raw_dir=FX, pool=pool())
+        i = {x["name"]: x for x in d["issues"]}
+        self.assertFalse(i["하늘 기록"]["in_gt"])
+        self.assertEqual(i["하늘 기록"]["tf_total"], 7)  # 같은 파일 두 번 → 한 번만
+        self.assertFalse([x for x in w if "trend_finder 파일" in x or "급상승 목록에서 못 찾음" in x])
+        self.assertIn("이슈 기록에", d["lead"])
+
+    def test_carry_marks_stale(self):
+        p1, d1, s1, _ = buildmod.build(fx("gt_prev_sample.json"), notes(), raw_dir=FX, pool=pool())
+        hourly = {"captured_at": "2026-12-15T10:00+09:00", "times": ["2026-12-14T00:00", "2026-12-14T01:00"],
+                  "series": {"하늘 ai": [10, 100]}}
+        with tempfile.TemporaryDirectory() as t:
+            hp = os.path.join(t, "h.json")
+            with open(hp, "w") as f:
+                json.dump(hourly, f)
+            p1, d1, s1, _ = buildmod.build(fx("gt_prev_sample.json"), notes(), raw_dir=FX, pool=pool(), hourly_path=hp)
+        self.assertTrue(d1["asof"]["hourly"]["fresh"])
+        carry = statemod.extract_page_data(p1)
+        self.assertEqual(carry["hourly"]["series"]["하늘 ai"], [10, 100])
+        p2, d2, s2, _ = buildmod.build(fx("gt_now_sample.json"), notes(), prev_state=statemod.extract(p1),
+                                       raw_dir=FX, carry=carry)
+        self.assertEqual(d2["hourly"], hourly)
+        self.assertEqual(d2["asof"]["hourly"], {"date": "2026-12-15", "fresh": False})
+        self.assertIn("이번 주에 새로 받지 않은 자료", open(buildmod.TEMPLATE, encoding="utf-8").read())
+
+    def test_download(self):
+        from wklib import download as dl
+        import hashlib, io
+        body = json.dumps({"data": [{"keyword": "a"}]}).encode()
+
+        class R(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+        with tempfile.TemporaryDirectory() as t:
+            out = os.path.join(t, "x.json")
+            n, warn = dl.download("u", hashlib.sha256(body).hexdigest(), out, expect=1, opener=lambda u, timeout: R(body))
+            self.assertEqual((n, warn), (1, ""))
+            with self.assertRaises(dl.DownloadError):
+                dl.download("u", "0" * 64, os.path.join(t, "y.json"), opener=lambda u, timeout: R(body))
+            self.assertFalse(os.path.exists(os.path.join(t, "y.json")))
+            empty = b"[]"
+            with self.assertRaises(dl.DownloadError):
+                dl.download("u", hashlib.sha256(empty).hexdigest(), os.path.join(t, "z.json"), opener=lambda u, timeout: R(empty))
+
+    def test_pool_import_groups(self):
+        p = poolmod.load_groups({"우리": ["A", "a"], "지켜보는 것": ["B"]}, RULES["group_map"], brand="x")
+        self.assertEqual([(e["keyword"], e["group"], e["origin"]) for e in p], [("A", "우리", "직접 넣음"), ("B", "지켜봄", "직접 넣음")])
+
+    def test_plan_uses_download_url(self):
+        sel = selmod.select(gtmod.load(fx("gt_now_sample.json")), pool(), RULES)
+        self.assertEqual(planmod.plan(sel, RULES)["seeds"][0]["call"]["response_format"], "download_url")
 
 
 if __name__ == "__main__":

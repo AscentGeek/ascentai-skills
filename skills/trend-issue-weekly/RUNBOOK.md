@@ -13,6 +13,8 @@
 | `GEO` / `GL` | `KR` / `kr` | 구글 트렌드 나라 / trend_finder 나라 |
 | `POOL_TSV` | `pool.tsv` | 첫 주에만 쓰는 키워드 풀 (열: keyword · group · category · brand · market · aliases). 둘째 주부터는 페이지 기록의 풀을 쓴다 |
 | `CATEGORY` | `기술` | 풀의 추정 카테고리 (TSV 에 없을 때) |
+| `FIELD` | `식음료` / `5` | 고객 분야 이름과 구글 분류 번호(여러 개 가능). 풀과 안 겹쳐도 같은 분류로 뜬 급상승을 "같은 분야" 후보로 본다. 분류표에 맞는 것이 없으면 비운다 |
+| `EXCLUDE` | `e스포츠`, `lck` | 브랜드 이름이 다른 뜻으로 쓰일 때 빼는 말 (첫 주만. 이후는 기록에 쌓인 것을 쓴다) |
 
 리마 상한: 한 주에 `plan.json` 의 `lima_estimate` 까지만 쓴다 (기본 씨앗 8개 × 2리마 = 16리마 이하).
 
@@ -22,15 +24,17 @@
 git clone <이 저장소> repo && cd repo
 SKILL_DIR="$PWD/skills/trend-issue-weekly"
 W="python3 $SKILL_DIR/scripts/weekly.py"
-WORK="$PWD/_work" && mkdir -p "$WORK/raw" "$WORK/out"
+# 작업 폴더는 저장소 밖에 둔다. 저장소 안에 두면 훅이 커밋하라고 하고, 실수로 원자료가 커밋될 수 있다.
+WORK="${TMPDIR:-/tmp}/weekly-issue-$(date +%Y%m%d-%H%M)" && mkdir -p "$WORK/raw" "$WORK/out"
 ```
 
 파이썬 표준 라이브러리만 쓴다. 설치할 것은 없다.
 
 ## (가) 지난 기록 꺼내기
 
-1. `ARTIFACT_URL` 이 있으면 Artifact 도구 `action: "read"` 로 읽는다. 결과에 적힌 저장 파일
-   (게시된 페이지 전체 HTML)을 `$WORK/prev.html` 로 복사한다.
+1. `ARTIFACT_URL` 이 있으면 Artifact 도구 `action: "read"` 로 읽는다. 화면에 보이는 결과는 길면 잘린다.
+   **결과에 적힌 저장 파일(게시된 페이지 전체 HTML)** 을 `$WORK/prev.html` 로 복사해서 쓴다.
+   이 파일은 기록(state)을 꺼내는 데도, 새로 받지 않은 칸을 이어 붙이는 데도(`build --carry-from`) 쓴다.
 2. 기록을 꺼낸다.
 
 ```bash
@@ -41,7 +45,11 @@ $W state-extract --page "$WORK/prev.html" --out "$WORK/state.json"
 - `FAIL 3 페이지에 <pre id="state"> 가 없음` → 그 주소가 이 페이지가 맞는지 확인한다. 맞는데도
   없으면 **멈추고 알린다**(기록을 잃은 채 새로 시작하지 않는다).
 - 첫 주(`ARTIFACT_URL` 없음)는 이 단계를 건너뛰고, 아래 명령에서 `--state` 대신
-  `--pool "$POOL_TSV" --category "$CATEGORY"` 를 쓴다.
+  `--pool "$POOL_TSV" --category "$CATEGORY"` 를 쓴다. 사람이 묶음별로 적은 초안(JSON)이면
+  `$W pool-import --groups-json 초안.json --brand "$BRAND" --origin "직접 넣음" --out "$WORK/pool.json"` 으로
+  바꾼다. 연관 검색어에서 고른 키워드면 `--origin "연관 검색어에서"`. 만든 방법은 페이지의 "키워드 풀" 칸에 그대로 보인다.
+  첫 주 select 에는 `--gt-category <번호> --field-name <분야>` 와 `--exclude <말>` 을 직접 주고,
+  notes 에 `field` · `exclude` 를 적으면 기록에 남아 둘째 주부터는 자동이다.
 
 아래에서 `STATE_OR_POOL` 은 둘째 주부터 `--state $WORK/state.json`, 첫 주는
 `--pool $POOL_TSV --category $CATEGORY` 를 뜻한다.
@@ -66,7 +74,12 @@ $W select --gt "$GT" $STATE_OR_POOL --out "$WORK/selected.json"
   등)이면 `drop`.
 - `possible_same` 이 같은 이슈(번역·음역, 예: 뮤즈 / muse)면 `aliases` 에 묶는다. 한 번 묶으면
   기록에 남아 다음 주부터는 자동으로 합쳐진다.
-- 묶음이 틀렸으면 `group` 으로 바꾼다 (우리 · 경쟁 · 카테고리 · 지켜봄 · 고민).
+- 묶음이 틀렸으면 `group` 으로 바꾼다 (우리 · 경쟁 · 카테고리 · 지켜봄 · 고민 · 같은 분야).
+- **같은 분야** 후보(구글 분류만 같은 것)는 근거가 가장 약하다. 급상승 목록에는 기사 제목이 없어 무슨 일인지
+  모르는 경우가 많다. 묶인 검색어로 짐작이 되는 것만 남기고, 남길 때는 "무슨 일인지 확인 못 함"을 근거에 쓴다.
+- 브랜드 이름이 다른 뜻(같은 이름의 구단·인물·게임)으로 잡히면 그 말을 notes 의 `exclude` 에 적는다. 다음 주부터
+  select 와 이슈 기록 세기에서 자동으로 빠진다.
+- 다 보고 남은 판정 대기는 `"drop_pending": true` 로 한꺼번에 닫는다.
 - `keep` 후보도 틀렸으면 `drop` 할 수 있다. 지난주에 남긴 이슈는 자동으로 `keep` 된다.
 
 ```json
@@ -97,9 +110,13 @@ notes 의 이슈에는 `gt` 를 쓰지 않고, notes 에 `"captured_at": "<실�
 
 `plan.json` 의 `seeds` 를 위에서부터 하나씩:
 
-1. `call` 객체를 **그대로** `trend_finder` 파라미터로 보낸다 (`is_skills`, `skill_desc` 포함).
+1. `call` 객체를 **그대로** `trend_finder` 파라미터로 보낸다 (`is_skills`, `skill_desc`, `response_format: download_url` 포함).
    `user_query` 에는 이 예약 작업의 프롬프트 첫 줄을 넣는다.
-2. 응답 원문을 가공 없이 `$WORK/raw/<file>` 에 JSON 으로 저장한다 (`file` 은 plan 이 정한 이름).
+2. 응답은 내용 대신 `download` 블록으로 온다. 그 값을 그대로 넘겨 내려받는다:
+   `$W fetch-download --url <browser_download_url> --sha256 <sha256> --expect <item_count> --out "$WORK/raw/<file>"`
+   (`file` 은 plan 이 정한 이름). sha256 이 다르면 저장하지 않고 실패한다 — 도구를 다시 부르지 말고 내려받기만 다시 한다.
+   `total: 0`(이슈 없음)이면 `FAIL 3 레코드 0건` 이 나오고 파일이 생기지 않는다. 그 씨앗은 "이번 주 이슈 기록 없음"으로 보고
+   notes 의 그 이슈를 빼거나 `"tf": null` 로 둔다.
 3. 다음 씨앗으로. **한 응답에 MCP 호출 두 개를 넣지 않는다.**
 
 - `Too Many Requests` · `Internal Server Error` · `Service Unavailable` → 5초 뒤, 다시 15초 뒤
@@ -113,7 +130,16 @@ notes 의 이슈에는 `gt` 를 쓰지 않고, notes 에 `"captured_at": "<실�
 `$WORK/notes.json`. 모양과 자리표시 목록은 `references/notes.md` 에 있다. 핵심 규칙:
 
 **이슈 목록** — `selected.json` 의 `keep` 후보마다 하나. `name` 은 후보 이름, `gt` 는 후보의
-`merged`, `tf` 는 plan 의 파일 이름(기본값과 같으면 생략 가능).
+`merged`, `tf` 는 plan 의 파일 이름(기본값과 같으면 생략 가능). 급상승에는 없고 이슈 기록에서만 찾은 이슈는
+`"gt": []`, 급상승에만 있고 기록을 받지 않은 이슈는 `"tf": null`. 여러 씨앗을 합쳐 볼 때는 `tf` 에 목록.
+
+**두 층** — 묶음이 `우리` 인 이슈는 "우리 이슈", 나머지(경쟁·카테고리·지켜봄·같은 분야)는 "함께 볼 만한 이슈"로
+따로 보인다. 직접 관련이 가장 중요하지만, 우리 고객에게 닿을 수 있는 이슈도 근거와 함께 남긴다.
+우리 이슈가 없으면 억지로 만들지 않는다 — `quiet_note` 에 왜 없는지 한두 문장. 이슈가 아예 없으면 `issues: []`
+(조용한 주). 페이지는 "이번 주 이슈 없음"과 남는 칸(키워드 풀, 원래 있던 수요 등)으로 나온다.
+
+**풀에 더하기** — 판정으로 남긴 새 이름(경쟁사 새 모델, 행사 이름 등)은 `pool_add` 에 `{"keyword", "group", "why"}`.
+기록의 풀에 "이슈에서 추가됨"으로 들어가 다음 주부터 select 가 그 이름으로도 잡는다.
 
 **판정(`verdict`)** — 넷 중 하나:
 
@@ -126,6 +152,9 @@ notes 의 이슈에는 `gt` 를 쓰지 않고, notes 에 `"captured_at": "<실�
 
 **글 (`line` · `why` · `lead` · `todos` · `next`)**
 
+- 같은 이름의 수를 두 뜻으로 쓰지 않는다. `{our.tf_total}` 은 "씨앗으로 받은 기록 전체", `{our.tf_count}`·
+  `{issue.<id>.tf_count}` 는 "이슈로 센 기록"이다. 글에 쓸 때 어느 쪽인지 말로 밝힌다.
+- 가상·시험 페이지는 `footnote` 에 출처 성격을 적는다 (예: "공개 검색 자료로 만든 가상 사례").
 - 숫자를 직접 쓰지 않는다. 숫자는 `{our.tf_total}`, `{intent.사용법}`, `{issue.<id>.bucket}`
   같은 자리표시로 쓰면 build 가 채운다. 직접 쓴 숫자는 build 가 경고한다.
 - `why` 는 근거를 말한다: 이슈 기록 요약이 무엇을 말하는지, 묶인 검색어에 무엇이 있는지, 시작
@@ -137,6 +166,8 @@ notes 의 이슈에는 `gt` 를 쓰지 않고, notes 에 `"captured_at": "<실�
 - `check` 는 다음 달 검색량에서 확인할 검색어(이슈 이름·묶인 검색어 중 구체적인 것, 3개 안팎).
   비우면 build 가 이름과 합친 검색어로 채운다.
 
+**저장소에 커밋하지 않는다** — 작업 폴더는 저장소 밖이다. 훅이 커밋을 권해도 하지 않는다.
+
 **이슈 기록 거르기 (`tf_match` · `tf_exclude`)** — 씨앗 결과에는 다른 일이 섞인다. 기본은 이슈
 이름과 합친 검색어가 들어간 기록만 센다. 서비스 별칭·채널 이름 등을 더 세려면 `tf_match`, 이름만
 같은 다른 일(동명 연예인 등)을 빼려면 `tf_exclude` 에 적는다. 무엇을 넣고 뺐는지 `why` 에 남긴다.
@@ -146,10 +177,13 @@ notes 의 이슈에는 `gt` 를 쓰지 않고, notes 에 `"captured_at": "<실�
 ```bash
 $W diff --current "$WORK/selected.json" --state "$WORK/state.json" --out "$WORK/diff.json"   # 첫 주는 생략
 $W build --gt "$GT" --notes "$WORK/notes.json" $STATE_OR_POOL --raw "$WORK/raw" \
-  --out-dir "$WORK/out" --name page.html
+  --carry-from "$WORK/prev.html" --out-dir "$WORK/out" --name page.html   # 첫 주는 --carry-from 없이
 # 구글 트렌드가 막힌 주: --gt "$GT" 대신 --no-gt
 ```
 
+- **새로 받지 않은 칸**(시간별 관심도 · 원래 있던 수요 · 앞뒤 검색 · 다른 나라)은 매주 받지 않는다. `--carry-from` 이
+  지난 판에서 그 칸을 **받은 날 그대로** 옮기고 "이번 주에 새로 받지 않은 자료"로 표시한다. 옛 값을 이번 주 값처럼
+  손으로 옮겨 붙이지 않는다. 새로 받은 주에는 `--hourly` · `--ki --ki-asof` · `--pf --pf-asof` · `--ref` 를 준다.
 - `diff` 는 확인용이다 (계속 / 새로 뜸 / 잦아듦 / 사라짐). build 도 같은 규칙으로 페이지에 넣는다.
 - `build` 의 `warn` 줄을 읽는다. `모르는 자리표시` · `숫자를 직접 씀` 은 notes 를 고쳐 다시 build,
   `trend_finder 파일 없음` 은 (다)에서 빠진 씨앗이다.
@@ -159,6 +193,8 @@ $W build --gt "$GT" --notes "$WORK/notes.json" $STATE_OR_POOL --raw "$WORK/raw" 
 
 ## (바) 같은 주소로 다시 게시
 
+- 게시 직전에 `ARTIFACT_URL` 을 한 번 더 `read` 해서 **올라가 있는 판을 끝까지(저장 파일 전체) 읽는다.** 이번 실행에서
+  읽지 않은 판에는 게시가 거절된다. 그 사이 판이 바뀌었으면 그 판에서 state 를 다시 꺼내 (가)부터 다시 한다.
 - Artifact 도구로 `$WORK/out/page.html` 을 게시한다. **`url` 에 `ARTIFACT_URL` 을 넣어 같은 주소를
   갱신한다.** 새 주소로 올리면 다음 주가 기록을 못 찾는다.
 - 첫 주는 `url` 없이 새로 게시하고, 받은 주소를 실행 결과 맨 위에 적는다 — 예약 작업의

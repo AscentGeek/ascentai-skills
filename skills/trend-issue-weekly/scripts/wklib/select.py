@@ -111,6 +111,28 @@ def cluster(items, rules, aliases=()):
 
 
 # ---------- 2) 맞추기 ----------
+def contains_words(text_toks, word_toks):
+    """낱말 경계를 지켜 품는지. 글자만 겹치는 것은 안 친다.
+
+    - 낱말 순서 그대로 이어서 들어 있으면 품음 ('연금 개혁' ⊇ '연금', '부산 kcc 이지스' ⊇ 'kcc')
+    - 한 낱말짜리 한글 세 글자 이상은 낱말 앞부분이어도 품음 ('에이닷올' ⊇ '에이닷', '클로드듀엣' ⊇ '클로드')
+    - 그 밖(라틴 문자·한글 두 글자)은 낱말 안에 숨은 것을 안 친다
+      ('seoul airport' ⊉ 'irp', '셀트리온' ⊉ '트리', '토스트' ⊉ '토스', '조명우' ⊉ '조명', '연예대상' ⊉ '대상')
+    """
+    n = len(word_toks)
+    if not n or n > len(text_toks):
+        return False
+    for i in range(len(text_toks) - n + 1):
+        if text_toks[i:i + n] == word_toks:
+            return True
+    if n == 1:
+        w = word_toks[0]
+        if len(w) >= 3 and all("\uac00" <= ch <= "\ud7a3" for ch in w):
+            return any(t.startswith(w) for t in text_toks)
+    return False
+
+
+
 def _pool_index(pool, rules):
     common = set(compact(w) for w in rules["common_words"])
     out = []
@@ -119,7 +141,7 @@ def _pool_index(pool, rules):
             toks = [compact(t) for t in tokens(text)]
             mean = [t for t in toks if meaningful(t, common, rules["min_hangul"], rules["min_latin"])]
             specific = bool(mean) or len(toks) >= 2
-            out.append({"p": p, "text": text, "c": compact(text), "toks": set(toks), "mean": set(mean),
+            out.append({"p": p, "text": text, "c": compact(text), "toks": set(toks), "seq": toks, "mean": set(mean),
                         "specific": specific})
     return out, common
 
@@ -141,10 +163,10 @@ def match_texts(texts, pidx, common, rules):
             if tc == pc:
                 lvl = 3 if kind == "kw" else 2
                 why = "%s '%s'가 풀 키워드 '%s'와 같음" % (where, text, e["text"])
-            elif e["specific"] and len(pc) >= 2 and pc in tc:
+            elif e["specific"] and len(pc) >= 2 and contains_words(ttoks, e["seq"]):
                 lvl = 2
                 why = "%s '%s'가 풀 키워드 '%s'를 품음" % (where, text, e["text"])
-            elif len(ttoks) >= 2 and tmean and tc in pc:
+            elif len(ttoks) >= 2 and tmean and contains_words(e["seq"], ttoks):
                 lvl = 1.5
                 why = "%s '%s'가 풀 키워드 '%s' 안에 있음" % (where, text, e["text"])
             elif kind == "kw" and tmean & e["mean"]:
@@ -181,9 +203,25 @@ def _member(it):
             "category_ids": it["category_ids"]}
 
 
-def select(gt, pool, rules, aliases=(), decisions=None, prior=None):
-    """prior: 지난 기록 마지막 주의 이슈 목록. 거기 있던 이슈는 판정을 다시 묻지 않고 남긴다."""
+FIELD_GROUP = "같은 분야"
+
+
+def tier_of(group):
+    """페이지의 두 층: 우리 이슈 / 함께 볼 만한 이슈(경쟁·카테고리·같은 분야 등)."""
+    return "우리" if group == "우리" else "함께 볼 만한"
+
+
+def select(gt, pool, rules, aliases=(), decisions=None, prior=None, exclude=(), field=None):
+    """prior: 지난 기록 마지막 주의 이슈 목록. 거기 있던 이슈는 판정을 다시 묻지 않고 남긴다.
+    exclude: 빼는 말(브랜드 이름이 다른 뜻으로 쓰일 때). 검색어·묶인 검색어에 들어 있으면 버린다.
+    field: {"name", "gt_categories"} 고객 분야. 풀과 안 겹쳐도 구글 분류가 같으면 약한 후보(판정 대기)."""
     items = gt["items"]
+    ex_words = [(w if isinstance(w, str) else w.get("word", "")) for w in exclude or []]
+    ex_words = [(w, compact(w)) for w in ex_words if compact(w)]
+    field = field or {}
+    field_cats = set(int(c) for c in field.get("gt_categories") or [])
+    fcfg = rules.get("field", {})
+    field_cands = []
     prior_c = {}
     for pi in prior or []:
         for q in [pi.get("name")] + list(pi.get("merged") or []):
@@ -210,8 +248,24 @@ def select(gt, pool, rules, aliases=(), decisions=None, prior=None):
         level, hits = match_texts(texts, pidx, common, rules)
         names_c = set(compact(it["keyword"]) for it in members)
         forced = bool(names_c & force_keep)
+        cats = set(c for it in members for c in it["category_ids"])
+        if ex_words and not forced:
+            blob = " ".join(compact(t) for _, t in texts)
+            hit = next((w for w, wc in ex_words if wc in blob), None)
+            if hit:
+                if level:
+                    noise.append({"keyword": main["keyword"], "why": "빼는 말 '%s'" % hit, "level": level})
+                continue
+        field_hit = False
         if not level and not forced:
-            continue
+            if not (field_cats and cats & field_cats) or (main["volume"] or 0) < fcfg.get("min_volume", 0) \
+                    or _is_noise(main["keyword"], rules):
+                continue
+            field_hit = True
+            hits = [{"level": 0.5, "group": FIELD_GROUP, "category": field.get("name", ""), "brand": "", "pool": "",
+                     "why": "풀과 겹치지 않지만 구글 분류가 고객 분야(%s)와 같음" % (field.get("name") or
+                                                                    ",".join(map(str, sorted(cats & field_cats))))}]
+            level = 0.5
         reasons = []
         seen = set()
         for h in hits:
@@ -223,8 +277,7 @@ def select(gt, pool, rules, aliases=(), decisions=None, prior=None):
         if nz and not forced:
             noise.append({"keyword": main["keyword"], "why": nz, "level": level})
             continue
-        cats = set(c for it in members for c in it["category_ids"])
-        if cats and cats <= weak_cats and level < 3 and not forced:
+        if cats and cats <= weak_cats and level < 3 and not forced and not field_hit:
             if status == "keep":
                 status = "needs_judgement"
                 reasons.append("카테고리가 스포츠·엔터테인먼트·정치뿐이라 한 단계 낮춤")
@@ -250,10 +303,10 @@ def select(gt, pool, rules, aliases=(), decisions=None, prior=None):
             for q in [it["keyword"]] + it["related"]:
                 if q not in related and q != main["keyword"]:
                     related.append(q)
-        cands.append({
+        (field_cands if field_hit and status != "keep" else cands).append({
             "id": slug(main["keyword"]), "name": main["keyword"], "status": status, "level": level,
-            "group": group, "category": top.get("category", ""), "brand": top.get("brand", ""),
-            "matched_pool": sorted(set(h["pool"] for h in hits if h["level"] == level)),
+            "group": group, "tier": tier_of(group), "category": top.get("category", ""), "brand": top.get("brand", ""),
+            "matched_pool": sorted(set(h["pool"] for h in hits if h["level"] == level and h["pool"])),
             "reasons": reasons[:8],
             "merged": [it["keyword"] for it in members],
             "volume": main["volume"], "bucket": bucket_label(main["volume"]), "growth": main["growth"],
@@ -261,6 +314,16 @@ def select(gt, pool, rules, aliases=(), decisions=None, prior=None):
             "category_ids": sorted(cats), "related": related,
             "members": [_member(it) for it in members],
         })
+    # 같은 분야 후보는 검색 수 큰 순으로 상한까지만 (나머지는 dropped 에 이유와 함께)
+    field_cands.sort(key=lambda c: -(c["volume"] or 0))
+    cap = fcfg.get("max", 12)
+    cands += field_cands[:cap]
+    for c in field_cands[cap:]:
+        noise.append({"keyword": c["name"], "why": "같은 분야 후보 상한(%d) 밖" % cap, "level": 0.5})
+    if decisions.get("drop_pending"):  # 에이전트가 볼 것을 다 보고 남은 판정 대기를 닫는다
+        for c in [c for c in cands if c["status"] == "needs_judgement"]:
+            cands.remove(c)
+            noise.append({"keyword": c["name"], "why": "판정 대기로 남아 뺌 (decisions.drop_pending)", "level": c["level"]})
     # 같은 시각에 시작한 다른 검색어 → 합칠지 에이전트가 본다 (뮤즈 / muse)
     # 시작 시각만 같으면 우연이 많다(10분 단위). 글자 체계가 다를 때(한글↔라틴, 번역·음역 후보)
     # 그리고 둘 다 카테고리가 있으면 하나 이상 겹칠 때만 제안한다.
@@ -286,6 +349,7 @@ def select(gt, pool, rules, aliases=(), decisions=None, prior=None):
         "captured_at": gt["captured_at"], "geo": gt["geo"], "gt_total": gt["count"],
         "has_growth": gt.get("has_growth", True), "pool_size": len(pool),
         "rules_version": rules.get("version", 1), "aliases": aliases,
+        "field": field, "exclude": [w for w, _ in ex_words],
         "counts": {"keep": sum(c["status"] == "keep" for c in cands),
                    "needs_judgement": sum(c["status"] == "needs_judgement" for c in cands),
                    "dropped": len(noise)},

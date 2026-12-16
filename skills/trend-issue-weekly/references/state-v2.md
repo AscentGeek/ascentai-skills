@@ -10,8 +10,12 @@
  "brand": "하늘 AI",
  "market": "kr",
  "pool": [
-  {"keyword": "하늘 ai", "group": "우리", "category": "기술", "brand": "하늘 AI", "market": "kr", "aliases": []}
+  {"keyword": "하늘 ai", "group": "우리", "category": "기술", "brand": "하늘 AI", "market": "kr", "aliases": [], "origin": "직접 넣음"},
+  {"keyword": "갈아타영", "group": "경쟁", "brand": "하늘 AI", "market": "kr", "aliases": [], "origin": "이슈에서 추가됨",
+   "added": "2026-12-16", "why": "경쟁사가 연 행사 이름"}
  ],
+ "exclude": [{"word": "e스포츠", "why": "같은 이름의 프로게임단 소식"}],
+ "field": {"name": "식음료", "gt_categories": [5]},
  "aliases": [["뮤즈", "muse", "meta muse"]],
  "weeks": [
   {
@@ -40,6 +44,9 @@
 | 칸 | 뜻 |
 |---|---|
 | `pool[]` | 키워드 풀. 키워드 · 묶음(우리/경쟁/카테고리/지켜봄/고민) · 추정 카테고리 · 브랜드 · 대응 시장 · 별칭(음역 등 맞추기용). 첫 주에 TSV 에서 들어오고, 이후에는 기록이 출처다 |
+| `pool[].origin` | 만든 방법: 연관 검색어에서 / 직접 넣음 / 이슈에서 추가됨. 이슈에서 추가된 것은 `added`(주 끝 날짜)·`why` 가 붙는다. 옛 기록에 없으면 "직접 넣음"으로 읽는다 |
+| `exclude[]` | 빼는 말. 브랜드 이름이 다른 뜻으로 쓰일 때(보험사 이름 ↔ 같은 이름의 e스포츠 팀) select 와 이슈 기록 세기에서 뺀다. notes 의 `exclude` 로 쌓인다 |
+| `field` | 고객 분야 이름과 구글 분류 번호. 풀과 겹치지 않아도 같은 분류로 뜬 급상승을 "같은 분야" 후보(판정 대기)로 올린다. 분류표(gt-reader/categories.json)에 맞는 것이 없으면 빈 목록 |
 | `aliases[]` | 같은 이슈로 합친 이름 묶음. select·diff 가 다음 주부터 같은 이슈로 본다. 이슈의 `merged` 가 둘 이상이면 자동으로 쌓인다 |
 | `weeks[]` | 주마다 한 칸. 같은 `end` 로 다시 돌리면 바꿔 끼운다(재실행해도 늘지 않음) |
 | `weeks[].source` | `google_trends` 또는 `trend_finder_only`(구글 트렌드가 막힌 주) |

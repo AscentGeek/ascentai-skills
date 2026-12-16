@@ -32,11 +32,17 @@
 | `issues[].name` | ○ | 이슈 이름 (selected 후보 이름) |
 | `issues[].gt` | | 급상승 목록에서 찾을 검색어 = 후보의 `merged`. 없으면 `[name]`. 구글 트렌드가 막힌 주는 쓰지 않음 |
 | `issues[].group` · `verdict` | ○ | 묶음 · 판정(직접 / 경쟁 출시 / 비교 대상 / 지켜봄) |
-| `issues[].tf` | | trend_finder 파일. 없으면 `tf_<slug(name)>.json` (plan 의 `file` 과 같음) |
+| `issues[].tf` | | trend_finder 파일. 없으면 `tf_<slug(name)>.json` (plan 의 `file` 과 같음). 목록이면 여러 씨앗을 합쳐 봄(같은 검색어·같은 날은 한 번), `null` 이면 이슈 기록 없이 급상승만으로 본 이슈 |
 | `issues[].tf_match` · `tf_exclude` | | 이슈 기록 거르기 (소문자 부분 일치, 기록의 keyword + topic). 기본은 이름 + 합친 검색어 |
 | `issues[].check` | | 다음 달 확인할 검색어. 없으면 이름 + 합친 검색어 3개까지 |
 | `issues[].id` | | 페이지 안 id. 없으면 slug(name) |
 | `aliases` | | 기록에 더할 별칭 묶음 |
+| `issues[].tier` | | 보통 쓰지 않음. 묶음이 우리면 "우리 이슈", 나머지는 "함께 볼 만한 이슈" |
+| `pool_add` | | 판정으로 남긴 새 이름을 풀에 더함 `[{"keyword", "group", "why"}]` → origin "이슈에서 추가됨" |
+| `exclude` | | 빼는 말 `[{"word", "why"}]` (기록에 쌓임) |
+| `field` | | 고객 분야 `{"name", "gt_categories": [번호]}` (기록에 남음) |
+| `quiet_note` | | 우리 이슈가 없거나 조용한 주일 때 그 칸에 쓸 한두 문장 |
+| `footnote` | | 페이지 맨 아래 한 줄 (가상 사례 표시 등) |
 | `intents` | | 우리 이슈 기록 검색어를 묶을 기준. 없으면 `config/page_defaults.json` |
 | `intents_scope` | | `all`(우리 씨앗 결과 전부, 기본) / `matched`(이슈로 센 것만) |
 | `own_domains` | | 우리 누리집. 출처에 들어 있는 기록 수를 센다 |
@@ -50,7 +56,7 @@
 | 자리표시 | 값 |
 |---|---|
 | `{our.name}` `{our.bucket}` `{our.growth}` `{our.start}` | 우리 묶음 첫 이슈의 이름·검색 수 구간·평소 대비·시작 날짜 |
-| `{our.tf_total}` `{our.tf_count}` | 우리 이슈 기록 검색어 수 (intents 범위) · 이슈로 센 건수 |
+| `{our.tf_total}` `{our.tf_count}` | 우리 씨앗으로 받은 기록 **전체** 수 (사람들이 친 말·출처 칸의 분모) · 그 가운데 **이슈로 센** 수 (이슈 카드의 수). 둘은 다를 수 있으니 글에서 "받은 기록 전체"와 "이슈로 센 기록"을 구분해 쓴다 |
 | `{own_link_items}` | 우리 누리집이 출처에 든 기록 수 |
 | `{intent.<묶음 이름>}` | 그 묶음에 든 검색어 수 (예: `{intent.사용법}`) |
 | `{issue.<id>.bucket}` `.growth` `.tf_count` `.start` `.status` … | 이슈별 값 |

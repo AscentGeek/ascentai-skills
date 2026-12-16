@@ -25,7 +25,13 @@ class StateError(Exception):
 
 
 def new_state(brand="", market="kr", pool=None, max_weeks=DEFAULT_MAX_WEEKS):
+    """v2 칸. exclude · field 는 뒤에 더한 칸이라 옛 기록에는 없을 수 있다(upgrade 가 채운다).
+
+    exclude  브랜드 이름이 다른 뜻으로 쓰일 때 빼는 말 [{"word", "why"}] (보험사 이름 ↔ 같은 이름의 e스포츠 팀)
+    field    고객 분야 {"name": "식음료", "gt_categories": [5]} · 구글 분류 번호로 같은 분야 이슈를 찾는다
+    """
     return {"version": VERSION, "brand": brand, "market": market, "pool": pool or [], "aliases": [],
+            "exclude": [], "field": {"name": "", "gt_categories": []},
             "weeks": [], "last_volume_month": None, "volumes": {}, "max_weeks": max_weeks}
 
 
@@ -46,6 +52,8 @@ def upgrade(st):
         raise StateError("모르는 state 버전: %r" % v)
     base = new_state()
     base.update(st)
+    for p in base.get("pool") or []:
+        p.setdefault("origin", "직접 넣음")
     return base
 
 
@@ -154,3 +162,53 @@ def volumes_from_ki(rows, pool_keywords):
             if x.get("month") == last and x.get("total") is not None:
                 vols[kw] = x["total"]
     return last, vols
+
+
+def merge_exclude(st, items):
+    """빼는 말을 쌓는다. items: ["말"] 또는 [{"word", "why"}]."""
+    have = {x["word"]: x for x in st.get("exclude") or []}
+    for it in items or []:
+        if isinstance(it, str):
+            it = {"word": it, "why": ""}
+        w = (it.get("word") or "").strip()
+        if w and w not in have:
+            have[w] = {"word": w, "why": it.get("why", "")}
+        elif w and it.get("why") and not have[w].get("why"):
+            have[w]["why"] = it["why"]
+    st["exclude"] = list(have.values())
+    return st
+
+
+def add_pool_terms(st, terms, week_end):
+    """판정으로 남긴 새 이름을 풀에 더한다 (origin '이슈에서 추가됨'). 이미 있으면 그대로 둔다.
+    terms: [{"keyword", "group", "why"}]. 돌려줌: 새로 더한 키워드 목록."""
+    from .text import compact
+    have = set(compact(p["keyword"]) for p in st.get("pool") or [])
+    added = []
+    for t in terms or []:
+        if isinstance(t, str):
+            t = {"keyword": t}
+        kw = (t.get("keyword") or "").strip()
+        if not kw or compact(kw) in have:
+            continue
+        have.add(compact(kw))
+        st.setdefault("pool", []).append({
+            "keyword": kw, "group": t.get("group") or "지켜봄", "category": t.get("category", ""),
+            "brand": st.get("brand", ""), "market": st.get("market", "kr"), "aliases": [],
+            "origin": "이슈에서 추가됨", "added": week_end, "why": t.get("why", "")})
+        added.append(kw)
+    return added
+
+
+_DPAGE = re.compile(r"const\s+D\s*=\s*(\{.*?\});\s*\n", re.S)
+
+
+def extract_page_data(page_html):
+    """게시된 페이지의 화면 데이터(const D). 이번 주에 새로 받지 않은 칸을 이어 붙일 때 쓴다. 없으면 None."""
+    m = _DPAGE.search(page_html or "")
+    if not m:
+        return None
+    try:
+        return json.loads(m.group(1))
+    except ValueError:
+        return None

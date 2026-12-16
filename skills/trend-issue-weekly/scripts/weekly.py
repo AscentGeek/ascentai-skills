@@ -8,7 +8,8 @@
   plan           이슈별 trend_finder 씨앗 · 예상 리마 (--fallback: 풀 이름으로)
   diff           지난 기록과 이번 주 후보 비교
   build          페이지 HTML · data.json · 새 state.json 만들기
-  pool-import    키워드 풀 TSV → pool.json
+  pool-import    키워드 풀 TSV · 묶음 JSON → pool.json
+  fetch-download MCP 응답(download_url)을 내려받아 sha256 확인 후 저장
 
 종료 코드: 0 성공 · 1 입력 오류 · 2 받기 실패(네트워크·HTTP) · 3 자료 없음/판정 대기 · 4 읽기 실패
 실패하면 stdout 첫 줄에 'FAIL <코드> <사유>' 한 줄을 쓴다.
@@ -22,6 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from wklib import build as buildmod  # noqa: E402
 from wklib import diff as diffmod  # noqa: E402
+from wklib import download as dlmod  # noqa: E402
 from wklib import gt as gtmod  # noqa: E402
 from wklib import plan as planmod  # noqa: E402
 from wklib import pool as poolmod  # noqa: E402
@@ -121,15 +123,19 @@ def cmd_select(a):
     pw = statemod.last_week(st) if st else None
     if pw and pw.get("end") and gt["captured_at"][:10] == pw["end"]:
         pw = statemod.last_week(st, before_end=pw["end"])  # 같은 주 재실행이면 그 전 주
+    exclude = list((st or {}).get("exclude") or []) + list(a.exclude or [])
+    field = dict((st or {}).get("field") or {})
+    if a.gt_category:
+        field = {"name": a.field_name or field.get("name", ""), "gt_categories": a.gt_category}
     res = selmod.select(gt, pool, rules, aliases=(st or {}).get("aliases") or [], decisions=dec,
-                        prior=(pw or {}).get("issues"))
+                        prior=(pw or {}).get("issues"), exclude=exclude, field=field)
     write_json(a.out, res)
     print("OK select gt=%d pool=%d keep=%d needs_judgement=%d dropped=%d file=%s" % (
         res["gt_total"], res["pool_size"], res["counts"]["keep"], res["counts"]["needs_judgement"],
         res["counts"]["dropped"], a.out))
-    _table([{"status": c["status"], "level": c["level"], "group": c["group"], "name": c["name"],
+    _table([{"status": c["status"], "level": c["level"], "tier": c.get("tier", ""), "group": c["group"], "name": c["name"],
              "bucket": c["bucket"], "merged": "/".join(c["merged"]), "why": c["reasons"][0] if c["reasons"] else ""}
-            for c in res["candidates"]], ["status", "level", "group", "name", "bucket", "merged", "why"])
+            for c in res["candidates"]], ["status", "level", "tier", "group", "name", "bucket", "merged", "why"])
 
 
 def cmd_plan(a):
@@ -200,9 +206,19 @@ def cmd_build(a):
         refs[g.lower()] = p
     if not a.gt and not a.no_gt:
         fail(1, "--gt 가 필요 (구글 트렌드가 막힌 주는 --no-gt)")
+    carry = None
+    if a.carry_from:
+        try:
+            with open(a.carry_from, encoding="utf-8") as f:
+                carry = statemod.extract_page_data(f.read())
+        except FileNotFoundError:
+            fail(1, "지난 판 페이지 없음: %s" % a.carry_from)
+        if carry is None:
+            print("  warn  지난 판에서 화면 데이터를 못 찾음 · 이어 붙일 칸 없음")
     page, data, new_st, warnings = buildmod.build(
         a.gt, notes, prev_state=st, raw_dir=a.raw, pool=pool, ki_path=a.ki, pf_path=a.pf,
-        hourly_path=a.hourly, ref_paths=refs or None, source="trend_finder_only" if a.no_gt else "google_trends")
+        hourly_path=a.hourly, ref_paths=refs or None, source="trend_finder_only" if a.no_gt else "google_trends",
+        carry=carry, ki_asof=a.ki_asof, pf_asof=a.pf_asof)
     os.makedirs(a.out_dir, exist_ok=True)
     with open(os.path.join(a.out_dir, a.name), "w", encoding="utf-8") as f:
         f.write(page)
@@ -210,16 +226,37 @@ def cmd_build(a):
     write_json(os.path.join(a.out_dir, "state.json"), new_st)
     for w in warnings:
         print("  warn  " + w)
-    print("OK build issues=%d compare=%s weeks=%d size=%d file=%s" % (
-        len(data["issues"]), "첫 주" if data["compare"]["first"] else data["compare"]["summary"],
+    stale = [k for k, v in data["asof"].items() if not v["fresh"]]
+    print("OK build issues=%d (우리 %d · 함께 볼 만한 %d)%s stale=%s compare=%s weeks=%d size=%d file=%s" % (
+        len(data["issues"]), sum(i["tier"] == "우리" for i in data["issues"]),
+        sum(i["tier"] != "우리" for i in data["issues"]), " 조용한 주" if data["quiet"] else "",
+        ",".join(stale) or "-", "첫 주" if data["compare"]["first"] else data["compare"]["summary"],
         len(new_st["weeks"]), len(page.encode("utf-8")), os.path.join(a.out_dir, a.name)))
     if a.strict and warnings:
         fail(1, "경고 %d건 (--strict)" % len(warnings))
 
 
+def cmd_fetch_download(a):
+    try:
+        n, warn = dlmod.download(a.url, a.sha256, a.out, a.expect)
+    except dlmod.DownloadError as e:
+        fail(3 if "0건" in str(e) else 2, str(e) + " · MCP 도구를 다시 부르지 말고 내려받기만 다시 하기")
+    if warn:
+        print("  warn  " + warn)
+    print("OK download records=%d file=%s" % (n, a.out))
+
+
 def cmd_pool_import(a):
     rules = rules_of(a)
-    pool = poolmod.load_tsv(a.tsv, rules["group_map"], a.category or "", a.market)
+    if a.groups_json:
+        g = load_json(a.groups_json)
+        if a.key:
+            g = g[a.key]
+        pool = poolmod.load_groups(g, rules["group_map"], a.brand or "", a.category or "", a.market, a.origin)
+    elif a.tsv:
+        pool = poolmod.load_tsv(a.tsv, rules["group_map"], a.category or "", a.market, a.origin)
+    else:
+        fail(1, "--tsv 또는 --groups-json 이 필요")
     write_json(a.out, pool)
     from collections import Counter
     print("OK pool=%d %s file=%s" % (len(pool), dict(Counter(p["group"] for p in pool)), a.out))
@@ -249,6 +286,9 @@ def main(argv=None):
     p.add_argument("--market", default="kr")
     p.add_argument("--state")
     p.add_argument("--decisions")
+    p.add_argument("--exclude", action="append", help="빼는 말 (기록의 exclude 에 더해 씀, 여러 번)")
+    p.add_argument("--gt-category", type=int, action="append", help="고객 분야 구글 분류 번호 (기록의 field 대신, 여러 번)")
+    p.add_argument("--field-name", help="고객 분야 이름 (--gt-category 와 함께)")
     p.add_argument("--out", default="selected.json")
     p.set_defaults(fn=cmd_select)
 
@@ -286,10 +326,24 @@ def main(argv=None):
     p.add_argument("--out-dir", default="out")
     p.add_argument("--name", default="page.html")
     p.add_argument("--strict", action="store_true", help="경고가 있으면 실패")
+    p.add_argument("--carry-from", help="지난 판 페이지 HTML. 새로 받지 않은 칸을 기준일 그대로 이어 붙인다")
+    p.add_argument("--ki-asof", help="keyword_info 를 받은 날 (YYYY-MM-DD, 없으면 파일 시각)")
+    p.add_argument("--pf-asof", help="path_finder 를 받은 날")
     p.set_defaults(fn=cmd_build)
 
+    p = sp.add_parser("fetch-download")
+    p.add_argument("--url", required=True, help="응답 download 블록의 browser_download_url")
+    p.add_argument("--sha256", required=True)
+    p.add_argument("--expect", type=int, help="item_count")
+    p.add_argument("--out", required=True)
+    p.set_defaults(fn=cmd_fetch_download)
+
     p = sp.add_parser("pool-import")
-    p.add_argument("--tsv", required=True)
+    p.add_argument("--tsv")
+    p.add_argument("--groups-json", help='{"우리": [...], "경쟁": [...]} 모양')
+    p.add_argument("--key", help="groups-json 이 여러 사례를 담았을 때 그 키")
+    p.add_argument("--brand", default="")
+    p.add_argument("--origin", default=poolmod.ORIGIN_MANUAL, choices=poolmod.ORIGINS)
     p.add_argument("--category", default="")
     p.add_argument("--market", default="kr")
     p.add_argument("--out", default="pool.json")

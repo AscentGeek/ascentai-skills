@@ -35,7 +35,7 @@ def _specific(text, rules):
 
 def _call(seed, gl, cfg):
     return {"keyword": seed.lower() if seed.isascii() else seed, "gl": gl, "period_days": cfg["period_days"],
-            "limit": cfg["limit"], "sort": "score", "response_format": "json", "is_skills": True,
+            "limit": cfg["limit"], "sort": "score", "response_format": cfg.get("response_format", "json"), "is_skills": True,
             "skill_desc": skill_desc()}
 
 
