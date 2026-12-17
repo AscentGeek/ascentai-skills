@@ -139,8 +139,14 @@ $W select --gt "$GT" $STATE_OR_POOL --out "$WORK/selected.json"
 # 위 내용을 $WORK/decisions.json 으로 저장한 뒤
 $W select --gt "$GT" $STATE_OR_POOL --decisions "$WORK/decisions.json" --out "$WORK/selected.json"
 $W plan --selected "$WORK/selected.json" $STATE_OR_POOL --carry-from "$WORK/prev.html" --gl "$GL" \
-  --budget "${LIMA_BUDGET:-30}" --out "$WORK/plan.json"
+  --mode daily --archive-dir "$WORK/site" --budget "${LIMA_BUDGET:-30}" --out "$WORK/plan.json"
 ```
+
+- **매일은 달라진 것만 조회한다** (`--mode daily`, 기본). 어제 브리핑(`data/daily/<어제>.json`)에도 있었고 어제 대비가 새로 뜸·커짐이
+  아닌 이슈는 `reuse` 줄로 나오고 조회하지 않는다 — build 가 어제 이슈 기록을 "어제 확인"으로 옮긴다(notes 의 `tf` 는 그대로 둔다).
+  월 자료는 매일 받지 않는다: path_finder 는 안 부르고, keyword_info 는 풀·어제 기록에 없는 새 이슈 이름이 나온 날만 그 이름들로 한 번.
+  지켜볼 말은 오늘 급상승에 줄이 있을 때만(이슈 후보로) 조회한다. plan 끝에 "오늘 예상 N리마 · 조용한 날 목표 10리마 이하"가 찍힌다.
+- **주간·월간 정리 때**는 `--mode weekly` 로 plan 을 돌려 월 자료(keyword_info 풀 전체 · path_finder)를 받는다.
 
 - plan 표의 `call` 줄이 이번에 할 조회, `cut` 줄이 한도로 잘린 것이다. 원래 있던 수요·앞뒤 검색에 쓸 기준 키워드와
   시드 키워드는 기록(`settings`)에서, 없으면 지난 판(`--carry-from`)에서 가져온다. 둘 다 없으면(첫 주) `--base-keyword`
@@ -258,6 +264,9 @@ $W build --gt "$GT" --notes "$WORK/notes.json" $STATE_OR_POOL --raw "$R" \
 # 구글 트렌드가 막힌 주: --gt "$GT" 대신 --no-gt
 ```
 
+- build 는 매일 결과를 **`data/daily/<날짜>.json`**(그날 이슈 · 칸 · 어제 대비 · 이슈 기록 요약 · 조회한 것 · 리마)으로
+  `--archive-dir` 아래에 남긴다. 주간·월간 정리와 나중의 질문 답변은 이 파일만 읽어도 된다. 다음 실행은 `archive-list` 가
+  이 파일들도 함께 뽑아 읽어 온다.
 - **화면은 매일 브리핑이다** (`--mode daily`, 기본). 위에서부터: 오늘 한 줄(우리 브랜드·제품에 직접 걸린 이슈가 있는지부터) →
   우리 브랜드·제품과 직접 관련된 이슈(없으면 "오늘은 없음"으로 접힘) → 카테고리 이슈 → 직접 관련은 없지만 살펴볼 만한 것 →
   지켜보는 키워드 → 어제 있었는데 오늘 없는 것. 이슈마다 **어제 대비**(새로 뜸 · 이어짐 · 커짐 · 식음 · 7일 범위에서 밀려남)가
@@ -298,7 +307,8 @@ $W build --gt "$GT" --notes "$WORK/notes.json" $STATE_OR_POOL --raw "$R" \
 - 같은 게시에 **오늘 쌓은 급상승 파일을 `files` 맵으로 함께 올린다.** 키는 페이지에서 쓰는 경로, 값은 작업 폴더의 파일:
 
 ```json
-{"data/gt/kr/2026-12-17.csv": "<WORK>/site/data/gt/kr/2026-12-17.csv",
+{"data/daily/2026-12-17.json": "<WORK>/site/data/daily/2026-12-17.json",
+ "data/gt/kr/2026-12-17.csv": "<WORK>/site/data/gt/kr/2026-12-17.csv",
  "data/gt/jp/2026-12-17.csv": "<WORK>/site/data/gt/jp/2026-12-17.csv",
  "data/gt/us/2026-12-17.csv": "<WORK>/site/data/gt/us/2026-12-17.csv"}
 ```

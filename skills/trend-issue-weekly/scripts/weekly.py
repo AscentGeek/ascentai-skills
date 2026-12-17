@@ -196,16 +196,31 @@ def cmd_plan(a):
     else:
         if not a.selected:
             fail(1, "--selected 가 필요 (또는 --fallback)")
-        res = planmod.plan(load_json(a.selected), rules, a.gl, budget=budget, settings=settings, pool=pool,
-                           watch=watch_of(a, st))
+        sel = load_json(a.selected)
+        yrec, ygt = None, None
+        if a.mode == "daily" and a.archive_dir:
+            today = (sel.get("captured_at") or "")[:10]
+            days = {d: v for d, v in archmod.load_days(a.archive_dir, (sel.get("geo") or "kr")).items() if d < today}
+            if days:
+                ygt = days[max(days)]
+            a.gt = None
+            yrec = yday_record_of_date(a.archive_dir, today)
+        res = planmod.plan(sel, rules, a.gl, budget=budget, settings=settings, pool=pool,
+                           watch=watch_of(a, st), mode=a.mode, yday_record=yrec, yday_gt=ygt)
     res["settings_used"] = settings
     write_json(a.out, res)
     for q in res.get("calls_list") or res["seeds"]:
         print("  call  %-12s %-14s %-22s -> %s" % (q.get("kind", "trend_finder"), q.get("priority", ""), q["seed"], q["file"]))
+    for q in res.get("reuse") or []:
+        print("  reuse %-36s %s (%s 기록)" % (q["issue"], q["why"], q["from"]))
     for q in res.get("cut") or []:
         print("  cut   %-12s %-14s %-22s  %s" % (q["kind"], q["priority"], q["seed"], q["why"]))
     for s in res["skipped"]:
         print("  skip  %-20s  %s" % (s["seed"], s["why"]))
+    if res.get("run_mode") == "daily":
+        tgt = res.get("quiet_target", 10)
+        print("  오늘 예상 %d리마 · 조용한 날 목표 %d리마 이하: %s" % (res["lima_estimate"], tgt,
+              "OK" if res["lima_estimate"] <= tgt else "넘음 (새로 뜬·커진 이슈가 많은 날)"))
     print("%s plan mode=%s calls=%d lima~%d/%d cut=%d file=%s" % (
         "OK" if not res["pending_judgement"] else "WAIT", res["mode"], res["calls"], res["lima_estimate"],
         res.get("budget", 0), len(res.get("cut") or []), a.out))
@@ -244,6 +259,14 @@ def cmd_diff(a):
     rows += [{"status": g["status"], "name": g["name"], "prev": g.get("bucket", ""), "now": "-"} for g in gone]
     _table(rows, ["status", "name", "prev", "now"])
     print("OK diff %s file=%s" % (out["summary"] or "첫 주 · 비교 없음", a.out))
+
+
+def yday_record_of_date(archive_dir, today):
+    d = os.path.join(archive_dir, "data", "daily")
+    if not os.path.isdir(d):
+        return None
+    names = sorted(f for f in os.listdir(d) if f.endswith(".json") and (not today or f[:10] < today))
+    return load_json(os.path.join(d, names[-1])) if names else None
 
 
 def yday_record_of(a):
@@ -367,6 +390,10 @@ def cmd_archive_list(a):
     paths = []
     for geo in a.geo or ["kr", "jp", "us"]:
         paths += archmod.wanted(st.get("archive") or [], geo, before, a.days)
+    # 매일 브리핑 기록 (어제 대비·어제 확인·주간·월간 정리에 쓴다)
+    import datetime as _dt
+    lim = (_dt.date.fromisoformat(before) - _dt.timedelta(days=a.days)).isoformat()
+    paths += [e["path"] for e in st.get("daily") or [] if lim <= e["date"] < before]
     print(json.dumps(paths, ensure_ascii=False))
     print("OK archive-list files=%d (Artifact read 의 paths 로 넘기기)" % len(paths), file=sys.stderr)
 
@@ -490,6 +517,8 @@ def main(argv=None):
     p.add_argument("--gl", default="kr")
     p.add_argument("--allow-pending", action="store_true")
     p.add_argument("--watch-add", action="append", help="지켜볼 말 (여러 번, 환경 변수 WATCH_ADD 도 읽음)")
+    p.add_argument("--mode", default="daily", choices=["daily", "weekly"], help="daily: 달라진 것만 조회(기본) · weekly: 주간 정리용")
+    p.add_argument("--archive-dir", help="쌓인 자료 폴더 (어제 급상승·어제 브리핑 기록을 읽는다)")
     p.add_argument("--budget", type=int, help="이번 실행 리마 한도 (없으면 환경 변수 LIMA_BUDGET, 그것도 없으면 30)")
     p.add_argument("--carry-from", help="지난 판 페이지. 기록에 설정이 없을 때 기준 키워드·앞뒤 검색 시드 키워드를 여기서 가져온다")
     p.add_argument("--journey-seed", help="앞뒤 검색(path_finder) 시드 키워드를 직접 정함")

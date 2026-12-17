@@ -60,7 +60,8 @@ def watch_file(term):
     return "tf_watch_%s.json" % slug(term)
 
 
-def plan(selected, rules, gl="kr", budget=None, settings=None, pool=None, watch=None):
+def plan(selected, rules, gl="kr", budget=None, settings=None, pool=None, watch=None, mode="weekly",
+         yday_record=None, yday_gt=None):
     """이번 실행에서 부를 MCP 호출 목록.
 
     우선순위: 우리 이슈 시드 키워드 → 함께 볼 만한 이슈 시드 키워드 → 원래 있던 수요(keyword_info 1회) →
@@ -70,14 +71,31 @@ def plan(selected, rules, gl="kr", budget=None, settings=None, pool=None, watch=
     cfg = rules["plan"]
     settings = settings or {}
     budget = cfg.get("budget", 30) if budget is None else budget
+    reuse = []
+    daily = mode == "daily"
     pending = [c["name"] for c in selected["candidates"] if c["status"] == "needs_judgement"]
     queue, skipped = [], []
     extras = []
     used_c = set()
     keep = [c for c in selected["candidates"] if c["status"] == "keep"]
     keep.sort(key=lambda c: c.get("tier") != "우리" and c.get("group") != "우리")
+    from . import daily as dailymod
+
+    def ckeys(x):
+        return set(compact(q) for q in [x.get("name"), x.get("google_name")] + list(x.get("merged") or []) if q)
     for c in keep:
         tier = "우리 이슈" if (c.get("tier") == "우리" or c.get("group") == "우리") else "함께 볼 만한 이슈"
+        if daily and yday_record is not None:
+            # 가볍게 돌기: 어제도 있었고 새로 뜸·커짐이 아니면 어제 이슈 기록을 옮기고 조회하지 않는다
+            prev = dailymod.find_in_record(yday_record, ckeys(c), ckeys)
+            dod = dailymod.day_over_day(ckeys(c), {"items": c.get("members") or []}, yday_gt,
+                                        selected.get("captured_at")) if yday_gt is not None else {"status": None}
+            if prev and prev.get("tf") and dod.get("status") not in (None, dailymod.NEW, dailymod.UP):
+                reuse.append({"issue": c["name"], "dod": dod.get("status"), "from": prev.get("tf_checked") or yday_record.get("date"),
+                              "why": "어제와 같거나 줄어 어제 이슈 기록을 옮김 (조회 안 함)"})
+                for t in [c["name"]] + list(c.get("merged") or []):
+                    used_c.add(compact(t))
+                continue
         picked = []
         gname = compact(c.get("google_name") or "")
         for text in list(c.get("seed_terms") or []) + [c["name"]] + list(c.get("merged") or []) + list(c.get("aliases") or []):
@@ -107,6 +125,10 @@ def plan(selected, rules, gl="kr", budget=None, settings=None, pool=None, watch=
     # 지켜볼 목록: 급상승에 없어도 매 실행 trend_finder 기록 수를 본다 (이번 주 이슈 시드 키워드와 같은 말이면 건너뜀)
     for w in watch or []:
         term = w["term"] if isinstance(w, dict) else w
+        if daily and compact(term) not in used_c:
+            # 매일: 지켜볼 말은 급상승에 줄이 있으면 select 가 이슈 후보로 올려 위에서 조회된다. 줄이 없으면 조회하지 않는다.
+            skipped.append({"issue": None, "seed": term, "why": "매일 실행: 오늘 급상승에 줄이 없어 조회하지 않음 (어제 기록을 보여 줌)"})
+            continue
         if compact(term) in used_c:
             skipped.append({"issue": None, "seed": term, "why": "이번 주 이슈 시드 키워드와 같아 따로 조회하지 않음"})
             continue
@@ -114,22 +136,34 @@ def plan(selected, rules, gl="kr", budget=None, settings=None, pool=None, watch=
         queue.append({"kind": "trend_finder", "priority": "지켜볼 목록", "issue": None, "watch": term, "seed": term,
                       "file": watch_file(term), "call": _call(term, gl, cfg), "lima": _cost(cfg, "trend_finder")})
     # 원래 있던 수요: 풀 키워드 전체 + 기준 키워드의 월 검색량·검색자 (한 번에)
+    #   매일(daily)에는 받지 않는다. 새 이슈 이름이 나온 날만 그 이름들의 월 검색량을 받는다 (주간·월간 정리 때 전체).
     kws = []
-    for k in list(settings.get("base_keywords") or []) + [p["keyword"] for p in (pool or [])]:
-        if k and k not in kws:
-            kws.append(k)
+    if daily:
+        have = set(compact(p["keyword"]) for p in pool or [])
+        for c in keep:
+            known = compact(c["name"]) in have or (yday_record and dailymod.find_in_record(yday_record, ckeys(c), ckeys))
+            if not known and c["name"] not in kws:
+                kws.append(c["name"])
+    else:
+        for k in list(settings.get("base_keywords") or []) + [p["keyword"] for p in (pool or [])]:
+            if k and k not in kws:
+                kws.append(k)
     kws = kws[:cfg.get("ki_max", 200)]
     if kws:
         queue.append({"kind": "keyword_info", "priority": "원래 있던 수요", "issue": None, "seed": "키워드 %d개" % len(kws),
                       "file": "ki.json", "call": _ki_call(kws, gl), "lima": _cost(cfg, "keyword_info")})
     else:
         skipped.append({"issue": None, "seed": "keyword_info", "why": "풀·기준 키워드가 없음"})
-    seed = settings.get("journey_seed")
-    if seed:
+    seed = settings.get("journey_seed") if not daily else None
+    if daily:
+        skipped.append({"issue": None, "seed": "path_finder", "why": "매일 실행에서는 받지 않음 (주간·월간 정리 때 받음)"})
+    elif seed:
         queue.append({"kind": "path_finder", "priority": "앞뒤 검색", "issue": None, "seed": seed, "file": "pf.json",
                       "call": _pf_call(seed, gl, cfg), "lima": _cost(cfg, "path_finder")})
     else:
-        skipped.append({"issue": None, "seed": "path_finder", "why": "앞뒤 검색 시드 키워드(journey_seed)이 정해지지 않음"})
+        skipped.append({"issue": None, "seed": "path_finder", "why": "앞뒤 검색 시드 키워드(journey_seed)가 정해지지 않음"})
+    if daily and not kws:
+        skipped.append({"issue": None, "seed": "keyword_info", "why": "매일 실행: 새 이슈 이름이 없어 월 검색량을 받지 않음"})
     queue += extras
     queue.sort(key=lambda q: PRIORITY.index(q["priority"]))
     calls, cut, spent = [], [], 0
@@ -143,7 +177,8 @@ def plan(selected, rules, gl="kr", budget=None, settings=None, pool=None, watch=
     seeds = [q for q in calls if q["kind"] == "trend_finder"]
     return {"mode": "issues", "pending_judgement": pending, "budget": budget, "seeds": seeds,
             "others": [q for q in calls if q["kind"] != "trend_finder"], "calls_list": calls,
-            "cut": cut, "skipped": skipped, "calls": len(calls), "lima_estimate": spent}
+            "cut": cut, "skipped": skipped, "calls": len(calls), "lima_estimate": spent,
+            "run_mode": mode, "reuse": reuse, "quiet_target": cfg.get("quiet_target", 10)}
 
 
 def plan_fallback(pool, rules, gl="kr"):

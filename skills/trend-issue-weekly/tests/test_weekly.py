@@ -993,7 +993,7 @@ class V7GoogleTrendsTermsTest(unittest.TestCase):
                                             ref_paths={"jp": fx("gt_now_sample.json")})
         self.assertNotIn("hourly", d)
         self.assertTrue(d["timeline"]["issues"])          # 항상 시작·끝 막대
-        for needle in ("자료: Google 트렌드 — 급상승 목록", "자료: Google 트렌드 (급상승 목록을 받은 그대로",
+        for needle in ("자료: Google 트렌드 — 급상승 목록", "급상승 목록 파일 — 자료: Google 트렌드",
                        '<p class="src">자료: Google 트렌드</p>', "${GT_SRC}"):
             self.assertIn(needle, page)
         # 구글 트렌드 출처 문장에 광고·월 검색량 자료를 같이 묶지 않는다
@@ -1099,6 +1099,105 @@ class V8DailyTest(unittest.TestCase):
             out2 = subprocess.run(["node", os.path.join(HERE, "render_check.js"), p], capture_output=True, text=True).stdout
         self.assertIn("우리 브랜드·제품과 직접 관련된 이슈 · 오늘은 없음", out2)
         self.assertIn('details class="none"', out2)
+
+
+class V9LightDailyTest(unittest.TestCase):
+    """9차: 가볍게 돌기 — 달라진 것만 조회, 매일 기록 파일, 월 자료는 매일 안 받음"""
+
+    def setUp(self):
+        from wklib import archive
+        self.ar = archive
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = self.tmp.name
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def notes_for(self, tf_haneul):
+        n = notes()
+        n["issues"] = [
+            {"name": "하늘 ai", "gt": ["하늘 ai"], "group": "우리", "verdict": "직접", "tf": tf_haneul, "tf_match": ["하늘 ai", "하늘봇"]},
+            {"name": "노바", "gt": ["노바", "nova", "meta nova"], "group": "경쟁", "verdict": "경쟁 출시", "tf": None},
+        ]
+        return n
+
+    def test_two_days(self):
+        # 1일차(12/15): 처음 실행 → 매일 기록 파일이 생기고 이슈 기록이 담긴다
+        self.ar.write_day(gtmod.load(fx("gt_prev_sample.json")), self.root, geo="kr")
+        p1, d1, s1, _ = buildmod.build(fx("gt_prev_sample.json"), self.notes_for("tf_haneul.json"), raw_dir=FX, pool=pool(),
+                                       archive_dir=self.root, mode="daily")
+        rec_path = os.path.join(self.root, "data/daily/2026-12-15.json")
+        self.assertTrue(os.path.exists(rec_path))
+        rec = readj(rec_path)
+        r = {x["name"]: x for x in rec["issues"]}
+        self.assertEqual(r["하늘 ai"]["tier"], "직접")
+        self.assertEqual(r["하늘 ai"]["tf"]["tf_count"], 5)
+        self.assertEqual(r["하늘 ai"]["tf_checked"], "2026-12-15")
+        self.assertEqual(r["하늘 ai"]["dod"]["label"], "비교할 어제 기록 없음")
+        self.assertEqual([e["date"] for e in s1["daily"]], ["2026-12-15"])
+        # 2일차(12/16) plan: 하늘 ai 는 5만+ 그대로 → 어제 기록을 옮기고 조회하지 않음, 노바는 2만+→5만+ 커짐 → 조회
+        self.ar.write_day(gtmod.load(fx("gt_now_sample.json")), self.root)
+        sel = selmod.select(gtmod.load(fx("gt_now_sample.json")), pool(), RULES,
+                            decisions={"keep": ["노바"], "aliases": [["노바", "nova"]], "drop_pending": True})
+        days = self.ar.load_days(self.root, "kr")
+        pl = planmod.plan(sel, RULES, settings={"journey_seed": "ai 비서", "base_keywords": ["하늘 ai"]}, pool=pool(),
+                          mode="daily", yday_record=rec, yday_gt=days["2026-12-15"])
+        self.assertEqual([x["issue"] for x in pl["reuse"]], ["하늘 ai"])
+        seeds = [x["seed"] for x in pl["seeds"]]
+        self.assertNotIn("하늘 ai", seeds)
+        self.assertIn("노바", seeds)
+        self.assertFalse([c for c in pl["calls_list"] if c["kind"] in ("keyword_info", "path_finder") and c["priority"] != "원래 있던 수요"])
+        self.assertTrue([x for x in pl["skipped"] if x["seed"] == "path_finder" and "매일" in x["why"]])
+        # 2일차 build: 하늘 ai 이슈 기록 파일이 없어도 어제 기록을 '어제 확인'으로 옮긴다
+        p2, d2, s2, w2 = buildmod.build(fx("gt_now_sample.json"), self.notes_for("tf_none_today.json"), raw_dir=FX, pool=pool(),
+                                        archive_dir=self.root, mode="daily", yday_record=rec, plan_res=pl)
+        h = {x["name"]: x for x in d2["issues"]}["하늘 ai"]
+        self.assertTrue(h["tf_reused"])
+        self.assertEqual((h["tf_count"], h["tf_checked"]), (5, "2026-12-15"))
+        self.assertEqual(h["dod"]["status"], "이어짐")
+        self.assertFalse([x for x in w2 if "trend_finder 파일" in x and "하늘 ai" in x])
+        rec2 = readj(os.path.join(self.root, "data/daily/2026-12-16.json"))
+        self.assertEqual(rec2["yesterday"], "2026-12-15")
+        self.assertEqual({x["name"]: x["tf_checked"] for x in rec2["issues"]}["하늘 ai"], "2026-12-15")   # 다시 조회 안 함
+        self.assertEqual(rec2["lima"], pl["lima_estimate"])
+        self.assertEqual([e["date"] for e in s2["daily"]], ["2026-12-15", "2026-12-16"])
+
+    def test_quiet_day_lima_and_new_names(self):
+        rec = {"date": "2026-12-15", "issues": [
+            {"name": "하늘 ai", "merged": ["하늘 ai"], "tf": {"tf_count": 5}, "tf_checked": "2026-12-15"},
+            {"name": "구름챗 에이전트", "merged": ["구름챗 에이전트", "구름챗에이전트"], "tf": {"tf_count": 1}},
+            {"name": "노바", "merged": ["노바", "nova", "meta nova"], "tf": {"tf_count": 2}},
+            {"name": "피망", "merged": ["피망"], "tf": {"tf_count": 0}},
+            {"name": "별빛 콘서트", "merged": ["별빛 콘서트"], "tf": {"tf_count": 0}},
+            {"name": "하늘봇 오류", "merged": ["하늘봇 오류"], "tf": {"tf_count": 0}}]}
+        now = gtmod.load(fx("gt_now_sample.json"))
+        sel = selmod.select(now, pool(), RULES, decisions={"keep": ["노바", "피망", "별빛 콘서트"], "aliases": [["노바", "nova"]],
+                                                           "drop_pending": True})
+        # 조용한 날: 어제와 오늘 목록이 같다 → 조회 0회
+        quiet = planmod.plan(sel, RULES, settings={"journey_seed": "ai 비서"}, pool=pool(), mode="daily", yday_record=rec, yday_gt=now)
+        self.assertEqual(quiet["lima_estimate"], 0)
+        self.assertLessEqual(quiet["lima_estimate"], quiet["quiet_target"])
+        # 이슈 있는 날: 어제 목록(12/15)과 비교 → 새로 뜸·커짐만 조회, 새 이름(풀·어제 기록에 없음)이면 그 이름만 월 검색량
+        rec2 = dict(rec, issues=[x for x in rec["issues"] if x["name"] != "하늘봇 오류"])
+        busy = planmod.plan(sel, RULES, settings={"journey_seed": "ai 비서"}, pool=pool(), mode="daily", yday_record=rec2,
+                            yday_gt=gtmod.load(fx("gt_prev_sample.json")))
+        kinds = [(c["kind"], c["seed"]) for c in busy["calls_list"]]
+        self.assertIn(("trend_finder", "하늘봇 오류"), kinds)
+        ki = [c for c in busy["calls_list"] if c["kind"] == "keyword_info"]
+        self.assertEqual(len(ki), 1)
+        self.assertEqual(ki[0]["call"]["keywords"], ["하늘봇 오류"])
+        self.assertFalse([c for c in busy["calls_list"] if c["kind"] == "path_finder"])
+        self.assertGreater(busy["lima_estimate"], quiet["lima_estimate"])
+        # 주간(weekly) plan 은 예전처럼 월 자료를 받는다
+        wk = planmod.plan(sel, RULES, budget=100, settings={"journey_seed": "ai 비서"}, pool=pool())
+        self.assertTrue([c for c in wk["calls_list"] if c["kind"] == "path_finder"])
+
+    def test_daily_watch_not_queried_without_row(self):
+        sel = selmod.select(gtmod.load(fx("gt_now_sample.json")), pool(), RULES, decisions={"drop_pending": True})
+        p = planmod.plan(sel, RULES, settings={}, pool=pool(), watch=[{"term": "없는말"}], mode="daily", yday_record={"issues": []},
+                         yday_gt=None)
+        self.assertFalse([c for c in p["calls_list"] if c["seed"] == "없는말"])
+        self.assertTrue([x for x in p["skipped"] if x["seed"] == "없는말"])
 
 
 if __name__ == "__main__":

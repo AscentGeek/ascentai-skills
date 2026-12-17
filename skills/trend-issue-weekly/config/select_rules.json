@@ -55,6 +55,7 @@
   "lima_per_call": 2,
   "lima_cost": {"trend_finder": 2, "keyword_info": 2, "path_finder": 2},
   "budget": 30,
+  "quiet_target": 10,
   "ki_max": 200,
   "pf_limit": 300,
   "period_days": 7,

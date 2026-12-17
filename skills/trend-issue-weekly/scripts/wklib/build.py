@@ -566,6 +566,18 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
         i["dod"] = dailymod.day_over_day(_keys(i), gt, days.get(yday) if yday else None, cap) if gt["items"] else \
             {"status": None, "label": dailymod.NO_YESTERDAY}
     gone_daily = dailymod.gone_since_yesterday(yday_record, issues, _keys, days, gt, cap)
+    # 가볍게 돌기: 오늘 이슈 기록을 받지 않은 이슈는 어제 브리핑에 같은 이슈의 기록이 있으면 '어제 확인'으로 옮긴다
+    for i in issues:
+        if i.get("tf_loaded"):
+            continue
+        p = dailymod.find_in_record(yday_record, _keys(i), _keys)
+        if p and p.get("tf"):
+            for k in dailymod.TF_KEYS:
+                if k in p["tf"]:
+                    i[k] = p["tf"][k]
+            i["tf_loaded"], i["tf_reused"] = True, True
+            i["tf_checked"] = p.get("tf_checked") or (yday_record or {}).get("date")
+            warnings[:] = [x for x in warnings if not (("'%s'" % i["name"]) in x and "trend_finder 파일" in x)]
 
     our = next((i for i in issues if i["group"] == "우리" and (i["tf_loaded"] or i["in_gt"])), None) or \
         next((i for i in issues if i["group"] == "우리"), None)
@@ -638,6 +650,11 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
         old = (carry.get("asof") or {}).get(sec) or {}
         data["asof"][sec] = dict(old, date=old.get("date") or (carry.get("captured") or "")[:10], fresh=False)
     data["watch"] = watch_rows(st, gt, raw_dir, issues)
+    for w in data["watch"]:  # 오늘 조회하지 않은 지켜볼 말은 어제 브리핑의 기록 수를 '어제 확인'으로
+        if w.get("tf_count") is None and yday_record:
+            prev = next((x for x in yday_record.get("watch") or [] if compact(x.get("term", "")) == compact(w["term"])), None)
+            if prev and prev.get("tf_count") is not None:
+                w["tf_count"], w["tf_checked"] = prev["tf_count"], prev.get("tf_checked") or yday_record.get("date")
     data["seen"] = seen_of(gt, selected, plan_res, raw_dir, d.get("seen_cap") or
                            {"candidates": 40, "dropped": 60, "unmatched": 40}) if (selected or plan_res) else None
     if gt["items"]:
@@ -690,10 +707,34 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
     data["history"] = [{"start": w["start"], "end": w["end"], "n": len(w["issues"]),
                         "names": [x["name"] for x in w["issues"]]} for w in st["weeks"]]
     data["warnings"] = warnings
+    if mode == "daily" and archive_dir:
+        rec = dailymod.record_of(data, plan_res)
+        rel = "data/daily/%s.json" % data["date"]
+        path = os.path.join(archive_dir, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(rec, f, ensure_ascii=False, indent=1)
+        data["daily_file"] = rel
+        idx = {e["date"]: e for e in st.get("daily") or []}
+        ddir = os.path.dirname(path)
+        for f in sorted(os.listdir(ddir)):   # 쌓인 자료 폴더에 있는 지난 매일 기록도 목록에 (기록에 빠졌어도)
+            if f.endswith(".json") and f[:10] not in idx and f[:10] != data["date"]:
+                try:
+                    old = _load(os.path.join(ddir, f))
+                except ValueError:
+                    continue
+                idx[f[:10]] = {"date": f[:10], "path": "data/daily/" + f, "issues": len(old.get("issues") or []),
+                               "direct": sum(1 for x in old.get("issues") or [] if x.get("tier") == dailymod.DIRECT),
+                               "lima": old.get("lima")}
+        idx[data["date"]] = {"date": data["date"], "path": rel, "issues": len(issues),
+                             "direct": sum(1 for i in issues if i["tier_daily"] == dailymod.DIRECT), "lima": rec["lima"]}
+        st["daily"] = [idx[k] for k in sorted(idx)]
+    data["daily_index"] = list(st.get("daily") or [])
 
     with open(template_path or TEMPLATE, encoding="utf-8") as f:
         tpl = f.read()
-    title = "%s 주간 이슈" % data["brand"] if data["brand"] else "주간 이슈"
+    kind = "오늘의 이슈" if mode == "daily" else "주간 이슈"
+    title = "%s %s" % (data["brand"], kind) if data["brand"] else kind
     page = tpl.replace("<title>주간 이슈</title>", "<title>%s</title>" % _esc(title), 1)
     page = page.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"), 1)
     page = statemod.embed(page, st)

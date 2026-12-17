@@ -110,3 +110,42 @@ def headline(brand, issues):
     if look:
         rest.append("살펴볼 만한 것 %d건" % len(look))
     return first + ((" " + ", ".join(rest) + "이 있어요.") if rest else " 카테고리에서도 눈에 띄는 이슈가 없는 조용한 날이에요.")
+
+
+# ---------- 매일 기록 파일 data/daily/<날짜>.json ----------
+TF_KEYS = ("tf_count", "tf_total", "tf_top", "tf_kws", "links", "tf_days")
+
+
+def record_of(data, plan_res=None):
+    """그날 브리핑의 기록. 주간·월간·질문 답변이 이 파일만 읽어도 되게 한다."""
+    issues = []
+    for i in data["issues"]:
+        issues.append({
+            "id": i.get("id"), "name": i["name"], "tier": i.get("tier_daily"), "group": i.get("group"),
+            "verdict": i.get("verdict"), "line": i.get("line", ""), "why": i.get("why", ""),
+            "bucket": i.get("bucket"), "volume": i.get("volume"), "growth": i.get("growth"),
+            "start": i.get("start"), "end": i.get("end"), "active": i.get("active"), "in_gt": i.get("in_gt"),
+            "merged": i.get("merged") or [], "related": (i.get("related") or [])[:12], "google_name": i.get("google_name", ""),
+            "dod": i.get("dod"),
+            "tf": ({k: i.get(k) for k in TF_KEYS} if i.get("tf_loaded") else None),
+            "tf_checked": i.get("tf_checked") or (data.get("date") if i.get("tf_loaded") and not i.get("tf_reused") else None),
+        })
+    calls = []
+    if plan_res:
+        calls = [{"kind": q.get("kind", "trend_finder"), "priority": q.get("priority"), "seed": q.get("seed"),
+                  "lima": q.get("lima")} for q in plan_res.get("calls_list") or []]
+    return {"version": 1, "date": data.get("date"), "captured_at": data.get("captured"), "brand": data.get("brand"),
+            "market": data.get("market"), "yesterday": data.get("yesterday"), "gt_total": data.get("gt_total"),
+            "headline": data.get("headline"), "issues": issues,
+            "watch": [{"term": w["term"], "gt": w.get("gt"), "tf_count": w.get("tf_count"),
+                       "tf_checked": w.get("tf_checked") or (data.get("date") if w.get("tf_count") is not None else None)}
+                      for w in data.get("watch") or []],
+            "gone": data.get("gone_daily") or [], "calls": calls,
+            "lima": (plan_res or {}).get("lima_estimate"), "reused": (plan_res or {}).get("reuse") or []}
+
+
+def find_in_record(record, keys, keys_of):
+    for p in (record or {}).get("issues") or []:
+        if keys_of(p) & keys:
+            return p
+    return None
