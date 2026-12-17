@@ -66,5 +66,16 @@
  },
  "state": {
   "max_weeks": 26
+ },
+ "topics": {
+  "_doc": "관심 주제어(TOPICS)의 영문/한글 변형 짝. 주제어가 한 묶음에 들면 묶음의 모든 말로 찾는다 (wklib/daily.topic_hit).",
+  "variants": [
+   ["ai", "인공지능", "에이아이"],
+   ["챗봇", "chatbot"],
+   ["에이전트", "agent", "ai agent"],
+   ["llm", "엘엘엠", "거대언어모델", "대형언어모델"],
+   ["음성 비서", "음성비서", "voice assistant"],
+   ["생성형 ai", "generative ai", "genai"]
+  ]
  }
 }

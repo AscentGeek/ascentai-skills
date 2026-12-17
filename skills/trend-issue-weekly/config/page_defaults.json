@@ -18,5 +18,6 @@
  "sites_max": 8,
  "watch_max": 10,
  "category_feed_max": 5,
+ "category_cand_max": 20,
  "seen_cap": {"candidates": 40, "dropped": 60, "unmatched": 40}
 }

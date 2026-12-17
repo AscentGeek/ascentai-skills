@@ -1411,5 +1411,109 @@ class V12CategoryFeedTest(unittest.TestCase):
         self.assertIn("빼는 말 &#39;트롯&#39;", outs[1])
 
 
+class V13TopicsTest(unittest.TestCase):
+    """13차: 관심 주제어(TOPICS) — 가까운 줄을 카테고리 칸 위로"""
+    setUp = V12CategoryFeedTest.setUp
+    tearDown = V12CategoryFeedTest.tearDown
+    build = V12CategoryFeedTest.build
+
+    def notes_(self, **kw):
+        n = V12CategoryFeedTest.notes_(self, **kw)
+        n["issues"] = n["issues"][:1]          # 별빛 콘서트(5천+)도 카테고리 칸 후보 · 미스터트롯(2만+)이 구간은 더 큼
+        return n
+
+    def test_topic_hit_variants(self):
+        from wklib import daily
+        rules = readj(os.path.join(SKILL, "config", "select_rules.json"))
+        self.assertEqual(daily.topic_hit(["ai 챗봇 추천"], "AI", rules), "AI")
+        self.assertEqual(daily.topic_hit(["ai챗봇"], "챗봇", rules), "챗봇")              # 글자 종류 경계
+        self.assertIsNone(daily.topic_hit(["seoul airport", "thai"], "AI", rules))        # 낱말 안에 숨은 ai 는 안 침
+        self.assertEqual(daily.topic_hit(["인공지능 규제"], "AI", rules), "인공지능")      # 영문/한글 변형
+        self.assertEqual(daily.topic_hit(["음성비서 추천"], "음성 비서", rules), "음성 비서")  # 띄어쓰기 무시
+        self.assertEqual(daily.topic_hit(["openai agent"], "에이전트", rules), "agent")
+        self.assertIsNone(daily.topic_hit(["클로드 듀엣"], "AI", rules))                  # 글자가 안 겹치면 에이전트 몫
+        self.assertEqual(daily.topics_of(" AI, 챗봇,,ai , 에이전트"), ["AI", "챗봇", "에이전트"])
+
+    def test_no_topics_same_as_before(self):
+        _, d, st, _ = self.build(self.notes_())
+        self.assertEqual([r["name"] for r in d["category_feed"]], ["미스터트롯", "별빛 콘서트"])
+        self.assertNotIn("near", d["category_feed"][0])
+        self.assertEqual(d["topics"], [])
+        self.assertNotIn("topics", st["settings"])
+
+    def test_near_first_and_saved(self):
+        _, d, st, _ = buildmod.build(fx("gt_now_sample.json"), self.notes_(), prev_state=self.st, raw_dir=FX,
+                                     archive_dir=self.root, mode="daily", topics=["콘서트"])
+        self.assertEqual([r["name"] for r in d["category_feed"]], ["별빛 콘서트", "미스터트롯"])
+        r = d["category_feed"][0]
+        self.assertEqual((r["near"], r["near_by"], r["near_why"]), (True, "주제어", "관심 주제: 콘서트"))
+        self.assertFalse(d["category_feed"][1]["near"])
+        self.assertEqual(d["category_near_count"], 1)
+        self.assertEqual(st["settings"]["topics"], ["콘서트"])
+        self.assertEqual([c["name"] for c in d["category_candidates"]], ["미스터트롯", "별빛 콘서트"])  # 후보는 구간 순
+        # 상한 1이면 가까운 줄이 남는다
+        _, d1, _, _ = self.build(self.notes_(category_feed_max=1), st)
+        self.assertEqual([r["name"] for r in d1["category_feed"]], ["별빛 콘서트"])          # 기록의 주제어를 이어 씀
+        self.assertEqual(d1["category_feed_dropped"][-1]["why"], "카테고리 칸 상한(1건) 밖")
+        # 새로 주면 바뀐다
+        _, d2, st2, _ = buildmod.build(fx("gt_now_sample.json"), self.notes_(), prev_state=st, raw_dir=FX,
+                                       archive_dir=self.root, mode="daily", topics=["트롯"])
+        self.assertEqual(st2["settings"]["topics"], ["트롯"])
+        self.assertEqual(d2["category_feed"][0]["name"], "미스터트롯")
+        # 기록에 near 와 이유가 남는다
+        rec = readj(os.path.join(self.root, "data/daily/2026-12-16.json"))
+        self.assertEqual(rec["topics"], ["트롯"])
+        self.assertEqual(rec["category_feed"][0]["near_why"], "관심 주제: 트롯")
+
+    def test_agent_near(self):
+        _, d, _, _ = buildmod.build(fx("gt_now_sample.json"), self.notes_(category_near=[{"name": "별빛 콘서트", "why": "AI 공연 연출"}]),
+                                    prev_state=self.st, raw_dir=FX, archive_dir=self.root, mode="daily", topics=["AI"])
+        r = d["category_feed"][0]
+        self.assertEqual((r["name"], r["near_by"], r["near_why"]), ("별빛 콘서트", "에이전트", "AI 공연 연출"))
+
+    def test_period_near(self):
+        buildmod.build(fx("gt_now_sample.json"), self.notes_(), prev_state=self.st, raw_dir=FX,
+                       archive_dir=self.root, mode="daily", topics=["콘서트"])
+        _, d = buildmod.build_period(self.root, "week", "2026-12-16", prev_state=self.st)
+        cat = [i for i in d["period"]["issues"] if i["tier"] == "카테고리"]
+        self.assertEqual([i["name"] for i in cat], ["별빛 콘서트", "미스터트롯"])
+        self.assertEqual((cat[0]["near"], cat[0]["near_why"], cat[0]["near_days"]), (True, "관심 주제: 콘서트", 1))
+
+    def test_cli_env(self):
+        with tempfile.TemporaryDirectory() as t:
+            sj = os.path.join(t, "state.json")
+            with open(sj, "w", encoding="utf-8") as f:
+                json.dump(self.st, f, ensure_ascii=False)
+            nj = os.path.join(t, "notes.json")
+            with open(nj, "w", encoding="utf-8") as f:
+                json.dump(self.notes_(), f, ensure_ascii=False)
+            env = dict(os.environ, TOPICS="콘서트, AI")
+            r = subprocess.run([sys.executable, CLI, "build", "--gt", fx("gt_now_sample.json"), "--notes", nj, "--state", sj,
+                                "--raw", FX, "--archive-dir", self.root, "--out-dir", t], capture_output=True, text=True, env=env)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("topics  콘서트, AI · 칸에 든 가까운 줄 1", r.stdout)
+            self.assertIn("category-cand  별빛 콘서트", r.stdout)
+            self.assertIn("가까움: 관심 주제: 콘서트", r.stdout)
+
+    @unittest.skipUnless(__import__("shutil").which("node"), "node 없음")
+    def test_render(self):
+        p1 = buildmod.build(fx("gt_now_sample.json"), self.notes_(), prev_state=self.st, raw_dir=FX,
+                            archive_dir=self.root, mode="daily", topics=["콘서트"])[0]
+        p2 = buildmod.build(fx("gt_now_sample.json"), self.notes_(), prev_state=self.st, raw_dir=FX,
+                            archive_dir=self.root, mode="daily", topics=["챗봇"])[0]
+        outs = []
+        with tempfile.TemporaryDirectory() as t:
+            for k, pg in enumerate((p1, p2)):
+                p = os.path.join(t, "p%d.html" % k)
+                with open(p, "w", encoding="utf-8") as f:
+                    f.write(pg)
+                outs.append(subprocess.run(["node", os.path.join(HERE, "render_check.js"), p], capture_output=True, text=True).stdout)
+        self.assertIn("관심 주제어:", outs[0])
+        self.assertIn("관심 주제: 콘서트", outs[0])
+        self.assertLess(outs[0].index("별빛 콘서트"), outs[0].index("미스터트롯"))
+        self.assertIn("관심 주제어에 가까운 줄이 먼저", outs[0])
+        self.assertIn("오늘은 관심 주제어(챗봇)에 가까운 급상승이 없어", outs[1])
+
+
 if __name__ == "__main__":
     unittest.main()

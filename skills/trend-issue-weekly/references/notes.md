@@ -45,9 +45,11 @@
 | `footnote` | | 페이지 맨 아래 한 줄 (가상 사례 표시 등) |
 | `category_drop` | | 카테고리 칸(고객 분야 급상승)에서 뺄 줄 `[{"name", "why"}]` 또는 이름 목록. 뺀 줄과 이유는 "이번 실행이 본 자료"에 남는다 |
 | `category_feed_max` | | 카테고리 칸에 보여 줄 급상승 수 (기본 5) |
+| `category_near` | | 관심 주제어에 가깝다고 보고 카테고리 칸 위로 올릴 줄 `[{"name", "why"}]` 또는 이름 목록. build 의 `category-cand` 줄(분야 급상승 상위 20줄)에서 고른다. 글자가 안 겹쳐도 주제가 같은 것을 잡는 용도. 화면에 "관심 주제 가까움"과 이유가 붙는다 |
+| `topics` | | 관심 주제어 목록 (보통 `TOPICS` 환경 변수나 `build --topics` 로 준다). 기록(`settings`)에 남아 이어진다 |
 | `watch_add` · `watch_remove` | | 지켜볼 목록에 넣고 뺄 말 (`watch_add` 는 문자열 또는 `{"term", "why"}`) |
 
-`base_keywords` · `demo_keyword` · `journey_seed` · `tile_base_keyword` · `intents` · `own_domains` 는 한 번 적으면
+`base_keywords` · `demo_keyword` · `journey_seed` · `tile_base_keyword` · `intents` · `own_domains` · `topics` 는 한 번 적으면
 기록(`settings`)에 남아, 다음 주 notes 에 안 적어도 이어진다. 다음 실행의 plan 도 이 값으로 keyword_info·path_finder 를 부른다.
 | `intents` | | 우리 이슈 기록 검색어를 묶을 기준. 없으면 `config/page_defaults.json` |
 | `intents_scope` | | `all`(우리 시드 키워드 결과 전부, 기본) / `matched`(이슈로 센 것만) |

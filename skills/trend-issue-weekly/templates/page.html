@@ -442,17 +442,21 @@ function dailySections() {
        <div class="issues">${direct.map(i => issueRow(i, false)).join("")}</div></section>`
     : `<section class="card"><details class="none"><summary><h2>우리 브랜드·제품과 직접 관련된 이슈 · 오늘은 없음</h2><span class="sub">${esc(D.quiet_note) || `오늘 급상승 ${fmt(D.gt_total)}건과 이슈 기록에서 ${brand}·제품 이름이 직접 걸린 이슈는 찾지 못했어요.`}</span></summary></details></section>`;
   const F = D.category_feed || [];
+  const T = D.topics || [];
   const fieldName = esc((D.field && D.field.name) || "고객 분야");
   const feedTable = F.length ? `<div class="scroll"><table><thead><tr><th>급상승 검색어</th><th class="r">검색 수</th><th>어제 대비</th><th>시작 ~ 끝</th><th>묶인 검색어</th></tr></thead><tbody>${
-      F.map(r => `<tr><td><b>${esc(r.name)}</b>${r.merged.length > 1 ? `<br><span class="tiny">${r.merged.slice(1).map(esc).join(", ")}</span>` : ""}</td>
+      F.map(r => `<tr><td><b>${esc(r.name)}</b>${r.near ? ` <span class="chip new" title="${r.near_by === "에이전트" ? "에이전트가 주제가 가깝다고 올림" : "급상승·묶인 검색어에 관심 주제어가 들어 있음"}">${r.near_by === "에이전트" ? "관심 주제 가까움" : esc(r.near_why)}</span>${r.near_by === "에이전트" && r.near_why ? `<br><span class="tiny">${esc(r.near_why)}</span>` : ""}` : ""}${r.merged.length > 1 ? `<br><span class="tiny">${r.merged.slice(1).map(esc).join(", ")}</span>` : ""}</td>
         <td class="r num" style="white-space:nowrap">${esc(r.bucket)}</td><td>${dodChip(r)}</td>
         <td class="num" style="white-space:nowrap">${md(r.start)}${r.end ? " ~ " + md(r.end) : " · 진행 중"}</td>
         <td class="sub">${r.related.slice(0, 4).map(esc).join(", ")}</td></tr>`).join("")}</tbody></table></div>
-      <p class="tiny">${fieldName} 분류로 오늘 뜬 급상승을 검색 수 구간 큰 순으로 ${F.length}건 보여 줘요. 따로 조회하지 않고 급상승 목록 값만 썼어요.</p>${GT_SRC}` : "";
+      <p class="tiny">${T.length ? `관심 주제어에 가까운 줄이 먼저, 그 안과 나머지는 검색 수 구간 큰 순으로` : `${fieldName} 분류로 오늘 뜬 급상승을 검색 수 구간 큰 순으로`} ${F.length}건 보여 줘요. 따로 조회하지 않고 급상승 목록 값만 썼어요.</p>${GT_SRC}` : "";
+  const nearNone = T.length && F.length && !F.some(r => r.near)
+    ? `<div class="quiet"><span class="sub">오늘은 관심 주제어(${T.map(esc).join(", ")})에 가까운 급상승이 없어 ${fieldName} 분류 전체를 검색 수 구간 순으로 보여 줘요.</span></div>` : "";
+  const topicLine = T.length ? `<p class="tiny">관심 주제어: ${T.map(t => `<span class="tag">${esc(t)}</span>`).join(" ")}</p>` : "";
   const noField = !(D.field && (D.field.gt_categories || []).length);
-  const catCard = `<section class="card"><header><h2>카테고리 이슈 ${cat.length + F.length}건</h2><p class="sub">고객사가 관심 가질 카테고리(${fieldName})에서 오늘 뜬 것이에요. 우리·경쟁 이름이 걸리지 않아도 보여 줘요.</p></header>
+  const catCard = `<section class="card"><header><h2>카테고리 이슈 ${cat.length + F.length}건</h2><p class="sub">고객사가 관심 가질 카테고리(${fieldName})에서 오늘 뜬 것이에요. 우리·경쟁 이름이 걸리지 않아도 보여 줘요.</p>${topicLine}</header>
     ${cat.length ? `<div class="issues">${cat.map(i => issueRow(i, false)).join("")}</div>` : ""}
-    ${feedTable}
+    ${nearNone}${feedTable}
     ${!cat.length && !F.length ? `<div class="quiet"><span class="sub">${noField ? "고객 분야(FIELD)의 구글 분류 번호가 정해지지 않아 카테고리 급상승을 고를 수 없어요." : "오늘은 이 카테고리에서 눈에 띄는 급상승이 없어요."}</span></div>` : ""}</section>`;
   const lookCard = `<section class="card"><header><h2>직접 관련은 없지만 살펴볼 만한 것 ${look.length}건</h2><p class="sub">경쟁사·같은 분야·새로 보이는 이름 가운데 우리 고객에게 닿을 수 있는 것이에요. 줄마다 왜 볼 만한지 적었어요.</p></header>
     ${look.length ? `<div class="issues">${look.map(i => issueRow(i, false)).join("")}</div>` : `<div class="quiet"><span class="sub">오늘은 따로 살펴볼 만한 것이 없어요.</span></div>`}</section>`;
@@ -486,7 +490,7 @@ function periodIssueTable(list, emptyMsg) {
   if (!list.length) return `<div class="quiet"><span class="sub">${emptyMsg}</span></div>`;
   const strip = i => `<span class="strip" title="칸 하나가 하루 · 채운 칸: 그날 브리핑에 있었음 · 점선: 그날 기록 없음">${P.range_days.map(d => `<i class="${P.record_days.includes(d) ? (i.dates.includes(d) ? "on" : "") : "miss"}" title="${day(d)}"></i>`).join("")}</span>`;
   return `<div class="scroll"><table><thead><tr><th>이슈</th><th>이어진 날</th><th>날짜별</th><th>최고 구간</th><th>처음 ~ 마지막</th><th>마지막 어제 대비</th></tr></thead><tbody>${
-    list.map(i => `<tr><td><b>${esc(i.name)}</b>${i.line ? `<br><span class="tiny">${esc(i.line)}</span>` : ""}</td><td class="num">${i.days}일</td><td>${strip(i)}</td>
+    list.map(i => `<tr><td><b>${esc(i.name)}</b>${i.near ? ` <span class="chip new">${esc(i.near_why || "관심 주제 가까움")}</span>` : ""}${i.line ? `<br><span class="tiny">${esc(i.line)}</span>` : ""}</td><td class="num">${i.days}일</td><td>${strip(i)}</td>
       <td class="num">${esc(i.peak_bucket || "–")}${i.peak_date ? `<br><span class="tiny">${day(i.peak_date)}</span>` : ""}</td>
       <td class="num" style="white-space:nowrap">${day(i.first)} ~ ${day(i.last)}</td><td>${esc(i.last_dod || "–")}</td></tr>`).join("")}</tbody></table></div>${GT_SRC}`;
 }
@@ -558,7 +562,7 @@ function seenCsv(S) {
   const rows = [["구분", "검색어", "결과", "묶음", "검색 수", "시작", "진행 중", "분류 번호", "이유·시드 키워드", "받은 기록"]];
   (S.candidates || []).forEach(c => rows.push(["후보", c.name, c.status === "keep" ? "남김" : c.status === "needs_judgement" ? "판정 대기" : c.status, c.group, c.bucket, "", "", "", c.why, ""]));
   (S.dropped || []).forEach(c => rows.push(["후보", c.name, "뺌", "", "", "", "", "", c.why, ""]));
-  (D.category_feed || []).forEach(r => rows.push(["카테고리 칸", r.name, "보여 줌", "", r.bucket, r.start, r.active ? "1" : "0", (r.category_ids || []).join(" "), (r.dod || {}).label || "", ""]));
+  (D.category_feed || []).forEach(r => rows.push(["카테고리 칸", r.name, r.near ? "보여 줌 · 관심 주제 가까움" : "보여 줌", "", r.bucket, r.start, r.active ? "1" : "0", (r.category_ids || []).join(" "), [(r.dod || {}).label, r.near ? r.near_why : ""].filter(Boolean).join(" · "), ""]));
   (D.category_feed_dropped || []).forEach(x => rows.push(["카테고리 칸", x.name, "뺌", "", x.bucket, "", "", "", x.why, ""]));
   (S.unmatched || []).forEach(u => rows.push(["안 본 줄", u.kw, "", "", u.bucket, u.start, u.active ? "1" : "0", (u.cats || []).join(" "), "", ""]));
   (S.calls || []).forEach(c => rows.push(["조회", c.seed, c.kind, c.priority, "", "", "", "", c.file, c.records == null ? "" : c.records]));

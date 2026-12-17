@@ -73,6 +73,12 @@ def watch_of(a, st):
     return [t for t in terms if t not in removed]
 
 
+def topics_of(a):
+    """관심 주제어: --topics, 없으면 환경 변수 TOPICS (쉼표). 둘 다 없으면 None → 기록(settings)의 값을 이어 쓴다."""
+    from wklib.daily import topics_of as _t
+    return _t(getattr(a, "topics", None) or os.environ.get("TOPICS") or "") or None
+
+
 def watch_remove_of(a):
     return [x.strip() for x in list(getattr(a, "watch_remove", None) or []) + (os.environ.get("WATCH_REMOVE") or "").split(",")
             if x.strip()]
@@ -319,7 +325,7 @@ def cmd_build(a):
         selected=load_json(a.selected) if a.selected else None, plan_res=load_json(a.plan) if a.plan else None,
         mode=a.mode, yday_record=yday_record_of(a), watch_remove=watch_remove_of(a),
         watch_add=list(a.watch_add or []) + [x.strip() for x in (os.environ.get("WATCH_ADD") or "").split(",") if x.strip()],
-        archive_dir=a.archive_dir)
+        archive_dir=a.archive_dir, topics=topics_of(a))
     os.makedirs(a.out_dir, exist_ok=True)
     with open(os.path.join(a.out_dir, a.name), "w", encoding="utf-8") as f:
         f.write(page)
@@ -327,8 +333,15 @@ def cmd_build(a):
     write_json(os.path.join(a.out_dir, "state.json"), new_st)
     for w in warnings:
         print("  warn  " + w)
+    if data.get("topics"):
+        print("  topics  %s · 칸에 든 가까운 줄 %d" % (", ".join(data["topics"]), data.get("category_near_count") or 0))
     for r in data.get("category_feed") or []:
-        print("  category  %-28s %-6s %s | %s" % (r["name"], r["bucket"], (r.get("dod") or {}).get("label", ""), ", ".join(r["related"][:3])))
+        print("  category  %-28s %-6s %s | %s%s" % (r["name"], r["bucket"], (r.get("dod") or {}).get("label", ""), ", ".join(r["related"][:3]),
+                                                  (" | 가까움: " + r["near_why"]) if r.get("near") else ""))
+    # 분야 급상승 상위 후보 (상한보다 넉넉히). 글자가 안 겹쳐도 주제가 같은 줄은 notes.category_near 에 적고 다시 build
+    for r in data.get("category_candidates") or []:
+        print("  category-cand  %-24s %-6s %s | %s" % (r["name"], r["bucket"], ("가까움: " + r["near_why"]) if r["near"] else "-",
+                                                     ", ".join(r["related"])))
     for r in data.get("category_feed_dropped") or []:
         print("  category-drop  %-24s %-6s %s" % (r["name"], r["bucket"], r["why"]))
     stale = [k for k, v in data["asof"].items() if not v["fresh"]]
@@ -606,6 +619,7 @@ def main(argv=None):
     p.add_argument("--selected", help="이번 실행 select 결과 → 페이지의 '이번 실행이 본 자료' 칸")
     p.add_argument("--plan", help="이번 실행 plan 결과 → 조회한 시드 키워드와 받은 기록 수, 한도로 자른 것")
     p.add_argument("--watch-add", action="append", help="지켜볼 목록에 더할 말 (여러 번, 환경 변수 WATCH_ADD 쉼표 구분도 받음)")
+    p.add_argument("--topics", help="관심 주제어 (쉼표). 없으면 환경 변수 TOPICS, 그것도 없으면 기록(settings)의 값")
     p.set_defaults(fn=cmd_build)
 
     p = sp.add_parser("archive-add")

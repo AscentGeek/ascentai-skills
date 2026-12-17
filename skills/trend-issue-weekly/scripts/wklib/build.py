@@ -371,7 +371,7 @@ CARRY_KEYS = {"base": ["base", "base_month", "demo"], "journey": ["journey"], "r
 # notes 에 없으면 지난 기록(state.settings)에서 가져오는 페이지 설정. 다음 실행의 plan 도 이 값을 쓴다
 # (기준 키워드 → keyword_info, journey_seed → path_finder).
 SETTINGS_KEYS = ["base_keywords", "demo_keyword", "journey_seed", "tile_base_keyword", "intents", "intents_scope",
-                 "own_domains"]
+                 "own_domains", "topics"]
 
 
 def _today():
@@ -469,8 +469,9 @@ def seen_of(gt, selected, plan_res, raw_dir, cap):
 def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None, pf_path=None,
           ref_paths=None, defaults=None, template_path=None, source="google_trends", carry=None,
           ki_asof=None, pf_asof=None, selected=None, plan_res=None, watch_add=None, archive_dir=None,
-          mode="weekly", yday_record=None, watch_remove=None):
-    """carry: 지난 판 페이지의 화면 데이터(state.extract_page_data). 이번에 새로 받지 않은 칸
+          mode="weekly", yday_record=None, watch_remove=None, topics=None):
+    """topics: 관심 주제어(TOPICS). 주면 기록(settings)의 값을 바꾸고, 안 주면 기록의 값을 이어 쓴다.
+    carry: 지난 판 페이지의 화면 데이터(state.extract_page_data). 이번에 새로 받지 않은 칸
     (원래 있던 수요 · 앞뒤 검색 · 다른 나라)을 그 기준일 그대로 이어 붙이고 '새로 받지 않음'으로 표시한다."""
     d = _load(DEFAULTS)
     d.update(defaults or {})
@@ -496,6 +497,10 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
         pool = st.get("pool") or []
     st["pool"] = [dict(p, origin=p.get("origin") or "직접 넣음") for p in pool]
     notes = dict(notes)
+    if topics:
+        notes["topics"] = topics
+    if notes.get("topics"):
+        notes["topics"] = dailymod.topics_of(notes["topics"])
     saved = st.get("settings") or {}
     for k in SETTINGS_KEYS:
         if notes.get(k) in (None, [], "", {}) and saved.get(k):
@@ -568,7 +573,7 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
             {"status": None, "label": dailymod.NO_YESTERDAY}
     gone_daily = dailymod.gone_since_yesterday(yday_record, issues, _keys, days, gt, cap)
     # 카테고리 칸: 고객 분야 분류의 그날 급상승 (조회 없이 급상승 목록 값만). 이슈로 있는 말은 그쪽에만 둔다.
-    feed, feed_dropped = [], []
+    feed, feed_dropped, feed_cands = [], [], []
     if mode == "daily" and gt["items"]:
         with open(os.path.join(HERE, "config", "select_rules.json"), encoding="utf-8") as f:
             rules = json.load(f)
@@ -581,10 +586,17 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
                 drops[compact(x)] = ""
             else:
                 drops[compact(x.get("name", ""))] = x.get("why", "")
+        near = {}
+        for x in notes.get("category_near") or []:
+            if isinstance(x, str):
+                near[compact(x)] = ""
+            else:
+                near[compact(x.get("name", ""))] = x.get("why", "")
         field_cats = [int(c) for c in (st.get("field") or {}).get("gt_categories") or []]
-        feed, feed_dropped = dailymod.category_feed(
+        feed, feed_dropped, feed_cands = dailymod.category_feed(
             gt, rules, field_cats, ex_words, taken, drops, days.get(yday) if yday else None, cap,
-            cap=int(notes.get("category_feed_max") or d.get("category_feed_max", 5)))
+            cap=int(notes.get("category_feed_max") or d.get("category_feed_max", 5)),
+            topics=notes.get("topics") or [], near=near, cand_cap=int(d.get("category_cand_max", 20)))
     # 가볍게 돌기: 오늘 이슈 기록을 받지 않은 이슈는 어제 브리핑에 같은 이슈의 기록이 있으면 '어제 확인'으로 옮긴다
     for i in issues:
         if i.get("tf_loaded"):
@@ -612,7 +624,8 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
         "diff_summary": dsum, "asof": {}, "footnote": notes.get("footnote", ""),
         "quiet_note": notes.get("quiet_note", ""),
         "mode": mode, "date": today, "yesterday": yday, "gone_daily": gone_daily,
-        "category_feed": feed, "category_feed_dropped": feed_dropped,
+        "category_feed": feed, "category_feed_dropped": feed_dropped, "category_candidates": feed_cands,
+        "topics": list(notes.get("topics") or []), "category_near_count": sum(1 for r in feed if r.get("near")),
         "field": dict(st.get("field") or {}),
     }
     if our:

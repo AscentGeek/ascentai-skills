@@ -13,8 +13,10 @@
   7일 범위에서 밀려남  어제의 큰 줄이 오늘 목록에서 빠졌는데 그 줄의 시작이 오늘 7일 범위보다 앞이다(끝났다는 뜻은 아님)
   어제 기록이 없으면 status=None, 글은 '비교할 어제 기록 없음'
 """
+import re
+
 from . import archive as archmod
-from .text import compact
+from .text import compact, tokens
 
 DIRECT, CATEGORY, LOOK = "직접", "카테고리", "살펴볼"
 NEW, CONT, UP, DOWN, PUSHED = "새로 뜸", "이어짐", "커짐", "식음", "7일 범위에서 밀려남"
@@ -142,6 +144,7 @@ def record_of(data, plan_res=None):
                       for w in data.get("watch") or []],
             "gone": data.get("gone_daily") or [], "calls": calls,
             "category_feed": [dict(r, tier=CATEGORY, feed=True) for r in data.get("category_feed") or []],
+            "topics": list(data.get("topics") or []),
             "lima": (plan_res or {}).get("lima_estimate"), "reused": (plan_res or {}).get("reuse") or []}
 
 
@@ -153,16 +156,19 @@ def find_in_record(record, keys, keys_of):
 
 
 # ---------- 카테고리 칸: 고객 분야(구글 분류)의 그날 급상승 (조회 없음) ----------
-def category_feed(gt, rules, field_cats, exclude_words, taken_keys, drops, yday_gt, captured_at, cap=5):
+def category_feed(gt, rules, field_cats, exclude_words, taken_keys, drops, yday_gt, captured_at, cap=5,
+                  topics=None, near=None, cand_cap=20):
     """풀 키워드에 걸리지 않아도, 그날 고객 분야 분류에서 큰 급상승을 검색 수 구간 큰 순으로.
     trend_finder 를 부르지 않는다 — 급상승 목록 값(검색어 · 구간 · 시작·끝 · 묶인 검색어)과 어제 대비만.
     taken_keys: 이미 직접 관련·살펴볼 만한 것·카테고리 이슈로 있는 말 (그쪽에만 둔다)
     drops: 에이전트 판정으로 뺄 이름 {compact 이름: 이유}
-    돌려줌: (보여 줄 줄, 뺀 줄[{name, why}])"""
+    topics: 관심 주제어 (TOPICS). 있으면 주제어에 가까운 줄이 먼저, 그 안에서 구간 큰 순, 나머지는 그 아래 구간 순
+    near: 에이전트가 가깝다고 올린 이름 {compact 이름: 이유} (notes.category_near · 글자가 안 겹쳐도 주제가 같은 것)
+    돌려줌: (보여 줄 줄, 뺀 줄[{name, why}], 후보[상한 앞 cand_cap 줄])"""
     import re
     from . import select as selmod
     if not field_cats:
-        return [], []
+        return [], [], []
     items = gt["items"]
     groups = selmod.cluster(items, rules)
     rows, dropped = [], []
@@ -202,9 +208,78 @@ def category_feed(gt, rules, field_cats, exclude_words, taken_keys, drops, yday_
             dropped.append({"name": name, "bucket": main["bucket"], "why": why})
             continue
         row["dod"] = day_over_day(keys, gt, yday_gt, captured_at)
+        if topics or near:
+            row.update(near_of(keys, [name] + related, topics, near, rules))
         rows.append(row)
-    rows.sort(key=lambda r: (-(r["volume"] or 0), not r["active"], r["start"] or ""))
+    rows.sort(key=lambda r: (not r.get("near"), -(r["volume"] or 0), not r["active"], r["start"] or ""))
+    cands = [{"name": r["name"], "bucket": r["bucket"], "near": bool(r.get("near")), "near_why": r.get("near_why", ""),
+              "related": r["related"][:3]} for r in sorted(rows, key=lambda r: (-(r["volume"] or 0), not r["active"]))[:cand_cap]]
     over = rows[cap:]
     for r in over:
         dropped.append({"name": r["name"], "bucket": r["bucket"], "why": "카테고리 칸 상한(%d건) 밖" % cap})
-    return rows[:cap], dropped
+    return rows[:cap], dropped, cands
+
+
+# ---------- 관심 주제어 (TOPICS): 카테고리 칸의 순서 ----------
+_LATIN_HANGUL = re.compile(r"[a-z0-9]+|[\uac00-\ud7a3]+|[^\sa-z0-9\uac00-\ud7a3]+")
+
+
+def _script_tokens(text):
+    """낱말을 글자 종류(라틴·숫자 / 한글) 경계에서도 자른다. 'ai챗봇' → ['ai', '챗봇'], 'airport' → ['airport']."""
+    out = []
+    for t in tokens(text):
+        out += _LATIN_HANGUL.findall(t)
+    return out
+
+
+def topic_variants(topic, rules=None):
+    """주제어 하나의 변형: 원문 · 띄어쓰기 없앤 것 · 설정(select_rules.topics.variants)의 영문/한글 짝."""
+    vs = [topic]
+    key = compact(topic)
+    for grp in ((rules or {}).get("topics") or {}).get("variants") or []:
+        if key in set(compact(x) for x in grp):
+            vs += [x for x in grp if x not in vs]
+    return vs
+
+
+def topic_hit(texts, topic, rules=None):
+    """texts(급상승 검색어 + 묶인 검색어)에 주제어(또는 변형)가 들어 있는지.
+    라틴 문자 주제어는 낱말 경계를 지킨다('ai' ⊄ 'airport'). 한글 주제어는 띄어쓰기를 무시하고 품으면 친다('음성 비서' ⊂ '음성비서 추천')."""
+    from .select import contains_words
+    for v in topic_variants(topic, rules):
+        vt = _script_tokens(v)
+        if not vt:
+            continue
+        hangul = any("\uac00" <= ch <= "\ud7a3" for ch in v)
+        for t in texts:
+            if hangul:
+                if compact(v) and compact(v) in compact(t):
+                    return v
+            elif contains_words(_script_tokens(t), vt):
+                return v
+    return None
+
+
+def near_of(keys, texts, topics, near, rules=None):
+    """줄 하나가 관심 주제어에 가까운지 · 이유. 에이전트 판정(category_near)이 먼저, 없으면 주제어 글자 일치."""
+    hit = next((w for k, w in (near or {}).items() if k in keys), None)
+    if hit is not None:
+        return {"near": True, "near_by": "에이전트", "near_topic": "", "near_why": hit or "에이전트 판정"}
+    for tp in topics or []:
+        v = topic_hit(texts, tp, rules)
+        if v:
+            return {"near": True, "near_by": "주제어", "near_topic": tp,
+                    "near_why": "관심 주제: %s" % tp + ("" if compact(v) == compact(tp) else " ('%s')" % v)}
+    return {"near": False}
+
+
+def topics_of(raw):
+    """쉼표로 적은 주제어 → 목록 (빈 것·겹친 것 뺌)."""
+    if isinstance(raw, str):
+        raw = raw.split(",")
+    out = []
+    for x in raw or []:
+        x = str(x).strip()
+        if x and compact(x) not in set(compact(y) for y in out):
+            out.append(x)
+    return out

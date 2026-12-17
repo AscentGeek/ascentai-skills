@@ -64,6 +64,8 @@ def aggregate(records, days):
         # 최고 구간에 처음 닿은 날
         peak_d, peak = max(rows, key=lambda r: (r[1].get("volume") or 0, -dt.date.fromisoformat(r[0]).toordinal()))
         tiers = [i.get("tier") for _, i in rows if i.get("tier")]
+        # 관심 주제어에 가까운 줄 (카테고리 칸 기록의 near) — 마지막으로 가깝다고 본 날의 이유
+        nears = [i for _, i in rows if i.get("near")]
         tier = min(tiers, key=lambda t: TIER_ORDER.index(t) if t in TIER_ORDER else 9) if tiers else "살펴볼"
         out.append({
             "name": last.get("name"), "tier": tier, "group": last.get("group"), "verdict": last.get("verdict"),
@@ -71,9 +73,11 @@ def aggregate(records, days):
             "peak_bucket": peak.get("bucket") or bucket_label(peak.get("volume")), "peak_volume": peak.get("volume"),
             "peak_date": peak_d, "last_dod": (last.get("dod") or {}).get("label"),
             "statuses": [{"d": d, "dod": (i.get("dod") or {}).get("label"), "bucket": i.get("bucket")} for d, i in rows],
+            "near": bool(nears), "near_why": (nears[-1].get("near_why") or "") if nears else "",
+            "near_days": len(set(d for d, i in rows if i.get("near"))),
             "tf_count": max(((i.get("tf") or {}).get("tf_count") or 0) for _, i in rows),
         })
-    out.sort(key=lambda x: (TIER_ORDER.index(x["tier"]) if x["tier"] in TIER_ORDER else 9, -(x["peak_volume"] or 0), -x["days"]))
+    out.sort(key=lambda x: (TIER_ORDER.index(x["tier"]) if x["tier"] in TIER_ORDER else 9, not x["near"], -(x["peak_volume"] or 0), -x["days"]))
     return out
 
 
