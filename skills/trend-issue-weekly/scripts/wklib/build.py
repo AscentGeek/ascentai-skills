@@ -404,7 +404,7 @@ def watch_rows(st, gt, raw_dir, issues):
     from .select import contains_words
     from .text import tokens
     out = []
-    for w in st.get("watch") or []:
+    for w in statemod.active_watch(st):
         term = w["term"]
         tc, tt = compact(term), [compact(t) for t in tokens(term)]
         best, via = None, ""
@@ -469,7 +469,7 @@ def seen_of(gt, selected, plan_res, raw_dir, cap):
 def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None, pf_path=None,
           ref_paths=None, defaults=None, template_path=None, source="google_trends", carry=None,
           ki_asof=None, pf_asof=None, selected=None, plan_res=None, watch_add=None, archive_dir=None,
-          mode="weekly", yday_record=None):
+          mode="weekly", yday_record=None, watch_remove=None):
     """carry: 지난 판 페이지의 화면 데이터(state.extract_page_data). 이번에 새로 받지 않은 칸
     (원래 있던 수요 · 앞뒤 검색 · 다른 나라)을 그 기준일 그대로 이어 붙이고 '새로 받지 않음'으로 표시한다."""
     d = _load(DEFAULTS)
@@ -504,7 +504,8 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
     prev_month = st.get("last_volume_month")
     st.setdefault("watch", [])
     warnings += statemod.merge_watch(st, list(notes.get("watch_add") or []) + list(watch_add or []),
-                                     notes.get("watch_remove"), today=_today(), cap=d.get("watch_max", 10))
+                                     list(notes.get("watch_remove") or []) + list(watch_remove or []),
+                                     today=_today(), cap=d.get("watch_max", 10))
     statemod.merge_exclude(st, notes.get("exclude"))
     if notes.get("field"):
         st["field"] = {"name": notes["field"].get("name", ""),
@@ -650,6 +651,8 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
         old = (carry.get("asof") or {}).get(sec) or {}
         data["asof"][sec] = dict(old, date=old.get("date") or (carry.get("captured") or "")[:10], fresh=False)
     data["watch"] = watch_rows(st, gt, raw_dir, issues)
+    data["watch_removed"] = [{"term": w["term"], "added": w.get("added", ""), "removed": w["removed"]}
+                             for w in st.get("watch") or [] if w.get("removed")]
     for w in data["watch"]:  # 오늘 조회하지 않은 지켜볼 말은 어제 브리핑의 기록 수를 '어제 확인'으로
         if w.get("tf_count") is None and yday_record:
             prev = next((x for x in yday_record.get("watch") or [] if compact(x.get("term", "")) == compact(w["term"])), None)

@@ -572,8 +572,9 @@ class V3RunTest(unittest.TestCase):
         warn = statemod.merge_watch(st2, ["a%d" % i for i in range(12)], cap=10)
         self.assertEqual(len(st2["watch"]), 10)
         self.assertEqual(len(warn), 2)
-        statemod.merge_watch(st2, remove=["a0"])
-        self.assertEqual(len(st2["watch"]), 9)
+        statemod.merge_watch(st2, remove=["a0"], today="2026-12-17")
+        self.assertEqual(len(st2["watch"]), 10)                 # 뺀 말도 기록에 남는다
+        self.assertEqual(len(statemod.active_watch(st2)), 9)
         # plan 은 지켜볼 목록을 '함께 볼 만한' 다음, 월 자료 앞에 조회한다
         sel = selmod.select(gtmod.load(fx("gt_now_sample.json")), pool(), RULES, decisions={"drop_pending": True})
         p = planmod.plan(sel, RULES, budget=100, settings={"journey_seed": "ai 비서"}, pool=pool(), watch=st["watch"])
@@ -1081,7 +1082,7 @@ class V8DailyTest(unittest.TestCase):
                 f.write(page)
             out = subprocess.run(["node", os.path.join(HERE, "render_check.js"), p], capture_output=True, text=True).stdout
         order = [out.index(x) for x in ("오늘의 이슈", "오늘 하늘 AI·제품과 직접 걸린", "<h2>우리 브랜드·제품과 직접 관련된 이슈 1건",
-                                         "<h2>카테고리 이슈 2건", "<h2>직접 관련은 없지만 살펴볼 만한 것 1건", "<h2>지켜볼 목록")]
+                                         "<h2>카테고리 이슈 2건", "<h2>직접 관련은 없지만 살펴볼 만한 것 1건", "<h2>지켜보는 키워드")]
         self.assertEqual(order, sorted(order))
         self.assertIn("어제(12월 15일) 대비", out)
         self.assertIn("어제 대비 커짐", out)
@@ -1198,6 +1199,62 @@ class V9LightDailyTest(unittest.TestCase):
                          yday_gt=None)
         self.assertFalse([c for c in p["calls_list"] if c["seed"] == "없는말"])
         self.assertTrue([x for x in p["skipped"] if x["seed"] == "없는말"])
+
+
+class V10WatchRemoveTest(unittest.TestCase):
+    """10차: 지켜볼 목록 넣고 빼기 — 뺀 날만 남기고 지우지 않는다"""
+
+    def test_merge_watch_remove_and_readd(self):
+        st = statemod.new_state()
+        statemod.merge_watch(st, ["네이버 버드", "에이닷"], today="2026-12-15")
+        statemod.merge_watch(st, remove=["에이닷"], today="2026-12-17")
+        e = {w["term"]: w for w in st["watch"]}
+        self.assertEqual((e["에이닷"]["added"], e["에이닷"]["removed"]), ("2026-12-15", "2026-12-17"))
+        self.assertEqual([w["term"] for w in statemod.active_watch(st)], ["네이버 버드"])
+        statemod.merge_watch(st, ["에이닷"], today="2026-12-20")       # 다시 넣기
+        e = {w["term"]: w for w in st["watch"]}
+        self.assertNotIn("removed", e["에이닷"])
+        self.assertEqual((e["에이닷"]["added"], e["에이닷"]["readded"]), ("2026-12-15", "2026-12-20"))
+        # 같은 실행에서 넣고 빼면 빼기가 이긴다
+        statemod.merge_watch(st, ["x"], ["x"], today="2026-12-21")
+        self.assertNotIn("x", [w["term"] for w in statemod.active_watch(st)])
+
+    def test_build_and_cli(self):
+        n = notes()
+        st = statemod.new_state(pool=pool())
+        statemod.merge_watch(st, ["노바", "없는말"], today="2026-12-15")
+        page, d, st2, w = buildmod.build(fx("gt_now_sample.json"), n, prev_state=st, raw_dir=FX, mode="daily",
+                                         watch_remove=["없는말"])
+        self.assertEqual([x["term"] for x in d["watch"]], ["노바"])
+        self.assertEqual(d["watch_removed"][0]["term"], "없는말")
+        self.assertTrue(d["watch_removed"][0]["removed"])
+        self.assertEqual(statemod.extract(page)["watch"], st2["watch"])
+        # select·plan 도 WATCH_REMOVE 를 읽어 뺀 말은 맞춰 보지 않는다
+        with tempfile.TemporaryDirectory() as t:
+            sp_ = os.path.join(t, "state.json")
+            with open(sp_, "w") as f:
+                json.dump(st, f, ensure_ascii=False)
+            env = dict(os.environ, WATCH_REMOVE="노바")
+            sel = os.path.join(t, "sel.json")
+            r = subprocess.run([sys.executable, CLI, "select", "--gt", fx("gt_now_sample.json"), "--state", sp_, "--out", sel],
+                               capture_output=True, text=True, env=env)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            reasons = " ".join(" ".join(c["reasons"]) for c in readj(sel)["candidates"])
+            self.assertNotIn("지켜볼 목록의 말 '노바'", reasons)
+
+    @unittest.skipUnless(__import__("shutil").which("node"), "node 없음")
+    def test_render_removed(self):
+        st = statemod.new_state(pool=pool())
+        statemod.merge_watch(st, ["노바", "없는말"], today="2026-12-15")
+        page = buildmod.build(fx("gt_now_sample.json"), notes(), prev_state=st, raw_dir=FX, mode="daily", watch_remove=["없는말"])[0]
+        with tempfile.TemporaryDirectory() as t:
+            p = os.path.join(t, "p.html")
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(page)
+            out = subprocess.run(["node", os.path.join(HERE, "render_check.js"), p], capture_output=True, text=True).stdout
+        self.assertIn("지켜보는 키워드 1개", out)
+        self.assertIn("뺀 키워드 1개", out)
+        self.assertIn("12월 15일", out)
 
 
 if __name__ == "__main__":

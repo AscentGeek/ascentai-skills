@@ -215,22 +215,37 @@ def extract_page_data(page_html):
         return None
 
 
+def active_watch(st):
+    return [w for w in st.get("watch") or [] if not w.get("removed")]
+
+
 def merge_watch(st, add=None, remove=None, today="", cap=10):
     """지켜볼 목록(watch). 풀과 따로 둔다: 사용자가 넣은 이슈·키워드와 넣은 날.
-    급상승에 없어도 매 실행 상태를 한 줄씩 보여 준다. 상한을 넘는 추가는 받지 않고 경고를 돌려준다."""
+    뺀 키워드는 지우지 않고 '뺀 날'(removed)만 남긴다 (월간 정리에서 다시 볼 수 있게). 다시 넣으면 removed 를 지운다.
+    상한은 지켜보는 중인 말만 센다. 상한을 넘는 추가는 받지 않고 경고를 돌려준다."""
     from .text import compact
     watch = [dict(w) for w in st.get("watch") or []]
-    rm = set(compact(x) for x in remove or [])
-    watch = [w for w in watch if compact(w["term"]) not in rm]
     warnings = []
+    rm = set(compact(x) for x in remove or [] if x)
+    for w in watch:
+        if compact(w["term"]) in rm and not w.get("removed"):
+            w["removed"] = today or "removed"
     for a in add or []:
         if isinstance(a, str):
             a = {"term": a}
         term = (a.get("term") or "").strip()
-        if not term or compact(term) in set(compact(w["term"]) for w in watch):
+        if not term or compact(term) in rm:
             continue
-        if len(watch) >= cap:
-            warnings.append("지켜볼 목록이 상한(%d개)이라 '%s'를 넣지 않음 · 먼저 하나를 빼기(watch_remove)" % (cap, term))
+        old = next((w for w in watch if compact(w["term"]) == compact(term)), None)
+        active = [w for w in watch if not w.get("removed")]
+        if old and not old.get("removed"):
+            continue
+        if len(active) >= cap:
+            warnings.append("지켜볼 목록이 상한(%d개)이라 '%s'를 넣지 않음 · 먼저 하나를 빼기(WATCH_REMOVE)" % (cap, term))
+            continue
+        if old:
+            old.pop("removed", None)
+            old["readded"] = today
             continue
         watch.append({"term": term, "added": today, "why": a.get("why", "")})
     st["watch"] = watch

@@ -63,12 +63,19 @@ def write_json(path, obj):
 
 def watch_of(a, st):
     """지켜볼 목록: 기록의 watch + --watch-add + 환경 변수 WATCH_ADD(쉼표). select·plan·build 가 같은 목록을 본다."""
-    terms = [w["term"] for w in (st or {}).get("watch") or []]
+    removed = set(x.strip() for x in list(getattr(a, "watch_remove", None) or []) +
+                  (os.environ.get("WATCH_REMOVE") or "").split(",") if x.strip())
+    terms = [w["term"] for w in (st or {}).get("watch") or [] if not w.get("removed")]
     for x in list(getattr(a, "watch_add", None) or []) + (os.environ.get("WATCH_ADD") or "").split(","):
         x = x.strip()
         if x and x not in terms:
             terms.append(x)
-    return terms
+    return [t for t in terms if t not in removed]
+
+
+def watch_remove_of(a):
+    return [x.strip() for x in list(getattr(a, "watch_remove", None) or []) + (os.environ.get("WATCH_REMOVE") or "").split(",")
+            if x.strip()]
 
 
 def rules_of(a):
@@ -310,7 +317,7 @@ def cmd_build(a):
         ref_paths=refs or None, source="trend_finder_only" if a.no_gt else "google_trends",
         carry=carry, ki_asof=a.ki_asof, pf_asof=a.pf_asof,
         selected=load_json(a.selected) if a.selected else None, plan_res=load_json(a.plan) if a.plan else None,
-        mode=a.mode, yday_record=yday_record_of(a),
+        mode=a.mode, yday_record=yday_record_of(a), watch_remove=watch_remove_of(a),
         watch_add=list(a.watch_add or []) + [x.strip() for x in (os.environ.get("WATCH_ADD") or "").split(",") if x.strip()],
         archive_dir=a.archive_dir)
     os.makedirs(a.out_dir, exist_ok=True)
@@ -492,6 +499,7 @@ def main(argv=None):
     p.set_defaults(fn=cmd_fetch)
 
     p = sp.add_parser("select")
+    p.add_argument("--watch-remove", action="append", help="지켜볼 목록에서 뺄 말 (여러 번, 환경 변수 WATCH_REMOVE 쉼표도 읽음)")
     p.add_argument("--product", action="append", help="우리 제품 이름 (여러 번, 환경 변수 PRODUCTS 쉼표도 읽음)")
     p.add_argument("--brand", default="")
     p.add_argument("--gt", required=True)
@@ -508,6 +516,7 @@ def main(argv=None):
     p.set_defaults(fn=cmd_select)
 
     p = sp.add_parser("plan")
+    p.add_argument("--watch-remove", action="append", help="지켜볼 목록에서 뺄 말 (여러 번, 환경 변수 WATCH_REMOVE 쉼표도 읽음)")
     p.add_argument("--product", action="append", help="우리 제품 이름 (여러 번, 환경 변수 PRODUCTS 쉼표도 읽음)")
     p.add_argument("--brand", default="")
     p.add_argument("--selected")
@@ -551,6 +560,7 @@ def main(argv=None):
     p.set_defaults(fn=cmd_diff)
 
     p = sp.add_parser("build")
+    p.add_argument("--watch-remove", action="append", help="지켜볼 목록에서 뺄 말 (여러 번, 환경 변수 WATCH_REMOVE 쉼표도 읽음)")
     p.add_argument("--gt")
     p.add_argument("--no-gt", action="store_true", help="구글 트렌드가 막힌 주")
     p.add_argument("--notes", required=True)

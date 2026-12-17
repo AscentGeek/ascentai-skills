@@ -19,7 +19,8 @@
 | `FIELD` | `식음료` / `5` | 고객 분야 이름과 구글 분류 번호(여러 개 가능). 풀과 안 겹쳐도 같은 분류로 뜬 급상승을 "같은 분야" 후보로 본다. 분류표에 맞는 것이 없으면 비운다 |
 | `EXCLUDE` | `e스포츠`, `lck` | 브랜드 이름이 다른 뜻으로 쓰일 때 빼는 말 (첫 주만. 이후는 기록에 쌓인 것을 쓴다) |
 | `LIMA_BUDGET` | `30` | 이번 실행에서 쓸 리마 한도 (기본 30). plan 이 이 안에서 우선순위대로 자른다 |
-| `WATCH_ADD` | `네이버 버드, 에이닷` | 지켜볼 목록에 더할 말 (쉼표로 구분, 없으면 비움). 기록에 쌓이고 상한 10개 |
+| `WATCH_ADD` | `네이버 버드, 에이닷` | 지켜볼 목록에 더할 말 (쉼표로 구분, 없으면 비움). 기록에 쌓이고 상한 10개(지켜보는 중인 말만 셈) |
+| `WATCH_REMOVE` | `에이닷` | 지켜볼 목록에서 뺄 말 (쉼표). 지우지 않고 "뺀 날"만 남긴다 — 월간 정리에서 다시 볼 수 있고, 다시 넣으면 이어진다 |
 
 **구글 트렌드 이용 조건** — 자동으로 읽는 구글 트렌드 주소는 `/trending` 뿐이다 (`trends.google.com/robots.txt` 는
 `/explore?` · `/trends/explore?` 를 막고 `/trending` 은 막지 않는다. 구글 약관은 robots.txt 를 어기는 자동 접근을 금지한다).
@@ -43,6 +44,7 @@ WORK="${TMPDIR:-/tmp}/weekly-issue-$(date +%Y%m%d-%H%M)" && mkdir -p "$WORK/raw"
 # 지켜볼 말은 맨 처음에 환경 변수로 둔다. select · plan · build 가 모두 읽으므로, 지켜볼 말이 급상승에 줄이 있으면
 # 같은 실행에서 이슈 후보가 되고 조회된다. (notes 의 watch_add 는 build 때 기록에만 더해져 다음 실행부터 쓰인다)
 export WATCH_ADD="${WATCH_ADD:-}"
+export WATCH_REMOVE="${WATCH_REMOVE:-}"   # 같은 실행에서 넣고 빼면 빼기가 이긴다
 export PRODUCTS="${PRODUCTS:-}"   # select · plan · build 가 모두 읽는다
 ```
 

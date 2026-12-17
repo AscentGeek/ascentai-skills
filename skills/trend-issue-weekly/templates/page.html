@@ -286,13 +286,15 @@ function issueSections() {
 }
 
 function watchCard() {
-  const W = D.watch || [];
-  if (!W.length) return "";
-  return `<section class="card"><header><h2>지켜볼 목록 ${W.length}개</h2><p class="sub">따로 넣어 둔 이슈·키워드예요. 급상승에 없어도 실행마다 상태를 한 줄씩 보여 줘요. 급상승 칸의 자료: Google 트렌드 · 이슈 기록: 리스닝마인드</p><div class="stamps">${asof("timeline") || ""}</div></header>
-    <div class="scroll"><table><thead><tr><th>말</th><th>넣은 날</th><th>이번 급상승</th><th class="r">이슈 기록</th></tr></thead><tbody>${
-    W.map(w => `<tr><td><b>${esc(w.term)}</b>${w.why ? `<br><span class="tiny">${esc(w.why)}</span>` : ""}</td><td class="num">${w.added ? day(w.added) : "–"}</td>
-      <td>${w.gt ? (w.gt.via === "묶인 검색어" ? `따로 뜨지는 않고 "${esc(w.gt.kw)}"의 묶인 검색어로 들어 있음 <span class="tiny">(${esc(w.gt.bucket)} · ${day(w.gt.start)} 시작)</span>` : `${esc(w.gt.kw)} <span class="num">${esc(w.gt.bucket)}</span> · ${day(w.gt.start)} 시작${w.gt.active ? " · 진행 중" : ""}`) : '<span class="tiny">없음</span>'}</td>
-      <td class="r num">${w.tf_count == null ? '<span class="tiny">조회 안 함</span>' : fmt(w.tf_count) + "건" + (w.tf_checked ? `<br><span class="tiny">${day(w.tf_checked)} 확인</span>` : "")}</td></tr>`).join("")}</tbody></table></div></section>`;
+  const W = D.watch || [], R = D.watch_removed || [];
+  if (!W.length && !R.length) return "";
+  const rows = W.map(w => `<tr><td><b>${esc(w.term)}</b>${w.why ? `<br><span class="tiny">${esc(w.why)}</span>` : ""}</td><td class="num">${w.added ? day(w.added) : "–"}</td>
+      <td>${w.gt ? (w.gt.via === "묶인 검색어" ? `따로 뜨지는 않고 "${esc(w.gt.kw)}"의 묶인 검색어로 들어 있음 <span class="tiny">(${esc(w.gt.bucket)} · ${day(w.gt.start)} 시작)</span>` : `${esc(w.gt.kw)} <span class="num">${esc(w.gt.bucket)}</span> · ${day(w.gt.start)} 시작${w.gt.active ? " · 진행 중" : ""}`) : '<span class="tiny">오늘 급상승에 없음</span>'}</td>
+      <td class="r num">${w.tf_count == null ? '<span class="tiny">조회 안 함</span>' : fmt(w.tf_count) + "건" + (w.tf_checked ? `<br><span class="tiny">${day(w.tf_checked)} 확인</span>` : "")}</td></tr>`).join("");
+  const removed = R.length ? `<details class="tbl"><summary>뺀 키워드 ${R.length}개 (기록은 남겨 둬요)</summary><div class="scroll"><table><thead><tr><th>말</th><th>넣은 날</th><th>뺀 날</th></tr></thead><tbody>${R.map(r => `<tr><td>${esc(r.term)}</td><td class="num">${r.added ? day(r.added) : "–"}</td><td class="num">${day(r.removed)}</td></tr>`).join("")}</tbody></table></div></details>` : "";
+  return `<section class="card"><header><h2>지켜보는 키워드 ${W.length}개</h2><p class="sub">따로 넣어 둔 키워드가 오늘 어땠는지예요. 넣기는 WATCH_ADD, 빼기는 WATCH_REMOVE 로 해요. 급상승 칸 자료: Google 트렌드 · 이슈 기록: 리스닝마인드</p></header>
+    ${W.length ? `<div class="scroll"><table><thead><tr><th>키워드</th><th>넣은 날</th><th>오늘 급상승</th><th class="r">이슈 기록</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="quiet"><span class="sub">지켜보는 키워드가 없어요.</span></div>`}
+    ${removed}</section>`;
 }
 
 function seenCard() {
