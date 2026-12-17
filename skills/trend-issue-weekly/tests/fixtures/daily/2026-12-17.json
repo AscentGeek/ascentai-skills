@@ -1,0 +1,42 @@
+{
+ "version": 1,
+ "date": "2026-12-17",
+ "brand": "하늘 AI",
+ "market": "kr",
+ "issues": [
+  {
+   "name": "노바",
+   "tier": "카테고리",
+   "group": "같은 분야",
+   "verdict": "지켜봄",
+   "line": "",
+   "bucket": "5천+",
+   "volume": 5000,
+   "merged": [
+    "노바"
+   ],
+   "dod": {
+    "status": "7일 범위에서 밀려남",
+    "label": "7일 범위에서 밀려남"
+   },
+   "tf": {
+    "tf_count": 3
+   },
+   "tf_checked": null
+  }
+ ],
+ "watch": [
+  {
+   "term": "노바",
+   "gt": {
+    "kw": "노바",
+    "bucket": "5천+",
+    "via": "검색어"
+   },
+   "tf_count": null
+  }
+ ],
+ "gone": [],
+ "calls": [],
+ "lima": 0
+}

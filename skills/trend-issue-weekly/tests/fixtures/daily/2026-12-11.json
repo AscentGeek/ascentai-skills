@@ -1,0 +1,38 @@
+{
+ "version": 1,
+ "date": "2026-12-11",
+ "brand": "하늘 AI",
+ "market": "kr",
+ "issues": [
+  {
+   "name": "하늘 ai",
+   "tier": "직접",
+   "group": "우리",
+   "verdict": "지켜봄",
+   "line": "우리 서비스 이름이 떴어요",
+   "bucket": "5천+",
+   "volume": 5000,
+   "merged": [
+    "하늘 ai"
+   ],
+   "dod": {
+    "status": "새로 뜸",
+    "label": "새로 뜸"
+   },
+   "tf": {
+    "tf_count": 3
+   },
+   "tf_checked": null
+  }
+ ],
+ "watch": [
+  {
+   "term": "노바",
+   "gt": null,
+   "tf_count": null
+  }
+ ],
+ "gone": [],
+ "calls": [],
+ "lima": 2
+}

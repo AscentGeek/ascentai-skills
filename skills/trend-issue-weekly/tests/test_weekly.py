@@ -1257,5 +1257,72 @@ class V10WatchRemoveTest(unittest.TestCase):
         self.assertIn("12월 15일", out)
 
 
+class V11PeriodTest(unittest.TestCase):
+    """11차: 주간·월간 정리 — 매일 기록만 모아서, 모자란 날은 채우지 않고"""
+
+    def setUp(self):
+        import shutil
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = self.tmp.name
+        shutil.copytree(os.path.join(FX, "daily"), os.path.join(self.root, "data", "daily"))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_week_summary(self):
+        from wklib import period
+        s, e, days = period.period_range("week", "2026-12-17")
+        self.assertEqual((s, e, len(days)), ("2026-12-11", "2026-12-17", 7))
+        recs = period.load_records(self.root, s, e)
+        summ = period.summarize(recs, "week", s, e, days, "하늘 AI")
+        self.assertEqual(summ["missing_days"], ["2026-12-14"])
+        self.assertEqual(len(summ["record_days"]), 6)
+        i = {x["name"]: x for x in summ["issues"]}
+        self.assertEqual(set(i), {"하늘 ai", "노바", "피망"})              # 노바·nova 는 하나로
+        self.assertEqual((i["하늘 ai"]["tier"], i["하늘 ai"]["days"], i["하늘 ai"]["peak_bucket"]), ("직접", 3, "2만+"))
+        self.assertEqual((i["노바"]["days"], i["노바"]["peak_bucket"], i["노바"]["peak_date"]), (5, "5만+", "2026-12-16"))
+        self.assertEqual((i["노바"]["first"], i["노바"]["last"], i["노바"]["last_dod"]), ("2026-12-12", "2026-12-17", "7일 범위에서 밀려남"))
+        self.assertEqual(summ["counts"], {"직접": 1, "카테고리": 1, "살펴볼": 1})
+        self.assertIn('"하늘 ai"(3일)', summ["headline"])
+        self.assertIn('"노바"(최고 5만+)', summ["headline"])
+        self.assertEqual(summ["lima_total"], 12)
+        flow = summ["watch_flow"][0]
+        self.assertEqual(flow["term"], "노바")
+        self.assertEqual([c["state"] for c in flow["cells"]], ["급상승 없음", "급상승", "급상승", "기록 없음", "급상승", "급상승", "급상승"])
+
+    def test_month_range_and_page(self):
+        st = statemod.new_state(brand="하늘 AI", pool=pool())
+        statemod.merge_watch(st, ["노바", "에이닷"], today="2026-12-01")
+        statemod.merge_watch(st, remove=["에이닷"], today="2026-12-12")
+        page, d = buildmod.build_period(self.root, "month", "2026-12-17", prev_state=st)
+        P = d["period"]
+        self.assertEqual((P["from"], len(P["range_days"]), len(P["record_days"])), ("2026-12-01", 17, 6))
+        self.assertEqual([w["term"] for w in P["removed_watch"]], ["에이닷"])
+        self.assertIn("<title>하늘 AI 월간 이슈 정리</title>", page)
+        self.assertEqual(statemod.extract(page)["watch"], st["watch"])    # 기록은 그대로 싣는다
+
+    @unittest.skipUnless(__import__("shutil").which("node"), "node 없음")
+    def test_render_and_cli(self):
+        with tempfile.TemporaryDirectory() as t:
+            r = subprocess.run([sys.executable, CLI, "period", "--period", "week", "--root", self.root, "--end", "2026-12-17",
+                                "--brand", "하늘 AI", "--out-dir", t], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn("기록 6일치(기간 7일)", r.stdout)
+            self.assertIn("기록이 없는 날: 2026-12-14", r.stdout)
+            out = subprocess.run(["node", os.path.join(HERE, "render_check.js"), os.path.join(t, "period.html")],
+                                 capture_output=True, text=True).stdout
+        for needle in ("하늘 AI 주간 이슈 정리", "기록 6일치 (기간 7일 중)", "12월 14일)은 채워 넣지 않았어요",
+                       "기간 중 우리 브랜드·제품 이슈 1건", "카테고리에서 가장 컸던 것", "지켜본 키워드의 흐름", "자료: Google 트렌드"):
+            self.assertIn(needle, out)
+        self.assertIn('class="miss"', out)
+
+    def test_empty_period(self):
+        with tempfile.TemporaryDirectory() as t:
+            page, d = buildmod.build_period(t, "week", "2026-12-17", brand="하늘 AI")
+        self.assertEqual(d["period"]["record_days"], [])
+        self.assertEqual(len(d["period"]["missing_days"]), 7)
+        self.assertIn("직접 걸린 이슈는 없었어요", d["period"]["headline"])
+
+
 if __name__ == "__main__":
     unittest.main()

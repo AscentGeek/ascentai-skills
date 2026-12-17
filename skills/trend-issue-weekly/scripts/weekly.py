@@ -455,6 +455,23 @@ def dt_today():
     return _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9))).date().isoformat()
 
 
+def cmd_period(a):
+    st = state_of(a.state) if a.state else None
+    notes = load_json(a.notes) if a.notes else {}
+    page, data = buildmod.build_period(a.root, a.period, a.end or dt_today(), brand=a.brand or notes.get("brand", ""),
+                                       prev_state=st, notes=notes, ki_path=a.ki, pf_path=a.pf, ki_asof=a.ki_asof, pf_asof=a.pf_asof)
+    os.makedirs(a.out_dir, exist_ok=True)
+    with open(os.path.join(a.out_dir, a.name), "w", encoding="utf-8") as f:
+        f.write(page)
+    write_json(os.path.join(a.out_dir, "period.json"), data)
+    P = data["period"]
+    print("OK period %s %s~%s 기록 %d일치(기간 %d일) 이슈 %d (직접 %d · 카테고리 %d · 살펴볼 %d) file=%s" % (
+        a.period, P["from"], P["to"], len(P["record_days"]), len(P["range_days"]), len(P["issues"]),
+        P["counts"]["직접"], P["counts"]["카테고리"], P["counts"]["살펴볼"], os.path.join(a.out_dir, a.name)))
+    if P["missing_days"]:
+        print("  warn  기록이 없는 날: %s (채워 넣지 않음)" % ", ".join(P["missing_days"]))
+
+
 def cmd_fetch_download(a):
     try:
         n, warn = dlmod.download(a.url, a.sha256, a.out, a.expect)
@@ -615,6 +632,21 @@ def main(argv=None):
     p.add_argument("--today", help="(시험용) 오늘 날짜")
     p.add_argument("--out", required=True)
     p.set_defaults(fn=cmd_archive_period)
+
+    p = sp.add_parser("period", help="매일 기록을 모아 주간·월간 정리 페이지")
+    p.add_argument("--period", required=True, choices=["week", "month"])
+    p.add_argument("--root", required=True, help="쌓인 자료 폴더 (그 아래 data/daily/<날짜>.json)")
+    p.add_argument("--end", help="끝 날짜 (기본 오늘). week: end-6~end, month: 그달 1일~end")
+    p.add_argument("--state")
+    p.add_argument("--notes")
+    p.add_argument("--brand", default="")
+    p.add_argument("--ki")
+    p.add_argument("--pf")
+    p.add_argument("--ki-asof")
+    p.add_argument("--pf-asof")
+    p.add_argument("--out-dir", required=True)
+    p.add_argument("--name", default="period.html")
+    p.set_defaults(fn=cmd_period)
 
     p = sp.add_parser("fetch-download")
     p.add_argument("--url", required=True, help="응답 download 블록의 browser_download_url")

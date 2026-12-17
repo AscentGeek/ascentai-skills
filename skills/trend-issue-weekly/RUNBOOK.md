@@ -324,7 +324,26 @@ $W build --gt "$GT" --notes "$WORK/notes.json" $STATE_OR_POOL --raw "$R" \
 - 게시가 충돌로 거절되면(다른 곳에서 고친 판이 있음) 돌려받은 판에서 state 를 다시 꺼내
   (가)부터 다시 한다. `force` 로 덮어쓰지 않는다.
 
-## 지난 기간 다시 뽑기 (월간 정리 재료)
+## 주간·월간 정리 (매일 기록을 모아서)
+
+매일 브리핑이 남긴 `data/daily/<날짜>.json` 만 모아 정리 페이지를 만든다. **새 조회 없이** 기본을 만들고, 월 자료는 이때 받는다.
+
+```bash
+$W archive-list --state "$WORK/state.json" --days 40 > "$WORK/archive_paths.json"   # → Artifact read(paths) → archive-collect
+# (선택) 월 자료: plan --mode weekly 로 keyword_info(풀 전체) · path_finder 를 받아 ki.json · pf.json 으로 저장
+$W period --period week  --root "$WORK/site" --state "$WORK/state.json" --notes "$WORK/notes.json" \
+  $( [ -f "$R/ki.json" ] && echo --ki "$R/ki.json" ) $( [ -f "$R/pf.json" ] && echo --pf "$R/pf.json" ) \
+  --out-dir "$WORK/out" --name week.html          # 끝 날짜 포함 7일 (--end 로 바꿈)
+$W period --period month --root "$WORK/site" --state "$WORK/state.json" --out-dir "$WORK/out" --name month.html   # 그달 1일 ~ 끝 날짜
+```
+
+- 내용: 기간 중 우리 브랜드·제품 이슈, 카테고리에서 가장 컸던 것(최고 구간 순), 살펴볼 만했던 것, 이슈마다 며칠 이어졌는지(날짜별 칸),
+  지켜본 키워드의 흐름(날마다 급상승 여부·이슈 기록 수, 이 기간에 뺀 키워드), 월 자료를 받았으면 원래 있던 수요·앞뒤 검색.
+- 화면에는 항상 **"기록 N일치 (기간 M일 중)"** 이 나온다. 기록이 없는 날은 채워 넣지 않고 그 날짜를 적는다(날짜별 칸은 점선).
+- 정리 페이지는 기록(state)을 바꾸지 않는다. 매일 브리핑 페이지와 따로 게시하거나(새 주소) 매일 페이지 아래 링크로 단다 — 어느 쪽인지는
+  예약 작업을 만드는 사람이 정한다.
+
+## 지난 기간 다시 뽑기 (급상승 목록 원본)
 
 ```bash
 $W archive-list --state "$WORK/state.json" --days 40 > "$WORK/archive_paths.json"   # → Artifact read(paths) → archive-collect

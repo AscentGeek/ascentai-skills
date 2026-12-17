@@ -1,0 +1,63 @@
+{
+ "version": 1,
+ "date": "2026-12-12",
+ "brand": "하늘 AI",
+ "market": "kr",
+ "issues": [
+  {
+   "name": "하늘 ai",
+   "tier": "직접",
+   "group": "우리",
+   "verdict": "지켜봄",
+   "line": "",
+   "bucket": "2만+",
+   "volume": 20000,
+   "merged": [
+    "하늘 ai"
+   ],
+   "dod": {
+    "status": "커짐",
+    "label": "커짐"
+   },
+   "tf": {
+    "tf_count": 3
+   },
+   "tf_checked": null
+  },
+  {
+   "name": "노바",
+   "tier": "카테고리",
+   "group": "같은 분야",
+   "verdict": "지켜봄",
+   "line": "",
+   "bucket": "1만+",
+   "volume": 10000,
+   "merged": [
+    "노바",
+    "nova"
+   ],
+   "dod": {
+    "status": "새로 뜸",
+    "label": "새로 뜸"
+   },
+   "tf": {
+    "tf_count": 3
+   },
+   "tf_checked": null
+  }
+ ],
+ "watch": [
+  {
+   "term": "노바",
+   "gt": {
+    "kw": "노바",
+    "bucket": "1만+",
+    "via": "검색어"
+   },
+   "tf_count": 4
+  }
+ ],
+ "gone": [],
+ "calls": [],
+ "lima": 4
+}

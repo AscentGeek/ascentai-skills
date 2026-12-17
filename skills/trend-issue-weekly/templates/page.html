@@ -164,6 +164,10 @@ button.pkw:disabled { cursor:default; opacity:.6; }
 .looks { display:grid; gap:.5rem; }
 details.none > summary { cursor:pointer; list-style:none; }
 details.none > summary::-webkit-details-marker { display:none; }
+.strip { display:flex; gap:2px; }
+.strip i { width:12px; height:12px; border-radius:3px; background:var(--sunk); display:inline-block; }
+.strip i.on { background:var(--accent); }
+.strip i.miss { background:transparent; border:1px dashed var(--faint); }
 .foot { color:var(--faint); font-size:.8rem; text-align:center; padding-top:.5rem; }
 </style>
 
@@ -465,7 +469,45 @@ function renderDaily() {
   ${D.footnote ? `<p class="foot">${esc(D.footnote)}</p>` : ""}`;
 }
 
+function periodIssueTable(list, emptyMsg) {
+  const P = D.period;
+  if (!list.length) return `<div class="quiet"><span class="sub">${emptyMsg}</span></div>`;
+  const strip = i => `<span class="strip" title="칸 하나가 하루 · 채운 칸: 그날 브리핑에 있었음 · 점선: 그날 기록 없음">${P.range_days.map(d => `<i class="${P.record_days.includes(d) ? (i.dates.includes(d) ? "on" : "") : "miss"}" title="${day(d)}"></i>`).join("")}</span>`;
+  return `<div class="scroll"><table><thead><tr><th>이슈</th><th>이어진 날</th><th>날짜별</th><th>최고 구간</th><th>처음 ~ 마지막</th><th>마지막 어제 대비</th></tr></thead><tbody>${
+    list.map(i => `<tr><td><b>${esc(i.name)}</b>${i.line ? `<br><span class="tiny">${esc(i.line)}</span>` : ""}</td><td class="num">${i.days}일</td><td>${strip(i)}</td>
+      <td class="num">${esc(i.peak_bucket || "–")}${i.peak_date ? `<br><span class="tiny">${day(i.peak_date)}</span>` : ""}</td>
+      <td class="num" style="white-space:nowrap">${day(i.first)} ~ ${day(i.last)}</td><td>${esc(i.last_dod || "–")}</td></tr>`).join("")}</tbody></table></div>${GT_SRC}`;
+}
+
+function renderPeriod() {
+  const P = D.period;
+  const by = t => P.issues.filter(i => i.tier === t);
+  const cat = by("카테고리").slice().sort((a, b) => (b.peak_volume || 0) - (a.peak_volume || 0)).slice(0, 8);
+  const look = by("살펴볼").slice().sort((a, b) => (b.peak_volume || 0) - (a.peak_volume || 0)).slice(0, 8);
+  const flow = P.watch_flow.length ? `<section class="card"><header><h2>지켜본 키워드의 흐름</h2><p class="sub">날마다 급상승에 있었는지와 이슈 기록 수예요.</p></header><div class="scroll"><table><thead><tr><th>키워드</th>${P.range_days.map(d => `<th class="r">${+d.slice(5,7)}/${+d.slice(8,10)}</th>`).join("")}</tr></thead><tbody>${
+      P.watch_flow.map(w => `<tr><td><b>${esc(w.term)}</b></td>${w.cells.map(c => `<td class="r num">${c.state === "기록 없음" ? '<span class="tiny">·</span>' : c.state === "급상승" ? esc(c.bucket || "급상승") : c.state === "묶인 검색어" ? '<span class="tiny">묶임</span>' : c.state === "목록에 없음" ? '<span class="tiny">–</span>' : '<span class="tiny">없음</span>'}${c.tf_count != null ? `<br><span class="tiny">${fmt(c.tf_count)}건</span>` : ""}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+      <p class="tiny">"·" 그날 기록 없음 · "–" 그날은 지켜보는 목록에 없었음 · "묶임" 따로 뜨지는 않고 다른 급상승의 묶인 검색어로 있었음</p>${GT_SRC}
+      ${P.removed_watch.length ? `<p class="tiny">이 기간에 뺀 키워드: ${P.removed_watch.map(w => `${esc(w.term)} (${day(w.removed)})`).join(", ")}</p>` : ""}</section>` : "";
+  document.getElementById("app").innerHTML = `
+  <header class="top">
+    <div class="meta"><span class="tag week">${day(P.from)} ~ ${day(P.to)}</span><span class="tag">기록 ${P.record_days.length}일치 (기간 ${P.range_days.length}일 중)</span><span class="tag">${esc(MARKET[D.market] || D.market)}</span></div>
+    <h1>${esc(D.brand)} ${esc(P.label)} 이슈 정리</h1>
+    <p class="today">${esc(P.headline)}</p>
+    <p class="tiny">매일 브리핑 기록만 모아 만들었어요. 새로 조회하지 않았어요${D.base || D.journey ? " (월 자료만 이번에 받음)" : ""}.${P.missing_days.length ? ` 기록이 없는 날(${P.missing_days.map(day).join(", ")})은 채워 넣지 않았어요.` : ""} 이 기간 매일 실행에 쓴 조회 ${fmt(P.lima_total)}리마.</p>
+  </header>
+  <section class="card${P.counts["직접"] ? " direct" : ""}"><header><h2>기간 중 우리 브랜드·제품 이슈 ${P.counts["직접"]}건</h2></header>${periodIssueTable(by("직접"), "이 기간에는 우리 브랜드·제품과 직접 걸린 이슈가 없었어요.")}</section>
+  <section class="card"><header><h2>카테고리에서 가장 컸던 것</h2><p class="sub">최고 구간 순으로 ${cat.length}건까지예요.</p></header>${periodIssueTable(cat, "이 기간 카테고리 이슈가 없었어요.")}</section>
+  <section class="card"><header><h2>살펴볼 만했던 것</h2></header>${periodIssueTable(look, "따로 살펴볼 만한 것이 없었어요.")}</section>
+  ${flow}
+  ${baseline()}
+  <section class="card"><header><h2>자료</h2></header><p class="sub">매일 브리핑 기록 ${P.record_days.length}일치(${P.record_days.map(day).join(", ") || "없음"})를 모았어요.</p>
+    <p class="src">자료: Google 트렌드 — 급상승 목록의 검색 수 구간, 시작·끝 시각, 묶인 검색어.</p>
+    <p class="tiny">이슈 기록과 월 검색량·검색 경로는 리스닝마인드 자료예요.</p></section>
+  ${D.footnote ? `<p class="foot">${esc(D.footnote)}</p>` : ""}`;
+}
+
 function render() {
+  if (D.mode === "period") return renderPeriod();
   if (D.mode === "daily") return renderDaily();
   const cmpTag = D.compare.first ? "첫 주 · 지난주와 비교 없음" : `지난주(${day(D.compare.prev_week[1])}) 대비`;
   const srcTag = D.source === "google_trends" ? `급상승 목록 ${md(D.captured)} 받음` : "급상승 목록 없음 · 이슈 기록으로만";

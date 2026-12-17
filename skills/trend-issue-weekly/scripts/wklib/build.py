@@ -758,3 +758,38 @@ def cfg_has_gt(notes, name):
 
 def _esc(s):
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+# ---------- 주간·월간 정리 (매일 기록만으로) ----------
+def build_period(root, kind, end, brand="", prev_state=None, notes=None, ki_path=None, pf_path=None,
+                 ki_asof=None, pf_asof=None, template_path=None):
+    """매일 기록(data/daily)을 모아 주간·월간 정리 페이지. 새 조회 없이 기본을 만들고, 월 자료는 넣으면 붙인다."""
+    from . import period as periodmod
+    notes = dict(notes or {})
+    st = statemod.upgrade(copy.deepcopy(prev_state)) if prev_state else statemod.new_state(brand=brand)
+    saved = st.get("settings") or {}
+    for k in SETTINGS_KEYS:
+        if notes.get(k) in (None, [], "", {}) and saved.get(k):
+            notes[k] = saved[k]
+    start, end, days = periodmod.period_range(kind, end)
+    records = periodmod.load_records(root, start, end)
+    summ = periodmod.summarize(records, kind, start, end, days, brand or st.get("brand", ""))
+    summ["removed_watch"] = [w for w in st.get("watch") or [] if w.get("removed") and start <= w["removed"] <= end]
+    data = {"mode": "period", "brand": brand or st.get("brand") or "", "market": notes.get("market") or st.get("market") or "kr",
+            "period": summ, "asof": {}, "footnote": notes.get("footnote", "")}
+    if ki_path:
+        ki_rows = rows_of(_load(ki_path))
+        kws = notes.get("base_keywords") or [p["keyword"] for p in st.get("pool") or [] if p.get("group") in ("우리", "카테고리")][:4]
+        bm, base, demo = base_from_ki(ki_rows, kws, notes.get("demo_keyword"))
+        data.update({"base_month": bm, "base": base, "demo": demo})
+        data["asof"]["base"] = {"date": ki_asof or _today(), "fresh": True, "month": bm}
+    if pf_path and notes.get("journey_seed"):
+        data["journey"] = journey_of(rows_of(_load(pf_path)) or _load(pf_path), notes["journey_seed"])
+        data["asof"]["journey"] = {"date": pf_asof or _today(), "fresh": True}
+    with open(template_path or TEMPLATE, encoding="utf-8") as f:
+        tpl = f.read()
+    title = "%s %s 이슈 정리" % (data["brand"], summ["label"]) if data["brand"] else "%s 이슈 정리" % summ["label"]
+    page = tpl.replace("<title>주간 이슈</title>", "<title>%s</title>" % _esc(title), 1)
+    page = page.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"), 1)
+    page = statemod.embed(page, st)   # 기록은 바꾸지 않고 그대로 싣는다
+    return page, data
