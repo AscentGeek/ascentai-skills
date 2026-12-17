@@ -453,7 +453,7 @@ class V2FeatureTest(unittest.TestCase):
             with open(hp, "w") as f:
                 json.dump(hourly, f)
             ki1 = self._ki(t, [("2026-10", 5), ("2026-11", 7)])
-            p1, d1, s1, _ = buildmod.build(fx("gt_prev_sample.json"), n, raw_dir=FX, pool=pool(), hourly_path=hp,
+            p1, d1, s1, _ = buildmod.build(fx("gt_prev_sample.json"), n, raw_dir=FX, pool=pool(),
                                            ki_path=ki1, ki_asof="2026-12-15")
             # 1주차: 전부 이번 실행에서 받음 → 묵은 표시 없음
             self.assertTrue(all(a["fresh"] for a in d1["asof"].values()), d1["asof"])
@@ -607,49 +607,23 @@ class V3RunTest(unittest.TestCase):
                 x.month, x.day, ampm, h, i % 100, "<1" if i == 0 else str(i)))
         return self.DOM % "".join(rows)
 
-    def test_hourly_parse_and_failures(self):
-        from wklib import hourly
-        now = gtmod.dt.datetime(2027, 1, 1, 9, 0, tzinfo=gtmod.dt.timezone(gtmod.dt.timedelta(hours=9)))
-        data = hourly.to_hourly(hourly.tables_from_dom(self.fake_dom()), ["하늘 ai", "노바"], "u", now)
-        self.assertEqual(list(data["series"]), ["하늘 ai", "노바"])
-        self.assertEqual(data["times"][0], "2026-12-30T20:00")       # 연말→연초 넘김
-        self.assertEqual(data["times"][-1], "2027-01-01T01:00")
-        self.assertEqual(data["series"]["노바"][0], 0)               # '<1' → 0
-        self.assertEqual(hourly.parse_label("12월 10일 오후 12:00", now), "2026-12-10T12:00")
-        self.assertEqual(hourly.parse_label("1월 1일 오전 12:00", now), "2027-01-01T00:00")
-
-        class R:
-            def __init__(self, out, rc=0):
-                self.stdout, self.returncode, self.stderr = out, rc, ""
-        with tempfile.TemporaryDirectory() as t:
-            out = os.path.join(t, "h.json")
-            p, d = hourly.fetch_hourly(["하늘 ai", "노바"], out, chrome="/bin/true", now=now,
-                                       runner=lambda cmd, **k: R(self.fake_dom()))
-            self.assertTrue(os.path.exists(out))
-            for dom, code in (("<html>Error 429 (Too Many Requests)!!1</html>", 2),
-                              ("<html>Our systems have detected unusual traffic /sorry/</html>", 3),
-                              ("<html><body>no tables</body></html>", 4)):
-                with self.assertRaises(hourly.HourlyError) as e:
-                    hourly.fetch_hourly(["a"], os.path.join(t, "x.json"), chrome="/bin/true", runner=lambda cmd, **k: R(dom))
-                self.assertEqual(e.exception.code, code)
-            orig = hourly.find_chrome
-            hourly.find_chrome = lambda: None
-            try:
-                with self.assertRaises(hourly.HourlyError) as e:
-                    hourly.fetch_hourly(["a"], out)
-                self.assertEqual(e.exception.code, 5)
-                self.assertIn("CHROME_MISSING", e.exception.reason)
-            finally:
-                hourly.find_chrome = orig
-        # 한 번만 시도한다: 명령 인자에 프록시·사용자 에이전트 바꾸기가 없다
-        seen = {}
-
-        def capture(cmd, **k):
-            seen["cmd"] = cmd
-            return R("<html>Error 429</html>")
-        with self.assertRaises(hourly.HourlyError):
-            hourly.fetch_hourly(["a"], "/tmp/none.json", chrome="/bin/true", runner=capture)
-        self.assertFalse([c for c in seen["cmd"] if "proxy" in c or "user-agent" in c])
+    def test_hourly_removed(self):
+        # 구글 트렌드 탐색 화면(/explore)은 robots.txt 가 막은 주소라 읽지 않는다. 옛 프롬프트가 불러도 건너뛰기만 한다.
+        r = subprocess.run([sys.executable, CLI, "hourly", "--from-plan", "x.json", "--out", "/tmp/none.json"],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("robots.txt", r.stdout)
+        self.assertFalse(os.path.exists(os.path.join(SKILL, "scripts", "wklib", "hourly.py")))
+        code = ""
+        for root, _, files in os.walk(os.path.join(SKILL, "scripts")):
+            for f in files:
+                if f.endswith(".py"):
+                    with open(os.path.join(root, f), encoding="utf-8") as fh:
+                        code += fh.read()
+        self.assertNotIn("trends.google.com/trends/explore", code)
+        self.assertNotIn("trends.google.com/explore", code)
+        p = planmod.plan(selmod.select(gtmod.load(fx("gt_now_sample.json")), pool(), RULES), RULES, settings={}, pool=pool())
+        self.assertNotIn("hourly_terms", p)
 
     def test_cli_plan_budget_env_and_ref_candidates(self):
         with tempfile.TemporaryDirectory() as t:
@@ -994,6 +968,38 @@ class V6DownloadsTest(unittest.TestCase):
         self.assertEqual(o["fileHidden"], False)        # 거절은 기능을 끄지 않는다 (다시 누르면 다시 묻는다, 자동 재시도 없음)
         o = self.run_js("rate")
         self.assertIn("잠시 뒤에 다시 눌러 주세요.", o["msgs"])
+
+
+class V7GoogleTrendsTermsTest(unittest.TestCase):
+    """7차: 구글 트렌드 이용 조건 — 자동으로 읽는 주소는 /trending 뿐, 재사용 때 출처 표시"""
+
+    def test_only_trending_is_fetched(self):
+        with open(os.path.join(SKILL, "scripts", "wklib", "gt.py"), encoding="utf-8") as f:
+            src = f.read()
+        self.assertIn("https://trends.google.com/trending?", src)
+        self.assertNotIn("/explore", src)
+        with open(os.path.join(SKILL, "RUNBOOK.md"), encoding="utf-8") as f:
+            rb = f.read()
+        self.assertIn("자동으로 읽는 구글 트렌드 주소는 `/trending` 뿐", rb)
+        self.assertNotIn("$W hourly", rb)
+        self.assertNotIn("| `HOURLY`", rb)             # 입력 표에서 뺐다
+        self.assertIn("실행당 나라마다 한 번만 읽고, 실패해도 다시 시도하지 않는다", rb)
+
+    def test_page_attributes_google_trends(self):
+        from wklib import archive
+        with tempfile.TemporaryDirectory() as t:
+            archive.write_day(gtmod.load(fx("gt_now_sample.json")), t)
+            page, d, st, w = buildmod.build(fx("gt_now_sample.json"), notes(), raw_dir=FX, pool=pool(), archive_dir=t,
+                                            ref_paths={"jp": fx("gt_now_sample.json")})
+        self.assertNotIn("hourly", d)
+        self.assertTrue(d["timeline"]["issues"])          # 항상 시작·끝 막대
+        for needle in ("자료: Google 트렌드 — 급상승 목록", "자료: Google 트렌드 (급상승 목록을 받은 그대로",
+                       '<p class="src">자료: Google 트렌드</p>', "${GT_SRC}"):
+            self.assertIn(needle, page)
+        # 구글 트렌드 출처 문장에 광고·월 검색량 자료를 같이 묶지 않는다
+        src_line = [l for l in page.splitlines() if "자료: Google 트렌드 — " in l][0]
+        for word in ("광고", "월 검색량", "리스닝마인드", "keyword_info"):
+            self.assertNotIn(word, src_line)
 
 
 if __name__ == "__main__":

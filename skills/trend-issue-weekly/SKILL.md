@@ -52,8 +52,10 @@ Reference: [state v2](references/state-v2.md) · [select rules](references/selec
 - Retry `Too Many Requests` · `Internal Server Error` · `Service Unavailable` twice (5 s, 15 s).
   Stop on `Insufficient Lima` · `Account Locked` · `Credit Limit Exceeded` · `Invalid API Key` ·
   `Not Authenticated` and report the reason as given.
-- Do not exceed the calls in `plan.json` (`lima_estimate` ≤ `budget`). Hourly interest is an optional,
-  single-attempt headless Chrome step (`weekly.py hourly`); on 429 / robot check it is skipped, never worked around.
+- Do not exceed the calls in `plan.json` (`lima_estimate` ≤ `budget`).
+- Google Trends: the only URL read automatically is `/trending` (one request per country per run, no retry).
+  The Explore page is disallowed by trends.google.com/robots.txt, so hourly interest is not read. Values from the
+  Trending list are shown with "자료: Google 트렌드".
 
 ## Tests
 

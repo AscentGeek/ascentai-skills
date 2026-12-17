@@ -17,7 +17,12 @@
 | `EXCLUDE` | `e스포츠`, `lck` | 브랜드 이름이 다른 뜻으로 쓰일 때 빼는 말 (첫 주만. 이후는 기록에 쌓인 것을 쓴다) |
 | `LIMA_BUDGET` | `30` | 이번 실행에서 쓸 리마 한도 (기본 30). plan 이 이 안에서 우선순위대로 자른다 |
 | `WATCH_ADD` | `네이버 버드, 에이닷` | 지켜볼 목록에 더할 말 (쉼표로 구분, 없으면 비움). 기록에 쌓이고 상한 10개 |
-| `HOURLY` | `on` | 시간별 관심도(헤드리스 Chrome) 단계를 할지. `off` 면 건너뜀 |
+
+**구글 트렌드 이용 조건** — 자동으로 읽는 구글 트렌드 주소는 `/trending` 뿐이다 (`trends.google.com/robots.txt` 는
+`/explore?` · `/trends/explore?` 를 막고 `/trending` 은 막지 않는다. 구글 약관은 robots.txt 를 어기는 자동 접근을 금지한다).
+그래서 탐색 화면의 시간별 관심도는 읽지 않는다 — 예전 `HOURLY` 입력은 없앴다. 프롬프트에 `HOURLY=on` 이 남아 있어도
+`weekly.py hourly` 는 "robots.txt 가 막은 화면이라 읽지 않는다"고 알리고 건너뛴다. 페이지는 항상 급상승 시작·끝 막대를 쓴다.
+급상승 목록에서 온 값을 페이지에 다시 쓸 때는 "자료: Google 트렌드"를 밝힌다 (build 가 넣는다).
 
 **쓰는 ListeningMind 도구** — `trend_finder` · `keyword_info` · `path_finder` 셋. 한도(`LIMA_BUDGET`) 안에서 plan 이 정한
 호출만 한다. 우선순위: 우리 이슈 → 함께 볼 만한 이슈 → 지켜볼 목록 → 원래 있던 수요(`keyword_info` 1회) →
@@ -37,7 +42,7 @@ WORK="${TMPDIR:-/tmp}/weekly-issue-$(date +%Y%m%d-%H%M)" && mkdir -p "$WORK/raw"
 export WATCH_ADD="${WATCH_ADD:-}"
 ```
 
-파이썬 표준 라이브러리만 쓴다. 설치할 것은 없다. 시간별 관심도 단계만 이미 깔린 Chrome(`CHROME_PATH`)을 쓴다.
+파이썬 표준 라이브러리만 쓴다. 설치할 것도, 띄울 브라우저도 없다.
 
 ## (가) 지난 기록 꺼내기
 
@@ -82,6 +87,7 @@ $W archive-collect --src "<Artifact read 가 저장한 폴더>" --root "$WORK/si
 ## (나) 급상승 받기 → 고르기 → 씨앗 정하기
 
 ```bash
+# 급상승 목록은 실행당 나라마다 한 번만 읽고, 실패해도 다시 시도하지 않는다 — 구글 이용 조건(과도한 자동 요청 금지)을 지키기 위해서다.
 $W fetch --geo "$GEO" --out-dir "$WORK/raw"          # 한 번만. 되풀이하지 않는다
 GT=$(ls -t "$WORK"/raw/gt_$(echo $GEO | tr A-Z a-z)_168h_*.json | head -1)
 # 다른 나라(참고) 칸: 일본·미국 목록도 매 실행 받는다 (나라마다 한 번씩, 실패하면 그 나라만 건너뜀)
@@ -176,19 +182,7 @@ notes 의 이슈에는 `gt` 를 쓰지 않고, notes 에 `"captured_at": "<실�
 - `plan.json` 에 없는 조회는 하지 않는다. 세 도구 말고 다른 ListeningMind 도구는 쓰지 않는다.
 - 저장 이름: trend_finder 는 plan 의 `file`, keyword_info 는 `ki.json`, path_finder 는 `pf.json`.
 
-### (다-2) 시간별 관심도 (선택, `HOURLY=on` 일 때만)
-
-```bash
-$W hourly --from-plan "$WORK/plan.json" --out "$WORK/raw/hourly.json" --dom-out "$WORK/hourly_dom.html"
-```
-
-- 이미 깔린 Chrome(`CHROME_PATH`)을 헤드리스로 한 번 띄워 탐색 화면의 그래프 표를 읽는다. 설치는 하지 않는다.
-- **한 번만 시도한다.** `FAIL 2 … HTTP 429` · `FAIL 3 … ROBOT_CHECK` · `FAIL 4 … NO_TABLE/TIMEOUT` · `FAIL 5 … CHROME_MISSING`
-  이면 다시 시도하지 않고, 프록시·쿠키·사용자 에이전트 바꾸기 같은 회피도 하지 않는다. 그 줄을 실행 결과에 그대로 적고
-  build 에 `--hourly` 를 주지 않는다. 페이지는 묵은 곡선 대신 급상승 목록으로 "언제 떠서 언제 식었나" 막대를 그린다.
-  (2026-12-17 로컬 헤드리스 시험에서 탐색 화면은 `Error 429 (Too Many Requests)` 를 돌려줬다. 막대가 기본이라고 보면 된다.)
-
-### (다-3) 다른 나라 후보 고르기
+### (다-2) 다른 나라 후보 고르기
 
 ```bash
 $W ref-candidates --gt "$(ls -t $WORK/raw/gt_jp_168h_*.json | head -1)" --gt "$(ls -t $WORK/raw/gt_us_168h_*.json | head -1)" \
@@ -254,7 +248,6 @@ R="$WORK/raw"
 $W build --gt "$GT" --notes "$WORK/notes.json" $STATE_OR_POOL --raw "$R" \
   --selected "$WORK/selected.json" --plan "$WORK/plan.json" \
   $( [ -f "$R/ki.json" ] && echo --ki "$R/ki.json" ) $( [ -f "$R/pf.json" ] && echo --pf "$R/pf.json" ) \
-  $( [ -f "$R/hourly.json" ] && echo --hourly "$R/hourly.json" ) \
   $(for f in "$R"/gt_jp_168h_*.json; do [ -f "$f" ] && echo --ref jp="$f"; done | tail -1) \
   $(for f in "$R"/gt_us_168h_*.json; do [ -f "$f" ] && echo --ref us="$f"; done | tail -1) \
   --archive-dir "$WORK/site" --carry-from "$WORK/prev.html" --out-dir "$WORK/out" --name page.html   # 첫 주는 --carry-from 없이
@@ -270,7 +263,7 @@ $W build --gt "$GT" --notes "$WORK/notes.json" $STATE_OR_POOL --raw "$R" \
   "창에서 밀려남"(끝났다는 뜻 아님), 아니면 "목록에서 빠짐"으로 이슈 카드에 나온다. 아직 진행 중인 이슈의 구간이 준
   까닭이 큰 줄이 창에서 밀려난 것뿐이면 "잦아듦" 대신 "계속"과 설명을 붙인다. 이슈의 최고 구간은 쌓인 파일 전체에서
   가져온다. 지난주 이슈가 이번 목록에 없는데 창에서 밀려난 것이면 "사라짐" 옆에 그 이유가 붙는다.
-- 시간별 곡선은 옮기지 않는다. 이번 실행에서 못 받았으면 "언제 떠서 언제 식었나" 막대가 그 자리에 나온다.
+- "언제 떠서 언제 식었나" 막대는 이번 실행의 급상승 목록으로 매번 그린다 (시간별 곡선은 쓰지 않는다).
 - 지켜볼 목록: `WATCH_ADD` 가 있으면 build 가 환경 변수에서 읽어 기록에 더한다 (상한을 넘으면 경고). notes 의
   `watch_add` · `watch_remove` 로도 넣고 뺀다. 목록의 말은 급상승 여부와 이슈 기록 수가 한 줄씩 나온다.
 - 페이지 아래 "이번 실행이 본 자료"(접힘)에 급상승 받은 시각·줄 수, 후보로 본 줄 전부와 이유, 안 본 줄 가운데
@@ -326,7 +319,7 @@ $W archive-period --root "$WORK/site" --geo kr --from 2026-12-01 --to 2026-12-31
 - 페이지 주소, 이번 주 이슈 수와 이름, 지난주 대비 요약(계속·새로 뜸·잦아듦·사라짐 건수)
 - 판정으로 남기거나 뺀 후보와 이유 한 줄씩
 - 쓴 호출 수와 리마(응답의 `cost_detail.total_cost` 합), plan 의 `cut`(한도로 빠진 것)
-- 시간별 관심도를 받았는지, 못 받았으면 `hourly` 의 FAIL 줄 그대로
+- 급상승 목록 받기(나라별 OK / FAIL 줄 그대로 · 다시 시도하지 않음)
 - `NEW_MONTH` 줄이 나왔으면 새 달 검색량이 들어온 것 (월간 정리 대상)
 - 쌓인 급상승 파일: 읽어 온 지난 파일 수, 오늘 올린 파일(나라·줄 수), 읽기에 실패한 파일
 - build 경고가 남았으면 그 목록

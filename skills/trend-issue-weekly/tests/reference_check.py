@@ -7,7 +7,7 @@
       --pool <keywords_input.tsv> --category 기술 \
       --gt-prev <12/15 급상승.json> --gt-now <12/16 급상승.json> \
       --notes <notes.json> --raw <raw 폴더> --reference <손으로 만든 data.json> \
-      [--ki ki.json] [--pf pf.json] [--hourly gt_hourly.json] [--out-dir 폴더]
+      [--ki ki.json] [--pf pf.json] [--out-dir 폴더]
 
 종료 코드 0 = 실물과 핵심 숫자가 모두 같다 · 1 = 하나라도 다르다
 """
@@ -53,7 +53,7 @@ def main():
     ap.add_argument("--decisions", help="에이전트 판정 흉내 (keep/drop/aliases/group)")
     ap.add_argument("--ki")
     ap.add_argument("--pf")
-    ap.add_argument("--hourly")
+    ap.add_argument("--hourly", help="(무시함) 시간별 관심도는 스킬에서 뺐다")
     ap.add_argument("--out-dir")
     a = ap.parse_args()
 
@@ -117,7 +117,7 @@ def main():
         r["site"] = KNOWN_FIX.get(r["site"], r["site"])
     out_dir = a.out_dir or tempfile.mkdtemp(prefix="weekly_ref_")
     page, data, st, warnings = buildmod.build(a.gt_now, notes, raw_dir=a.raw, pool=pool, ki_path=a.ki,
-                                              pf_path=a.pf, hourly_path=a.hourly)
+                                              pf_path=a.pf)
     os.makedirs(out_dir, exist_ok=True)
     open(os.path.join(out_dir, "page.html"), "w", encoding="utf-8").write(page)
     rows = []

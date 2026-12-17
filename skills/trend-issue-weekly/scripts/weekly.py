@@ -184,7 +184,6 @@ def cmd_plan(a):
         print("  cut   %-12s %-14s %-22s  %s" % (q["kind"], q["priority"], q["seed"], q["why"]))
     for s in res["skipped"]:
         print("  skip  %-20s  %s" % (s["seed"], s["why"]))
-    print("  hourly terms (선택 단계): %s" % ", ".join(res.get("hourly_terms") or []))
     print("%s plan mode=%s calls=%d lima~%d/%d cut=%d file=%s" % (
         "OK" if not res["pending_judgement"] else "WAIT", res["mode"], res["calls"], res["lima_estimate"],
         res.get("budget", 0), len(res.get("cut") or []), a.out))
@@ -249,7 +248,7 @@ def cmd_build(a):
             print("  warn  지난 판에서 화면 데이터를 못 찾음 · 이어 붙일 칸 없음")
     page, data, new_st, warnings = buildmod.build(
         a.gt, notes, prev_state=st, raw_dir=a.raw, pool=pool, ki_path=a.ki, pf_path=a.pf,
-        hourly_path=a.hourly, ref_paths=refs or None, source="trend_finder_only" if a.no_gt else "google_trends",
+        ref_paths=refs or None, source="trend_finder_only" if a.no_gt else "google_trends",
         carry=carry, ki_asof=a.ki_asof, pf_asof=a.pf_asof,
         selected=load_json(a.selected) if a.selected else None, plan_res=load_json(a.plan) if a.plan else None,
         watch_add=list(a.watch_add or []) + [x.strip() for x in (os.environ.get("WATCH_ADD") or "").split(",") if x.strip()],
@@ -263,8 +262,7 @@ def cmd_build(a):
         print("  warn  " + w)
     stale = [k for k, v in data["asof"].items() if not v["fresh"]]
     fresh = [k for k, v in data["asof"].items() if v["fresh"]]
-    print("  sections fresh=%s stale=%s hourly=%s" % (",".join(fresh) or "-", ",".join(stale) or "-",
-                                                     "곡선" if data.get("hourly") else "없음(막대로 대신)"))
+    print("  sections fresh=%s stale=%s" % (",".join(fresh) or "-", ",".join(stale) or "-"))
     if data.get("new_volume_month"):
         print("  NEW_MONTH 새 달 검색량이 들어옴: %s → %s (월간 정리 대상)" % (
             data["new_volume_month"]["from"] or "-", data["new_volume_month"]["to"]))
@@ -278,19 +276,10 @@ def cmd_build(a):
 
 
 def cmd_hourly(a):
-    from wklib import hourly as hourlymod
-    terms = list(a.term or [])
-    if a.from_plan:
-        terms += load_json(a.from_plan).get("hourly_terms") or []
-    if not terms:
-        fail(1, "검색어가 없음: --term 또는 --from-plan")
-    try:
-        path, data = hourlymod.fetch_hourly(terms, a.out, geo=a.geo, dom_out=a.dom_out)
-    except hourlymod.HourlyError as e:
-        fail(e.code, "HOURLY_SKIPPED %s · 이 칸은 건너뛰고 build 에 --hourly 를 주지 않는다 (막대로 대신 그림)" % e.reason)
-    print("OK hourly terms=%s points=%d %s~%s file=%s" % (",".join(data["series"]), len(data["times"]),
-                                                        data["times"][0], data["times"][-1], path))
-
+    """시간별 관심도는 스킬에서 뺐다. 구글 트렌드 탐색 화면(/explore)은 trends.google.com/robots.txt 가 자동 접근을
+    막은 주소라 읽지 않는다. 옛 프롬프트가 불러도 실패하지 않고 건너뛴다고만 알린다."""
+    print("SKIP hourly · 탐색 화면(/explore)은 trends.google.com robots.txt 가 막은 주소라 읽지 않는다. "
+          "페이지는 급상승 목록의 시작·끝 막대를 쓴다")
 
 def cmd_ref_candidates(a):
     """다른 나라 급상승에서 고를 후보: ① 이번 이슈와 같은 이름(합친 검색어·별칭 포함) ② 고객 분야 분류의 상위 검색어.
@@ -467,12 +456,12 @@ def main(argv=None):
     p.add_argument("--out", default="plan.json")
     p.set_defaults(fn=cmd_plan)
 
-    p = sp.add_parser("hourly")
-    p.add_argument("--term", action="append", help="검색어 (5개까지, 여러 번)")
-    p.add_argument("--from-plan", help="plan.json 의 hourly_terms 를 검색어로 쓴다")
-    p.add_argument("--geo", default="KR")
-    p.add_argument("--out", required=True)
-    p.add_argument("--dom-out", help="실패 사유 확인용으로 그려진 HTML 을 남길 곳")
+    p = sp.add_parser("hourly", help="(쓰지 않음) robots.txt 가 막은 화면이라 건너뛴다")
+    p.add_argument("--term", action="append")
+    p.add_argument("--from-plan")
+    p.add_argument("--geo")
+    p.add_argument("--out")
+    p.add_argument("--dom-out")
     p.set_defaults(fn=cmd_hourly)
 
     p = sp.add_parser("ref-candidates")
@@ -502,7 +491,6 @@ def main(argv=None):
     p.add_argument("--raw", default="raw")
     p.add_argument("--ki")
     p.add_argument("--pf")
-    p.add_argument("--hourly")
     p.add_argument("--ref", action="append", help="다른 나라 급상승: jp=path (여러 번)")
     p.add_argument("--out-dir", default="out")
     p.add_argument("--name", default="page.html")

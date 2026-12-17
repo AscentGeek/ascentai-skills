@@ -141,11 +141,9 @@ def plan(selected, rules, gl="kr", budget=None, settings=None, pool=None, watch=
             cut.append({"priority": q["priority"], "kind": q["kind"], "seed": q["seed"], "issue": q["issue"],
                         "why": "한도 %d리마를 넘음" % budget})
     seeds = [q for q in calls if q["kind"] == "trend_finder"]
-    names = [c["name"] for c in keep]
     return {"mode": "issues", "pending_judgement": pending, "budget": budget, "seeds": seeds,
             "others": [q for q in calls if q["kind"] != "trend_finder"], "calls_list": calls,
-            "cut": cut, "skipped": skipped, "calls": len(calls), "lima_estimate": spent,
-            "hourly_terms": names[:5]}
+            "cut": cut, "skipped": skipped, "calls": len(calls), "lima_estimate": spent}
 
 
 def plan_fallback(pool, rules, gl="kr"):

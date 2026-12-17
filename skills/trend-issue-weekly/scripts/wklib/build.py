@@ -8,7 +8,8 @@ notes.json 에서 받는다. notes 글에는 숫자를 직접 쓰지 않고 {자
   notes   에이전트가 쓴 판정·글 (references/notes.md)
   state   지난 기록 (state-extract 결과, 첫 주면 없음)
   raw     trend_finder 결과가 있는 폴더 (notes.issues[].tf 또는 tf_<id>.json)
-  선택    ki(keyword_info) · pf(path_finder) · hourly(시간별 관심도) · ref(다른 나라 급상승)
+  선택    ki(keyword_info) · pf(path_finder) · ref(다른 나라 급상승)
+  (시간별 관심도는 뺐다: 구글 트렌드 탐색 화면은 robots.txt 가 자동 접근을 막는다. 페이지는 급상승 시작·끝 막대를 쓴다)
 출력
   page.html · data.json · state.json(새 기록)
 """
@@ -369,7 +370,7 @@ CARRY_KEYS = {"base": ["base", "base_month", "demo"], "journey": ["journey"], "r
 # notes 에 없으면 지난 기록(state.settings)에서 가져오는 페이지 설정. 다음 실행의 plan 도 이 값을 쓴다
 # (기준 키워드 → keyword_info, journey_seed → path_finder).
 SETTINGS_KEYS = ["base_keywords", "demo_keyword", "journey_seed", "tile_base_keyword", "intents", "intents_scope",
-                 "own_domains", "hourly_terms"]
+                 "own_domains"]
 
 
 def _today():
@@ -464,11 +465,11 @@ def seen_of(gt, selected, plan_res, raw_dir, cap):
 
 
 # ---------- 전체 ----------
-def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None, pf_path=None, hourly_path=None,
+def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None, pf_path=None,
           ref_paths=None, defaults=None, template_path=None, source="google_trends", carry=None,
           ki_asof=None, pf_asof=None, selected=None, plan_res=None, watch_add=None, archive_dir=None):
     """carry: 지난 판 페이지의 화면 데이터(state.extract_page_data). 이번에 새로 받지 않은 칸
-    (시간별 관심도 · 원래 있던 수요 · 앞뒤 검색 · 다른 나라)을 그 기준일 그대로 이어 붙이고 '새로 받지 않음'으로 표시한다."""
+    (원래 있던 수요 · 앞뒤 검색 · 다른 나라)을 그 기준일 그대로 이어 붙이고 '새로 받지 않음'으로 표시한다."""
     d = _load(DEFAULTS)
     d.update(defaults or {})
     warnings = []
@@ -585,9 +586,6 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
             data["our_tf_total"] = len(items)
             data["top_sites"], data["own_link_items"] = sites_of(items, notes.get("own_domains") or [], d["sites_max"])
             data["own_domains"] = notes.get("own_domains") or []
-    if hourly_path:
-        data["hourly"] = _load(hourly_path)
-        data["asof"]["hourly"] = {"date": (data["hourly"].get("captured_at") or "")[:10] or _mdate(hourly_path), "fresh": True}
     vol_month, vols = st.get("last_volume_month"), st.get("volumes") or {}
     if ki_path:
         ki_rows = rows_of(_load(ki_path))
