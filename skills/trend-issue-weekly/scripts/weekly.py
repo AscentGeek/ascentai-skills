@@ -10,6 +10,10 @@
   build          페이지 HTML · data.json · 새 state.json 만들기
   pool-import    키워드 풀 TSV · 묶음 JSON → pool.json
   fetch-download MCP 응답(download_url)을 내려받아 sha256 확인 후 저장
+  archive-add    받은 급상승 목록을 data/gt/<나라>/<날짜>.csv 로 쌓기 (아티팩트에 딸린 자료 파일)
+  archive-list   다음 실행이 아티팩트에서 읽어 올 지난 파일 경로 (Artifact read 의 paths)
+  archive-collect Artifact read 가 저장한 파일들을 작업 폴더의 data/gt 로 모으기
+  archive-period 쌓인 파일에서 지난 기간(예: 지난주 월~일)의 급상승 목록을 다시 뽑기
 
 종료 코드: 0 성공 · 1 입력 오류 · 2 받기 실패(네트워크·HTTP) · 3 자료 없음/판정 대기 · 4 읽기 실패
 실패하면 stdout 첫 줄에 'FAIL <코드> <사유>' 한 줄을 쓴다.
@@ -22,6 +26,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from wklib import build as buildmod  # noqa: E402
+from wklib import archive as archmod  # noqa: E402
 from wklib import diff as diffmod  # noqa: E402
 from wklib import download as dlmod  # noqa: E402
 from wklib import gt as gtmod  # noqa: E402
@@ -247,7 +252,8 @@ def cmd_build(a):
         hourly_path=a.hourly, ref_paths=refs or None, source="trend_finder_only" if a.no_gt else "google_trends",
         carry=carry, ki_asof=a.ki_asof, pf_asof=a.pf_asof,
         selected=load_json(a.selected) if a.selected else None, plan_res=load_json(a.plan) if a.plan else None,
-        watch_add=list(a.watch_add or []) + [x.strip() for x in (os.environ.get("WATCH_ADD") or "").split(",") if x.strip()])
+        watch_add=list(a.watch_add or []) + [x.strip() for x in (os.environ.get("WATCH_ADD") or "").split(",") if x.strip()],
+        archive_dir=a.archive_dir)
     os.makedirs(a.out_dir, exist_ok=True)
     with open(os.path.join(a.out_dir, a.name), "w", encoding="utf-8") as f:
         f.write(page)
@@ -317,6 +323,76 @@ def cmd_ref_candidates(a):
         for r in same + field:
             print("  %-40s %-7s %s %s" % (r["kw"], r["bucket"], r["why"], (" | " + ", ".join(r.get("related", []))) if r.get("related") else ""))
     print("OK ref-candidates · 고른 것을 notes.ref 에 [원문, 한국어 뜻] 으로 적기")
+
+
+def cmd_archive_add(a):
+    for path in a.gt:
+        g = gtmod.load(path)
+        try:
+            rel, n = archmod.write_day(g, a.root, geo=a.geo if len(a.gt) == 1 and a.geo else None)
+        except ValueError as e:
+            fail(1, str(e))
+        print("OK archive %s rows=%d file=%s" % (rel, n, os.path.join(a.root, rel)))
+
+
+def cmd_archive_list(a):
+    st = state_of(a.state)
+    before = a.before or dt_today()
+    paths = []
+    for geo in a.geo or ["kr", "jp", "us"]:
+        paths += archmod.wanted(st.get("archive") or [], geo, before, a.days)
+    print(json.dumps(paths, ensure_ascii=False))
+    print("OK archive-list files=%d (Artifact read 의 paths 로 넘기기)" % len(paths), file=sys.stderr)
+
+
+def cmd_archive_collect(a):
+    import re
+    import shutil
+    n = 0
+    for dirpath, _, files in os.walk(a.src):
+        for f in files:
+            full = os.path.join(dirpath, f)
+            m = re.search(r"data/gt/([a-z]{2})/(\d{4}-\d{2}-\d{2})\.csv$", full.replace(os.sep, "/"))
+            if not m:
+                continue
+            dst = os.path.join(a.root, archmod.rel_path(m.group(1), m.group(2)))
+            if os.path.abspath(dst) == os.path.abspath(full):
+                n += 1
+                continue
+            if os.path.exists(dst) and not a.overwrite:
+                continue  # 이번 실행이 쓴 오늘 파일을 지난 판의 같은 날 파일로 덮지 않는다
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(full, dst)
+            n += 1
+    print("OK archive-collect files=%d root=%s" % (n, a.root))
+
+
+def cmd_archive_period(a):
+    import datetime as _dt
+    if a.last_week:
+        today = _dt.date.fromisoformat(a.today or dt_today())
+        mon = today - _dt.timedelta(days=today.weekday() + 7)
+        start, end = mon.isoformat(), (mon + _dt.timedelta(days=6)).isoformat()
+    else:
+        if not (a.start and a.end):
+            fail(1, "--from 과 --to (또는 --last-week) 가 필요")
+        start, end = a.start, a.end
+    days = archmod.load_days(a.root, a.geo)
+    if not days:
+        fail(3, "쌓인 파일이 없음: %s/data/gt/%s" % (a.root, a.geo.lower()))
+    res = archmod.period(days, start, end)
+    res["items"] = [dict(it, growth_pct=it.get("growth")) for it in res["items"]]
+    write_json(a.out, res)
+    cover = [d for d in res["files"]]
+    print("OK archive-period %s~%s rows=%d files=%d(%s~%s) file=%s" % (
+        start, end, res["count"], len(cover), cover[0] if cover else "-", cover[-1] if cover else "-", a.out))
+    if res.get("uncovered"):
+        print("  warn  쌓인 파일이 덮지 못한 날: %s — 그날 시작한 급상승은 빠졌을 수 있음" % ", ".join(res["uncovered"]))
+
+
+def dt_today():
+    import datetime as _dt
+    return _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9))).date().isoformat()
 
 
 def cmd_fetch_download(a):
@@ -434,10 +510,40 @@ def main(argv=None):
     p.add_argument("--carry-from", help="지난 판 페이지 HTML. 새로 받지 않은 칸을 기준일 그대로 이어 붙인다")
     p.add_argument("--ki-asof", help="keyword_info 를 받은 날 (YYYY-MM-DD, 없으면 파일 시각)")
     p.add_argument("--pf-asof", help="path_finder 를 받은 날")
+    p.add_argument("--archive-dir", help="쌓인 급상승 파일 폴더 (그 아래 data/gt/<나라>/<날짜>.csv). 최고 구간·창에서 밀려난 줄·쌓인 자료 칸")
     p.add_argument("--selected", help="이번 실행 select 결과 → 페이지의 '이번 실행이 본 자료' 칸")
     p.add_argument("--plan", help="이번 실행 plan 결과 → 조회한 씨앗과 받은 기록 수, 한도로 자른 것")
     p.add_argument("--watch-add", action="append", help="지켜볼 목록에 더할 말 (여러 번, 환경 변수 WATCH_ADD 쉼표 구분도 받음)")
     p.set_defaults(fn=cmd_build)
+
+    p = sp.add_parser("archive-add")
+    p.add_argument("--gt", action="append", required=True, help="fetch 가 받은 급상승 파일 (여러 번: 한국·일본·미국)")
+    p.add_argument("--root", required=True, help="쌓는 폴더 (그 아래 data/gt/<나라>/<날짜>.csv)")
+    p.add_argument("--geo")
+    p.set_defaults(fn=cmd_archive_add)
+
+    p = sp.add_parser("archive-list")
+    p.add_argument("--state", required=True)
+    p.add_argument("--geo", action="append", default=None)
+    p.add_argument("--days", type=int, default=35)
+    p.add_argument("--before", help="이 날짜보다 앞 파일만 (기본 오늘)")
+    p.set_defaults(fn=cmd_archive_list)
+
+    p = sp.add_parser("archive-collect")
+    p.add_argument("--src", required=True, help="Artifact read 가 파일을 저장한 폴더")
+    p.add_argument("--root", required=True)
+    p.add_argument("--overwrite", action="store_true")
+    p.set_defaults(fn=cmd_archive_collect)
+
+    p = sp.add_parser("archive-period")
+    p.add_argument("--root", required=True)
+    p.add_argument("--geo", default="kr")
+    p.add_argument("--from", dest="start")
+    p.add_argument("--to", dest="end")
+    p.add_argument("--last-week", action="store_true", help="지난주 월~일")
+    p.add_argument("--today", help="(시험용) 오늘 날짜")
+    p.add_argument("--out", required=True)
+    p.set_defaults(fn=cmd_archive_period)
 
     p = sp.add_parser("fetch-download")
     p.add_argument("--url", required=True, help="응답 download 블록의 browser_download_url")

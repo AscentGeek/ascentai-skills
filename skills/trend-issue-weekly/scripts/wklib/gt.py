@@ -127,6 +127,12 @@ def normalize_item(it):
     }
 
 
+def _geo_from_name(path):
+    import re
+    m = re.search(r"gt_(?:all_)?([a-z]{2})_", os.path.basename(path))
+    return m.group(1) if m else ""
+
+
 def load(path):
     """어느 모양이든 {captured_at, geo, count, items:[정규화된 항목]} 로."""
     with open(path, encoding="utf-8") as f:
@@ -134,7 +140,9 @@ def load(path):
     items = [normalize_item(x) for x in o.get("items", [])]
     return {
         "source": o.get("source", ""),
-        "geo": (o.get("geo") or "").upper(),
+        # 파일 맨 위에 나라가 없으면(초기 gt_trending 출력) 첫 줄의 나라, 그것도 없으면 파일 이름(gt_jp_…)
+        "geo": (o.get("geo") or next((x.get("geo") for x in o.get("items", []) if x.get("geo")), "")
+                or _geo_from_name(path)).upper(),
         "captured_at": o.get("captured_at", ""),
         "count": o.get("count", len(items)),
         "items": items,

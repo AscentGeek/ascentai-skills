@@ -785,5 +785,155 @@ class V4RenameWatchTest(unittest.TestCase):
             self.assertIn("네이버 버드", [c["seed"] for c in readj(os.path.join(t, "plan.json"))["seeds"]])
 
 
+class V5ArchiveTest(unittest.TestCase):
+    """5차: 급상승 목록을 하루 한 파일로 쌓고 다시 읽기"""
+
+    def setUp(self):
+        from wklib import archive
+        self.ar = archive
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = self.tmp.name
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def day(self, date, items, cap):
+        g = {"captured_at": cap, "geo": "KR", "items": [gtmod.normalize_item(dict(it)) for it in items]}
+        g["count"] = len(g["items"])
+        return self.ar.write_day(g, self.root, date=date)
+
+    def test_roundtrip_and_index(self):
+        now = gtmod.load(fx("gt_now_sample.json"))
+        rel, n = self.ar.write_day(now, self.root)
+        self.assertEqual((rel, n), ("data/gt/kr/2026-12-16.csv", 13))
+        back = self.ar.read_day(os.path.join(self.root, rel))
+        a = {i["keyword"]: i for i in now["items"]}
+        b = {i["keyword"]: i for i in back["items"]}
+        for k in ("노바", "meta nova", "별빛 콘서트"):
+            for f in ("start", "end", "active", "volume", "bucket", "growth", "related", "category_ids"):
+                self.assertEqual(a[k][f], b[k][f], (k, f))
+        self.assertEqual(back["captured_at"], now["captured_at"])
+        prev = gtmod.load(fx("gt_prev_sample.json"))        # 내보내기 모양: 평소 대비 없음
+        self.ar.write_day(prev, self.root, geo="kr")
+        self.assertIsNone(self.ar.read_day(os.path.join(self.root, "data/gt/kr/2026-12-15.csv"))["items"][0]["growth"])
+        idx = self.ar.scan(self.root)
+        self.assertEqual([(e["date"], e["rows"]) for e in idx], [("2026-12-15", 11), ("2026-12-16", 13)])
+        merged = self.ar.merge_index([{"date": "2026-12-01", "geo": "kr", "rows": 5, "path": "data/gt/kr/2026-12-01.csv"},
+                                      {"date": "2026-12-16", "geo": "kr", "rows": 1, "path": "x"}], idx)
+        self.assertEqual([(e["date"], e["rows"]) for e in merged], [("2026-12-01", 5), ("2026-12-15", 11), ("2026-12-16", 13)])
+        self.assertEqual(self.ar.wanted(merged, "kr", "2026-12-16", days=35),
+                         ["data/gt/kr/2026-12-01.csv", "data/gt/kr/2026-12-15.csv"])
+        # 같은 날 재실행은 덮어씀
+        self.ar.write_day(dict(now, items=now["items"][:2], count=2), self.root)
+        self.assertEqual(self.ar.scan(self.root)[-1]["rows"], 2)
+
+    def test_geo_detection(self):
+        with tempfile.TemporaryDirectory() as t:
+            p = os.path.join(t, "gt_jp_168h_20261216-1537.json")
+            with open(p, "w") as f:
+                json.dump({"captured_at": "2026-12-16T15:37+09:00", "items": [{"keyword": "a", "volume": 100}]}, f)
+            self.assertEqual(gtmod.load(p)["geo"], "JP")
+        with self.assertRaises(ValueError):
+            self.ar.write_day({"captured_at": "2026-12-16", "geo": "", "items": []}, self.root)
+
+    def test_history_pushed_vs_dropped(self):
+        row = lambda kw, start, vol, end="": {"keyword": kw, "start": start, "end": end, "active": not end, "volume": vol,
+                                              "related": [], "category_ids": [11]}
+        self.day("2026-12-15", [row("노바", "2026-12-09T07:30+09:00", 50000), row("노바 ai", "2026-12-14T09:00+09:00", 1000)],
+                 "2026-12-15T18:00+09:00")
+        days = self.ar.load_days(self.root, "kr")
+        cur = {"items": [gtmod.normalize_item(row("nova", "2026-12-15T10:00+09:00", 5000))]}
+        h = self.ar.history_for({"노바", "nova", "노바ai"}, days, cur, "2026-12-16T15:37+09:00")
+        self.assertEqual((h["peak"]["kw"], h["peak"]["bucket"], h["peak"]["in_current"]), ("노바", "5만+", False))
+        why = {g["kw"]: g["why"] for g in h["gone"]}
+        self.assertEqual(why["노바"], "창에서 밀려남")      # 12/09 07:30 < 창 시작 12/09 15:37
+        self.assertEqual(why["노바 ai"], "목록에서 빠짐")   # 창 안에서 시작했는데 없어짐
+
+    def test_build_fixes_fade_from_window(self):
+        prior = [{"name": "노바", "merged": ["노바", "nova"], "group": "경쟁", "verdict": "경쟁 출시",
+                  "bucket": "5만+", "volume": 50000, "active": True}]
+        old = copy.deepcopy(readj(fx("gt_now_sample.json")))
+        for it in old["items"]:
+            if it["keyword"] == "노바":
+                it["start"] = "2026-12-09T07:30+09:00"      # 12/16 창 시작(12/09 15:37)보다 앞
+        self.day("2026-12-15", old["items"], "2026-12-15T18:00+09:00")
+        cur = copy.deepcopy(readj(fx("gt_now_sample.json")))
+        cur["items"] = [it for it in cur["items"] if it["keyword"] != "노바"]
+        gp = os.path.join(self.root, "cur.json")
+        with open(gp, "w") as f:
+            json.dump(cur, f, ensure_ascii=False)
+        st = statemod.new_state(pool=pool())
+        statemod.add_week(st, {"start": "2026-12-08", "end": "2026-12-15", "issues": prior})
+        n = notes()
+        n["issues"] = [{"name": "노바", "gt": ["nova", "meta nova"], "group": "경쟁", "verdict": "경쟁 출시", "tf": None}]
+        # 쌓인 자료 없이: 2만+ < 5만+ → 잦아듦 (오판)
+        _, d0, _, _ = buildmod.build(gp, n, prev_state=st, raw_dir=FX)
+        self.assertEqual(d0["issues"][0]["status"], "잦아듦")
+        # 쌓인 자료로: 큰 줄이 창에서 밀려난 것 → 계속 + 설명, 최고 구간은 5만+
+        page, d, st2, _ = buildmod.build(gp, n, prev_state=st, raw_dir=FX, archive_dir=self.root)
+        i = d["issues"][0]
+        self.assertEqual(i["status"], "계속")
+        self.assertIn("7일 창에서 밀려나", i["status_note"])
+        self.assertEqual(i["history"]["peak"]["bucket"], "5만+")
+        self.assertEqual([e["date"] for e in st2["archive"]], ["2026-12-15"])
+        self.assertIn("쌓인 자료", page)
+        self.assertEqual(statemod.extract(page)["archive"], st2["archive"])
+
+    def test_gone_issue_marked_window(self):
+        prior = [{"name": "옛이슈", "merged": ["옛이슈"], "group": "경쟁", "bucket": "1만+", "volume": 10000, "active": False}]
+        self.day("2026-12-15", [{"keyword": "옛이슈", "start": "2026-12-08T10:00+09:00", "end": "2026-12-08T20:00+09:00",
+                                  "active": False, "volume": 10000, "related": [], "category_ids": []}], "2026-12-15T09:00+09:00")
+        st = statemod.new_state(pool=pool())
+        statemod.add_week(st, {"start": "2026-12-08", "end": "2026-12-15", "issues": prior})
+        _, d, _, _ = buildmod.build(fx("gt_now_sample.json"), notes(), prev_state=st, raw_dir=FX, archive_dir=self.root)
+        g = [x for x in d["compare"]["gone"] if x["name"] == "옛이슈"][0]
+        self.assertIn("7일 창에서 밀려남", g["why"])
+
+    def test_period_and_coverage(self):
+        row = lambda kw, start, vol, end="": {"keyword": kw, "start": start, "end": end, "active": not end, "volume": vol,
+                                              "related": [kw], "category_ids": [11]}
+        self.day("2026-12-15", [row("a", "2026-12-14T10:00+09:00", 1000), row("b", "2026-12-09T10:00+09:00", 500)],
+                 "2026-12-15T09:00+09:00")
+        self.day("2026-12-16", [row("a", "2026-12-14T10:00+09:00", 5000, "2026-12-15T20:00+09:00"),
+                                row("c", "2026-12-16T01:00+09:00", 200)], "2026-12-16T09:00+09:00")
+        p = self.ar.period(self.ar.load_days(self.root, "kr"), "2026-12-14", "2026-12-16")
+        a = {i["keyword"]: i for i in p["items"]}
+        self.assertEqual(sorted(a), ["a", "c"])
+        self.assertEqual((a["a"]["volume"], a["a"]["end"], a["a"]["first_seen"], a["a"]["last_seen"]),
+                         (5000, "2026-12-15T20:00+09:00", "2026-12-15", "2026-12-16"))
+        self.assertEqual(p["uncovered"], [])
+        self.assertEqual(self.ar.coverage_gaps(["2026-12-15"], "2026-12-01", "2026-12-09"),
+                         ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"])
+
+    def test_cli_archive_flow(self):
+        r = subprocess.run([sys.executable, CLI, "archive-add", "--gt", fx("gt_now_sample.json"), "--gt", fx("gt_prev_sample.json"),
+                            "--root", self.root], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        st = statemod.new_state()
+        st["archive"] = self.ar.scan(self.root)
+        sp = os.path.join(self.root, "state.json")
+        with open(sp, "w") as f:
+            json.dump(st, f)
+        r = subprocess.run([sys.executable, CLI, "archive-list", "--state", sp, "--geo", "kr", "--before", "2026-12-17"],
+                           capture_output=True, text=True)
+        self.assertEqual(json.loads(r.stdout), ["data/gt/kr/2026-12-15.csv", "data/gt/kr/2026-12-16.csv"])
+        # Artifact read 가 다른 폴더에 저장한 것을 작업 폴더로 모은다 (이미 있는 오늘 파일은 덮지 않음)
+        src = os.path.join(self.root, "readback", "abc")
+        os.makedirs(os.path.join(src, "data/gt/kr"))
+        with open(os.path.join(src, "data/gt/kr/2026-12-01.csv"), "w") as f:
+            f.write(",".join(self.ar.COLUMNS) + "\n")
+        dst = os.path.join(self.root, "site")
+        r = subprocess.run([sys.executable, CLI, "archive-collect", "--src", os.path.join(self.root, "readback"), "--root", dst],
+                           capture_output=True, text=True)
+        self.assertTrue(os.path.exists(os.path.join(dst, "data/gt/kr/2026-12-01.csv")), r.stdout + r.stderr)
+        r = subprocess.run([sys.executable, CLI, "archive-period", "--root", self.root, "--geo", "kr", "--last-week",
+                            "--today", "2026-12-17", "--out", os.path.join(self.root, "lw.json")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        lw = readj(os.path.join(self.root, "lw.json"))
+        self.assertEqual(lw["period"], ["2026-12-07", "2026-12-13"])
+        self.assertIn("noVa".lower(), [i["keyword"] for i in lw["items"]])   # 12/10 시작 nova
+        self.assertEqual(gtmod.load(os.path.join(self.root, "lw.json"))["count"], lw["count"])   # select 에 그대로 넣을 수 있다
+
+
 if __name__ == "__main__":
     unittest.main()

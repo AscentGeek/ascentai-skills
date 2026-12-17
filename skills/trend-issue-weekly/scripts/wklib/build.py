@@ -20,6 +20,7 @@ import os
 import re
 import urllib.parse
 
+from . import archive as archmod
 from . import diff as diffmod
 from . import state as statemod
 from .gt import load as load_gt
@@ -465,7 +466,7 @@ def seen_of(gt, selected, plan_res, raw_dir, cap):
 # ---------- 전체 ----------
 def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None, pf_path=None, hourly_path=None,
           ref_paths=None, defaults=None, template_path=None, source="google_trends", carry=None,
-          ki_asof=None, pf_asof=None, selected=None, plan_res=None, watch_add=None):
+          ki_asof=None, pf_asof=None, selected=None, plan_res=None, watch_add=None, archive_dir=None):
     """carry: 지난 판 페이지의 화면 데이터(state.extract_page_data). 이번에 새로 받지 않은 칸
     (시간별 관심도 · 원래 있던 수요 · 앞뒤 검색 · 다른 나라)을 그 기준일 그대로 이어 붙이고 '새로 받지 않음'으로 표시한다."""
     d = _load(DEFAULTS)
@@ -522,6 +523,37 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
     compared, gone = diffmod.compare(pw["issues"] if pw else None, issues, aliases)
     for i, c in zip(issues, compared):
         i["status"], i["prev"], i["change"] = c["status"], c["prev"], c["change"]
+    # 쌓인 급상승 파일: 이슈의 최고 구간과, 이번 목록에 없는 지난 줄이 끝난 것인지 7일 창에서 밀려난 것인지
+    days = {}
+    if archive_dir:
+        today = (cap or "")[:10]
+        days = {d: v for d, v in archmod.load_days(archive_dir, gt.get("geo") or data_geo(notes)).items() if d < today}
+
+    def _keys(x):
+        ks = set(compact(q) for q in [x.get("name"), x.get("google_name")] + list(x.get("merged") or []) if q)
+        for g in aliases:
+            if ks & set(compact(y) for y in g):
+                ks |= set(compact(y) for y in g)
+        return ks
+    if days:
+        for i in issues:
+            i["history"] = archmod.history_for(_keys(i), days, gt, cap)
+            h = i["history"]
+            pushed = [g for g in (h or {}).get("gone") or [] if g["why"] == archmod.WINDOW_PUSHED]
+            prevv = (i.get("prev") or {}).get("volume")
+            # 잦아듦 오판 고침: 구간이 준 까닭이 지난 큰 줄이 7일 창에서 밀려난 것뿐이면, 아직 진행 중인 이슈는 '계속'
+            if i.get("status") == diffmod.FADE and i.get("change") == "down" and i.get("active") and prevv and \
+                    any((g["volume"] or 0) >= prevv for g in pushed):
+                g0 = max(pushed, key=lambda g: g["volume"] or 0)
+                i["status"], i["change"] = diffmod.CONT, "window"
+                i["status_note"] = "지난주 큰 줄('%s', %s 시작, %s)이 7일 창에서 밀려나 이번 목록 값이 작게 보임 · 쌓인 자료의 최고 구간 %s" % (
+                    g0["kw"], (g0["start"] or "")[5:16].replace("T", " "), g0["bucket"], h["peak"]["bucket"])
+        for g in gone:
+            h = archmod.history_for(_keys(g), days, gt, cap)
+            if h and any(x["why"] == archmod.WINDOW_PUSHED for x in h["gone"]) and \
+                    not any(x["why"] == archmod.LIST_DROPPED for x in h["gone"]):
+                g["gone_why"] = "7일 창에서 밀려남 (끝났다는 뜻은 아님)"
+        compared = issues
     dsum = diffmod.summary(compared, gone) if pw else None
 
     our = next((i for i in issues if i["group"] == "우리" and (i["tf_loaded"] or i["in_gt"])), None) or \
@@ -533,7 +565,8 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
         "quiet": not issues, "our_missing": not any(i["tier"] == "우리" for i in issues),
         "compare": {"first": pw is None, "prev_week": [pw["start"], pw["end"]] if pw else None,
                     "summary": dsum, "gone": [{"name": g.get("name"), "bucket": g.get("bucket"),
-                                               "verdict": g.get("verdict"), "group": g.get("group")} for g in gone]},
+                                               "verdict": g.get("verdict"), "group": g.get("group"),
+                                               "why": g.get("gone_why", "")} for g in gone]},
         "diff_summary": dsum, "asof": {}, "footnote": notes.get("footnote", ""),
         "quiet_note": notes.get("quiet_note", ""),
     }
@@ -635,6 +668,10 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
     st["last_volume_month"], st["volumes"] = vol_month, vols
     statemod.add_week(st, {"start": week[0], "end": week[1], "captured_at": cap, "gt_total": gt["count"],
                            "source": source, "issues": issues})
+    if archive_dir:
+        st["archive"] = archmod.merge_index(st.get("archive"), archmod.scan(archive_dir))
+    today_files = set(e["path"] for e in archmod.scan(archive_dir) if e["date"] == (cap or "")[:10]) if archive_dir else set()
+    data["archive"] = [dict(e, new=e["path"] in today_files) for e in st.get("archive") or []]
     st["updated_at"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     data["pool_view"] = pool_view(pool, issues, st)
     data["pool_added"] = added
@@ -650,6 +687,10 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
     page = page.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"), 1)
     page = statemod.embed(page, st)
     return page, data, st, warnings
+
+
+def data_geo(notes):
+    return (notes.get("market") or "kr").upper()
 
 
 def cfg_has_gt(notes, name):

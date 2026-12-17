@@ -51,6 +51,22 @@ $W state-extract --page "$WORK/prev.html" --out "$WORK/state.json"
 # OK state v2 weeks=N pool=M last=YYYY-MM-DD ...
 ```
 
+3. **쌓인 급상승 파일을 읽어 온다.** 페이지에는 실행마다 받은 급상승 목록이 `data/gt/<나라>/<날짜>.csv` 로 딸려 있다
+   (구글 트렌드는 지난주를 다시 보여 주지 않으므로 이것이 유일한 지난 목록이다).
+
+```bash
+$W archive-list --state "$WORK/state.json" --days 35 > "$WORK/archive_paths.json"   # 읽을 경로 목록
+```
+
+   Artifact 도구 `action: "read"`, `url` = `ARTIFACT_URL`, `paths` = 위 JSON 목록(한 번에 256개까지)으로 읽는다.
+   결과에 파일마다 저장된 곳이 나온다(기본 폴더, 승인 없이 저장됨). 그 폴더를 넘겨 작업 폴더로 모은다:
+
+```bash
+$W archive-collect --src "<Artifact read 가 저장한 폴더>" --root "$WORK/site"
+```
+
+   첫 주이거나 목록이 비면 건너뛴다. 읽기에 실패한 파일은 실행 결과에 적고 계속한다(그 날짜만 빠진다).
+
 - `FAIL 3 페이지에 <pre id="state"> 가 없음` → 그 주소가 이 페이지가 맞는지 확인한다. 맞는데도
   없으면 **멈추고 알린다**(기록을 잃은 채 새로 시작하지 않는다).
 - 첫 주(`ARTIFACT_URL` 없음)는 이 단계를 건너뛰고, 아래 명령에서 `--state` 대신
@@ -70,6 +86,8 @@ $W fetch --geo "$GEO" --out-dir "$WORK/raw"          # 한 번만. 되풀이하�
 GT=$(ls -t "$WORK"/raw/gt_$(echo $GEO | tr A-Z a-z)_168h_*.json | head -1)
 # 다른 나라(참고) 칸: 일본·미국 목록도 매 실행 받는다 (나라마다 한 번씩, 실패하면 그 나라만 건너뜀)
 $W fetch --geo JP --out-dir "$WORK/raw"; $W fetch --geo US --out-dir "$WORK/raw"
+# 오늘 받은 목록을 하루 한 파일로 쌓는다 (같은 날 재실행은 덮어씀). 받은 나라만.
+$W archive-add $(for f in "$WORK"/raw/gt_*_168h_*.json; do echo --gt "$f"; done) --root "$WORK/site"
 $W select --gt "$GT" $STATE_OR_POOL --out "$WORK/selected.json"
 ```
 
@@ -239,7 +257,7 @@ $W build --gt "$GT" --notes "$WORK/notes.json" $STATE_OR_POOL --raw "$R" \
   $( [ -f "$R/hourly.json" ] && echo --hourly "$R/hourly.json" ) \
   $(for f in "$R"/gt_jp_168h_*.json; do [ -f "$f" ] && echo --ref jp="$f"; done | tail -1) \
   $(for f in "$R"/gt_us_168h_*.json; do [ -f "$f" ] && echo --ref us="$f"; done | tail -1) \
-  --carry-from "$WORK/prev.html" --out-dir "$WORK/out" --name page.html   # 첫 주는 --carry-from 없이
+  --archive-dir "$WORK/site" --carry-from "$WORK/prev.html" --out-dir "$WORK/out" --name page.html   # 첫 주는 --carry-from 없이
 # 구글 트렌드가 막힌 주: --gt "$GT" 대신 --no-gt
 ```
 
@@ -248,6 +266,10 @@ $W build --gt "$GT" --notes "$WORK/notes.json" $STATE_OR_POOL --raw "$R" \
   한다 — build 의 `sections fresh=… stale=…` 줄로 확인한다.
 - 월 검색량은 월 자료라 값이 그대로여도 "확인한 날"은 오늘, 자료의 기준 달은 따로 보인다. 새 달이 들어오면
   `NEW_MONTH` 줄이 나오고 기록의 `last_volume_month` 가 바뀐다.
+- **쌓인 자료로 고치는 것**: 지난 파일에 있던 줄이 이번 목록에 없으면, 시작 시각이 이번 7일 창의 시작보다 앞이면
+  "창에서 밀려남"(끝났다는 뜻 아님), 아니면 "목록에서 빠짐"으로 이슈 카드에 나온다. 아직 진행 중인 이슈의 구간이 준
+  까닭이 큰 줄이 창에서 밀려난 것뿐이면 "잦아듦" 대신 "계속"과 설명을 붙인다. 이슈의 최고 구간은 쌓인 파일 전체에서
+  가져온다. 지난주 이슈가 이번 목록에 없는데 창에서 밀려난 것이면 "사라짐" 옆에 그 이유가 붙는다.
 - 시간별 곡선은 옮기지 않는다. 이번 실행에서 못 받았으면 "언제 떠서 언제 식었나" 막대가 그 자리에 나온다.
 - 지켜볼 목록: `WATCH_ADD` 가 있으면 build 가 환경 변수에서 읽어 기록에 더한다 (상한을 넘으면 경고). notes 의
   `watch_add` · `watch_remove` 로도 넣고 뺀다. 목록의 말은 급상승 여부와 이슈 기록 수가 한 줄씩 나온다.
@@ -266,10 +288,34 @@ $W build --gt "$GT" --notes "$WORK/notes.json" $STATE_OR_POOL --raw "$R" \
   읽지 않은 판에는 게시가 거절된다. 그 사이 판이 바뀌었으면 그 판에서 state 를 다시 꺼내 (가)부터 다시 한다.
 - Artifact 도구로 `$WORK/out/page.html` 을 게시한다. **`url` 에 `ARTIFACT_URL` 을 넣어 같은 주소를
   갱신한다.** 새 주소로 올리면 다음 주가 기록을 못 찾는다.
+- 같은 게시에 **오늘 쌓은 급상승 파일을 `files` 맵으로 함께 올린다.** 키는 페이지에서 쓰는 경로, 값은 작업 폴더의 파일:
+
+```json
+{"data/gt/kr/2026-12-17.csv": "<WORK>/site/data/gt/kr/2026-12-17.csv",
+ "data/gt/jp/2026-12-17.csv": "<WORK>/site/data/gt/jp/2026-12-17.csv",
+ "data/gt/us/2026-12-17.csv": "<WORK>/site/data/gt/us/2026-12-17.csv"}
+```
+
+  오늘 날짜 파일만 보낸다. 보내지 않은 지난 파일은 그대로 남는다(같은 날 재실행은 그 날짜 파일을 덮어씀).
+  작업 폴더가 `TMPDIR` 아래라 출처 경로가 허용되지 않으면, 게시 전에 그 파일들을 허용된 폴더(작업 폴더 안 scratchpad 등)로 복사해
+  그 경로를 쓴다. 한도: 텍스트 파일 하나 16MB, 한 판에 파일 511개·256MB (하루 세 나라면 약 170일). 오래된 파일을 지울 때는
+  그 경로를 `null` 로 보낸다.
 - 첫 주는 `url` 없이 새로 게시하고, 받은 주소를 실행 결과 맨 위에 적는다 — 예약 작업의
   `ARTIFACT_URL` 에 넣어야 한다.
 - 게시가 충돌로 거절되면(다른 곳에서 고친 판이 있음) 돌려받은 판에서 state 를 다시 꺼내
   (가)부터 다시 한다. `force` 로 덮어쓰지 않는다.
+
+## 지난 기간 다시 뽑기 (월간 정리 재료)
+
+```bash
+$W archive-list --state "$WORK/state.json" --days 40 > "$WORK/archive_paths.json"   # → Artifact read(paths) → archive-collect
+$W archive-period --root "$WORK/site" --geo kr --last-week --out "$WORK/lastweek.json"     # 지난주 월~일
+$W archive-period --root "$WORK/site" --geo kr --from 2026-12-01 --to 2026-12-31 --out "$WORK/dec.json"
+```
+
+그 기간에 시작한 줄을 모아 한 목록으로 만든다(같은 줄은 가장 큰 구간과 마지막 끝 시각으로). 결과는 급상승 목록과 같은 모양이라
+`select --gt` · `build --gt` 에 그대로 넣을 수 있다. 쌓인 파일이 덮지 못한 날은 `warn` 으로 나온다(파일 하나는 받은 날부터
+7일 앞까지를 덮는다).
 
 ## 끝나면 남길 것 (실행 결과)
 
@@ -278,4 +324,5 @@ $W build --gt "$GT" --notes "$WORK/notes.json" $STATE_OR_POOL --raw "$R" \
 - 쓴 호출 수와 리마(응답의 `cost_detail.total_cost` 합), plan 의 `cut`(한도로 빠진 것)
 - 시간별 관심도를 받았는지, 못 받았으면 `hourly` 의 FAIL 줄 그대로
 - `NEW_MONTH` 줄이 나왔으면 새 달 검색량이 들어온 것 (월간 정리 대상)
+- 쌓인 급상승 파일: 읽어 온 지난 파일 수, 오늘 올린 파일(나라·줄 수), 읽기에 실패한 파일
 - build 경고가 남았으면 그 목록
