@@ -43,6 +43,8 @@
 | `field` | | 고객 분야 `{"name", "gt_categories": [번호]}` (기록에 남음) |
 | `quiet_note` | | 우리 이슈가 없거나 조용한 주일 때 그 칸에 쓸 한두 문장 |
 | `footnote` | | 페이지 맨 아래 한 줄 (가상 사례 표시 등) |
+| `category_drop` | | 카테고리 칸(고객 분야 급상승)에서 뺄 줄 `[{"name", "why"}]` 또는 이름 목록. 뺀 줄과 이유는 "이번 실행이 본 자료"에 남는다 |
+| `category_feed_max` | | 카테고리 칸에 보여 줄 급상승 수 (기본 5) |
 | `watch_add` · `watch_remove` | | 지켜볼 목록에 넣고 뺄 말 (`watch_add` 는 문자열 또는 `{"term", "why"}`) |
 
 `base_keywords` · `demo_keyword` · `journey_seed` · `tile_base_keyword` · `intents` · `own_domains` 는 한 번 적으면

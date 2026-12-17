@@ -93,10 +93,10 @@ def gone_since_yesterday(yday_record, today_issues, keys_of, days, gt, captured_
     return out
 
 
-def headline(brand, issues):
+def headline(brand, issues, feed=()):
     """오늘 한 줄: 우리 브랜드·제품에 직접 걸린 이슈가 있는지부터."""
     direct = [i for i in issues if i["tier_daily"] == DIRECT]
-    cat = [i for i in issues if i["tier_daily"] == CATEGORY]
+    cat = [i for i in issues if i["tier_daily"] == CATEGORY] + list(feed or [])
     look = [i for i in issues if i["tier_daily"] == LOOK]
     who = brand or "우리 브랜드"
     if direct:
@@ -141,6 +141,7 @@ def record_of(data, plan_res=None):
                        "tf_checked": w.get("tf_checked") or (data.get("date") if w.get("tf_count") is not None else None)}
                       for w in data.get("watch") or []],
             "gone": data.get("gone_daily") or [], "calls": calls,
+            "category_feed": [dict(r, tier=CATEGORY, feed=True) for r in data.get("category_feed") or []],
             "lima": (plan_res or {}).get("lima_estimate"), "reused": (plan_res or {}).get("reuse") or []}
 
 
@@ -149,3 +150,61 @@ def find_in_record(record, keys, keys_of):
         if keys_of(p) & keys:
             return p
     return None
+
+
+# ---------- 카테고리 칸: 고객 분야(구글 분류)의 그날 급상승 (조회 없음) ----------
+def category_feed(gt, rules, field_cats, exclude_words, taken_keys, drops, yday_gt, captured_at, cap=5):
+    """풀 키워드에 걸리지 않아도, 그날 고객 분야 분류에서 큰 급상승을 검색 수 구간 큰 순으로.
+    trend_finder 를 부르지 않는다 — 급상승 목록 값(검색어 · 구간 · 시작·끝 · 묶인 검색어)과 어제 대비만.
+    taken_keys: 이미 직접 관련·살펴볼 만한 것·카테고리 이슈로 있는 말 (그쪽에만 둔다)
+    drops: 에이전트 판정으로 뺄 이름 {compact 이름: 이유}
+    돌려줌: (보여 줄 줄, 뺀 줄[{name, why}])"""
+    import re
+    from . import select as selmod
+    if not field_cats:
+        return [], []
+    items = gt["items"]
+    groups = selmod.cluster(items, rules)
+    rows, dropped = [], []
+    for g in groups:
+        members = [items[j] for j in g]
+        cats = set(c for it in members for c in it["category_ids"])
+        if not cats & set(field_cats):
+            continue
+        main = members[0]
+        keys = set(compact(it["keyword"]) for it in members)
+        name = main["keyword"]
+        if keys & taken_keys:
+            continue
+        related = []
+        for it in members:
+            for q in [it["keyword"]] + it["related"]:
+                if q not in related and q != name:
+                    related.append(q)
+        why = ""
+        hit = next((d for k, d in drops.items() if k in keys), None)
+        if hit is not None:
+            why = "에이전트 판정으로 뺌" + (": " + hit if hit else "")
+        else:
+            blob = " ".join(compact(t) for t in [name] + related)
+            ex = next((w for w in exclude_words if compact(w) and compact(w) in blob), None)
+            if ex:
+                why = "빼는 말 '%s'" % ex
+            else:
+                for pat in rules["noise"].get("patterns", []):
+                    if re.search(pat, name, flags=re.I):
+                        why = "잡음 패턴 '%s'" % pat
+                        break
+        row = {"name": name, "merged": [it["keyword"] for it in members], "bucket": main["bucket"], "volume": main["volume"],
+               "growth": main.get("growth"), "start": main["start"], "end": main["end"], "active": main["active"],
+               "related": related[:6], "category_ids": sorted(cats)}
+        if why:
+            dropped.append({"name": name, "bucket": main["bucket"], "why": why})
+            continue
+        row["dod"] = day_over_day(keys, gt, yday_gt, captured_at)
+        rows.append(row)
+    rows.sort(key=lambda r: (-(r["volume"] or 0), not r["active"], r["start"] or ""))
+    over = rows[cap:]
+    for r in over:
+        dropped.append({"name": r["name"], "bucket": r["bucket"], "why": "카테고리 칸 상한(%d건) 밖" % cap})
+    return rows[:cap], dropped

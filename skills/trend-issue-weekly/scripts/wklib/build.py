@@ -567,6 +567,24 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
         i["dod"] = dailymod.day_over_day(_keys(i), gt, days.get(yday) if yday else None, cap) if gt["items"] else \
             {"status": None, "label": dailymod.NO_YESTERDAY}
     gone_daily = dailymod.gone_since_yesterday(yday_record, issues, _keys, days, gt, cap)
+    # 카테고리 칸: 고객 분야 분류의 그날 급상승 (조회 없이 급상승 목록 값만). 이슈로 있는 말은 그쪽에만 둔다.
+    feed, feed_dropped = [], []
+    if mode == "daily" and gt["items"]:
+        with open(os.path.join(HERE, "config", "select_rules.json"), encoding="utf-8") as f:
+            rules = json.load(f)
+        taken = set()
+        for i in issues:
+            taken |= _keys(i)
+        drops = {}
+        for x in notes.get("category_drop") or []:
+            if isinstance(x, str):
+                drops[compact(x)] = ""
+            else:
+                drops[compact(x.get("name", ""))] = x.get("why", "")
+        field_cats = [int(c) for c in (st.get("field") or {}).get("gt_categories") or []]
+        feed, feed_dropped = dailymod.category_feed(
+            gt, rules, field_cats, ex_words, taken, drops, days.get(yday) if yday else None, cap,
+            cap=int(notes.get("category_feed_max") or d.get("category_feed_max", 5)))
     # 가볍게 돌기: 오늘 이슈 기록을 받지 않은 이슈는 어제 브리핑에 같은 이슈의 기록이 있으면 '어제 확인'으로 옮긴다
     for i in issues:
         if i.get("tf_loaded"):
@@ -594,6 +612,8 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
         "diff_summary": dsum, "asof": {}, "footnote": notes.get("footnote", ""),
         "quiet_note": notes.get("quiet_note", ""),
         "mode": mode, "date": today, "yesterday": yday, "gone_daily": gone_daily,
+        "category_feed": feed, "category_feed_dropped": feed_dropped,
+        "field": dict(st.get("field") or {}),
     }
     if our:
         items = our["_tf_all"] if notes.get("intents_scope", d["intents_scope"]) == "all" else \
@@ -678,7 +698,7 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
         i["line"] = fill(i["line"], ctx, warnings, "issues[%s].line" % i["name"])
         i["why"] = fill(i["why"], ctx, warnings, "issues[%s].why" % i["name"])
     data["lead"] = fill(notes.get("lead"), ctx, warnings, "lead") or auto_lead(data)
-    data["headline"] = dailymod.headline(data["brand"], issues)
+    data["headline"] = dailymod.headline(data["brand"], issues, feed)
     data["lead_note"] = fill(notes.get("lead"), ctx, warnings, "lead") if notes.get("lead") else ""
     data["quiet_note"] = fill(data["quiet_note"], ctx, warnings, "quiet_note")
     data["todos"] = [{"t": fill(t["t"], ctx, warnings, "todos.t"), "b": fill(t.get("b", ""), ctx, warnings, "todos.b")}

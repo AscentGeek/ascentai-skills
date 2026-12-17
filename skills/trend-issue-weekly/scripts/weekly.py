@@ -327,6 +327,10 @@ def cmd_build(a):
     write_json(os.path.join(a.out_dir, "state.json"), new_st)
     for w in warnings:
         print("  warn  " + w)
+    for r in data.get("category_feed") or []:
+        print("  category  %-28s %-6s %s | %s" % (r["name"], r["bucket"], (r.get("dod") or {}).get("label", ""), ", ".join(r["related"][:3])))
+    for r in data.get("category_feed_dropped") or []:
+        print("  category-drop  %-24s %-6s %s" % (r["name"], r["bucket"], r["why"]))
     stale = [k for k, v in data["asof"].items() if not v["fresh"]]
     fresh = [k for k, v in data["asof"].items() if v["fresh"]]
     print("  sections fresh=%s stale=%s" % (",".join(fresh) or "-", ",".join(stale) or "-"))

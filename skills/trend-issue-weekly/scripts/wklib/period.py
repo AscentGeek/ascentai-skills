@@ -47,7 +47,8 @@ def aggregate(records, days):
     """매일 기록 → 기간 이슈 목록 (같은 이슈는 이름·합친 검색어가 겹치면 하나로)."""
     groups = []   # [{"keys": set, "rows": [(date, issue)]}]
     for date in sorted(records):
-        for i in records[date].get("issues") or []:
+        # 이슈 + 카테고리 칸(조회 없이 보여 준 고객 분야 급상승)
+        for i in list(records[date].get("issues") or []) + list(records[date].get("category_feed") or []):
             ks = _keys(i)
             g = next((g for g in groups if g["keys"] & ks), None)
             if g is None:

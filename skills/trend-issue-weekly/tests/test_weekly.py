@@ -1324,5 +1324,92 @@ class V11PeriodTest(unittest.TestCase):
         self.assertIn("직접 걸린 이슈는 없었어요", d["period"]["headline"])
 
 
+class V12CategoryFeedTest(unittest.TestCase):
+    """12차: 카테고리 칸 — 고객 분야 분류의 그날 급상승을 조회 없이"""
+
+    def setUp(self):
+        from wklib import archive
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = self.tmp.name
+        archive.write_day(gtmod.load(fx("gt_prev_sample.json")), self.root, geo="kr")
+        archive.write_day(gtmod.load(fx("gt_now_sample.json")), self.root)
+        self.st = statemod.new_state(brand="하늘 AI", pool=pool())
+        self.st["field"] = {"name": "엔터테인먼트", "gt_categories": [4]}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def notes_(self, **kw):
+        n = notes()
+        n["issues"] = [{"name": "하늘 ai", "gt": ["하늘 ai"], "group": "우리", "verdict": "직접", "tf": None},
+                       {"name": "별빛 콘서트", "gt": ["별빛 콘서트"], "group": "경쟁", "verdict": "지켜봄", "tf": None,
+                        "line": "경쟁 이름과 겹쳐 살펴봄"}]
+        n.update(kw)
+        return n
+
+    def build(self, n, st=None):
+        return buildmod.build(fx("gt_now_sample.json"), n, prev_state=st or self.st, raw_dir=FX, archive_dir=self.root, mode="daily")
+
+    def test_feed_rows(self):
+        page, d, st, w = self.build(self.notes_())
+        names = [r["name"] for r in d["category_feed"]]
+        self.assertEqual(names, ["미스터트롯"])                 # 별빛 콘서트 는 살펴볼 만한 것에만
+        r = d["category_feed"][0]
+        self.assertEqual((r["bucket"], r["active"]), ("2만+", True))
+        self.assertEqual(r["dod"]["status"], "새로 뜸")          # 12/15 목록에 없었음
+        self.assertIn("카테고리 이슈 1건", d["headline"])
+        rec = readj(os.path.join(self.root, "data/daily/2026-12-16.json"))
+        self.assertEqual([x["name"] for x in rec["category_feed"]], ["미스터트롯"])
+        self.assertTrue(rec["category_feed"][0]["feed"])
+        self.assertEqual(rec["category_feed"][0]["tier"], "카테고리")
+
+    def test_drops_logged(self):
+        st = copy.deepcopy(self.st)
+        statemod.merge_exclude(st, [{"word": "트롯", "why": "분야와 무관"}])
+        page, d, _, _ = self.build(self.notes_(), st)
+        self.assertEqual(d["category_feed"], [])
+        self.assertEqual(d["category_feed_dropped"][0]["why"], "빼는 말 '트롯'")
+        page2, d2, _, _ = self.build(self.notes_(category_drop=[{"name": "미스터트롯", "why": "방송 프로그램"}]))
+        self.assertEqual(d2["category_feed_dropped"][0]["why"], "에이전트 판정으로 뺌: 방송 프로그램")
+
+    def test_cap_and_no_field(self):
+        n = self.notes_(category_feed_max=1)
+        n["issues"] = n["issues"][:1]          # 별빛 콘서트 도 카테고리 후보가 된다 (5천+ < 2만+)
+        _, d, _, _ = self.build(n)
+        self.assertEqual([r["name"] for r in d["category_feed"]], ["미스터트롯"])
+        self.assertEqual(d["category_feed_dropped"][0], {"name": "별빛 콘서트", "bucket": "5천+", "why": "카테고리 칸 상한(1건) 밖"})
+        st = copy.deepcopy(self.st)
+        st["field"] = {"name": "", "gt_categories": []}
+        _, d2, _, _ = self.build(self.notes_(), st)
+        self.assertEqual(d2["category_feed"], [])
+
+    def test_period_uses_feed(self):
+        self.build(self.notes_())
+        page, d = buildmod.build_period(self.root, "week", "2026-12-16", prev_state=self.st)
+        cat = [i for i in d["period"]["issues"] if i["tier"] == "카테고리"]
+        self.assertEqual([i["name"] for i in cat], ["미스터트롯"])
+        self.assertEqual(cat[0]["peak_bucket"], "2만+")
+
+    @unittest.skipUnless(__import__("shutil").which("node"), "node 없음")
+    def test_render(self):
+        st = copy.deepcopy(self.st)
+        page = self.build(self.notes_(category_drop=["없는줄"]), st)[0]
+        statemod.merge_exclude(st, ["트롯"])
+        page2 = self.build(self.notes_(), st)[0]
+        outs = []
+        with tempfile.TemporaryDirectory() as t:
+            for k, pg in enumerate((page, page2)):
+                p = os.path.join(t, "p%d.html" % k)
+                with open(p, "w", encoding="utf-8") as f:
+                    f.write(pg)
+                outs.append(subprocess.run(["node", os.path.join(HERE, "render_check.js"), p], capture_output=True, text=True).stdout)
+        self.assertIn("<h2>카테고리 이슈 1건", outs[0])
+        self.assertIn("미스터트롯", outs[0])
+        self.assertIn("따로 조회하지 않고 급상승 목록 값만 썼어요", outs[0])
+        self.assertIn("어제 대비 새로 뜸", outs[0])
+        self.assertIn("카테고리 칸에서 뺀 줄", outs[1])
+        self.assertIn("빼는 말 &#39;트롯&#39;", outs[1])
+
+
 if __name__ == "__main__":
     unittest.main()
