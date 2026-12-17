@@ -22,6 +22,7 @@ import re
 import urllib.parse
 
 from . import archive as archmod
+from . import daily as dailymod
 from . import diff as diffmod
 from . import state as statemod
 from .gt import load as load_gt
@@ -69,7 +70,7 @@ def md(iso):
 # ---------- 이슈 ----------
 def _tf_items(raw_dir, cfg):
     """이슈 기록 파일 읽기.
-    tf 없음 → plan 이 정한 이름(tf_<slug(이슈 이름)>.json) · 문자열 → 그 파일 · 목록 → 여러 씨앗 결과를 합침
+    tf 없음 → plan 이 정한 이름(tf_<slug(이슈 이름)>.json) · 문자열 → 그 파일 · 목록 → 여러 시드 키워드 결과를 합침
     (같은 검색어·같은 날 기록은 한 번만) · null → 이슈 기록 없이 급상승만으로 본 이슈(경고 안 함).
     돌려줌: (기록 목록 또는 None, 파일 이름 문자열)"""
     if "tf" in cfg and cfg["tf"] is None:
@@ -467,7 +468,8 @@ def seen_of(gt, selected, plan_res, raw_dir, cap):
 # ---------- 전체 ----------
 def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None, pf_path=None,
           ref_paths=None, defaults=None, template_path=None, source="google_trends", carry=None,
-          ki_asof=None, pf_asof=None, selected=None, plan_res=None, watch_add=None, archive_dir=None):
+          ki_asof=None, pf_asof=None, selected=None, plan_res=None, watch_add=None, archive_dir=None,
+          mode="weekly", yday_record=None):
     """carry: 지난 판 페이지의 화면 데이터(state.extract_page_data). 이번에 새로 받지 않은 칸
     (원래 있던 수요 · 앞뒤 검색 · 다른 나라)을 그 기준일 그대로 이어 붙이고 '새로 받지 않음'으로 표시한다."""
     d = _load(DEFAULTS)
@@ -556,6 +558,14 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
                 g["gone_why"] = "7일 창에서 밀려남 (끝났다는 뜻은 아님)"
         compared = issues
     dsum = diffmod.summary(compared, gone) if pw else None
+    # 매일 브리핑: 세 칸(직접 · 카테고리 · 살펴볼)과 어제 대비
+    today = (cap or "")[:10]
+    yday = dailymod.yesterday_of(days, today) if days else None
+    for i in issues:
+        i["tier_daily"] = dailymod.tier_of(i)
+        i["dod"] = dailymod.day_over_day(_keys(i), gt, days.get(yday) if yday else None, cap) if gt["items"] else \
+            {"status": None, "label": dailymod.NO_YESTERDAY}
+    gone_daily = dailymod.gone_since_yesterday(yday_record, issues, _keys, days, gt, cap)
 
     our = next((i for i in issues if i["group"] == "우리" and (i["tf_loaded"] or i["in_gt"])), None) or \
         next((i for i in issues if i["group"] == "우리"), None)
@@ -570,6 +580,7 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
                                                "why": g.get("gone_why", "")} for g in gone]},
         "diff_summary": dsum, "asof": {}, "footnote": notes.get("footnote", ""),
         "quiet_note": notes.get("quiet_note", ""),
+        "mode": mode, "date": today, "yesterday": yday, "gone_daily": gone_daily,
     }
     if our:
         items = our["_tf_all"] if notes.get("intents_scope", d["intents_scope"]) == "all" else \
@@ -647,6 +658,8 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
         i["line"] = fill(i["line"], ctx, warnings, "issues[%s].line" % i["name"])
         i["why"] = fill(i["why"], ctx, warnings, "issues[%s].why" % i["name"])
     data["lead"] = fill(notes.get("lead"), ctx, warnings, "lead") or auto_lead(data)
+    data["headline"] = dailymod.headline(data["brand"], issues)
+    data["lead_note"] = fill(notes.get("lead"), ctx, warnings, "lead") if notes.get("lead") else ""
     data["quiet_note"] = fill(data["quiet_note"], ctx, warnings, "quiet_note")
     data["todos"] = [{"t": fill(t["t"], ctx, warnings, "todos.t"), "b": fill(t.get("b", ""), ctx, warnings, "todos.b")}
                      for t in notes.get("todos", [])]

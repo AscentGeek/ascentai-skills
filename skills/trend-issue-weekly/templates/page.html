@@ -155,6 +155,15 @@ button.pkw:disabled { cursor:default; opacity:.6; }
 .dl-none .dl { display:none; }
 .src { font-size:.72rem; color:var(--faint); }
 .src::before { content:""; }
+.today { font-size:1.12rem; font-weight:600; line-height:1.5; max-width:64ch; }
+.card.direct { border:2px solid var(--ours); box-shadow:0 0 0 4px var(--ours-soft); }
+.chip.dod-new { background:var(--accent-soft); color:var(--accent); }
+.chip.dod-up { background:var(--rival-soft); color:var(--rival); }
+.chip.dod-cont { background:var(--good-soft); color:var(--good); }
+.chip.dod-down, .chip.dod-pushed, .chip.dod-none { background:var(--watch-soft); color:var(--watch); }
+.looks { display:grid; gap:.5rem; }
+details.none > summary { cursor:pointer; list-style:none; }
+details.none > summary::-webkit-details-marker { display:none; }
 .foot { color:var(--faint); font-size:.8rem; text-align:center; padding-top:.5rem; }
 </style>
 
@@ -193,7 +202,7 @@ function tiles() {
     : m ? `<div class="tile"><span class="k">우리 이슈</span><span class="v num">${D.issues.filter(i => i.tier === "우리").length}건</span><span class="n">급상승 목록에는 없고 이슈 기록으로만 잡혔어요</span></div>`
     : `<div class="tile"><span class="k">우리 이슈</span><span class="v num">없음</span><span class="n">이번 주에는 우리 브랜드 이슈가 없어요</span></div>`);
   t.push(`<div class="tile"><span class="k">함께 볼 만한 이슈</span><span class="v num">${rivals.length}건</span><span class="n">${rivals.map(r => esc(r.name)).join(", ") || "없음"}</span></div>`);
-  if (m && D.our_tf_total != null) t.push(`<div class="tile"><span class="k">씨앗으로 받은 기록 (전체)</span><span class="v num">${fmt(D.our_tf_total)}건</span><span class="n">"${esc(m.name)}" 씨앗으로 받은 기록</span></div>`);
+  if (m && D.our_tf_total != null) t.push(`<div class="tile"><span class="k">시드 키워드로 받은 기록 (전체)</span><span class="v num">${fmt(D.our_tf_total)}건</span><span class="n">"${esc(m.name)}" 시드 키워드로 받은 기록</span></div>`);
   if (base) t.push(`<div class="tile"><span class="k">원래 있던 수요</span><span class="v num">${fmt(base.now)}</span><span class="n">"${esc(base.kw)}" ${+String(D.base_month).slice(5)}월 검색량 · 이슈 전 기준</span></div>`);
   return `<div class="tiles">${t.join("")}</div>`;
 }
@@ -235,21 +244,25 @@ function timelineCard() {
     <div class="scroll"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="이슈별 급상승 시작과 끝" style="min-width:560px;width:100%;height:auto;display:block">${g}</svg></div></section>`;
 }
 
+const DOD = {"새로 뜸": "dod-new", "이어짐": "dod-cont", "커짐": "dod-up", "식음": "dod-down", "7일 범위에서 밀려남": "dod-pushed"};
+const dodChip = i => i.dod ? `<span class="chip ${DOD[i.dod.status] || "dod-none"}" title="${esc(i.dod.note || "")}">${D.yesterday && i.dod.status ? "어제 대비 " : ""}${esc(i.dod.label)}</span>` : "";
+
 function issueRow(i, open) {
   const mx = Math.max(1, ...i.tf_days.map(d => d.n));
-  const st = D.compare.first ? "" : `<span class="chip ${ST[i.status] || "watch"}">${esc(i.status)}</span>`;
+  const st = D.mode === "daily" ? dodChip(i) : (D.compare.first ? "" : `<span class="chip ${ST[i.status] || "watch"}">${esc(i.status)}</span>`);
   const live = i.active == null ? "" : `<span class="chip ${i.active ? "live" : "done"}">${i.active ? "진행 중" : "끝남"}</span>`;
-  const prev = i.prev ? ` · 지난주 ${esc(i.prev.bucket)}` : "";
+  const prev = D.mode === "daily" ? (i.dod && i.dod.prev_bucket ? ` · 어제 ${esc(i.dod.prev_bucket)}` : "") : (i.prev ? ` · 지난주 ${esc(i.prev.bucket)}` : "");
   return `<details class="issue" id="issue-${esc(i.id)}"${open ? " open" : ""}><summary>
     <div class="name"><div class="chips"><span class="chip ${grp(i.group)}">${esc(i.group)}</span><span class="chip ${i.verdict === "지켜봄" ? "watch" : grp(i.group)}">${esc(i.verdict)}</span>${live}${st}</div><b>${esc(i.name)}</b><span class="sub">${esc(i.line)}</span></div>
     <div class="cell" title="자료: Google 트렌드"><span class="k">급상승 검색 수${prev}</span><span class="v num">${esc(i.bucket) || "–"}</span></div>
     <div class="cell"><span class="k">평소 대비</span><span class="v num">${growth(i.growth)}</span></div>
     <div class="cell"><span class="k">시작</span><span class="v num">${i.start ? day(i.start) : "–"}</span></div>
-    <div class="cell trend"><span class="k">이슈로 센 기록 ${fmt(i.tf_count)}건${i.tf_total > i.tf_count ? ` <span title="씨앗으로 받은 기록 ${fmt(i.tf_total)}건 가운데 이 이슈에 맞는 것만 셌어요">/ 받은 ${fmt(i.tf_total)}</span>` : ""} · 날짜별</span><div class="daybars" title="${i.tf_days.map(d => md(d.d) + " " + d.n + "건").join(", ")}">${i.tf_days.map(d => `<i class="${d.n ? "on" : ""}" style="height:${Math.max(6, d.n / mx * 100)}%"></i>`).join("")}</div><span class="more">펼쳐서 보기</span></div>
+    <div class="cell trend"><span class="k">이슈로 센 기록 ${fmt(i.tf_count)}건${i.tf_total > i.tf_count ? ` <span title="시드 키워드로 받은 기록 ${fmt(i.tf_total)}건 가운데 이 이슈에 맞는 것만 셌어요">/ 받은 ${fmt(i.tf_total)}</span>` : ""} · 날짜별</span><div class="daybars" title="${i.tf_days.map(d => md(d.d) + " " + d.n + "건").join(", ")}">${i.tf_days.map(d => `<i class="${d.n ? "on" : ""}" style="height:${Math.max(6, d.n / mx * 100)}%"></i>`).join("")}</div><span class="more">펼쳐서 보기</span></div>
   </summary><div class="body">
     <div><h3>왜 이렇게 봤나</h3><p>${esc(i.why) || '<span class="tiny">판정 근거가 비어 있어요</span>'}</p><p class="tiny">${i.in_gt ? "급상승 검색 수 " + esc(i.bucket) + " · 평소 대비 " + growth(i.growth) + " · " : ""}${i.start ? "급상승 시작 " + md(i.start) + (i.end ? " · 끝 " + md(i.end) : " · 아직 진행 중") : "이번 주 급상승 목록에는 없어요"}${i.merged.length > 1 ? " · 합쳐 본 검색어: " + i.merged.map(esc).join(", ") : ""}${i.google_name ? ` · 구글 묶음 이름: "${esc(i.google_name)}" (구글이 붙인 대표 검색어, 이 이슈와 같은 묶음)` : ""}</p>
       ${i.in_gt || i.history ? GT_SRC : ""}
-      ${i.status_note ? `<p class="note">${esc(i.status_note)}</p>` : ""}
+      ${D.mode === "daily" && i.dod && i.dod.note ? `<p class="note">${esc(i.dod.note)}</p>` : ""}
+      ${D.mode !== "daily" && i.status_note ? `<p class="note">${esc(i.status_note)}</p>` : ""}
       ${i.history ? `<p class="tiny">쌓인 자료(${fmt(i.history.files)}일치) 기준 최고 구간: <b class="num">${esc(i.history.peak.bucket)}</b> · "${esc(i.history.peak.kw)}" ${day(i.history.peak.start)} 시작${i.history.peak.in_current ? "" : ` · ${day(i.history.peak.seen)} 자료`}${(i.history.gone || []).length ? "<br>이번 목록에 없는 지난 줄: " + i.history.gone.slice(0,4).map(g => `${esc(g.kw)} ${esc(g.bucket)} (${day(g.start)} 시작 · ${esc(g.why)})`).join(", ") : ""}</p>` : ""}
       ${i.check && i.check.length ? `<p class="tiny">다음 달 검색량에서 확인할 검색어: ${i.check.map(esc).join(", ")}</p>` : ""}</div>
     <div><h3>무슨 일인가</h3>${i.tf_top.length ? `<ul class="plain">${i.tf_top.map(t => `<li><b>${esc(t.kw)}</b> <span class="tiny">${md(t.date)}</span><br>${(t.sum || []).map(esc).join(" ")}</li>`).join("")}</ul><p class="tiny">검색 결과를 요약한 문장이에요. 원문은 아래 출처에서 확인하세요.</p>` : '<p class="tiny">이슈 기록이 없어요</p>'}</div>
@@ -295,7 +308,7 @@ function seenCard() {
     ${cand || drop ? `<div class="pgrp"><h3>후보로 본 줄 <span class="tiny">남김·판정 대기 ${(S.candidates || []).length} · 뺌 ${fmt(S.dropped_total || 0)}${(S.dropped || []).length < (S.dropped_total || 0) ? ` (앞 ${(S.dropped || []).length}줄만)` : ""}</span></h3><div class="scroll"><table><thead><tr><th>급상승 검색어</th><th>결과</th><th>묶음</th><th>검색 수</th><th>이유</th></tr></thead><tbody>${cand}${drop}</tbody></table></div></div>` : ""}
     ${un ? `<div class="pgrp"><h3>풀과 안 겹쳐 안 본 줄 <span class="tiny">고객 분야·기술 분류 상위 ${(S.unmatched || []).length}줄</span></h3><div class="scroll"><table><thead><tr><th>검색어</th><th>검색 수</th><th>시작</th><th>분류</th></tr></thead><tbody>${un}</tbody></table></div></div>` : ""}
     <div class="dlbar"><button type="button" class="pkw dl" disabled data-dl-seen="1">이번 실행이 본 자료 CSV로 내려받기</button><span class="dlmsg" data-dl-msg aria-live="polite"></span></div>
-    ${calls ? `<div class="pgrp"><h3>조회한 것</h3><div class="scroll"><table><thead><tr><th>도구</th><th>우선순위</th><th>씨앗</th><th class="r">받은 기록</th></tr></thead><tbody>${calls}</tbody></table></div></div>` : ""}
+    ${calls ? `<div class="pgrp"><h3>조회한 것</h3><div class="scroll"><table><thead><tr><th>도구</th><th>우선순위</th><th>시드 키워드</th><th class="r">받은 기록</th></tr></thead><tbody>${calls}</tbody></table></div></div>` : ""}
   </details></section>`;
 }
 
@@ -330,7 +343,7 @@ function poolCard() {
 function intents() {
   if (!D.intents) return "";
   const mx = Math.max(1, ...D.intents.map(r => r.n));
-  return `<section class="card"><header><h2>사람들이 실제로 친 말</h2><p class="sub">"${esc(D.our.name)}" 씨앗으로 받은 기록 전체 ${fmt(D.our_tf_total)}건의 검색어를 뜻이 비슷한 것끼리 묶었어요.${D.our.tf_count !== D.our_tf_total ? ` 위 이슈 카드의 ${fmt(D.our.tf_count)}건은 이 가운데 이슈에 맞는 것만 센 수예요.` : ""}</p></header>
+  return `<section class="card"><header><h2>사람들이 실제로 친 말</h2><p class="sub">"${esc(D.our.name)}" 시드 키워드로 받은 기록 전체 ${fmt(D.our_tf_total)}건의 검색어를 뜻이 비슷한 것끼리 묶었어요.${D.our.tf_count !== D.our_tf_total ? ` 위 이슈 카드의 ${fmt(D.our.tf_count)}건은 이 가운데 이슈에 맞는 것만 센 수예요.` : ""}</p></header>
     <div class="hbars">${D.intents.map(r => `<div class="hbar"><span>${esc(r.name)}</span><div class="track"><div class="fill" style="width:${r.n / mx * 100}%"></div></div><span class="n num">${r.n}</span><span class="ex">${r.ex.map(esc).join(" · ")}</span></div>`).join("")}</div>
     <p class="tiny">한 검색어는 위에서부터 처음 맞는 묶음 하나에만 넣었어요.</p></section>`;
 }
@@ -346,7 +359,7 @@ function sites() {
   if (!D.top_sites || !D.top_sites.length) return "";
   const mx = Math.max(...D.top_sites.map(r => r.n));
   const own = D.own_link_items != null ? `<p class="note">우리 누리집(${D.own_domains.map(esc).join(", ")})이 출처에 들어 있는 기록은 <b class="num">${D.own_link_items}</b>건이에요.</p>` : "";
-  return `<section class="card"><header><h2>그 검색에 뜨는 곳</h2><p class="sub">씨앗으로 받은 기록 전체 ${fmt(D.our_tf_total)}건의 출처 링크에 자주 나온 사이트예요.</p></header>
+  return `<section class="card"><header><h2>그 검색에 뜨는 곳</h2><p class="sub">시드 키워드로 받은 기록 전체 ${fmt(D.our_tf_total)}건의 출처 링크에 자주 나온 사이트예요.</p></header>
     <div class="hbars">${D.top_sites.map(r => `<div class="hbar"><span style="overflow-wrap:anywhere">${esc(r.site)}</span><div class="track"><div class="fill" style="width:${r.n / mx * 100}%"></div></div><span class="n num">${r.n}</span></div>`).join("")}</div>${own}</section>`;
 }
 
@@ -384,11 +397,11 @@ function refCountries() {
 }
 
 function todoNext() {
-  if (!D.todos.length && !D.next.length) return "";
+  if (!D.todos.length && !D.next.length && D.mode !== "daily") return "";
   return `<div class="two">
-    ${D.todos.length ? `<section class="card"><header><h2>이번 주 할 일</h2></header><div class="todo">${D.todos.map(t => `<div><b>${esc(t.t)}</b><span class="sub">${esc(t.b)}</span></div>`).join("")}</div></section>` : ""}
-    <section class="card"><header><h2>다음 주에 볼 것</h2></header>${D.next.length ? `<ul class="plain">${D.next.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
-      <p class="note">이 페이지가 기록 저장소예요. 다음 주 실행이 이번 주 이슈 ${D.issues.length}건을 읽어서 "계속", "새로 뜸", "잦아듦", "사라짐"으로 나란히 보여 줘요.</p></section>
+    ${D.todos.length ? `<section class="card"><header><h2>${D.mode === "daily" ? "오늘 할 일" : "이번 주 할 일"}</h2></header><div class="todo">${D.todos.map(t => `<div><b>${esc(t.t)}</b><span class="sub">${esc(t.b)}</span></div>`).join("")}</div></section>` : ""}
+    <section class="card"><header><h2>${D.mode === "daily" ? "내일 볼 것" : "다음 주에 볼 것"}</h2></header>${D.next.length ? `<ul class="plain">${D.next.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
+      <p class="note">${D.mode === "daily" ? `이 페이지가 기록 저장소예요. 내일 실행이 오늘 이슈 ${D.issues.length}건을 읽어서 "새로 뜸", "이어짐", "커짐", "식음"으로 보여 주고, 매일 기록을 모아 주간·월간 정리를 만들어요.` : `이 페이지가 기록 저장소예요. 다음 주 실행이 이번 주 이슈 ${D.issues.length}건을 읽어서 "계속", "새로 뜸", "잦아듦", "사라짐"으로 나란히 보여 줘요.`}</p></section>
   </div>`;
 }
 
@@ -412,7 +425,45 @@ function sources() {
     <p class="tiny">이슈 기록·월 검색량·검색자·검색 경로는 리스닝마인드 자료예요. 급상승 검색 수와 월 검색량은 서로 다른 자료라 직접 비교하지 않아요.</p></section>`;
 }
 
+function dailySections() {
+  const by = t => D.issues.filter(i => i.tier_daily === t);
+  const direct = by("직접"), cat = by("카테고리"), look = by("살펴볼");
+  const brand = esc(D.brand || "우리 브랜드");
+  const directCard = direct.length
+    ? `<section class="card direct"><header><h2>우리 브랜드·제품과 직접 관련된 이슈 ${direct.length}건</h2><p class="sub">${brand}·제품 이름이 급상승이나 이슈 기록에 직접 걸린 것이에요.</p></header>
+       <div class="issues">${direct.map((i, k) => issueRow(i, k === 0)).join("")}</div></section>`
+    : `<section class="card"><details class="none"><summary><h2>우리 브랜드·제품과 직접 관련된 이슈 · 오늘은 없음</h2><span class="sub">${esc(D.quiet_note) || `오늘 급상승 ${fmt(D.gt_total)}건과 이슈 기록에서 ${brand}·제품 이름이 직접 걸린 이슈는 찾지 못했어요.`}</span></summary></details></section>`;
+  const catCard = `<section class="card"><header><h2>카테고리 이슈 ${cat.length}건</h2><p class="sub">고객사가 관심 가질 카테고리에서 오늘 뜬 것이에요.</p></header>
+    ${cat.length ? `<div class="issues">${cat.map(i => issueRow(i, false)).join("")}</div>` : `<div class="quiet"><span class="sub">오늘은 카테고리에서 눈에 띄는 이슈가 없어요.</span></div>`}</section>`;
+  const lookCard = `<section class="card"><header><h2>직접 관련은 없지만 살펴볼 만한 것 ${look.length}건</h2><p class="sub">경쟁사·같은 분야·새로 보이는 이름 가운데 우리 고객에게 닿을 수 있는 것이에요. 줄마다 왜 볼 만한지 적었어요.</p></header>
+    ${look.length ? `<div class="issues">${look.map(i => issueRow(i, false)).join("")}</div>` : `<div class="quiet"><span class="sub">오늘은 따로 살펴볼 만한 것이 없어요.</span></div>`}</section>`;
+  const gone = (D.gone_daily || []).length ? `<section class="card"><header><h2>어제 있었는데 오늘 없는 것</h2></header><ul class="plain">${D.gone_daily.map(g => `<li><b>${esc(g.name)}</b> <span class="tiny">${esc(g.bucket || "")}</span> · ${esc(g.why)}</li>`).join("")}</ul>${GT_SRC}</section>` : "";
+  return directCard + catCard + lookCard + watchCard() + gone;
+}
+
+function renderDaily() {
+  const cmpTag = D.yesterday ? `어제(${day(D.yesterday)}) 대비` : "비교할 어제 기록 없음";
+  const srcTag = D.source === "google_trends" ? `급상승 목록 ${md(D.captured)} 받음` : "급상승 목록 없음 · 이슈 기록으로만";
+  document.getElementById("app").innerHTML = `
+  <header class="top">
+    <div class="meta"><span class="tag week">${md(D.date)}</span><span class="tag">${cmpTag}</span><span class="tag">${srcTag}</span><span class="tag">${esc(MARKET[D.market] || D.market)}</span></div>
+    <h1>${esc(D.brand)} 오늘의 이슈</h1>
+    <p class="today">${esc(D.headline)}</p>
+    ${D.lead_note ? `<p class="lead">${esc(D.lead_note)}</p>` : ""}
+    <p class="tiny">${D.source === "google_trends" ? `오늘 급상승 ${fmt(D.gt_total)}건을 키워드 풀 ${fmt(D.pool_size)}개와 맞춰 ${D.kept}건을 골랐어요.` : `구글 트렌드 급상승을 받지 못해, 키워드 풀의 이름으로 이슈 기록을 찾았어요.`}</p>
+  </header>
+  ${dailySections()}
+  ${timelineCard()}
+  ${todoNext()}
+  ${poolCard()}
+  ${seenCard()}
+  ${archiveCard()}
+  ${sources()}
+  ${D.footnote ? `<p class="foot">${esc(D.footnote)}</p>` : ""}`;
+}
+
 function render() {
+  if (D.mode === "daily") return renderDaily();
   const cmpTag = D.compare.first ? "첫 주 · 지난주와 비교 없음" : `지난주(${day(D.compare.prev_week[1])}) 대비`;
   const srcTag = D.source === "google_trends" ? `급상승 목록 ${md(D.captured)} 받음` : "급상승 목록 없음 · 이슈 기록으로만";
   document.getElementById("app").innerHTML = `
@@ -447,7 +498,7 @@ const BOM = "\ufeff";   // 엑셀에서 한글이 깨지지 않게
 const csvCell = v => { const t = String(v ?? ""); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
 const csvOf = rows => rows.map(r => r.map(csvCell).join(",")).join("\n") + "\n";
 function seenCsv(S) {
-  const rows = [["구분", "검색어", "결과", "묶음", "검색 수", "시작", "진행 중", "분류 번호", "이유·씨앗", "받은 기록"]];
+  const rows = [["구분", "검색어", "결과", "묶음", "검색 수", "시작", "진행 중", "분류 번호", "이유·시드 키워드", "받은 기록"]];
   (S.candidates || []).forEach(c => rows.push(["후보", c.name, c.status === "keep" ? "남김" : c.status === "needs_judgement" ? "판정 대기" : c.status, c.group, c.bucket, "", "", "", c.why, ""]));
   (S.dropped || []).forEach(c => rows.push(["후보", c.name, "뺌", "", "", "", "", "", c.why, ""]));
   (S.unmatched || []).forEach(u => rows.push(["안 본 줄", u.kw, "", "", u.bucket, u.start, u.active ? "1" : "0", (u.cats || []).join(" "), "", ""]));

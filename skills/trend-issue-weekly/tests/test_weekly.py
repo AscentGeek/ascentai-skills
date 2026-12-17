@@ -165,10 +165,10 @@ class PlanTest(unittest.TestCase):
         seeds = [s["seed"] for s in p["seeds"]]
         self.assertIn("하늘 ai", seeds)
         self.assertIn("노바", seeds)
-        # 이슈당 상한(1)을 넘는 합친 검색어는 '추가 씨앗'으로 한도 안에서 조회한다
+        # 이슈당 상한(1)을 넘는 합친 검색어는 '추가 시드 키워드'으로 한도 안에서 조회한다
         extra = [x for x in p["seeds"] if x["seed"] == "nova"][0]
-        self.assertEqual(extra["priority"], "추가 씨앗")
-        self.assertEqual(p["seeds"][-1]["priority"], "추가 씨앗")
+        self.assertEqual(extra["priority"], "추가 시드 키워드")
+        self.assertEqual(p["seeds"][-1]["priority"], "추가 시드 키워드")
         self.assertEqual(p["lima_estimate"], 2 * p["calls"])
         self.assertTrue(all(s["call"]["limit"] == 100 and s["call"]["period_days"] == 7 for s in p["seeds"]))
         self.assertEqual(p["seeds"][0]["call"]["skill_desc"]["name"], "lm-trend-issue-weekly")
@@ -197,7 +197,7 @@ class PlanTest(unittest.TestCase):
         self.assertIn("keyword_info", cut_kinds)
         self.assertIn("path_finder", cut_kinds)
         self.assertTrue(all("한도 6리마" in c["why"] for c in small["cut"]))
-        # 앞뒤 검색 씨앗이 없으면 건너뛴 이유를 남긴다
+        # 앞뒤 검색 시드 키워드가 없으면 건너뛴 이유를 남긴다
         none = planmod.plan(sel, RULES, settings={}, pool=pool())
         self.assertTrue([x for x in none["skipped"] if x["seed"] == "path_finder"])
 
@@ -207,7 +207,7 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(seeds[:2], ["하늘 ai", "하늘봇"])
         self.assertIn("구름챗", seeds)
         self.assertNotIn("하늘 ai 라운지", seeds)  # 세 단어 이상은 이름이 아님
-        self.assertNotIn("ai 비서", seeds)        # 카테고리 묶음은 씨앗 아님
+        self.assertNotIn("ai 비서", seeds)        # 카테고리 묶음은 시드 키워드 아님
 
 
 class DiffTest(unittest.TestCase):
@@ -735,7 +735,7 @@ class V4RenameWatchTest(unittest.TestCase):
         self.assertIn("지켜볼 목록의 말", c["reasons"][0])
         p = planmod.plan(s, RULES, budget=100, settings={}, pool=pool(), watch=[{"term": "네이버 버드"}])
         rows = [x for x in p["calls_list"] if x["seed"] == "네이버 버드"]
-        self.assertEqual(len(rows), 1)                       # 이슈 씨앗으로 한 번만
+        self.assertEqual(len(rows), 1)                       # 이슈 시드 키워드로 한 번만
         self.assertEqual(rows[0]["priority"], "함께 볼 만한 이슈")
 
     def test_cli_watch_env_reaches_select_and_plan(self):
@@ -1000,6 +1000,105 @@ class V7GoogleTrendsTermsTest(unittest.TestCase):
         src_line = [l for l in page.splitlines() if "자료: Google 트렌드 — " in l][0]
         for word in ("광고", "월 검색량", "리스닝마인드", "keyword_info"):
             self.assertNotIn(word, src_line)
+
+
+class V8DailyTest(unittest.TestCase):
+    """8차: 매일 브리핑 — 세 칸, 어제 대비, 오늘 한 줄"""
+
+    def setUp(self):
+        from wklib import archive
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = self.tmp.name
+        archive.write_day(gtmod.load(fx("gt_prev_sample.json")), self.root, geo="kr")   # 어제 = 12/15
+        archive.write_day(gtmod.load(fx("gt_now_sample.json")), self.root)              # 오늘 = 12/16
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def daily_notes(self):
+        n = notes()
+        n["issues"] = [
+            {"name": "하늘 ai", "gt": ["하늘 ai"], "group": "우리", "verdict": "직접", "tf": "tf_haneul.json", "tf_match": ["하늘"],
+             "line": "우리 서비스 이름이 급상승에 올랐어요."},
+            {"name": "구름챗 에이전트", "gt": ["구름챗 에이전트", "구름챗에이전트"], "group": "경쟁", "verdict": "경쟁 출시", "tf": None,
+             "line": "경쟁 서비스의 새 기능이라 비교 글이 늘 수 있어요."},
+            {"name": "노바", "gt": ["노바", "nova", "meta nova"], "group": "같은 분야", "verdict": "지켜봄", "tf": None, "line": "같은 분야"},
+            {"name": "하늘봇 오류", "gt": ["하늘봇 오류"], "group": "카테고리", "verdict": "지켜봄", "tf": None, "line": "오늘 새로 뜸"},
+        ]
+        return n
+
+    def build(self, n, **kw):
+        return buildmod.build(fx("gt_now_sample.json"), n, raw_dir=FX, pool=pool(), archive_dir=self.root, mode="daily", **kw)
+
+    def test_tiers_and_day_over_day(self):
+        page, d, st, w = self.build(self.daily_notes())
+        self.assertEqual((d["mode"], d["date"], d["yesterday"]), ("daily", "2026-12-16", "2026-12-15"))
+        i = {x["name"]: x for x in d["issues"]}
+        self.assertEqual({k: v["tier_daily"] for k, v in i.items()},
+                         {"하늘 ai": "직접", "구름챗 에이전트": "살펴볼", "노바": "카테고리", "하늘봇 오류": "카테고리"})
+        self.assertEqual(i["하늘 ai"]["dod"]["status"], "이어짐")         # 5만+ → 5만+
+        self.assertEqual(i["구름챗 에이전트"]["dod"]["status"], "커짐")   # 1천+ → 2천+
+        self.assertEqual(i["구름챗 에이전트"]["dod"]["prev_bucket"], "1천+")
+        self.assertEqual(i["노바"]["dod"]["status"], "커짐")              # 2만+ → 5만+
+        self.assertEqual(i["하늘봇 오류"]["dod"]["status"], "새로 뜸")
+        self.assertTrue(d["headline"].startswith("오늘 하늘 AI·제품과 직접 걸린 이슈가 1건 있어요"))
+
+    def test_day_over_day_down_and_pushed(self):
+        from wklib import daily
+        cap = "2026-12-16T15:37+09:00"
+        mk = lambda kw, start, vol, end="": gtmod.normalize_item({"keyword": kw, "start": start, "end": end, "volume": vol,
+                                                                  "related": [], "category_ids": []})
+        y = {"items": [mk("a", "2026-12-14T10:00+09:00", 5000), mk("b", "2026-12-09T08:00+09:00", 50000)]}
+        t = {"items": [mk("a", "2026-12-14T10:00+09:00", 2000)]}
+        self.assertEqual(daily.day_over_day({"a"}, t, y, cap)["status"], "식음")
+        t2 = {"items": [mk("b2", "2026-12-15T10:00+09:00", 5000)]}
+        r = daily.day_over_day({"b", "b2"}, t2, y, cap)      # 큰 줄 b 가 7일 범위 밖으로
+        self.assertEqual(r["status"], "7일 범위에서 밀려남")
+        self.assertIn("7일 범위 밖", r["note"])
+        t3 = {"items": [mk("a", "2026-12-14T10:00+09:00", 5000, end="2026-12-15T20:00+09:00")]}
+        self.assertEqual(daily.day_over_day({"a"}, t3, y, cap)["status"], "식음")   # 진행 중 → 끝남
+        self.assertEqual(daily.day_over_day({"a"}, t, None, cap)["label"], "비교할 어제 기록 없음")
+
+    def test_no_yesterday_and_quiet_headline(self):
+        from wklib import archive
+        with tempfile.TemporaryDirectory() as t:
+            archive.write_day(gtmod.load(fx("gt_now_sample.json")), t)
+            n = self.daily_notes()
+            n["issues"] = [x for x in n["issues"] if x["group"] != "우리"]
+            page, d, st, w = buildmod.build(fx("gt_now_sample.json"), n, raw_dir=FX, pool=pool(), archive_dir=t, mode="daily")
+        self.assertIsNone(d["yesterday"])
+        self.assertTrue(all(x["dod"]["label"] == "비교할 어제 기록 없음" for x in d["issues"]))
+        self.assertTrue(d["headline"].startswith("오늘은 하늘 AI·제품과 직접 걸린 이슈가 없어요."))
+
+    @unittest.skipUnless(__import__("shutil").which("node"), "node 없음")
+    def test_render_daily(self):
+        n = self.daily_notes()
+        n["watch_add"] = ["노바"]
+        page, d, st, w = self.build(n)
+        with tempfile.TemporaryDirectory() as t:
+            p = os.path.join(t, "p.html")
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(page)
+            out = subprocess.run(["node", os.path.join(HERE, "render_check.js"), p], capture_output=True, text=True).stdout
+        order = [out.index(x) for x in ("오늘의 이슈", "오늘 하늘 AI·제품과 직접 걸린", "<h2>우리 브랜드·제품과 직접 관련된 이슈 1건",
+                                         "<h2>카테고리 이슈 2건", "<h2>직접 관련은 없지만 살펴볼 만한 것 1건", "<h2>지켜볼 목록")]
+        self.assertEqual(order, sorted(order))
+        self.assertIn("어제(12월 15일) 대비", out)
+        self.assertIn("어제 대비 커짐", out)
+        self.assertIn("어제 1천+", out)
+        self.assertIn("card direct", out)
+        self.assertIn("자료: Google 트렌드", out)
+        # 직접 관련이 없으면 '오늘은 없음' 을 접어서
+        n2 = self.daily_notes()
+        n2["issues"] = [x for x in n2["issues"] if x["group"] != "우리"]
+        page2 = self.build(n2)[0]
+        with tempfile.TemporaryDirectory() as t:
+            p = os.path.join(t, "p.html")
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(page2)
+            out2 = subprocess.run(["node", os.path.join(HERE, "render_check.js"), p], capture_output=True, text=True).stdout
+        self.assertIn("우리 브랜드·제품과 직접 관련된 이슈 · 오늘은 없음", out2)
+        self.assertIn('details class="none"', out2)
 
 
 if __name__ == "__main__":

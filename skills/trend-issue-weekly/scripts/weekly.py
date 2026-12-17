@@ -5,7 +5,7 @@
   state-extract  게시된 페이지 HTML → state.json
   fetch          구글 트렌드 급상승 목록 받기 (나라 하나, 7일)
   select         풀과 맞춰 이슈 후보 고르기 (+ decisions 반영)
-  plan           이슈별 trend_finder 씨앗 · 예상 리마 (--fallback: 풀 이름으로)
+  plan           이슈별 trend_finder 시드 키워드 · 예상 리마 (--fallback: 풀 이름으로)
   diff           지난 기록과 이번 주 후보 비교
   build          페이지 HTML · data.json · 새 state.json 만들기
   pool-import    키워드 풀 TSV · 묶음 JSON → pool.json
@@ -75,7 +75,29 @@ def rules_of(a):
     return load_json(a.rules or RULES)
 
 
+def products_of(a):
+    """우리 제품 이름: --product (여러 번) + 환경 변수 PRODUCTS(쉼표). 풀에 '우리'로 더한다."""
+    out = []
+    for x in list(getattr(a, "product", None) or []) + (os.environ.get("PRODUCTS") or "").split(","):
+        x = x.strip()
+        if x and x not in out:
+            out.append(x)
+    return out
+
+
 def pool_of(a, rules, st=None):
+    pool = _pool_of(a, rules, st)
+    prods = products_of(a)
+    if prods:
+        pool = list(pool or [])
+        have = set(p["keyword"].strip().lower() for p in pool)
+        for x in prods:
+            if x.lower() not in have:
+                pool.append(poolmod.entry(x, "우리", brand=getattr(a, "brand", "") or "", origin=poolmod.ORIGIN_MANUAL))
+    return pool
+
+
+def _pool_of(a, rules, st=None):
     if getattr(a, "pool", None):
         if a.pool.endswith(".tsv"):
             return poolmod.load_tsv(a.pool, rules["group_map"], getattr(a, "category", "") or "",
@@ -224,6 +246,20 @@ def cmd_diff(a):
     print("OK diff %s file=%s" % (out["summary"] or "첫 주 · 비교 없음", a.out))
 
 
+def yday_record_of(a):
+    """쌓인 자료 폴더의 data/daily/<날짜>.json 가운데 오늘보다 앞선 가장 최근 것 (어제 브리핑)."""
+    if not getattr(a, "archive_dir", None):
+        return None
+    d = os.path.join(a.archive_dir, "data", "daily")
+    if not os.path.isdir(d):
+        return None
+    today = ""
+    if a.gt:
+        today = (gtmod.load(a.gt).get("captured_at") or "")[:10]
+    names = sorted(f for f in os.listdir(d) if f.endswith(".json") and (not today or f[:10] < today))
+    return load_json(os.path.join(d, names[-1])) if names else None
+
+
 def cmd_build(a):
     notes = load_json(a.notes)
     st = state_of(a.state) if a.state else None
@@ -251,6 +287,7 @@ def cmd_build(a):
         ref_paths=refs or None, source="trend_finder_only" if a.no_gt else "google_trends",
         carry=carry, ki_asof=a.ki_asof, pf_asof=a.pf_asof,
         selected=load_json(a.selected) if a.selected else None, plan_res=load_json(a.plan) if a.plan else None,
+        mode=a.mode, yday_record=yday_record_of(a),
         watch_add=list(a.watch_add or []) + [x.strip() for x in (os.environ.get("WATCH_ADD") or "").split(",") if x.strip()],
         archive_dir=a.archive_dir)
     os.makedirs(a.out_dir, exist_ok=True)
@@ -428,6 +465,8 @@ def main(argv=None):
     p.set_defaults(fn=cmd_fetch)
 
     p = sp.add_parser("select")
+    p.add_argument("--product", action="append", help="우리 제품 이름 (여러 번, 환경 변수 PRODUCTS 쉼표도 읽음)")
+    p.add_argument("--brand", default="")
     p.add_argument("--gt", required=True)
     p.add_argument("--pool", help="pool.json 또는 TSV. 없으면 --state 의 pool")
     p.add_argument("--category", default="")
@@ -442,6 +481,8 @@ def main(argv=None):
     p.set_defaults(fn=cmd_select)
 
     p = sp.add_parser("plan")
+    p.add_argument("--product", action="append", help="우리 제품 이름 (여러 번, 환경 변수 PRODUCTS 쉼표도 읽음)")
+    p.add_argument("--brand", default="")
     p.add_argument("--selected")
     p.add_argument("--fallback", action="store_true")
     p.add_argument("--pool")
@@ -450,8 +491,8 @@ def main(argv=None):
     p.add_argument("--allow-pending", action="store_true")
     p.add_argument("--watch-add", action="append", help="지켜볼 말 (여러 번, 환경 변수 WATCH_ADD 도 읽음)")
     p.add_argument("--budget", type=int, help="이번 실행 리마 한도 (없으면 환경 변수 LIMA_BUDGET, 그것도 없으면 30)")
-    p.add_argument("--carry-from", help="지난 판 페이지. 기록에 설정이 없을 때 기준 키워드·앞뒤 검색 씨앗을 여기서 가져온다")
-    p.add_argument("--journey-seed", help="앞뒤 검색(path_finder) 씨앗을 직접 정함")
+    p.add_argument("--carry-from", help="지난 판 페이지. 기록에 설정이 없을 때 기준 키워드·앞뒤 검색 시드 키워드를 여기서 가져온다")
+    p.add_argument("--journey-seed", help="앞뒤 검색(path_finder) 시드 키워드를 직접 정함")
     p.add_argument("--base-keyword", action="append", help="원래 있던 수요 기준 키워드 (여러 번)")
     p.add_argument("--out", default="plan.json")
     p.set_defaults(fn=cmd_plan)
@@ -498,9 +539,12 @@ def main(argv=None):
     p.add_argument("--carry-from", help="지난 판 페이지 HTML. 새로 받지 않은 칸을 기준일 그대로 이어 붙인다")
     p.add_argument("--ki-asof", help="keyword_info 를 받은 날 (YYYY-MM-DD, 없으면 파일 시각)")
     p.add_argument("--pf-asof", help="path_finder 를 받은 날")
+    p.add_argument("--mode", default="daily", choices=["daily", "weekly"], help="daily: 매일 브리핑(기본) · weekly: 예전 주간 화면")
+    p.add_argument("--product", action="append", help="우리 제품 이름 (여러 번, 환경 변수 PRODUCTS 쉼표도 읽음)")
+    p.add_argument("--brand", default="")
     p.add_argument("--archive-dir", help="쌓인 급상승 파일 폴더 (그 아래 data/gt/<나라>/<날짜>.csv). 최고 구간·창에서 밀려난 줄·쌓인 자료 칸")
     p.add_argument("--selected", help="이번 실행 select 결과 → 페이지의 '이번 실행이 본 자료' 칸")
-    p.add_argument("--plan", help="이번 실행 plan 결과 → 조회한 씨앗과 받은 기록 수, 한도로 자른 것")
+    p.add_argument("--plan", help="이번 실행 plan 결과 → 조회한 시드 키워드와 받은 기록 수, 한도로 자른 것")
     p.add_argument("--watch-add", action="append", help="지켜볼 목록에 더할 말 (여러 번, 환경 변수 WATCH_ADD 쉼표 구분도 받음)")
     p.set_defaults(fn=cmd_build)
 

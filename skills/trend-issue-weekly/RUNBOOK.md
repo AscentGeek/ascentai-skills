@@ -1,4 +1,6 @@
-# 주간 이슈 · 예약 실행 절차 (RUNBOOK)
+# 매일 이슈 브리핑 · 예약 실행 절차 (RUNBOOK)
+
+이 스킬의 본체는 **매일 브리핑**이다. 매일 아침 예약 실행이 한 장을 갱신하고, 주간·월간 정리는 매일 쌓인 기록을 모아 만든다.
 
 이 문서는 클라우드 예약 실행의 **프롬프트로 그대로 붙여 쓰도록** 썼다. 위에서부터 순서대로
 한다. 매번 빈 컴퓨터에서 시작하므로, 기록은 게시된 페이지 한 장에서 꺼내고 같은 주소로
@@ -10,6 +12,7 @@
 |---|---|---|
 | `ARTIFACT_URL` | `https://claude.ai/...` | 지난주에 게시한 주간 이슈 페이지. **첫 주는 비워 둔다** |
 | `BRAND` | `하늘 AI` | 페이지 제목에 쓰는 이름 |
+| `PRODUCTS` | `하늘봇, 하늘 노트` | 우리 제품 이름 (쉼표, 선택). 풀에 '우리'로 더해져 직접 관련 이슈로 잡힌다 |
 | `GEO` / `GL` | `KR` / `kr` | 구글 트렌드 나라 / trend_finder 나라 |
 | `POOL_TSV` | `pool.tsv` | 첫 주에만 쓰는 키워드 풀 (열: keyword · group · category · brand · market · aliases). 둘째 주부터는 페이지 기록의 풀을 쓴다 |
 | `CATEGORY` | `기술` | 풀의 추정 카테고리 (TSV 에 없을 때) |
@@ -26,7 +29,7 @@
 
 **쓰는 ListeningMind 도구** — `trend_finder` · `keyword_info` · `path_finder` 셋. 한도(`LIMA_BUDGET`) 안에서 plan 이 정한
 호출만 한다. 우선순위: 우리 이슈 → 함께 볼 만한 이슈 → 지켜볼 목록 → 원래 있던 수요(`keyword_info` 1회) →
-앞뒤 검색(`path_finder` 1회) → 추가 씨앗(이슈당 상한 때문에 빠진 별칭, 예: muse ai). 넘친 것은 plan 의 `cut` 에 남고
+앞뒤 검색(`path_finder` 1회) → 추가 시드 키워드(이슈당 상한 때문에 빠진 별칭, 예: muse ai). 넘친 것은 plan 의 `cut` 에 남고
 실행 결과에 적는다.
 
 ## 준비
@@ -40,6 +43,7 @@ WORK="${TMPDIR:-/tmp}/weekly-issue-$(date +%Y%m%d-%H%M)" && mkdir -p "$WORK/raw"
 # 지켜볼 말은 맨 처음에 환경 변수로 둔다. select · plan · build 가 모두 읽으므로, 지켜볼 말이 급상승에 줄이 있으면
 # 같은 실행에서 이슈 후보가 되고 조회된다. (notes 의 watch_add 는 build 때 기록에만 더해져 다음 실행부터 쓰인다)
 export WATCH_ADD="${WATCH_ADD:-}"
+export PRODUCTS="${PRODUCTS:-}"   # select · plan · build 가 모두 읽는다
 ```
 
 파이썬 표준 라이브러리만 쓴다. 설치할 것도, 띄울 브라우저도 없다.
@@ -84,7 +88,7 @@ $W archive-collect --src "<Artifact read 가 저장한 폴더>" --root "$WORK/si
 아래에서 `STATE_OR_POOL` 은 둘째 주부터 `--state $WORK/state.json`, 첫 주는
 `--pool $POOL_TSV --category $CATEGORY` 를 뜻한다.
 
-## (나) 급상승 받기 → 고르기 → 씨앗 정하기
+## (나) 급상승 받기 → 고르기 → 시드 키워드 정하기
 
 ```bash
 # 급상승 목록은 실행당 나라마다 한 번만 읽고, 실패해도 다시 시도하지 않는다 — 구글 이용 조건(과도한 자동 요청 금지)을 지키기 위해서다.
@@ -139,7 +143,7 @@ $W plan --selected "$WORK/selected.json" $STATE_OR_POOL --carry-from "$WORK/prev
 ```
 
 - plan 표의 `call` 줄이 이번에 할 조회, `cut` 줄이 한도로 잘린 것이다. 원래 있던 수요·앞뒤 검색에 쓸 기준 키워드와
-  씨앗은 기록(`settings`)에서, 없으면 지난 판(`--carry-from`)에서 가져온다. 둘 다 없으면(첫 주) `--base-keyword`
+  시드 키워드는 기록(`settings`)에서, 없으면 지난 판(`--carry-from`)에서 가져온다. 둘 다 없으면(첫 주) `--base-keyword`
   · `--journey-seed` 로 정해 준다 (예: 카테고리 대표 검색어). `skip` 줄에 왜 빠졌는지 나온다.
 
 `plan` 이 `FAIL 3 판정 대기` 를 내면 남은 후보를 decisions 에 넣고 다시 돌린다.
@@ -151,7 +155,7 @@ $W plan --selected "$WORK/selected.json" $STATE_OR_POOL --carry-from "$WORK/prev
 $W plan --fallback $STATE_OR_POOL --carry-from "$WORK/prev.html" --gl "$GL" --budget "${LIMA_BUDGET:-30}" --out "$WORK/plan.json"
 ```
 
-풀의 우리·경쟁 묶음에서 브랜드·제품·경쟁사 이름을 씨앗으로 고른다. (다)대로 조회한 뒤,
+풀의 우리·경쟁 묶음에서 브랜드·제품·경쟁사 이름을 시드 키워드로 고른다. (다)대로 조회한 뒤,
 결과에서 이번 주 실제로 일이 있었던 것(이슈 기록 날짜가 이번 주에 몰린 것)만 이슈로 삼는다.
 notes 의 이슈에는 `gt` 를 쓰지 않고, notes 에 `"captured_at": "<실행 시각 ISO>"` 를 넣고, (마)에서 `--gt` 대신 `--no-gt` 를 준다. 페이지에는
 "급상승 목록 없음 · 이슈 기록으로만" 으로 표시되고, 검색 수·평소 대비 칸은 비어 나온다.
@@ -165,9 +169,9 @@ notes 의 이슈에는 `gt` 를 쓰지 않고, notes 에 `"captured_at": "<실�
 2. 응답은 내용 대신 `download` 블록으로 온다. 그 값을 그대로 넘겨 내려받는다:
    `$W fetch-download --url <browser_download_url> --sha256 <sha256> --expect <item_count> --out "$WORK/raw/<file>"`
    (`file` 은 plan 이 정한 이름). sha256 이 다르면 저장하지 않고 실패한다 — 도구를 다시 부르지 말고 내려받기만 다시 한다.
-   `total: 0`(이슈 없음)이면 `FAIL 3 레코드 0건` 이 나오고 파일이 생기지 않는다. 그 씨앗은 "이번 주 이슈 기록 없음"으로 보고
+   `total: 0`(이슈 없음)이면 `FAIL 3 레코드 0건` 이 나오고 파일이 생기지 않는다. 그 시드 키워드는 "이번 주 이슈 기록 없음"으로 보고
    notes 의 그 이슈를 빼거나 `"tf": null` 로 둔다.
-3. 다음 씨앗으로. **한 응답에 MCP 호출 두 개를 넣지 않는다.**
+3. 다음 시드 키워드로. **한 응답에 MCP 호출 두 개를 넣지 않는다.**
 
 **조회 0건이면 바로 빼지 않는다.** trend_finder 가 0건(`FAIL 3 레코드 0건`)이면, 그 이슈 묶음의 다른 말 — 후보의
 `seed_terms` · `merged` · `related` 가운데 구체적인 말(예: '뮤즈 ai', '메타 뮤즈') — 로 **한 번 더** 조회하고 판단한다
@@ -176,7 +180,7 @@ notes 의 이슈에는 `gt` 를 쓰지 않고, notes 에 `"captured_at": "<실�
 더 조회한 것은 `$WORK/raw/tf_<id>_retry.json` 으로 저장하고 notes 의 `tf` 에 그 파일을 적는다.
 
 - `Too Many Requests` · `Internal Server Error` · `Service Unavailable` → 5초 뒤, 다시 15초 뒤
-  같은 호출 (최대 2번). 그래도 안 되면 그 씨앗은 건너뛰고 notes 의 `next` 에 "조회 못 함"을 적는다.
+  같은 호출 (최대 2번). 그래도 안 되면 그 시드 키워드는 건너뛰고 notes 의 `next` 에 "조회 못 함"을 적는다.
 - `Insufficient Lima` · `Account Locked` · `Credit Limit Exceeded` · `Invalid API Key` ·
   `Not Authenticated` → 즉시 멈추고 사유를 그대로 알린다. 페이지는 올리지 않는다.
 - `plan.json` 에 없는 조회는 하지 않는다. 세 도구 말고 다른 ListeningMind 도구는 쓰지 않는다.
@@ -199,7 +203,7 @@ notes 의 `ref` 에 `[원문, 한국어 뜻]` 으로 적는다 (일본어·영�
 
 **이슈 목록** — `selected.json` 의 `keep` 후보마다 하나. `name` 은 후보 이름, `gt` 는 후보의
 `merged`, `tf` 는 plan 의 파일 이름(기본값과 같으면 생략 가능). 급상승에는 없고 이슈 기록에서만 찾은 이슈는
-`"gt": []`, 급상승에만 있고 기록을 받지 않은 이슈는 `"tf": null`. 여러 씨앗을 합쳐 볼 때는 `tf` 에 목록.
+`"gt": []`, 급상승에만 있고 기록을 받지 않은 이슈는 `"tf": null`. 여러 시드 키워드를 합쳐 볼 때는 `tf` 에 목록.
 
 **두 층** — 묶음이 `우리` 인 이슈는 "우리 이슈", 나머지(경쟁·카테고리·지켜봄·같은 분야)는 "함께 볼 만한 이슈"로
 따로 보인다. 직접 관련이 가장 중요하지만, 우리 고객에게 닿을 수 있는 이슈도 근거와 함께 남긴다.
@@ -220,7 +224,7 @@ notes 의 `ref` 에 `[원문, 한국어 뜻]` 으로 적는다 (일본어·영�
 
 **글 (`line` · `why` · `lead` · `todos` · `next`)**
 
-- 같은 이름의 수를 두 뜻으로 쓰지 않는다. `{our.tf_total}` 은 "씨앗으로 받은 기록 전체", `{our.tf_count}`·
+- 같은 이름의 수를 두 뜻으로 쓰지 않는다. `{our.tf_total}` 은 "시드 키워드로 받은 기록 전체", `{our.tf_count}`·
   `{issue.<id>.tf_count}` 는 "이슈로 센 기록"이다. 글에 쓸 때 어느 쪽인지 말로 밝힌다.
 - 가상·시험 페이지는 `footnote` 에 출처 성격을 적는다 (예: "공개 검색 자료로 만든 가상 사례").
 - 숫자를 직접 쓰지 않는다. 숫자는 `{our.tf_total}`, `{intent.사용법}`, `{issue.<id>.bucket}`
@@ -236,7 +240,7 @@ notes 의 `ref` 에 `[원문, 한국어 뜻]` 으로 적는다 (일본어·영�
 
 **저장소에 커밋하지 않는다** — 작업 폴더는 저장소 밖이다. 훅이 커밋을 권해도 하지 않는다.
 
-**이슈 기록 거르기 (`tf_match` · `tf_exclude`)** — 씨앗 결과에는 다른 일이 섞인다. 기본은 이슈
+**이슈 기록 거르기 (`tf_match` · `tf_exclude`)** — 시드 키워드 결과에는 다른 일이 섞인다. 기본은 이슈
 이름과 합친 검색어가 들어간 기록만 센다. 서비스 별칭·채널 이름 등을 더 세려면 `tf_match`, 이름만
 같은 다른 일(동명 연예인 등)을 빼려면 `tf_exclude` 에 적는다. 무엇을 넣고 뺐는지 `why` 에 남긴다.
 
@@ -254,6 +258,12 @@ $W build --gt "$GT" --notes "$WORK/notes.json" $STATE_OR_POOL --raw "$R" \
 # 구글 트렌드가 막힌 주: --gt "$GT" 대신 --no-gt
 ```
 
+- **화면은 매일 브리핑이다** (`--mode daily`, 기본). 위에서부터: 오늘 한 줄(우리 브랜드·제품에 직접 걸린 이슈가 있는지부터) →
+  우리 브랜드·제품과 직접 관련된 이슈(없으면 "오늘은 없음"으로 접힘) → 카테고리 이슈 → 직접 관련은 없지만 살펴볼 만한 것 →
+  지켜보는 키워드 → 어제 있었는데 오늘 없는 것. 이슈마다 **어제 대비**(새로 뜸 · 이어짐 · 커짐 · 식음 · 7일 범위에서 밀려남)가
+  붙는다. 쌓인 급상승 파일 중 오늘보다 앞선 가장 최근 날짜와 비교하고, 그런 파일이 없으면 "비교할 어제 기록 없음".
+  notes 의 묶음이 칸을 정한다: `우리` → 직접 관련, `카테고리`·`같은 분야` → 카테고리, 나머지 → 살펴볼 만한 것.
+  "살펴볼 만한 것"은 `line` 에 왜 볼 만한지 한 줄로 쓴다. 예전 주간 화면이 필요하면 `--mode weekly`.
 - **칸마다 받은 날이 보인다.** 이번 실행에서 받은 칸은 "이번 실행에서 받음", 받지 못한 칸만 지난 판에서 받은 날 그대로
   옮겨 "○월 ○일 자료 · 이번 실행에서 새로 받지 않음"으로 표시된다. 전부 새로 받은 실행이면 묵은 표시가 하나도 없어야
   한다 — build 의 `sections fresh=… stale=…` 줄로 확인한다.
@@ -270,7 +280,7 @@ $W build --gt "$GT" --notes "$WORK/notes.json" $STATE_OR_POOL --raw "$R" \
   분야·기술 분류 상위, 조회한 것과 받은 기록 수가 남는다. 실행이 끝나 작업 폴더가 사라져도 여기서 확인한다.
 - `diff` 는 확인용이다 (계속 / 새로 뜸 / 잦아듦 / 사라짐). build 도 같은 규칙으로 페이지에 넣는다.
 - `build` 의 `warn` 줄을 읽는다. `모르는 자리표시` · `숫자를 직접 씀` 은 notes 를 고쳐 다시 build,
-  `trend_finder 파일 없음` 은 (다)에서 빠진 씨앗이다.
+  `trend_finder 파일 없음` 은 (다)에서 빠진 시드 키워드가다.
 - `--strict` 를 주면 경고가 하나라도 있을 때 실패한다.
 - 만든 뒤 한 번 더 확인: `$W state-extract --page "$WORK/out/page.html" --out "$WORK/state_new.json"`
   이 `OK` 이고 weeks 가 지난주보다 하나 많은지(같은 주 재실행이면 같은지).

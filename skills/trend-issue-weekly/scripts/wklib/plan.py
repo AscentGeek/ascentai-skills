@@ -1,11 +1,11 @@
-"""이슈별 trend_finder 씨앗 목록과 예상 리마.
+"""이슈별 trend_finder 시드 키워드 목록과 예상 리마.
 
-스크립트는 MCP 를 부르지 않는다. 이 목록을 보고 실행 중인 에이전트가 씨앗마다 한 번씩,
+스크립트는 MCP 를 부르지 않는다. 이 목록을 보고 실행 중인 에이전트가 시드 키워드마다 한 번씩,
 한 번에 하나씩 조회해서 raw/<file> 에 원문 그대로 저장한다.
 
-씨앗 고르기
+시드 키워드 고르기
   - 이슈 이름부터, 다음은 합친 검색어 순서. 띄어쓰기만 다른 것은 하나로 본다.
-  - 구체적인 말만: 한 글자, 흔한 말만으로 된 말('ai 무료')은 씨앗으로 쓰지 않는다.
+  - 구체적인 말만: 한 글자, 흔한 말만으로 된 말('ai 무료')은 시드 키워드로 쓰지 않는다.
   - 상한: 이슈당 max_seeds_per_issue, 전체 max_seeds_total. 넘치면 남은 것은 skipped 에 적는다.
 """
 import os
@@ -53,7 +53,7 @@ def _pf_call(seed, gl, cfg):
             "is_skills": True, "skill_desc": skill_desc()}
 
 
-PRIORITY = ["우리 이슈", "함께 볼 만한 이슈", "지켜볼 목록", "원래 있던 수요", "앞뒤 검색", "추가 씨앗"]
+PRIORITY = ["우리 이슈", "함께 볼 만한 이슈", "지켜볼 목록", "원래 있던 수요", "앞뒤 검색", "추가 시드 키워드"]
 
 
 def watch_file(term):
@@ -63,8 +63,8 @@ def watch_file(term):
 def plan(selected, rules, gl="kr", budget=None, settings=None, pool=None, watch=None):
     """이번 실행에서 부를 MCP 호출 목록.
 
-    우선순위: 우리 이슈 씨앗 → 함께 볼 만한 이슈 씨앗 → 원래 있던 수요(keyword_info 1회) →
-    앞뒤 검색(path_finder 1회) → 추가 씨앗(이슈당 상한 때문에 빠진 합친 검색어·별칭, 예: muse ai).
+    우선순위: 우리 이슈 시드 키워드 → 함께 볼 만한 이슈 시드 키워드 → 원래 있던 수요(keyword_info 1회) →
+    앞뒤 검색(path_finder 1회) → 추가 시드 키워드(이슈당 상한 때문에 빠진 합친 검색어·별칭, 예: muse ai).
     한도(budget, 리마)를 넘는 것은 위 순서의 뒤에서부터 잘라 cut 에 이유와 함께 적는다.
     """
     cfg = rules["plan"]
@@ -90,7 +90,7 @@ def plan(selected, rules, gl="kr", budget=None, settings=None, pool=None, watch=
                 # '폴스타'로 조회해 0건이 나와 이슈를 뺀 일이 있었다 (12/17).
                 skipped.append({"issue": c["name"], "seed": text, "why": "구글 묶음 이름 — 이슈 이름·묶인 검색어로 조회"})
                 continue
-            # 이슈 이름은 풀 키워드와 똑같이 걸렸으면(level 3) 흔한 말이 섞여도 씨앗으로 쓴다.
+            # 이슈 이름은 풀 키워드와 똑같이 걸렸으면(level 3) 흔한 말이 섞여도 시드 키워드로 쓴다.
             is_name = k == compact(c["name"])
             if not _specific(text, rules) and not (is_name and c.get("level", 0) >= 3 and len(tokens(text)) >= 2):
                 skipped.append({"issue": c["name"], "seed": text, "why": "구체적이지 않은 말"})
@@ -103,12 +103,12 @@ def plan(selected, rules, gl="kr", budget=None, settings=None, pool=None, watch=
             if n < cfg["max_seeds_per_issue"]:
                 queue.append(item)
             else:
-                extras.append(dict(item, priority="추가 씨앗"))
-    # 지켜볼 목록: 급상승에 없어도 매 실행 trend_finder 기록 수를 본다 (이번 주 이슈 씨앗과 같은 말이면 건너뜀)
+                extras.append(dict(item, priority="추가 시드 키워드"))
+    # 지켜볼 목록: 급상승에 없어도 매 실행 trend_finder 기록 수를 본다 (이번 주 이슈 시드 키워드와 같은 말이면 건너뜀)
     for w in watch or []:
         term = w["term"] if isinstance(w, dict) else w
         if compact(term) in used_c:
-            skipped.append({"issue": None, "seed": term, "why": "이번 주 이슈 씨앗과 같아 따로 조회하지 않음"})
+            skipped.append({"issue": None, "seed": term, "why": "이번 주 이슈 시드 키워드와 같아 따로 조회하지 않음"})
             continue
         used_c.add(compact(term))
         queue.append({"kind": "trend_finder", "priority": "지켜볼 목록", "issue": None, "watch": term, "seed": term,
@@ -129,7 +129,7 @@ def plan(selected, rules, gl="kr", budget=None, settings=None, pool=None, watch=
         queue.append({"kind": "path_finder", "priority": "앞뒤 검색", "issue": None, "seed": seed, "file": "pf.json",
                       "call": _pf_call(seed, gl, cfg), "lima": _cost(cfg, "path_finder")})
     else:
-        skipped.append({"issue": None, "seed": "path_finder", "why": "앞뒤 검색 씨앗(journey_seed)이 정해지지 않음"})
+        skipped.append({"issue": None, "seed": "path_finder", "why": "앞뒤 검색 시드 키워드(journey_seed)이 정해지지 않음"})
     queue += extras
     queue.sort(key=lambda q: PRIORITY.index(q["priority"]))
     calls, cut, spent = [], [], 0
@@ -147,7 +147,7 @@ def plan(selected, rules, gl="kr", budget=None, settings=None, pool=None, watch=
 
 
 def plan_fallback(pool, rules, gl="kr"):
-    """구글 트렌드가 막힌 주: 풀의 브랜드·제품·경쟁사 이름을 씨앗으로 trend_finder 부터 시작한다."""
+    """구글 트렌드가 막힌 주: 풀의 브랜드·제품·경쟁사 이름을 시드 키워드로 trend_finder 부터 시작한다."""
     cfg = rules["plan"]
     groups = cfg["fallback_groups"]
     seeds, skipped, seen = [], [], set()
@@ -210,7 +210,7 @@ def add_monthly(res, rules, gl, budget, settings, pool):
 
 
 def settings_from(state=None, page_data=None):
-    """다음 실행이 쓸 설정: 기록(state.settings)이 먼저, 없으면 지난 판 화면 데이터(기준 키워드·앞뒤 검색 씨앗)."""
+    """다음 실행이 쓸 설정: 기록(state.settings)이 먼저, 없으면 지난 판 화면 데이터(기준 키워드·앞뒤 검색 시드 키워드)."""
     s = dict((state or {}).get("settings") or {})
     d = page_data or {}
     if not s.get("base_keywords") and d.get("base"):

@@ -48,7 +48,7 @@
 | `exclude[]` | 빼는 말. 브랜드 이름이 다른 뜻으로 쓰일 때(보험사 이름 ↔ 같은 이름의 e스포츠 팀) select 와 이슈 기록 세기에서 뺀다. notes 의 `exclude` 로 쌓인다 |
 | `field` | 고객 분야 이름과 구글 분류 번호. 풀과 겹치지 않아도 같은 분류로 뜬 급상승을 "같은 분야" 후보(판정 대기)로 올린다. 분류표(gt-reader/categories.json)에 맞는 것이 없으면 빈 목록 |
 | `watch[]` | 지켜볼 목록 `{"term", "added", "why"}`. 풀과 따로, 상한 10개(기본). 급상승에 없어도 실행마다 상태(급상승 여부, 이슈 기록 수)를 한 줄씩 보여 준다. `WATCH_ADD`·notes 의 `watch_add`/`watch_remove` 로 넣고 뺀다 |
-| `settings` | 페이지 설정(기준 키워드 · 검색자 키워드 · 앞뒤 검색 씨앗 · 검색어 묶기 기준 등). notes 에 없으면 여기서 가져오고, 다음 실행의 plan 이 keyword_info·path_finder 호출을 이 값으로 만든다 |
+| `settings` | 페이지 설정(기준 키워드 · 검색자 키워드 · 앞뒤 검색 시드 키워드 · 검색어 묶기 기준 등). notes 에 없으면 여기서 가져오고, 다음 실행의 plan 이 keyword_info·path_finder 호출을 이 값으로 만든다 |
 | `issues[].related` | 이슈 묶음의 묶인 검색어(12개까지). 다음 실행에서 이 말이 따로 급상승 줄로 오르면 새 이름 후보가 된다 |
 | `archive[]` | 쌓인 급상승 파일 목록 `{"date", "geo", "rows", "path"}`. 파일 자체는 페이지에 딸린 자료 파일 `data/gt/<나라>/<날짜>.csv` 로 있고, state 에는 목록만 둔다. 다음 실행이 `archive-list` 로 읽을 경로를 뽑는다 |
 | `aliases[]` | 같은 이슈로 합친 이름 묶음. select·diff 가 다음 주부터 같은 이슈로 본다. 이슈의 `merged` 가 둘 이상이면 자동으로 쌓인다 |

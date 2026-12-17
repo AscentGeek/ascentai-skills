@@ -32,7 +32,7 @@
 | `issues[].name` | ○ | 이슈 이름 (selected 후보 이름) |
 | `issues[].gt` | | 급상승 목록에서 찾을 검색어 = 후보의 `merged`. 없으면 `[name]`. 구글 트렌드가 막힌 주는 쓰지 않음 |
 | `issues[].group` · `verdict` | ○ | 묶음 · 판정(직접 / 경쟁 출시 / 비교 대상 / 지켜봄) |
-| `issues[].tf` | | trend_finder 파일. 없으면 `tf_<slug(name)>.json` (plan 의 `file` 과 같음). 목록이면 여러 씨앗을 합쳐 봄(같은 검색어·같은 날은 한 번), `null` 이면 이슈 기록 없이 급상승만으로 본 이슈 |
+| `issues[].tf` | | trend_finder 파일. 없으면 `tf_<slug(name)>.json` (plan 의 `file` 과 같음). 목록이면 여러 시드 키워드를 합쳐 봄(같은 검색어·같은 날은 한 번), `null` 이면 이슈 기록 없이 급상승만으로 본 이슈 |
 | `issues[].tf_match` · `tf_exclude` | | 이슈 기록 거르기 (소문자 부분 일치, 기록의 keyword + topic). 기본은 이름 + 합친 검색어 |
 | `issues[].check` | | 다음 달 확인할 검색어. 없으면 이름 + 합친 검색어 3개까지 |
 | `issues[].id` | | 페이지 안 id. 없으면 slug(name) |
@@ -48,7 +48,7 @@
 `base_keywords` · `demo_keyword` · `journey_seed` · `tile_base_keyword` · `intents` · `own_domains` 는 한 번 적으면
 기록(`settings`)에 남아, 다음 주 notes 에 안 적어도 이어진다. 다음 실행의 plan 도 이 값으로 keyword_info·path_finder 를 부른다.
 | `intents` | | 우리 이슈 기록 검색어를 묶을 기준. 없으면 `config/page_defaults.json` |
-| `intents_scope` | | `all`(우리 씨앗 결과 전부, 기본) / `matched`(이슈로 센 것만) |
+| `intents_scope` | | `all`(우리 시드 키워드 결과 전부, 기본) / `matched`(이슈로 센 것만) |
 | `own_domains` | | 우리 누리집. 출처에 들어 있는 기록 수를 센다 |
 | `base_keywords` 등 | | keyword_info(`--ki`) · path_finder(`--pf`)를 넣은 주에만 쓰는 월 자료 설정 |
 | `ref` | | 다른 나라 급상승(`--ref jp=...`)에서 보여 줄 검색어 `[원문, 한국어]`. 없으면 이슈 이름·합친 검색어·별칭과 같은 것을 자동으로 |
@@ -60,7 +60,7 @@
 | 자리표시 | 값 |
 |---|---|
 | `{our.name}` `{our.bucket}` `{our.growth}` `{our.start}` | 우리 묶음 첫 이슈의 이름·검색 수 구간·평소 대비·시작 날짜 |
-| `{our.tf_total}` `{our.tf_count}` | 우리 씨앗으로 받은 기록 **전체** 수 (사람들이 친 말·출처 칸의 분모) · 그 가운데 **이슈로 센** 수 (이슈 카드의 수). 둘은 다를 수 있으니 글에서 "받은 기록 전체"와 "이슈로 센 기록"을 구분해 쓴다 |
+| `{our.tf_total}` `{our.tf_count}` | 우리 시드 키워드로 받은 기록 **전체** 수 (사람들이 친 말·출처 칸의 분모) · 그 가운데 **이슈로 센** 수 (이슈 카드의 수). 둘은 다를 수 있으니 글에서 "받은 기록 전체"와 "이슈로 센 기록"을 구분해 쓴다 |
 | `{own_link_items}` | 우리 누리집이 출처에 든 기록 수 |
 | `{intent.<묶음 이름>}` | 그 묶음에 든 검색어 수 (예: `{intent.사용법}`) |
 | `{issue.<id>.bucket}` `.growth` `.tf_count` `.start` `.status` … | 이슈별 값 |
