@@ -676,5 +676,114 @@ class V3RunTest(unittest.TestCase):
             self.assertIn("미스터트롯", r.stdout)    # 분야 분류 상위
 
 
+class V4RenameWatchTest(unittest.TestCase):
+    """4차: 구글이 묶음 대표 이름을 바꿔도 지난 이슈와 잇기 · 지켜볼 말을 select·plan 전에 반영"""
+
+    PRIOR = [{"name": "노바", "merged": ["노바", "nova", "meta nova"], "group": "경쟁", "verdict": "경쟁 출시",
+              "bucket": "5만+", "volume": 50000, "active": True}]
+
+    def renamed_gt(self):
+        g = copy.deepcopy(gtmod.load(fx("gt_now_sample.json")))
+        g["items"] = [it for it in g["items"] if it["keyword"] not in ("노바", "nova", "meta nova")]
+        g["items"].append(gtmod.normalize_item({"keyword": "폴스타", "volume": 20000, "growth_pct": 300,
+                                                "start": "2026-12-16T09:00+09:00", "end": "", "active": True,
+                                                "related": ["폴스타", "노바 ai", "메타노바", "ai 에이전트"], "category_ids": [11]}))
+        g["count"] = len(g["items"])
+        return g
+
+    def test_select_keeps_prior_name(self):
+        s = selmod.select(self.renamed_gt(), pool(), RULES, prior=self.PRIOR,
+                          aliases=[["노바", "nova", "meta nova"]])
+        c = by_name(s)
+        self.assertNotIn("폴스타", c)
+        n = c["노바"]
+        self.assertEqual((n["status"], n["group"], n["google_name"]), ("keep", "경쟁", "폴스타"))
+        self.assertEqual(n["merged"], ["폴스타"])
+        self.assertEqual(n["seed_terms"], ["노바 ai", "노바"])
+        self.assertTrue(any("구글 묶음 이름은 '폴스타'" in r for r in n["reasons"]))
+        # plan: 묶인 검색어·이슈 이름으로 조회하고 구글 묶음 이름으로는 조회하지 않는다
+        p = planmod.plan(s, RULES, budget=100, settings={}, pool=pool())
+        seeds = [x["seed"] for x in p["seeds"] if x["issue"] == "노바"]
+        self.assertEqual(seeds[0], "노바 ai")
+        self.assertNotIn("폴스타", seeds)
+        self.assertTrue([x for x in p["skipped"] if x["seed"] == "폴스타"])
+        # diff: 사라짐이 아니라 이어짐
+        out, gone = diffmod.compare(self.PRIOR, [dict(n)])
+        self.assertEqual(out[0]["status"], "잦아듦")       # 이어졌다(5만+ → 2만+ 라 잦아듦), 사라짐이 아니다
+        self.assertEqual(out[0]["prev"]["name"], "노바")
+        self.assertFalse(gone)
+
+    def test_diff_links_by_related_when_name_changed(self):
+        cur = [{"name": "폴스타", "merged": ["폴스타"], "related": ["뮤즈 ai", "메타뮤즈"], "volume": 50000, "active": True}]
+        prev = [{"name": "뮤즈", "merged": ["뮤즈", "muse"], "volume": 50000, "active": True, "bucket": "5만+"}]
+        out, gone = diffmod.compare(prev, cur)
+        self.assertEqual((out[0]["status"], gone), ("계속", []))
+        # 한 글자 이름이나 겹침이 없으면 잇지 않는다
+        out, gone = diffmod.compare([{"name": "약", "merged": ["약"]}], [{"name": "x", "merged": ["x"], "related": ["약 효과"]}])
+        self.assertEqual(out[0]["status"], "새로 뜸")
+
+    def test_unknown_names_are_not_renamed_to_pool_words(self):
+        # '롯데온' 의 묶인 검색어에 경쟁 풀 키워드가 있어도 이름을 바꾸지 않는다 (묶인 검색어로 잇는 것은 지난 이슈·별칭만)
+        g = copy.deepcopy(gtmod.load(fx("gt_now_sample.json")))
+        g["items"].append(gtmod.normalize_item({"keyword": "롯데온", "volume": 5000, "start": "2026-12-10T15:30+09:00",
+                                                "end": "", "related": ["롯데온", "구름챗"], "category_ids": [16]}))
+        c = by_name(selmod.select(g, pool(), RULES))
+        self.assertIn("롯데온", c)
+        self.assertNotIn("google_name", c["롯데온"])
+
+    def test_build_shows_google_name(self):
+        n = notes()
+        n["issues"] = [{"name": "노바", "gt": ["폴스타"], "group": "경쟁", "verdict": "경쟁 출시", "tf": None}]
+        with tempfile.TemporaryDirectory() as t:
+            gp = os.path.join(t, "gt.json")
+            g = self.renamed_gt()
+            with open(gp, "w") as f:
+                json.dump({"captured_at": g["captured_at"], "geo": "KR", "count": g["count"],
+                           "items": [dict(it, growth_pct=it["growth"]) for it in g["items"]]}, f, ensure_ascii=False)
+            st = statemod.new_state(pool=pool())
+            statemod.add_week(st, {"start": "2026-12-08", "end": "2026-12-15", "issues": self.PRIOR})
+            page, d, st2, w = buildmod.build(gp, n, prev_state=st, raw_dir=FX)
+        i = d["issues"][0]
+        self.assertEqual((i["name"], i["google_name"], i["status"]), ("노바", "폴스타", "잦아듦"))
+        self.assertFalse(d["compare"]["gone"])
+        self.assertIn("구글 묶음 이름", page)
+
+    def test_watch_term_becomes_candidate_same_run(self):
+        g = copy.deepcopy(gtmod.load(fx("gt_now_sample.json")))
+        g["items"].append(gtmod.normalize_item({"keyword": "네이버 버드", "volume": 2000, "growth_pct": 700,
+                                                "start": "2026-12-16T08:30+09:00", "end": "", "related": ["네이버 버드", "버드"],
+                                                "category_ids": [11]}))
+        s0 = selmod.select(g, pool(), RULES)
+        self.assertNotIn("네이버 버드", by_name(s0))
+        s = selmod.select(g, pool(), RULES, watch=["네이버 버드"])
+        c = by_name(s)["네이버 버드"]
+        self.assertEqual((c["status"], c["level"], c["group"]), ("keep", 3, "지켜봄"))
+        self.assertIn("지켜볼 목록의 말", c["reasons"][0])
+        p = planmod.plan(s, RULES, budget=100, settings={}, pool=pool(), watch=[{"term": "네이버 버드"}])
+        rows = [x for x in p["calls_list"] if x["seed"] == "네이버 버드"]
+        self.assertEqual(len(rows), 1)                       # 이슈 씨앗으로 한 번만
+        self.assertEqual(rows[0]["priority"], "함께 볼 만한 이슈")
+
+    def test_cli_watch_env_reaches_select_and_plan(self):
+        with tempfile.TemporaryDirectory() as t:
+            g = copy.deepcopy(readj(fx("gt_now_sample.json")))
+            g["items"].append({"keyword": "네이버 버드", "geo": "KR", "start": "2026-12-16T08:30+09:00", "end": "", "active": True,
+                               "volume": 2000, "bucket": "2000+", "growth_pct": 700, "related": ["네이버 버드", "버드"],
+                               "category_ids": [11], "news_count": 1})
+            gp = os.path.join(t, "gt.json")
+            with open(gp, "w") as f:
+                json.dump(g, f, ensure_ascii=False)
+            env = dict(os.environ, WATCH_ADD="네이버 버드")
+            sel = os.path.join(t, "sel.json")
+            r = subprocess.run([sys.executable, CLI, "select", "--gt", gp, "--pool", fx("pool_sample.tsv"), "--out", sel],
+                               capture_output=True, text=True, env=env)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn("네이버 버드", [c["name"] for c in readj(sel)["candidates"] if c["status"] == "keep"])
+            r = subprocess.run([sys.executable, CLI, "plan", "--selected", sel, "--pool", fx("pool_sample.tsv"), "--allow-pending",
+                                "--out", os.path.join(t, "plan.json")], capture_output=True, text=True, env=env)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn("네이버 버드", [c["seed"] for c in readj(os.path.join(t, "plan.json"))["seeds"]])
+
+
 if __name__ == "__main__":
     unittest.main()

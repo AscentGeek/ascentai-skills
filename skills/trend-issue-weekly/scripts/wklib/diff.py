@@ -7,7 +7,7 @@
   잦아듦   둘 다 있지만, 이번에 끝났거나(진행 중 아님) 검색 수 구간이 줄었다
   사라짐   지난 기록에는 있는데 이번 목록에 없다
 """
-from .text import compact
+from .text import compact, tokens
 
 NEW, CONT, FADE, GONE = "새로 뜸", "계속", "잦아듦", "사라짐"
 NO_PREV = "비교 없음"
@@ -30,17 +30,37 @@ def compare(prev_issues, cur_issues, aliases=()):
     prev_keys = [(_keys(p, alias_groups), p) for p in prev_issues]
     used = set()
     out = []
-    for i in cur_issues:
+    # 1차: 이름·합친 검색어·별칭이 겹치는 것끼리
+    first = {}
+    for ci, i in enumerate(cur_issues):
         ks = _keys(i, alias_groups)
-        hit = None
         for n, (pk, p) in enumerate(prev_keys):
             if n not in used and pk & ks:
-                hit = n
+                first[ci] = n
+                used.add(n)
                 break
+    # 2차: 구글이 대표 이름을 바꾼 경우 — 이번 묶음의 묶인 검색어가 지난 이슈의 이름을 낱말로 품으면 잇는다
+    #      ('폴스타' 묶음의 묶인 검색어 '뮤즈 ai' ⊇ 지난 이슈 '뮤즈'). 지난 이슈 이름은 두 글자 이상만.
+    for ci, i in enumerate(cur_issues):
+        if ci in first:
+            continue
+        rel = [[compact(t) for t in tokens(q)] for q in list(i.get("related") or []) + [i.get("google_name") or ""]]
+        for n, (pk, p) in enumerate(prev_keys):
+            if n in used:
+                continue
+            pt = [compact(t) for t in tokens(p.get("name") or "")]
+            if not pt or len("".join(pt)) < 2:
+                continue
+            if any(len(rt) >= len(pt) and any(rt[k:k + len(pt)] == pt for k in range(len(rt) - len(pt) + 1)) for rt in rel) \
+                    or set(compact(q) for q in i.get("related") or []) & pk:
+                first[ci] = n
+                used.add(n)
+                break
+    for ci, i in enumerate(cur_issues):
+        hit = first.get(ci)
         if hit is None:
             out.append(dict(i, status=NEW, prev=None, change=None))
             continue
-        used.add(hit)
         p = prev_keys[hit][1]
         pv, cv = p.get("volume"), i.get("volume")
         change = None

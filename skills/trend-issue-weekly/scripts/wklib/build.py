@@ -141,6 +141,7 @@ def make_issue(cfg, gt_by, raw_dir, days, d, exclude_words=()):
         "tier": cfg.get("tier") or ("우리" if cfg.get("group") == "우리" else "함께 볼 만한"),
         "line": cfg.get("line", ""), "why": cfg.get("why", ""),
         "in_gt": bool(main),
+        "google_name": cfg.get("google_name") or (main["keyword"] if main and compact(main["keyword"]) != compact(name) else ""),
         "volume": main["volume"] if main else None, "bucket": main["bucket"] if main else "",
         "growth": main["growth"] if main else None,
         "start": main["start"] if main else "", "end": main["end"] if main else "",

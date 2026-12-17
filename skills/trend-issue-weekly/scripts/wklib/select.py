@@ -160,15 +160,16 @@ def match_texts(texts, pidx, common, rules):
         for e in pidx:
             pc = e["c"]
             lvl, why = 0, ""
+            what = "지켜볼 목록의 말" if e["p"].get("watch") else "풀 키워드"
             if tc == pc:
                 lvl = 3 if kind == "kw" else 2
-                why = "%s '%s'가 풀 키워드 '%s'와 같음" % (where, text, e["text"])
+                why = "%s '%s'가 %s '%s'와 같음" % (where, text, what, e["text"])
             elif e["specific"] and len(pc) >= 2 and contains_words(ttoks, e["seq"]):
                 lvl = 2
-                why = "%s '%s'가 풀 키워드 '%s'를 품음" % (where, text, e["text"])
+                why = "%s '%s'가 %s '%s'를 품음" % (where, text, what, e["text"])
             elif len(ttoks) >= 2 and tmean and contains_words(e["seq"], ttoks):
                 lvl = 1.5
-                why = "%s '%s'가 풀 키워드 '%s' 안에 있음" % (where, text, e["text"])
+                why = "%s '%s'가 %s '%s' 안에 있음" % (where, text, what, e["text"])
             elif kind == "kw" and tmean & e["mean"]:
                 lvl = 1
                 why = "급상승 검색어 '%s'의 낱말 %s이(가) 풀 키워드 '%s'와 겹침" % (
@@ -211,10 +212,50 @@ def tier_of(group):
     return "우리" if group == "우리" else "함께 볼 만한"
 
 
-def select(gt, pool, rules, aliases=(), decisions=None, prior=None, exclude=(), field=None):
+def _anchor(members, related, known, common, rules, own_rows=frozenset()):
+    """구글이 묶음의 대표 검색어를 바꾸는 일이 있다 (12/17: '뮤즈' 묶음의 대표가 '폴스타'로 바뀜, 묶인 검색어에는
+    '뮤즈ai'·'메타뮤즈' 그대로). 대표 이름이 아는 이름(지난 이슈·별칭·우리/경쟁 풀 키워드·지켜볼 말)이 아니고
+    합친 검색어나 묶인 검색어가 아는 이름과 겹치면, 그 아는 이름으로 이슈를 잇는다.
+    own_rows: 이번 목록에서 따로 묶음을 가진 검색어. 이은 이름이나 겹친 말이 따로 줄이 있으면 그 줄이 그 이슈라서
+    잇지 않는다 (같은 이름의 이슈가 둘 생기는 것을 막는다).
+    돌려줌: None 또는 {"name", "kind", "via"(겹친 말), "prior"(지난 이슈 dict 또는 None)}"""
+    main_c = compact(members[0]["keyword"])
+    if main_c in known:
+        return None
+    mine = set(compact(it["keyword"]) for it in members)
+
+    def ok(k, via):
+        return not ((compact(k["name"]) in own_rows and compact(k["name"]) not in mine) or
+                    (compact(via) in own_rows and compact(via) not in mine))
+    for it in members[1:]:
+        k = known.get(compact(it["keyword"]))
+        if k and ok(k, it["keyword"]):
+            return dict(k, via=it["keyword"])
+    # 묶인 검색어로 잇는 것은 지난 이슈·별칭뿐이다. 풀·지켜볼 말까지 쓰면 '롯데온'(묶인 검색어 '풀무원')이
+    # 경쟁사 이름으로 바뀌는 식의 오류가 난다.
+    for q in related:
+        k = known.get(compact(q))
+        if k and k["kind"] in ("prior", "alias") and ok(k, q):
+            return dict(k, via=q)
+    # 낱말로 품는 경우: '뮤즈 ai' ⊇ 지난 이슈 이름 '뮤즈'. 뜻 있는 이름만 (한 글자·흔한 말 제외)
+    best = None
+    for q in related:
+        qt = [compact(t) for t in tokens(q)]
+        for kc, k in known.items():
+            if k["kind"] not in ("prior", "alias") or not k.get("toks"):
+                continue
+            if not all(meaningful(t, common, rules["min_hangul"], rules["min_latin"]) for t in k["toks"]):
+                continue
+            if contains_words(qt, k["toks"]) and ok(k, q) and (best is None or k["rank"] < best["rank"]):
+                best = dict(k, via=q)
+    return best
+
+
+def select(gt, pool, rules, aliases=(), decisions=None, prior=None, exclude=(), field=None, watch=()):
     """prior: 지난 기록 마지막 주의 이슈 목록. 거기 있던 이슈는 판정을 다시 묻지 않고 남긴다.
     exclude: 빼는 말(브랜드 이름이 다른 뜻으로 쓰일 때). 검색어·묶인 검색어에 들어 있으면 버린다.
-    field: {"name", "gt_categories"} 고객 분야. 풀과 안 겹쳐도 구글 분류가 같으면 약한 후보(판정 대기)."""
+    field: {"name", "gt_categories"} 고객 분야. 풀과 안 겹쳐도 구글 분류가 같으면 약한 후보(판정 대기).
+    watch: 지켜볼 목록의 말. 풀처럼 맞춰 보고, 급상승에 줄이 있으면 같은 실행에서 이슈 후보가 된다."""
     items = gt["items"]
     ex_words = [(w if isinstance(w, str) else w.get("word", "")) for w in exclude or []]
     ex_words = [(w, compact(w)) for w in ex_words if compact(w)]
@@ -230,13 +271,39 @@ def select(gt, pool, rules, aliases=(), decisions=None, prior=None, exclude=(), 
     decisions = decisions or {}
     aliases = [list(a) for a in (aliases or [])] + [list(a) for a in decisions.get("aliases", [])]
     groups = cluster(items, rules, aliases)
-    pidx, common = _pool_index(pool, rules)
+    watch_terms = [(w["term"] if isinstance(w, dict) else w) for w in watch or []]
+    watch_terms = [w for w in watch_terms if w and w.strip()]
+    pool_plus = list(pool) + [{"keyword": w, "group": "지켜봄", "aliases": [], "watch": True, "origin": "지켜볼 목록"}
+                              for w in watch_terms]
+    pidx, common = _pool_index(pool_plus, rules)
+    # 아는 이름: 지난 이슈(이름·합친 검색어) > 별칭 > 지켜볼 말 > 우리·경쟁 풀 키워드
+    known = {}
+
+    def _know(text, name, kind, rank, prior_issue=None):
+        c = compact(text)
+        if c and (c not in known or known[c]["rank"] > rank):
+            known[c] = {"name": name, "kind": kind, "rank": rank, "prior": prior_issue,
+                        "toks": [compact(t) for t in tokens(name)]}
+    for pi in prior or []:
+        for q in [pi.get("name")] + list(pi.get("merged") or []):
+            if q:
+                _know(q, pi.get("name"), "prior", 0, pi)
+    for g in aliases:
+        canon = next((known[compact(x)]["name"] for x in g if compact(x) in known), g[0])
+        for x in g:
+            _know(x, canon, "alias", 1, next((known[compact(y)]["prior"] for y in g if compact(y) in known), None))
+    for w in watch_terms:
+        _know(w, w, "watch", 2)
+    for p in pool:
+        if p.get("group") in ("우리", "경쟁"):
+            _know(p["keyword"], p["keyword"], "pool", 3)
     keep_min = rules.get("keep_min_level", 2)
     weak_cats = set(rules["noise"].get("weak_categories", []))
     force_keep = set(compact(x) for x in decisions.get("keep", []))
     force_drop = set(compact(x) for x in decisions.get("drop", []))
     group_over = {compact(k): v for k, v in (decisions.get("group") or {}).items()}
 
+    own_rows = frozenset(compact(items[j]["keyword"]) for g in groups for j in g)
     cands, noise, start_index = [], [], {}
     unmatched = []  # 풀과 안 겹친 묶음 (새 이름 후보 · 실행 자료 칸에서 다시 본다)
     for g in groups:
@@ -286,12 +353,28 @@ def select(gt, pool, rules, aliases=(), decisions=None, prior=None, exclude=(), 
             else:
                 noise.append({"keyword": main["keyword"], "why": "약한 카테고리뿐이고 근거도 약함", "level": level})
                 continue
-        was = next((prior_c[n] for n in names_c if n in prior_c), None)
+        related = []
+        for it in members:
+            for q in [it["keyword"]] + it["related"]:
+                if q not in related and q != main["keyword"]:
+                    related.append(q)
+        anchor = _anchor(members, related, known, common, rules, own_rows)
+        if anchor:
+            names_c = names_c | {compact(anchor["name"])}
+            if compact(anchor["name"]) in force_drop:
+                noise.append({"keyword": main["keyword"], "why": "에이전트 판정으로 뺌 (decisions.drop, '%s')" % anchor["name"],
+                              "level": level})
+                continue
+            if compact(anchor["name"]) in force_keep:
+                forced = True
+        was = next((prior_c[n] for n in names_c if n in prior_c), None) or (anchor or {}).get("prior")
         if was and status == "needs_judgement" and not forced and not (names_c & force_drop):
             status = "keep"
             reasons.append("지난 기록에서 이슈로 남긴 것 (%s · %s)" % (was.get("group") or "-", was.get("verdict") or "-"))
             if compact(main["keyword"]) not in group_over and was.get("group"):
                 group_over[compact(main["keyword"])] = was["group"]
+        if anchor and anchor.get("prior") and anchor["prior"].get("group") and compact(main["keyword"]) not in group_over:
+            group_over[compact(main["keyword"])] = anchor["prior"]["group"]
         if forced:
             status = "keep"
             reasons.append("에이전트 판정으로 남김 (decisions.keep)")
@@ -299,14 +382,17 @@ def select(gt, pool, rules, aliases=(), decisions=None, prior=None, exclude=(), 
             noise.append({"keyword": main["keyword"], "why": "에이전트 판정으로 뺌 (decisions.drop)", "level": level})
             continue
         top = hits[0] if hits else {"group": "지켜봄", "category": "", "brand": "", "pool": ""}
-        group = group_over.get(compact(main["keyword"]), top["group"])
-        related = []
-        for it in members:
-            for q in [it["keyword"]] + it["related"]:
-                if q not in related and q != main["keyword"]:
-                    related.append(q)
-        (field_cands if field_hit and status != "keep" else cands).append({
-            "id": slug(main["keyword"]), "name": main["keyword"], "status": status, "level": level,
+        group = group_over.get(compact(main["keyword"]), group_over.get(compact((anchor or {}).get("name", "")), top["group"]))
+        name, extra = main["keyword"], {}
+        if anchor:
+            name = anchor["name"]
+            extra = {"google_name": main["keyword"],
+                     "seed_terms": [t for t in [anchor["via"], anchor["name"]] if t and compact(t) != compact(main["keyword"])]}
+            reasons.append("구글 묶음 이름은 '%s' — %s '%s'가 %s '%s'와 겹쳐 그 이름으로 이음" % (
+                main["keyword"], "합친·묶인 검색어", anchor["via"],
+                {"prior": "지난 이슈", "alias": "별칭", "watch": "지켜볼 말", "pool": "풀 키워드"}[anchor["kind"]], anchor["name"]))
+        (field_cands if field_hit and status != "keep" else cands).append(dict({
+            "id": slug(name), "name": name, "status": status, "level": level,
             "group": group, "tier": tier_of(group), "category": top.get("category", ""), "brand": top.get("brand", ""),
             "matched_pool": sorted(set(h["pool"] for h in hits if h["level"] == level and h["pool"])),
             "reasons": reasons[:8],
@@ -315,7 +401,7 @@ def select(gt, pool, rules, aliases=(), decisions=None, prior=None, exclude=(), 
             "start": main["start"], "end": main["end"], "active": main["active"],
             "category_ids": sorted(cats), "related": related,
             "members": [_member(it) for it in members],
-        })
+        }, **extra))
     # 새 이름 후보: 이슈로 잡힌 묶음(이번 주 후보 + 지난 기록)의 묶인 검색어에 있던 말이 따로 급상승 줄로
     # 올라오면 판정 대기로 올린다 (예: '뮤즈' 묶음의 '네이버 버드' 가 다음 날 따로 뜸). 풀에 없는 경쟁 이름을 잡는 길.
     rel_src = {}

@@ -56,6 +56,16 @@ def write_json(path, obj):
         json.dump(obj, f, ensure_ascii=False, indent=1)
 
 
+def watch_of(a, st):
+    """지켜볼 목록: 기록의 watch + --watch-add + 환경 변수 WATCH_ADD(쉼표). select·plan·build 가 같은 목록을 본다."""
+    terms = [w["term"] for w in (st or {}).get("watch") or []]
+    for x in list(getattr(a, "watch_add", None) or []) + (os.environ.get("WATCH_ADD") or "").split(","):
+        x = x.strip()
+        if x and x not in terms:
+            terms.append(x)
+    return terms
+
+
 def rules_of(a):
     return load_json(a.rules or RULES)
 
@@ -128,7 +138,7 @@ def cmd_select(a):
     if a.gt_category:
         field = {"name": a.field_name or field.get("name", ""), "gt_categories": a.gt_category}
     res = selmod.select(gt, pool, rules, aliases=(st or {}).get("aliases") or [], decisions=dec,
-                        prior=(pw or {}).get("issues"), exclude=exclude, field=field)
+                        prior=(pw or {}).get("issues"), exclude=exclude, field=field, watch=watch_of(a, st))
     write_json(a.out, res)
     print("OK select gt=%d pool=%d keep=%d needs_judgement=%d dropped=%d file=%s" % (
         res["gt_total"], res["pool_size"], res["counts"]["keep"], res["counts"]["needs_judgement"],
@@ -160,7 +170,7 @@ def cmd_plan(a):
         if not a.selected:
             fail(1, "--selected 가 필요 (또는 --fallback)")
         res = planmod.plan(load_json(a.selected), rules, a.gl, budget=budget, settings=settings, pool=pool,
-                           watch=(st or {}).get("watch"))
+                           watch=watch_of(a, st))
     res["settings_used"] = settings
     write_json(a.out, res)
     for q in res.get("calls_list") or res["seeds"]:
@@ -182,7 +192,8 @@ def _issues_from_selected(sel, include_pending):
     out = []
     for c in sel["candidates"]:
         if c["status"] == "keep" or (include_pending and c["status"] == "needs_judgement"):
-            out.append({k: c.get(k) for k in ("id", "name", "group", "bucket", "volume", "active", "merged", "start", "end")})
+            out.append({k: c.get(k) for k in ("id", "name", "group", "bucket", "volume", "active", "merged", "start", "end",
+                                              "related", "google_name")})
     return out
 
 
@@ -361,6 +372,7 @@ def main(argv=None):
     p.add_argument("--exclude", action="append", help="빼는 말 (기록의 exclude 에 더해 씀, 여러 번)")
     p.add_argument("--gt-category", type=int, action="append", help="고객 분야 구글 분류 번호 (기록의 field 대신, 여러 번)")
     p.add_argument("--field-name", help="고객 분야 이름 (--gt-category 와 함께)")
+    p.add_argument("--watch-add", action="append", help="지켜볼 말 (여러 번, 환경 변수 WATCH_ADD 도 읽음)")
     p.add_argument("--out", default="selected.json")
     p.set_defaults(fn=cmd_select)
 
@@ -371,6 +383,7 @@ def main(argv=None):
     p.add_argument("--state")
     p.add_argument("--gl", default="kr")
     p.add_argument("--allow-pending", action="store_true")
+    p.add_argument("--watch-add", action="append", help="지켜볼 말 (여러 번, 환경 변수 WATCH_ADD 도 읽음)")
     p.add_argument("--budget", type=int, help="이번 실행 리마 한도 (없으면 환경 변수 LIMA_BUDGET, 그것도 없으면 30)")
     p.add_argument("--carry-from", help="지난 판 페이지. 기록에 설정이 없을 때 기준 키워드·앞뒤 검색 씨앗을 여기서 가져온다")
     p.add_argument("--journey-seed", help="앞뒤 검색(path_finder) 씨앗을 직접 정함")

@@ -14,7 +14,7 @@ VERSION = 2
 DEFAULT_MAX_WEEKS = 26
 
 ISSUE_FIELDS = ["id", "name", "group", "verdict", "bucket", "volume", "growth", "start", "end", "active",
-                "tf_count", "merged", "status", "check", "related"]
+                "tf_count", "merged", "status", "check", "related", "google_name"]
 
 _PRE = re.compile(r"<pre\b[^>]*\bid\s*=\s*[\"']state[\"'][^>]*>(.*?)</pre>", re.S | re.I)
 _D = re.compile(r"const\s+D\s*=\s*(\{.*?\});\s*\n", re.S)

@@ -79,11 +79,17 @@ def plan(selected, rules, gl="kr", budget=None, settings=None, pool=None, watch=
     for c in keep:
         tier = "우리 이슈" if (c.get("tier") == "우리" or c.get("group") == "우리") else "함께 볼 만한 이슈"
         picked = []
-        for text in [c["name"]] + list(c.get("merged") or []) + list(c.get("aliases") or []):
+        gname = compact(c.get("google_name") or "")
+        for text in list(c.get("seed_terms") or []) + [c["name"]] + list(c.get("merged") or []) + list(c.get("aliases") or []):
             k = compact(text)
             if k in used_c:
                 continue
             used_c.add(k)
+            if gname and k == gname:
+                # 구글 묶음 이름이 아는 이름과 다를 때(이름을 바꿔 이은 묶음) 그 이름으로는 조회하지 않는다:
+                # '폴스타'로 조회해 0건이 나와 이슈를 뺀 일이 있었다 (12/17).
+                skipped.append({"issue": c["name"], "seed": text, "why": "구글 묶음 이름 — 이슈 이름·묶인 검색어로 조회"})
+                continue
             # 이슈 이름은 풀 키워드와 똑같이 걸렸으면(level 3) 흔한 말이 섞여도 씨앗으로 쓴다.
             is_name = k == compact(c["name"])
             if not _specific(text, rules) and not (is_name and c.get("level", 0) >= 3 and len(tokens(text)) >= 2):
