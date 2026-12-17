@@ -1377,7 +1377,8 @@ class V12CategoryFeedTest(unittest.TestCase):
         n["issues"] = n["issues"][:1]          # 별빛 콘서트 도 카테고리 후보가 된다 (5천+ < 2만+)
         _, d, _, _ = self.build(n)
         self.assertEqual([r["name"] for r in d["category_feed"]], ["미스터트롯"])
-        self.assertEqual(d["category_feed_dropped"][0], {"name": "별빛 콘서트", "bucket": "5천+", "why": "카테고리 칸 상한(1건) 밖"})
+        self.assertEqual(d["category_feed_dropped"][0], {"name": "별빛 콘서트", "bucket": "5천+", "why": "카테고리 칸 상한(1건) 밖",
+                                                         "source": "분류 안"})
         st = copy.deepcopy(self.st)
         st["field"] = {"name": "", "gt_categories": []}
         _, d2, _, _ = self.build(self.notes_(), st)
@@ -1450,7 +1451,7 @@ class V13TopicsTest(unittest.TestCase):
         self.assertFalse(d["category_feed"][1]["near"])
         self.assertEqual(d["category_near_count"], 1)
         self.assertEqual(st["settings"]["topics"], ["콘서트"])
-        self.assertEqual([c["name"] for c in d["category_candidates"]], ["미스터트롯", "별빛 콘서트"])  # 후보는 구간 순
+        self.assertEqual([c["name"] for c in d["category_candidates"]], ["별빛 콘서트", "미스터트롯"])  # (가) 먼저, 그다음 (나) 구간 순
         # 상한 1이면 가까운 줄이 남는다
         _, d1, _, _ = self.build(self.notes_(category_feed_max=1), st)
         self.assertEqual([r["name"] for r in d1["category_feed"]], ["별빛 콘서트"])          # 기록의 주제어를 이어 씀
@@ -1467,7 +1468,7 @@ class V13TopicsTest(unittest.TestCase):
 
     def test_agent_near(self):
         _, d, _, _ = buildmod.build(fx("gt_now_sample.json"), self.notes_(category_near=[{"name": "별빛 콘서트", "why": "AI 공연 연출"}]),
-                                    prev_state=self.st, raw_dir=FX, archive_dir=self.root, mode="daily", topics=["AI"])
+                                    prev_state=self.st, raw_dir=FX, archive_dir=self.root, mode="daily")
         r = d["category_feed"][0]
         self.assertEqual((r["name"], r["near_by"], r["near_why"]), ("별빛 콘서트", "에이전트", "AI 공연 연출"))
 
@@ -1491,7 +1492,8 @@ class V13TopicsTest(unittest.TestCase):
             r = subprocess.run([sys.executable, CLI, "build", "--gt", fx("gt_now_sample.json"), "--notes", nj, "--state", sj,
                                 "--raw", FX, "--archive-dir", self.root, "--out-dir", t], capture_output=True, text=True, env=env)
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertIn("topics  콘서트, AI · 칸에 든 가까운 줄 1", r.stdout)
+            self.assertIn("topics  콘서트, AI · 칸에 든 가까운 줄 4", r.stdout)
+            self.assertIn("분류 밖 기타", r.stdout)
             self.assertIn("category-cand  별빛 콘서트", r.stdout)
             self.assertIn("가까움: 관심 주제: 콘서트", r.stdout)
 
@@ -1513,6 +1515,69 @@ class V13TopicsTest(unittest.TestCase):
         self.assertLess(outs[0].index("별빛 콘서트"), outs[0].index("미스터트롯"))
         self.assertIn("관심 주제어에 가까운 줄이 먼저", outs[0])
         self.assertIn("오늘은 관심 주제어(챗봇)에 가까운 급상승이 없어", outs[1])
+
+
+class V14TopicsOutsideFieldTest(unittest.TestCase):
+    """14차: 관심 주제어에 걸리는 급상승은 고객 분야 분류 밖에서도 카테고리 칸으로"""
+    setUp = V12CategoryFeedTest.setUp
+    tearDown = V12CategoryFeedTest.tearDown
+    notes_ = V13TopicsTest.notes_
+
+    def build(self, n, topics=None, st=None):
+        return buildmod.build(fx("gt_now_sample.json"), n, prev_state=st or self.st, raw_dir=FX, archive_dir=self.root,
+                              mode="daily", topics=topics)
+
+    def test_two_sources(self):
+        _, d, _, _ = self.build(self.notes_(), ["AI"])           # 분야는 엔터테인먼트(4), AI 줄은 기타(11)에 있음
+        f = d["category_feed"]
+        self.assertEqual([r["name"] for r in f], ["노바", "nova", "피망", "미스터트롯", "별빛 콘서트"])
+        self.assertEqual((f[0]["source"], f[0]["category_name"], f[0]["near_why"]), ("분류 밖", "기타", "관심 주제: AI"))
+        self.assertEqual((f[3]["source"], f[3]["category_name"], f[3].get("near")), ("분류 안", "엔터테인먼트", False))
+        names = [r["name"] for r in f]
+        self.assertNotIn("하늘 ai", names)                       # 직접 관련은 그쪽에만
+        self.assertNotIn("약", names)                            # 분류 밖이고 주제어에 안 걸리면 오지 않는다
+        self.assertNotIn("약", [x["name"] for x in d["category_feed_dropped"]])
+        self.assertIn("로또 1등", [x["name"] for x in d["category_feed_dropped"]])   # 'ai' 가 걸려도 잡음 패턴은 뺀다
+        cands = d["category_candidates"]
+        self.assertEqual([c["source"] for c in cands[:3]], ["분류 밖"] * 3)
+        rec = readj(os.path.join(self.root, "data/daily/2026-12-16.json"))
+        self.assertEqual([(x["name"], x["source"]) for x in rec["category_feed"]][:1], [("노바", "분류 밖")])
+
+    def test_cap_keeps_topic_rows(self):
+        _, d, _, _ = self.build(self.notes_(category_feed_max=2), ["AI"])
+        self.assertEqual([r["name"] for r in d["category_feed"]], ["노바", "nova"])
+        self.assertEqual(d["category_feed_dropped"][-1]["source"], "분류 안")
+
+    def test_agent_drop_letter_only_hit(self):
+        # 피망은 묶인 검색어 'ai 에이전트' 때문에 글자만 걸림 → 에이전트가 뺀다, 이유는 남는다
+        _, d, _, _ = self.build(self.notes_(category_drop=[{"name": "피망", "why": "채소 이름, 주제 다름"}]), ["AI"])
+        self.assertNotIn("피망", [r["name"] for r in d["category_feed"]])
+        x = next(x for x in d["category_feed_dropped"] if x["name"] == "피망")
+        self.assertEqual((x["why"], x["source"]), ("에이전트 판정으로 뺌: 채소 이름, 주제 다름", "분류 밖"))
+
+    def test_topics_without_field(self):
+        st = copy.deepcopy(self.st)
+        st["field"] = {"name": "", "gt_categories": []}
+        _, d, _, _ = self.build(self.notes_(), ["AI"], st)
+        self.assertEqual([r["name"] for r in d["category_feed"]], ["노바", "nova", "피망"])
+        _, d2, _, _ = self.build(self.notes_(), None, st)
+        self.assertEqual(d2["category_feed"], [])
+
+    def test_no_topics_unchanged(self):
+        _, d, _, _ = self.build(self.notes_())
+        self.assertEqual([(r["name"], r["source"]) for r in d["category_feed"]], [("미스터트롯", "분류 안"), ("별빛 콘서트", "분류 안")])
+
+    @unittest.skipUnless(__import__("shutil").which("node"), "node 없음")
+    def test_render(self):
+        page = self.build(self.notes_(), ["AI"])[0]
+        with tempfile.TemporaryDirectory() as t:
+            p = os.path.join(t, "p.html")
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(page)
+            out = subprocess.run(["node", os.path.join(HERE, "render_check.js"), p], capture_output=True, text=True).stdout
+        self.assertIn("관심 주제: AI", out)
+        self.assertIn("다른 분류: 기타", out)
+        self.assertIn("관심 주제어에 걸린 줄은 다른 구글 분류에서도 가져와요", out)
 
 
 if __name__ == "__main__":

@@ -164,19 +164,20 @@ def category_feed(gt, rules, field_cats, exclude_words, taken_keys, drops, yday_
     drops: 에이전트 판정으로 뺄 이름 {compact 이름: 이유}
     topics: 관심 주제어 (TOPICS). 있으면 주제어에 가까운 줄이 먼저, 그 안에서 구간 큰 순, 나머지는 그 아래 구간 순
     near: 에이전트가 가깝다고 올린 이름 {compact 이름: 이유} (notes.category_near · 글자가 안 겹쳐도 주제가 같은 것)
-    돌려줌: (보여 줄 줄, 뺀 줄[{name, why}], 후보[상한 앞 cand_cap 줄])"""
-    import re
+    관심 주제어가 있으면 후보는 두 갈래: (가) 주제어에 걸리는 줄 — 모든 분류에서(source '분류 밖'일 수 있음),
+    (나) 고객 분야(FIELD) 분류의 줄. (가)가 먼저 그 안은 구간 순, 남는 자리를 (나)로 채운다.
+    돌려줌: (보여 줄 줄, 뺀 줄[{name, why}], 후보[(가) 전부 + (나) 상위 cand_cap 줄])"""
     from . import select as selmod
-    if not field_cats:
+    if not field_cats and not topics and not near:
         return [], [], []
+    names = category_names()
     items = gt["items"]
     groups = selmod.cluster(items, rules)
     rows, dropped = [], []
     for g in groups:
         members = [items[j] for j in g]
         cats = set(c for it in members for c in it["category_ids"])
-        if not cats & set(field_cats):
-            continue
+        in_field = bool(cats & set(field_cats or []))
         main = members[0]
         keys = set(compact(it["keyword"]) for it in members)
         name = main["keyword"]
@@ -187,6 +188,10 @@ def category_feed(gt, rules, field_cats, exclude_words, taken_keys, drops, yday_
             for q in [it["keyword"]] + it["related"]:
                 if q not in related and q != name:
                     related.append(q)
+        nr = near_of(keys, [name] + related, topics, near, rules) if (topics or near) else {}
+        # 두 갈래: (가) 관심 주제어에 걸리는 줄은 모든 분류에서 · (나) 고객 분야(FIELD) 분류의 줄
+        if not in_field and not nr.get("near"):
+            continue
         why = ""
         hit = next((d for k, d in drops.items() if k in keys), None)
         if hit is not None:
@@ -201,23 +206,47 @@ def category_feed(gt, rules, field_cats, exclude_words, taken_keys, drops, yday_
                     if re.search(pat, name, flags=re.I):
                         why = "잡음 패턴 '%s'" % pat
                         break
+        own = [c for c in main["category_ids"]] or sorted(cats)
         row = {"name": name, "merged": [it["keyword"] for it in members], "bucket": main["bucket"], "volume": main["volume"],
                "growth": main.get("growth"), "start": main["start"], "end": main["end"], "active": main["active"],
-               "related": related[:6], "category_ids": sorted(cats)}
+               "related": related[:6], "category_ids": sorted(cats),
+               "source": SRC_IN if in_field else SRC_OUT,
+               "category_name": " · ".join(names.get(int(c), str(c)) for c in (sorted(cats & set(field_cats or [])) if in_field else own))}
+        row.update(nr)
         if why:
-            dropped.append({"name": name, "bucket": main["bucket"], "why": why})
+            dropped.append({"name": name, "bucket": main["bucket"], "why": why, "source": row["source"]})
             continue
         row["dod"] = day_over_day(keys, gt, yday_gt, captured_at)
-        if topics or near:
-            row.update(near_of(keys, [name] + related, topics, near, rules))
         rows.append(row)
     rows.sort(key=lambda r: (not r.get("near"), -(r["volume"] or 0), not r["active"], r["start"] or ""))
+    near_rows = [r for r in rows if r.get("near")]
+    field_rows = sorted([r for r in rows if not r.get("near")], key=lambda r: (-(r["volume"] or 0), not r["active"]))[:cand_cap]
     cands = [{"name": r["name"], "bucket": r["bucket"], "near": bool(r.get("near")), "near_why": r.get("near_why", ""),
-              "related": r["related"][:3]} for r in sorted(rows, key=lambda r: (-(r["volume"] or 0), not r["active"]))[:cand_cap]]
+              "source": r["source"], "category_name": r["category_name"], "related": r["related"][:3]}
+             for r in near_rows + field_rows]
     over = rows[cap:]
     for r in over:
-        dropped.append({"name": r["name"], "bucket": r["bucket"], "why": "카테고리 칸 상한(%d건) 밖" % cap})
+        dropped.append({"name": r["name"], "bucket": r["bucket"], "why": "카테고리 칸 상한(%d건) 밖" % cap, "source": r["source"]})
     return rows[:cap], dropped, cands
+
+
+SRC_IN, SRC_OUT = "분류 안", "분류 밖"
+_CAT_NAMES = None
+
+
+def category_names():
+    """구글 트렌드 급상승 분류 번호 → 이름 (config/gt_categories.json)."""
+    global _CAT_NAMES
+    if _CAT_NAMES is None:
+        import json
+        import os
+        p = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "config", "gt_categories.json")
+        try:
+            with open(p, encoding="utf-8") as f:
+                _CAT_NAMES = {int(k): v for k, v in json.load(f)["names"].items()}
+        except (OSError, ValueError, KeyError):
+            _CAT_NAMES = {}
+    return _CAT_NAMES
 
 
 # ---------- 관심 주제어 (TOPICS): 카테고리 칸의 순서 ----------

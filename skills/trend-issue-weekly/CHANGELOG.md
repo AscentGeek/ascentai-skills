@@ -1,5 +1,12 @@
 # CHANGELOG · lm-trend-issue-weekly
 
+## 0.7.1 (기획 중 · 배포 전)
+
+- 관심 주제어에 걸리는 급상승은 FIELD 분류 밖에서도 카테고리 칸으로 가져온다(12/17: AI 줄이 기술(18)이 아니라 기타·비즈니스·금융에
+  있어 칸이 그대로였음). 후보 두 갈래 — (가) 주제어에 걸린 줄(모든 분류) 먼저, (나) FIELD 분류로 남는 자리를 채움. 상한은 같음
+- 줄마다 출처(분류 안/밖)와 구글 분류 이름(config/gt_categories.json), category-cand 에 (가) 후보 전부, 뺀 줄에도 출처.
+  data/daily 의 category_feed 에 source · category_name
+
 ## 0.7.0 (기획 중 · 배포 전)
 
 - 카테고리 칸에 관심 주제어(`TOPICS`, 쉼표 · `build --topics`)를 받는다. 주제어에 가까운 줄이 먼저(그 안은 구간 큰 순), 나머지는

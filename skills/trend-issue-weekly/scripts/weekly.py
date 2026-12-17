@@ -336,14 +336,15 @@ def cmd_build(a):
     if data.get("topics"):
         print("  topics  %s · 칸에 든 가까운 줄 %d" % (", ".join(data["topics"]), data.get("category_near_count") or 0))
     for r in data.get("category_feed") or []:
-        print("  category  %-28s %-6s %s | %s%s" % (r["name"], r["bucket"], (r.get("dod") or {}).get("label", ""), ", ".join(r["related"][:3]),
-                                                  (" | 가까움: " + r["near_why"]) if r.get("near") else ""))
+        print("  category  %-28s %-6s %s | %s %s | %s%s" % (r["name"], r["bucket"], (r.get("dod") or {}).get("label", ""),
+                                                        r.get("source", ""), r.get("category_name", ""), ", ".join(r["related"][:3]),
+                                                        (" | 가까움: " + r["near_why"]) if r.get("near") else ""))
     # 분야 급상승 상위 후보 (상한보다 넉넉히). 글자가 안 겹쳐도 주제가 같은 줄은 notes.category_near 에 적고 다시 build
     for r in data.get("category_candidates") or []:
-        print("  category-cand  %-24s %-6s %s | %s" % (r["name"], r["bucket"], ("가까움: " + r["near_why"]) if r["near"] else "-",
-                                                     ", ".join(r["related"])))
+        print("  category-cand  %-24s %-6s %s %s | %s | %s" % (r["name"], r["bucket"], r.get("source", ""), r.get("category_name", ""),
+                                                             ("가까움: " + r["near_why"]) if r["near"] else "-", ", ".join(r["related"])))
     for r in data.get("category_feed_dropped") or []:
-        print("  category-drop  %-24s %-6s %s" % (r["name"], r["bucket"], r["why"]))
+        print("  category-drop  %-24s %-6s %s %s" % (r["name"], r["bucket"], r.get("source", ""), r["why"]))
     stale = [k for k, v in data["asof"].items() if not v["fresh"]]
     fresh = [k for k, v in data["asof"].items() if v["fresh"]]
     print("  sections fresh=%s stale=%s" % (",".join(fresh) or "-", ",".join(stale) or "-"))
