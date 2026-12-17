@@ -89,9 +89,21 @@ details.tbl > summary { cursor:pointer; color:var(--muted); font-size:.85rem; }
 .chip.watch { background:var(--watch-soft); color:var(--watch); }
 .chip.live { background:var(--good-soft); color:var(--good); }
 .chip.done { background:var(--watch-soft); color:var(--watch); }
-.daybars { display:flex; align-items:flex-end; gap:2px; height:30px; }
-.daybars i { flex:1; background:var(--faint); border-radius:2px 2px 0 0; min-height:2px; opacity:.55; }
-.daybars i.on { background:var(--accent); opacity:1; }
+/* 날마다 새로 생긴 검색어: 막대 위 건수 · 아래 날짜를 늘 보이게 (마우스를 올리지 않아도, 모바일에서도) */
+.daybars { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:3px; align-items:end; margin-top:.2rem; }
+.daybars .db { display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; }
+.daybars .db b { font-size:.7rem; font-weight:600; font-family:var(--num); color:var(--fg); line-height:1; }
+.daybars .db b.zero { color:var(--faint); font-weight:400; }
+.daybars .db i { width:100%; max-width:22px; background:var(--faint); border-radius:2px 2px 0 0; opacity:.45; }
+.daybars .db i.on { background:var(--accent); opacity:1; }
+.daybars .db span { font-size:.64rem; color:var(--muted); font-family:var(--num); white-space:nowrap; line-height:1; }
+.trend .what { display:block; font-size:.74rem; color:var(--muted); margin-top:.1rem; }
+.strip-days { display:flex; gap:2px; margin-top:2px; }
+.strip-days span { width:12px; font-size:.58rem; color:var(--faint); text-align:center; font-family:var(--num); }
+.legend { display:flex; flex-wrap:wrap; gap:.4rem .9rem; align-items:center; font-size:.76rem; color:var(--muted); margin:.4rem 0 0; }
+.legend i { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:.3rem; background:var(--sunk); }
+.legend i.on { background:var(--accent); }
+.legend i.miss { background:transparent; border:1px dashed var(--faint); }
 .issue .body { border-top:1px solid var(--line); padding:1rem; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1.1rem 1.5rem; }
 .issue .body > div { display:grid; gap:.45rem; align-content:start; min-width:0; }
 .kws { display:flex; flex-wrap:wrap; gap:.3rem; }
@@ -251,8 +263,15 @@ function timelineCard() {
 const DOD = {"새로 뜸": "dod-new", "이어짐": "dod-cont", "커짐": "dod-up", "식음": "dod-down", "7일 범위에서 밀려남": "dod-pushed"};
 const dodChip = i => i.dod ? `<span class="chip ${DOD[i.dod.status] || "dod-none"}" title="${esc(i.dod.note || "")}">${D.yesterday && i.dod.status ? "어제 대비 " : ""}${esc(i.dod.label)}</span>` : "";
 
+// 막대마다 위에 건수, 아래에 날짜(0건인 날도). 설명은 칸 제목과 한 줄 글로 — title 에만 기대지 않는다
+function dayBars(days) {
+  if (!days || !days.length) return "";
+  const mx = Math.max(1, ...days.map(d => d.n));
+  return `<div class="daybars" role="img" aria-label="${days.map(d => md(d.d) + " " + d.n + "건").join(", ")}">${days.map(d =>
+    `<div class="db"><b class="${d.n ? "" : "zero"}">${d.n}</b><i class="${d.n ? "on" : ""}" style="height:${d.n ? Math.max(4, Math.round(d.n / mx * 28)) : 2}px"></i><span>${+d.d.slice(5,7)}/${+d.d.slice(8,10)}</span></div>`).join("")}</div>`;
+}
+
 function issueRow(i, open) {
-  const mx = Math.max(1, ...i.tf_days.map(d => d.n));
   const st = D.mode === "daily" ? dodChip(i) : (D.compare.first ? "" : `<span class="chip ${ST[i.status] || "watch"}">${esc(i.status)}</span>`);
   const live = i.active == null ? "" : `<span class="chip ${i.active ? "live" : "done"}">${i.active ? "진행 중" : "끝남"}</span>`;
   const prev = D.mode === "daily" ? (i.dod && i.dod.prev_bucket ? ` · 어제 ${esc(i.dod.prev_bucket)}` : "") : (i.prev ? ` · 지난주 ${esc(i.prev.bucket)}` : "");
@@ -261,7 +280,7 @@ function issueRow(i, open) {
     <div class="cell" title="자료: Google 트렌드"><span class="k">급상승 검색 수${prev}</span><span class="v num">${esc(i.bucket) || "–"}</span></div>
     <div class="cell"><span class="k">평소 대비</span><span class="v num">${growth(i.growth)}</span></div>
     <div class="cell"><span class="k">시작</span><span class="v num">${i.start ? day(i.start) : "–"}</span></div>
-    <div class="cell trend"><span class="k">이슈로 센 기록 ${fmt(i.tf_count)}건${i.tf_total > i.tf_count ? ` <span title="시드 키워드로 받은 기록 ${fmt(i.tf_total)}건 가운데 이 이슈에 맞는 것만 셌어요">/ 받은 ${fmt(i.tf_total)}</span>` : ""} · 날짜별</span><div class="daybars" title="${i.tf_days.map(d => md(d.d) + " " + d.n + "건").join(", ")}">${i.tf_days.map(d => `<i class="${d.n ? "on" : ""}" style="height:${Math.max(6, d.n / mx * 100)}%"></i>`).join("")}</div>${i.tf_reused ? `<span class="tiny">${day(i.tf_checked)} 확인 · 오늘은 다시 조회 안 함</span>` : ""}<span class="more">펼쳐서 보기</span></div>
+    <div class="cell trend"><span class="k">날마다 새로 생긴 검색어</span><span class="what">${i.tf_total > i.tf_count ? `받은 기록 ${fmt(i.tf_total)}건 가운데 이 이슈에 맞는 ${fmt(i.tf_count)}건` : `이 이슈에 맞는 기록 ${fmt(i.tf_count)}건`}을 날짜별로 셌어요 · 자료: 리스닝마인드 이슈 기록</span>${dayBars(i.tf_days)}${i.tf_reused ? `<span class="tiny">${day(i.tf_checked)} 확인 · 오늘은 다시 조회 안 함</span>` : ""}<span class="more">펼쳐서 보기</span></div>
   </summary><div class="body">
     <div><h3>왜 이렇게 봤나</h3><p>${esc(i.why) || '<span class="tiny">판정 근거가 비어 있어요</span>'}</p><p class="tiny">${i.in_gt ? "급상승 검색 수 " + esc(i.bucket) + " · 평소 대비 " + growth(i.growth) + " · " : ""}${i.start ? "급상승 시작 " + md(i.start) + (i.end ? " · 끝 " + md(i.end) : " · 아직 진행 중") : "이번 주 급상승 목록에는 없어요"}${i.merged.length > 1 ? " · 합쳐 본 검색어: " + i.merged.map(esc).join(", ") : ""}${i.google_name ? ` · 구글 묶음 이름: "${esc(i.google_name)}" (구글이 붙인 대표 검색어, 이 이슈와 같은 묶음)` : ""}</p>
       ${i.in_gt || i.history ? GT_SRC : ""}
@@ -488,11 +507,13 @@ function renderDaily() {
 function periodIssueTable(list, emptyMsg) {
   const P = D.period;
   if (!list.length) return `<div class="quiet"><span class="sub">${emptyMsg}</span></div>`;
-  const strip = i => `<span class="strip" title="칸 하나가 하루 · 채운 칸: 그날 브리핑에 있었음 · 점선: 그날 기록 없음">${P.range_days.map(d => `<i class="${P.record_days.includes(d) ? (i.dates.includes(d) ? "on" : "") : "miss"}" title="${day(d)}"></i>`).join("")}</span>`;
-  return `<div class="scroll"><table><thead><tr><th>이슈</th><th>이어진 날</th><th>날짜별</th><th>최고 구간</th><th>처음 ~ 마지막</th><th>마지막 어제 대비</th></tr></thead><tbody>${
-    list.map(i => `<tr><td><b>${esc(i.name)}</b>${i.near ? ` <span class="chip new">${esc(i.near_why || "관심 주제 가까움")}</span>` : ""}${i.line ? `<br><span class="tiny">${esc(i.line)}</span>` : ""}</td><td class="num">${i.days}일</td><td>${strip(i)}</td>
+  const strip = i => `<span class="strip" aria-label="칸 하나가 하루 · 채운 칸: 그날 브리핑에 있었음 · 점선: 그날 기록 없음">${P.range_days.map(d => `<i class="${P.record_days.includes(d) ? (i.dates.includes(d) ? "on" : "") : "miss"}" title="${day(d)}"></i>`).join("")}</span><span class="strip-days" aria-hidden="true">${P.range_days.map(d => `<span>${+d.slice(8,10)}</span>`).join("")}</span>`;
+  const m0 = +P.range_days[0].slice(5,7), m1 = +P.range_days[P.range_days.length - 1].slice(5,7);
+  const legend = `<p class="legend"><span>날마다 브리핑에 있었나 · 칸 하나가 하루, 칸 아래 숫자는 날짜(${m0 === m1 ? m0 + "월" : m0 + "~" + m1 + "월"})</span><span><i class="on"></i>그날 브리핑에 있었음</span><span><i></i>그날은 없었음</span><span><i class="miss"></i>그날 기록이 없음</span></p>`;
+  return `<div class="scroll"><table><thead><tr><th>이슈</th><th>이어진 날</th><th>날마다 브리핑에 있었나</th><th>최고 구간</th><th>처음 ~ 마지막</th><th>마지막 어제 대비</th></tr></thead><tbody>${
+    list.map(i => `<tr><td><b>${esc(i.name)}</b>${i.near ? ` <span class="chip new">${esc(i.near_why || "관심 주제 가까움")}</span>` : ""}${i.line ? `<br><span class="tiny">${esc(i.line)}</span>` : ""}</td><td class="num">${i.days}일</td><td style="white-space:nowrap">${strip(i)}</td>
       <td class="num">${esc(i.peak_bucket || "–")}${i.peak_date ? `<br><span class="tiny">${day(i.peak_date)}</span>` : ""}</td>
-      <td class="num" style="white-space:nowrap">${day(i.first)} ~ ${day(i.last)}</td><td>${esc(i.last_dod || "–")}</td></tr>`).join("")}</tbody></table></div>${GT_SRC}`;
+      <td class="num" style="white-space:nowrap">${day(i.first)} ~ ${day(i.last)}</td><td>${esc(i.last_dod || "–")}</td></tr>`).join("")}</tbody></table></div>${legend}${GT_SRC}`;
 }
 
 function renderPeriod() {
@@ -501,7 +522,7 @@ function renderPeriod() {
   const cat = by("카테고리").slice().sort((a, b) => (b.peak_volume || 0) - (a.peak_volume || 0)).slice(0, 8);
   const look = by("살펴볼").slice().sort((a, b) => (b.peak_volume || 0) - (a.peak_volume || 0)).slice(0, 8);
   const flow = P.watch_flow.length ? `<section class="card"><header><h2>지켜본 키워드의 흐름</h2><p class="sub">날마다 급상승에 있었는지와 이슈 기록 수예요.</p></header><div class="scroll"><table><thead><tr><th>키워드</th>${P.range_days.map(d => `<th class="r">${+d.slice(5,7)}/${+d.slice(8,10)}</th>`).join("")}</tr></thead><tbody>${
-      P.watch_flow.map(w => `<tr><td><b>${esc(w.term)}</b></td>${w.cells.map(c => `<td class="r num">${c.state === "기록 없음" ? '<span class="tiny">·</span>' : c.state === "급상승" ? esc(c.bucket || "급상승") : c.state === "묶인 검색어" ? '<span class="tiny">묶임</span>' : c.state === "목록에 없음" ? '<span class="tiny">–</span>' : '<span class="tiny">없음</span>'}${c.tf_count != null ? `<br><span class="tiny">${fmt(c.tf_count)}건</span>` : ""}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+      P.watch_flow.map(w => `<tr><td><b>${esc(w.term)}</b></td>${w.cells.map(c => `<td class="r num">${c.state === "기록 없음" ? '<span class="tiny">·</span>' : c.state === "급상승" ? esc(c.bucket || "급상승") : c.state === "묶인 검색어" ? '<span class="tiny">묶임</span>' : c.state === "목록에 없음" ? '<span class="tiny">–</span>' : '<span class="tiny">없음</span>'}${c.tf_count != null ? `<br><span class="tiny">${fmt(c.tf_count)}건</span>` : ""}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="legend"><span>칸 읽는 법: 숫자 구간(예: 2만+) 그날 급상승 검색 수 · 묶임 다른 급상승의 묶인 검색어로만 있음 · 없음 급상승에 없음 · – 그날은 지켜볼 목록에 없었음 · · 그날 기록이 없음 · 아래 ○건 그날 이슈 기록 수(리스닝마인드)</span></p>
       <p class="tiny">"·" 그날 기록 없음 · "–" 그날은 지켜보는 목록에 없었음 · "묶임" 따로 뜨지는 않고 다른 급상승의 묶인 검색어로 있었음</p>${GT_SRC}
       ${P.removed_watch.length ? `<p class="tiny">이 기간에 뺀 키워드: ${P.removed_watch.map(w => `${esc(w.term)} (${day(w.removed)})`).join(", ")}</p>` : ""}</section>` : "";
   document.getElementById("app").innerHTML = `

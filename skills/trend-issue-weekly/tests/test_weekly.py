@@ -1089,6 +1089,18 @@ class V8DailyTest(unittest.TestCase):
         self.assertIn("어제 1천+", out)
         self.assertIn("card direct", out)
         self.assertIn("자료: Google 트렌드", out)
+        # 날마다 새로 생긴 검색어: 칸 제목은 쉬운 말, 막대마다 건수(위)와 날짜(아래)가 늘 보인다 (0건인 날도 날짜)
+        i0 = next(i for i in d["issues"] if i["tf_days"] and i["tf_count"])
+        self.assertIn("날마다 새로 생긴 검색어", out)
+        self.assertNotIn("이슈로 센 기록", out)
+        self.assertIn("이 이슈에 맞는 %d건" % i0["tf_count"] if i0["tf_total"] > i0["tf_count"] else
+                      "이 이슈에 맞는 기록 %d건" % i0["tf_count"], out)
+        self.assertIn("자료: 리스닝마인드 이슈 기록", out)
+        for x in i0["tf_days"]:
+            lab = "%d/%d" % (int(x["d"][5:7]), int(x["d"][8:10]))
+            self.assertIn("<span>%s</span>" % lab, out)
+            self.assertIn('>%d</b><i class="%s"' % (x["n"], "on" if x["n"] else ""), out)
+        self.assertTrue(any(x["n"] == 0 for x in i0["tf_days"]))     # 0건인 날도 날짜가 붙는다
         # 직접 관련이 없으면 '오늘은 없음' 을 접어서
         n2 = self.daily_notes()
         n2["issues"] = [x for x in n2["issues"] if x["group"] != "우리"]
@@ -1315,6 +1327,10 @@ class V11PeriodTest(unittest.TestCase):
                        "기간 중 우리 브랜드·제품 이슈 1건", "카테고리에서 가장 컸던 것", "지켜본 키워드의 흐름", "자료: Google 트렌드"):
             self.assertIn(needle, out)
         self.assertIn('class="miss"', out)
+        # 날짜별 칸: 칸 아래 날짜 숫자와 늘 보이는 범례 (마우스를 올리지 않아도)
+        for needle in ("날마다 브리핑에 있었나", "칸 아래 숫자는 날짜(12월)", "그날 브리핑에 있었음", "그날 기록이 없음",
+                       '<span class="strip-days" aria-hidden="true"><span>11</span>', "칸 읽는 법"):
+            self.assertIn(needle, out)
 
     def test_empty_period(self):
         with tempfile.TemporaryDirectory() as t:
