@@ -43,6 +43,11 @@
 | `field` | | 고객 분야 `{"name", "gt_categories": [번호]}` (기록에 남음) |
 | `quiet_note` | | 우리 이슈가 없거나 조용한 주일 때 그 칸에 쓸 한두 문장 |
 | `footnote` | | 페이지 맨 아래 한 줄 (가상 사례 표시 등) |
+| `watch_add` · `watch_remove` | | 지켜볼 목록에 넣고 뺄 말 (`watch_add` 는 문자열 또는 `{"term", "why"}`) |
+| `hourly_terms` | | 시간별 관심도 검색어를 직접 정할 때 (보통은 plan 이 이슈 이름 5개를 고른다) |
+
+`base_keywords` · `demo_keyword` · `journey_seed` · `tile_base_keyword` · `intents` · `own_domains` 는 한 번 적으면
+기록(`settings`)에 남아, 다음 주 notes 에 안 적어도 이어진다. 다음 실행의 plan 도 이 값으로 keyword_info·path_finder 를 부른다.
 | `intents` | | 우리 이슈 기록 검색어를 묶을 기준. 없으면 `config/page_defaults.json` |
 | `intents_scope` | | `all`(우리 씨앗 결과 전부, 기본) / `matched`(이슈로 센 것만) |
 | `own_domains` | | 우리 누리집. 출처에 들어 있는 기록 수를 센다 |

@@ -14,7 +14,7 @@ VERSION = 2
 DEFAULT_MAX_WEEKS = 26
 
 ISSUE_FIELDS = ["id", "name", "group", "verdict", "bucket", "volume", "growth", "start", "end", "active",
-                "tf_count", "merged", "status", "check"]
+                "tf_count", "merged", "status", "check", "related"]
 
 _PRE = re.compile(r"<pre\b[^>]*\bid\s*=\s*[\"']state[\"'][^>]*>(.*?)</pre>", re.S | re.I)
 _D = re.compile(r"const\s+D\s*=\s*(\{.*?\});\s*\n", re.S)
@@ -31,7 +31,7 @@ def new_state(brand="", market="kr", pool=None, max_weeks=DEFAULT_MAX_WEEKS):
     field    고객 분야 {"name": "식음료", "gt_categories": [5]} · 구글 분류 번호로 같은 분야 이슈를 찾는다
     """
     return {"version": VERSION, "brand": brand, "market": market, "pool": pool or [], "aliases": [],
-            "exclude": [], "field": {"name": "", "gt_categories": []},
+            "exclude": [], "field": {"name": "", "gt_categories": []}, "watch": [],
             "weeks": [], "last_volume_month": None, "volumes": {}, "max_weeks": max_weeks}
 
 
@@ -61,6 +61,7 @@ def _issue_record(i):
     rec = {k: i.get(k) for k in ISSUE_FIELDS}
     rec["merged"] = rec["merged"] or ([i["name"]] if i.get("name") else [])
     rec["check"] = rec["check"] or []
+    rec["related"] = list(rec.get("related") or [])[:12]  # 다음 실행의 새 이름 후보 근거
     if rec["bucket"] is None and rec["volume"] is not None:
         from .text import bucket_label
         rec["bucket"] = bucket_label(rec["volume"])
@@ -212,3 +213,25 @@ def extract_page_data(page_html):
         return json.loads(m.group(1))
     except ValueError:
         return None
+
+
+def merge_watch(st, add=None, remove=None, today="", cap=10):
+    """지켜볼 목록(watch). 풀과 따로 둔다: 사용자가 넣은 이슈·키워드와 넣은 날.
+    급상승에 없어도 매 실행 상태를 한 줄씩 보여 준다. 상한을 넘는 추가는 받지 않고 경고를 돌려준다."""
+    from .text import compact
+    watch = [dict(w) for w in st.get("watch") or []]
+    rm = set(compact(x) for x in remove or [])
+    watch = [w for w in watch if compact(w["term"]) not in rm]
+    warnings = []
+    for a in add or []:
+        if isinstance(a, str):
+            a = {"term": a}
+        term = (a.get("term") or "").strip()
+        if not term or compact(term) in set(compact(w["term"]) for w in watch):
+            continue
+        if len(watch) >= cap:
+            warnings.append("지켜볼 목록이 상한(%d개)이라 '%s'를 넣지 않음 · 먼저 하나를 빼기(watch_remove)" % (cap, term))
+            continue
+        watch.append({"term": term, "added": today, "why": a.get("why", "")})
+    st["watch"] = watch
+    return warnings

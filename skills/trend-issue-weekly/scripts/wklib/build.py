@@ -360,13 +360,111 @@ def _mdate(path):
         return ""
 
 
-CARRY_KEYS = {"hourly": ["hourly"], "base": ["base", "base_month", "demo"], "journey": ["journey"], "ref": ["ref"]}
+# 지난 판에서 옮겨 붙일 수 있는 칸. 시간별 곡선은 옮기지 않는다 — 못 받은 실행에서는 묵은 곡선 대신
+# 급상승 목록으로 그리는 "언제 떠서 언제 식었나" 막대(timeline)를 보여 준다.
+CARRY_KEYS = {"base": ["base", "base_month", "demo"], "journey": ["journey"], "ref": ["ref"]}
+
+# notes 에 없으면 지난 기록(state.settings)에서 가져오는 페이지 설정. 다음 실행의 plan 도 이 값을 쓴다
+# (기준 키워드 → keyword_info, journey_seed → path_finder).
+SETTINGS_KEYS = ["base_keywords", "demo_keyword", "journey_seed", "tile_base_keyword", "intents", "intents_scope",
+                 "own_domains", "hourly_terms"]
+
+
+def _today():
+    return dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date().isoformat()
+
+
+def timeline_of(issues, gt_by, week, cap):
+    """급상승 목록의 시작·끝 시각과 검색 수 구간으로 '언제 떠서 언제 식었나' 막대. 항상 이번 실행 자료."""
+    out = []
+    for i in issues:
+        if not i.get("in_gt"):
+            continue
+        rows, seen = [], set()
+        for kw in i.get("merged") or []:
+            for r in gt_by.get(compact(kw), []):
+                if id(r) in seen:
+                    continue
+                seen.add(id(r))
+                rows.append({"kw": r["keyword"], "start": r["start"], "end": r["end"], "active": r["active"],
+                             "bucket": r["bucket"], "volume": r["volume"]})
+        if rows:
+            out.append({"name": i["name"], "tier": i["tier"], "group": i["group"], "rows": rows})
+    return {"from": week[0] + "T00:00", "to": (cap or week[1])[:16], "issues": out}
+
+
+# ---------- 지켜볼 목록 · 이번 실행이 본 자료 ----------
+def watch_rows(st, gt, raw_dir, issues):
+    """지켜볼 목록의 말마다 이번 실행 상태 한 줄: 급상승에 있나(구간·시작·진행), trend_finder 기록 수."""
+    from .plan import watch_file
+    from .select import contains_words
+    from .text import tokens
+    out = []
+    for w in st.get("watch") or []:
+        term = w["term"]
+        tc, tt = compact(term), [compact(t) for t in tokens(term)]
+        best, via = None, ""
+        for it in gt["items"]:  # 검색어로 뜬 줄이 먼저, 없으면 다른 줄의 묶인 검색어로 들어 있는 것
+            kt = [compact(t) for t in tokens(it["keyword"])]
+            own = compact(it["keyword"]) == tc or contains_words(kt, tt)
+            rel = tc in set(compact(q) for q in it["related"])
+            rank = 2 if own else (1 if rel else 0)
+            if rank and (best is None or (rank, it["volume"] or 0) > (best[0], best[1]["volume"] or 0)):
+                best = (rank, it)
+        if best:
+            via = "검색어" if best[0] == 2 else "묶인 검색어"
+            best = best[1]
+        files = [watch_file(term)] + [i["tf_file"] for i in issues if compact(i["name"]) == tc]
+        recs, src = None, None
+        for f in files:
+            for name in f.split(", "):
+                path = os.path.join(raw_dir, name)
+                if name and os.path.exists(path):
+                    rows = rows_of(_load(path))
+                    recs = sum(1 for r in rows if tc in compact(str(r.get("keyword", "")) + str(r.get("topic") or "")))
+                    src = name
+                    break
+            if src:
+                break
+        out.append({"term": term, "added": w.get("added", ""), "why": w.get("why", ""),
+                    "gt": {"kw": best["keyword"], "bucket": best["bucket"], "start": best["start"], "active": best["active"],
+                           "via": via}
+                    if best else None,
+                    "tf_count": recs, "tf_file": src})
+    return out
+
+
+def seen_of(gt, selected, plan_res, raw_dir, cap):
+    """이번 실행이 본 자료 (실행 VM 이 사라져도 나중에 확인할 수 있게 페이지에 남긴다). 크기 상한을 둔다."""
+    seen = {"captured": gt["captured_at"], "gt_total": gt["count"], "geo": gt.get("geo", "")}
+    if selected:
+        seen["candidates"] = [{"name": c["name"], "status": c["status"], "group": c["group"], "bucket": c["bucket"],
+                               "why": (c.get("reasons") or [""])[0][:120]} for c in selected["candidates"]][:cap["candidates"]]
+        seen["dropped"] = [{"name": x["keyword"], "why": x["why"][:80]} for x in selected.get("dropped") or []][:cap["dropped"]]
+        seen["dropped_total"] = len(selected.get("dropped") or [])
+        seen["unmatched"] = [{"kw": x["keyword"], "bucket": x["bucket"], "start": x["start"], "active": x["active"],
+                              "cats": x["category_ids"]} for x in selected.get("unmatched_top") or []][:cap["unmatched"]]
+    if plan_res:
+        rows = []
+        for q in plan_res.get("calls_list") or plan_res.get("seeds") or []:
+            path = os.path.join(raw_dir, q["file"])
+            n = None
+            if os.path.exists(path):
+                o = _load(path)
+                n = len(rows_of(o)) or (len(o) if isinstance(o, list) else len(o.get("data") or []) if isinstance(o, dict) else 0)
+            rows.append({"kind": q.get("kind", "trend_finder"), "priority": q.get("priority", ""), "seed": q["seed"],
+                         "file": q["file"], "records": n})
+        seen["calls"] = rows
+        seen["cut"] = [{"kind": c["kind"], "seed": c["seed"], "why": c["why"]} for c in plan_res.get("cut") or []]
+        seen["budget"] = plan_res.get("budget")
+        seen["lima_estimate"] = plan_res.get("lima_estimate")
+    return seen
 
 
 # ---------- 전체 ----------
 def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None, pf_path=None, hourly_path=None,
           ref_paths=None, defaults=None, template_path=None, source="google_trends", carry=None,
-          ki_asof=None, pf_asof=None):
+          ki_asof=None, pf_asof=None, selected=None, plan_res=None, watch_add=None):
     """carry: 지난 판 페이지의 화면 데이터(state.extract_page_data). 이번에 새로 받지 않은 칸
     (시간별 관심도 · 원래 있던 수요 · 앞뒤 검색 · 다른 나라)을 그 기준일 그대로 이어 붙이고 '새로 받지 않음'으로 표시한다."""
     d = _load(DEFAULTS)
@@ -392,6 +490,16 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
     if pool is None:
         pool = st.get("pool") or []
     st["pool"] = [dict(p, origin=p.get("origin") or "직접 넣음") for p in pool]
+    notes = dict(notes)
+    saved = st.get("settings") or {}
+    for k in SETTINGS_KEYS:
+        if notes.get(k) in (None, [], "", {}) and saved.get(k):
+            notes[k] = saved[k]
+    st["settings"] = {k: notes[k] for k in SETTINGS_KEYS if notes.get(k) not in (None, [], "", {})}
+    prev_month = st.get("last_volume_month")
+    st.setdefault("watch", [])
+    warnings += statemod.merge_watch(st, list(notes.get("watch_add") or []) + list(watch_add or []),
+                                     notes.get("watch_remove"), today=_today(), cap=d.get("watch_max", 10))
     statemod.merge_exclude(st, notes.get("exclude"))
     if notes.get("field"):
         st["field"] = {"name": notes["field"].get("name", ""),
@@ -457,10 +565,13 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
         bm, base, demo = base_from_ki(ki_rows, kws, notes.get("demo_keyword"))
         data.update({"base_month": bm, "base": base, "demo": demo})
         vol_month, vols = statemod.volumes_from_ki(ki_rows, [p["keyword"] for p in pool])
-        data["asof"]["base"] = {"date": ki_asof or _mdate(ki_path), "fresh": True}
+        # 월 자료라 값이 그대로여도 '확인한 날'은 이번 실행이다. 자료의 기준 달(month)은 따로 보인다.
+        data["asof"]["base"] = {"date": ki_asof or _today(), "fresh": True, "month": bm}
+        if vol_month and (not prev_month or vol_month > prev_month):
+            data["new_volume_month"] = {"from": prev_month, "to": vol_month}  # 월간 정리의 방아쇠
     if pf_path and notes.get("journey_seed"):
         data["journey"] = journey_of(rows_of(_load(pf_path)) or _load(pf_path), notes["journey_seed"])
-        data["asof"]["journey"] = {"date": pf_asof or _mdate(pf_path), "fresh": True}
+        data["asof"]["journey"] = {"date": pf_asof or _today(), "fresh": True}
     if ref_paths:
         auto = {}
         for i in issues:
@@ -482,7 +593,13 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
             if k in carry:
                 data[k] = carry[k]
         old = (carry.get("asof") or {}).get(sec) or {}
-        data["asof"][sec] = {"date": old.get("date") or (carry.get("captured") or "")[:10], "fresh": False}
+        data["asof"][sec] = dict(old, date=old.get("date") or (carry.get("captured") or "")[:10], fresh=False)
+    data["watch"] = watch_rows(st, gt, raw_dir, issues)
+    data["seen"] = seen_of(gt, selected, plan_res, raw_dir, d.get("seen_cap") or
+                           {"candidates": 40, "dropped": 60, "unmatched": 40}) if (selected or plan_res) else None
+    if gt["items"]:
+        data["timeline"] = timeline_of(issues, gt_by, week, cap)
+        data["asof"]["timeline"] = {"date": cap[:10], "fresh": True}
     if "base" not in data and vols:
         kws = notes.get("base_keywords") or sorted(vols, key=lambda k: -vols[k])[:d["base_max"]]
         data.update({"base_month": vol_month, "base": [{"kw": k, "now": vols[k], "series": None} for k in kws if k in vols],

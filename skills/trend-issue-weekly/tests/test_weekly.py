@@ -165,15 +165,41 @@ class PlanTest(unittest.TestCase):
         seeds = [s["seed"] for s in p["seeds"]]
         self.assertIn("하늘 ai", seeds)
         self.assertIn("노바", seeds)
-        self.assertNotIn("nova", seeds)  # 이슈당 1개
-        self.assertEqual(p["lima_estimate"], 2 * len(seeds))
+        # 이슈당 상한(1)을 넘는 합친 검색어는 '추가 씨앗'으로 한도 안에서 조회한다
+        extra = [x for x in p["seeds"] if x["seed"] == "nova"][0]
+        self.assertEqual(extra["priority"], "추가 씨앗")
+        self.assertEqual(p["seeds"][-1]["priority"], "추가 씨앗")
+        self.assertEqual(p["lima_estimate"], 2 * p["calls"])
         self.assertTrue(all(s["call"]["limit"] == 100 and s["call"]["period_days"] == 7 for s in p["seeds"]))
         self.assertEqual(p["seeds"][0]["call"]["skill_desc"]["name"], "lm-trend-issue-weekly")
+        self.assertEqual(p["seeds"][0]["priority"], "우리 이슈")
         self.assertTrue(p["pending_judgement"])  # 별빛 콘서트 등 판정 대기
 
-        rules = copy.deepcopy(RULES)
-        rules["plan"]["max_seeds_total"] = 1
-        self.assertEqual(planmod.plan(sel, rules)["calls"], 1)
+    def test_budget_priority_and_cut(self):
+        sel = selmod.select(gtmod.load(fx("gt_now_sample.json")), pool(), RULES,
+                            decisions={"keep": ["노바"], "aliases": [["노바", "nova"]], "drop_pending": True})
+        settings = {"base_keywords": ["하늘 ai", "ai 비서"], "journey_seed": "ai 비서"}
+        full = planmod.plan(sel, RULES, budget=100, settings=settings, pool=pool())
+        kinds = [(c["priority"], c["kind"]) for c in full["calls_list"]]
+        order = [planmod.PRIORITY.index(k[0]) for k in kinds]
+        self.assertEqual(order, sorted(order))
+        ki = [c for c in full["others"] if c["kind"] == "keyword_info"][0]
+        self.assertEqual(ki["call"]["data_type"], "all")
+        self.assertEqual(ki["call"]["keywords"][:2], ["하늘 ai", "ai 비서"])
+        self.assertIn("ai 에이전트 사용법", ki["call"]["keywords"])        # 풀 전체의 월 값도 받는다
+        self.assertTrue([c for c in full["others"] if c["kind"] == "path_finder"])
+        self.assertFalse(full["cut"])
+        # 한도 6리마: 우리 이슈 2개 + 함께 볼 만한 1개까지만, 나머지는 잘리고 이유가 남는다
+        small = planmod.plan(sel, RULES, budget=6, settings=settings, pool=pool())
+        self.assertEqual(small["lima_estimate"], 6)
+        self.assertEqual([c["priority"] for c in small["calls_list"]], ["우리 이슈", "우리 이슈", "함께 볼 만한 이슈"])
+        cut_kinds = [c["kind"] for c in small["cut"]]
+        self.assertIn("keyword_info", cut_kinds)
+        self.assertIn("path_finder", cut_kinds)
+        self.assertTrue(all("한도 6리마" in c["why"] for c in small["cut"]))
+        # 앞뒤 검색 씨앗이 없으면 건너뛴 이유를 남긴다
+        none = planmod.plan(sel, RULES, settings={}, pool=pool())
+        self.assertTrue([x for x in none["skipped"] if x["seed"] == "path_finder"])
 
     def test_fallback(self):
         p = planmod.plan_fallback(pool(), RULES)
@@ -409,23 +435,60 @@ class V2FeatureTest(unittest.TestCase):
         self.assertFalse([x for x in w if "trend_finder 파일" in x or "급상승 목록에서 못 찾음" in x])
         self.assertIn("이슈 기록에", d["lead"])
 
-    def test_carry_marks_stale(self):
-        p1, d1, s1, _ = buildmod.build(fx("gt_prev_sample.json"), notes(), raw_dir=FX, pool=pool())
+    def _ki(self, t, months):
+        rows = [{"keyword": k, "monthly_volume": [{"month": m, "total": v} for m, v in months],
+                 "demography": {"m_gender_ratio": 40, "f_gender_ratio": 60, "a30_ratio": 50}} for k in ("하늘 ai", "ai 비서")]
+        path = os.path.join(t, "ki_%s.json" % months[-1][0])
+        with open(path, "w") as f:
+            json.dump(rows, f)
+        return path
+
+    def test_carry_and_fresh_sections(self):
         hourly = {"captured_at": "2026-12-15T10:00+09:00", "times": ["2026-12-14T00:00", "2026-12-14T01:00"],
                   "series": {"하늘 ai": [10, 100]}}
+        n = notes()
+        n.update({"base_keywords": ["하늘 ai", "ai 비서"], "journey_seed": "ai 비서", "demo_keyword": "ai 비서"})
         with tempfile.TemporaryDirectory() as t:
             hp = os.path.join(t, "h.json")
             with open(hp, "w") as f:
                 json.dump(hourly, f)
-            p1, d1, s1, _ = buildmod.build(fx("gt_prev_sample.json"), notes(), raw_dir=FX, pool=pool(), hourly_path=hp)
-        self.assertTrue(d1["asof"]["hourly"]["fresh"])
-        carry = statemod.extract_page_data(p1)
-        self.assertEqual(carry["hourly"]["series"]["하늘 ai"], [10, 100])
-        p2, d2, s2, _ = buildmod.build(fx("gt_now_sample.json"), notes(), prev_state=statemod.extract(p1),
-                                       raw_dir=FX, carry=carry)
-        self.assertEqual(d2["hourly"], hourly)
-        self.assertEqual(d2["asof"]["hourly"], {"date": "2026-12-15", "fresh": False})
-        self.assertIn("이번 주에 새로 받지 않은 자료", open(buildmod.TEMPLATE, encoding="utf-8").read())
+            ki1 = self._ki(t, [("2026-10", 5), ("2026-11", 7)])
+            p1, d1, s1, _ = buildmod.build(fx("gt_prev_sample.json"), n, raw_dir=FX, pool=pool(), hourly_path=hp,
+                                           ki_path=ki1, ki_asof="2026-12-15")
+            # 1주차: 전부 이번 실행에서 받음 → 묵은 표시 없음
+            self.assertTrue(all(a["fresh"] for a in d1["asof"].values()), d1["asof"])
+            self.assertEqual(d1["asof"]["base"]["month"], "2026-11")
+            self.assertEqual(d1["new_volume_month"], {"from": None, "to": "2026-11"})
+            self.assertEqual(s1["settings"]["journey_seed"], "ai 비서")   # 다음 실행 plan 이 쓴다
+            # 2주차: 아무것도 새로 안 받음 → 월 자료는 받은 날 그대로 옮기고 '새로 받지 않음', 곡선은 옮기지 않음
+            carry = statemod.extract_page_data(p1)
+            n2 = notes()   # 설정을 안 적어도 기록에서 가져온다
+            p2, d2, s2, _ = buildmod.build(fx("gt_now_sample.json"), n2, prev_state=statemod.extract(p1),
+                                           raw_dir=FX, carry=carry)
+            self.assertNotIn("hourly", d2)
+            self.assertEqual(d2["asof"]["base"], {"date": "2026-12-15", "fresh": False, "month": "2026-11"})
+            self.assertTrue(d2["asof"]["timeline"]["fresh"])
+            names = [x["name"] for x in d2["timeline"]["issues"]]
+            self.assertIn("노바", names)
+            nova = [x for x in d2["timeline"]["issues"] if x["name"] == "노바"][0]
+            self.assertEqual([r["kw"] for r in nova["rows"]], ["노바", "nova", "meta nova"])
+            self.assertFalse([r for r in nova["rows"] if r["kw"] == "meta nova"][0]["active"])
+            self.assertEqual(s2["settings"]["base_keywords"], ["하늘 ai", "ai 비서"])
+            self.assertNotIn("new_volume_month", d2)
+            # 3주차: 같은 달을 다시 받음 → 확인한 날은 오늘, 새 달 아님 / 새 달이면 방아쇠
+            ki_same = self._ki(t, [("2026-10", 5), ("2026-11", 7)])
+            p3, d3, s3, _ = buildmod.build(fx("gt_now_sample.json"), n2, prev_state=s2, raw_dir=FX, ki_path=ki_same,
+                                           ki_asof="2026-12-17")
+            self.assertEqual(d3["asof"]["base"], {"date": "2026-12-17", "fresh": True, "month": "2026-11"})
+            self.assertNotIn("new_volume_month", d3)
+            ki_new = self._ki(t, [("2026-11", 7), ("2026-12", 9)])
+            p4, d4, s4, _ = buildmod.build(fx("gt_now_sample.json"), n2, prev_state=s3, raw_dir=FX, ki_path=ki_new)
+            self.assertEqual(d4["new_volume_month"], {"from": "2026-11", "to": "2026-12"})
+            self.assertEqual(s4["last_volume_month"], "2026-12")
+        with open(buildmod.TEMPLATE, encoding="utf-8") as f:
+            tpl = f.read()
+        self.assertIn("이번 실행에서 새로 받지 않음", tpl)
+        self.assertIn("언제 떠서 언제 식었나", tpl)
 
     def test_download(self):
         from wklib import download as dl
@@ -456,6 +519,161 @@ class V2FeatureTest(unittest.TestCase):
     def test_plan_uses_download_url(self):
         sel = selmod.select(gtmod.load(fx("gt_now_sample.json")), pool(), RULES)
         self.assertEqual(planmod.plan(sel, RULES)["seeds"][0]["call"]["response_format"], "download_url")
+
+
+class V3RunTest(unittest.TestCase):
+    """3차: 묵은 칸 새로 받기 · 한도 · 시간별 관심도(헤드리스) · 새 이름 후보 · 지켜볼 목록 · 실행 자료"""
+
+    def gt_with(self, *extra):
+        g = gtmod.load(fx("gt_now_sample.json"))
+        g = copy.deepcopy(g)
+        for kw, vol, rel, cats in extra:
+            g["items"].append(gtmod.normalize_item({"keyword": kw, "volume": vol, "growth_pct": 700,
+                                                    "start": "2026-12-16T08:30+09:00", "end": "", "active": True,
+                                                    "related": rel, "category_ids": cats}))
+        g["count"] = len(g["items"])
+        return g
+
+    def test_new_name_from_related(self):
+        # '노바' 묶음의 묶인 검색어에 있던 '메타' 가 따로 급상승 줄로 오름 (풀에 없음, 분류 기타)
+        g = self.gt_with(("메타", 2000, ["메타", "메타 ai"], [11]))
+        s = selmod.select(g, pool(), RULES, decisions={"keep": ["노바"]})
+        c = by_name(s)
+        self.assertIn("메타", c)
+        self.assertEqual(c["메타"]["status"], "needs_judgement")
+        self.assertTrue(c["메타"].get("new_name"))
+        self.assertIn("이슈 '노바'의 묶인 검색어", c["메타"]["reasons"][0])
+        # 지난 기록의 묶인 검색어도 근거가 된다
+        prior = [{"name": "옛이슈", "merged": ["옛이슈"], "related": ["버드"], "group": "경쟁"}]
+        g2 = self.gt_with(("버드", 2000, ["버드", "네이버 버드"], [11]))
+        self.assertIn("버드", by_name(selmod.select(g2, pool(), RULES, prior=prior)))
+        # 너무 작은 줄 · 한 글자는 올리지 않는다
+        g3 = self.gt_with(("메타", 100, ["메타"], [11]))
+        self.assertNotIn("메타", by_name(selmod.select(g3, pool(), RULES, decisions={"keep": ["노바"]})))
+
+    def test_watch_list(self):
+        n = notes()
+        n["watch_add"] = [{"term": "노바", "why": "경쟁 신제품"}, "없는말"]
+        with tempfile.TemporaryDirectory() as t:
+            for f in os.listdir(FX):
+                os.symlink(os.path.join(FX, f), os.path.join(t, f))
+            with open(os.path.join(t, planmod.watch_file("없는말")), "w") as f:
+                json.dump([{"keyword": "없는말 후기", "topic": None}, {"keyword": "다른 것", "topic": None}], f)
+            page, d, st, w = buildmod.build(fx("gt_now_sample.json"), n, raw_dir=t, pool=pool(), watch_add=["하늘봇"])
+        rows = {r["term"]: r for r in d["watch"]}
+        self.assertEqual(rows["노바"]["gt"]["bucket"], "5만+")
+        self.assertIsNone(rows["없는말"]["gt"])
+        self.assertEqual(rows["없는말"]["tf_count"], 1)
+        self.assertIsNone(rows["하늘봇"]["tf_count"])          # 조회 안 함
+        self.assertEqual([x["term"] for x in st["watch"]], ["노바", "없는말", "하늘봇"])
+        self.assertTrue(all(x["added"] for x in st["watch"]))
+        # 상한
+        st2 = statemod.new_state()
+        warn = statemod.merge_watch(st2, ["a%d" % i for i in range(12)], cap=10)
+        self.assertEqual(len(st2["watch"]), 10)
+        self.assertEqual(len(warn), 2)
+        statemod.merge_watch(st2, remove=["a0"])
+        self.assertEqual(len(st2["watch"]), 9)
+        # plan 은 지켜볼 목록을 '함께 볼 만한' 다음, 월 자료 앞에 조회한다
+        sel = selmod.select(gtmod.load(fx("gt_now_sample.json")), pool(), RULES, decisions={"drop_pending": True})
+        p = planmod.plan(sel, RULES, budget=100, settings={"journey_seed": "ai 비서"}, pool=pool(), watch=st["watch"])
+        pr = [c["priority"] for c in p["calls_list"]]
+        self.assertLess(pr.index("지켜볼 목록"), pr.index("원래 있던 수요"))
+        self.assertIn("tf_watch_", [c for c in p["calls_list"] if c["priority"] == "지켜볼 목록"][0]["file"])
+
+    def test_seen_section(self):
+        sel = selmod.select(gtmod.load(fx("gt_now_sample.json")), pool(), RULES, field={"name": "엔터", "gt_categories": [4]})
+        pl = planmod.plan(sel, RULES, budget=4, settings={}, pool=pool())
+        page, d, st, w = buildmod.build(fx("gt_now_sample.json"), notes(), raw_dir=FX, pool=pool(), selected=sel, plan_res=pl)
+        S = d["seen"]
+        self.assertEqual(S["gt_total"], 13)
+        self.assertTrue(S["candidates"] and S["dropped"])
+        self.assertTrue(S["cut"])
+        self.assertEqual(S["budget"], 4)
+        self.assertIn("이번 실행이 본 자료", page)
+        self.assertIsNone(buildmod.build(fx("gt_now_sample.json"), notes(), raw_dir=FX, pool=pool())[1]["seen"])
+
+    DOM = """<html><body><table><tr><td>x1</td><td>하늘 ai</td><td>노바</td></tr><tr><td>평균</td><td>40</td><td>20</td></tr></table>
+<table><tr><th>x</th><th>y1</th><th>y2</th></tr>%s</table></body></html>"""
+
+    def fake_dom(self, n=30):
+        rows = []
+        t = gtmod.dt.datetime(2026, 12, 30, 20, 0)
+        for i in range(n):
+            x = t + gtmod.dt.timedelta(hours=i)
+            ampm = "오전" if x.hour < 12 else "오후"
+            h = x.hour % 12 or 12
+            rows.append("<tr><td>\u202a%d월 %d일 %s %d:00\u202c</td><td>%d</td><td>%s</td></tr>" % (
+                x.month, x.day, ampm, h, i % 100, "<1" if i == 0 else str(i)))
+        return self.DOM % "".join(rows)
+
+    def test_hourly_parse_and_failures(self):
+        from wklib import hourly
+        now = gtmod.dt.datetime(2027, 1, 1, 9, 0, tzinfo=gtmod.dt.timezone(gtmod.dt.timedelta(hours=9)))
+        data = hourly.to_hourly(hourly.tables_from_dom(self.fake_dom()), ["하늘 ai", "노바"], "u", now)
+        self.assertEqual(list(data["series"]), ["하늘 ai", "노바"])
+        self.assertEqual(data["times"][0], "2026-12-30T20:00")       # 연말→연초 넘김
+        self.assertEqual(data["times"][-1], "2027-01-01T01:00")
+        self.assertEqual(data["series"]["노바"][0], 0)               # '<1' → 0
+        self.assertEqual(hourly.parse_label("12월 10일 오후 12:00", now), "2026-12-10T12:00")
+        self.assertEqual(hourly.parse_label("1월 1일 오전 12:00", now), "2027-01-01T00:00")
+
+        class R:
+            def __init__(self, out, rc=0):
+                self.stdout, self.returncode, self.stderr = out, rc, ""
+        with tempfile.TemporaryDirectory() as t:
+            out = os.path.join(t, "h.json")
+            p, d = hourly.fetch_hourly(["하늘 ai", "노바"], out, chrome="/bin/true", now=now,
+                                       runner=lambda cmd, **k: R(self.fake_dom()))
+            self.assertTrue(os.path.exists(out))
+            for dom, code in (("<html>Error 429 (Too Many Requests)!!1</html>", 2),
+                              ("<html>Our systems have detected unusual traffic /sorry/</html>", 3),
+                              ("<html><body>no tables</body></html>", 4)):
+                with self.assertRaises(hourly.HourlyError) as e:
+                    hourly.fetch_hourly(["a"], os.path.join(t, "x.json"), chrome="/bin/true", runner=lambda cmd, **k: R(dom))
+                self.assertEqual(e.exception.code, code)
+            orig = hourly.find_chrome
+            hourly.find_chrome = lambda: None
+            try:
+                with self.assertRaises(hourly.HourlyError) as e:
+                    hourly.fetch_hourly(["a"], out)
+                self.assertEqual(e.exception.code, 5)
+                self.assertIn("CHROME_MISSING", e.exception.reason)
+            finally:
+                hourly.find_chrome = orig
+        # 한 번만 시도한다: 명령 인자에 프록시·사용자 에이전트 바꾸기가 없다
+        seen = {}
+
+        def capture(cmd, **k):
+            seen["cmd"] = cmd
+            return R("<html>Error 429</html>")
+        with self.assertRaises(hourly.HourlyError):
+            hourly.fetch_hourly(["a"], "/tmp/none.json", chrome="/bin/true", runner=capture)
+        self.assertFalse([c for c in seen["cmd"] if "proxy" in c or "user-agent" in c])
+
+    def test_cli_plan_budget_env_and_ref_candidates(self):
+        with tempfile.TemporaryDirectory() as t:
+            sel = os.path.join(t, "sel.json")
+            r = subprocess.run([sys.executable, CLI, "select", "--gt", fx("gt_now_sample.json"), "--pool", fx("pool_sample.tsv"),
+                                "--decisions", os.path.join(t, "dec.json"), "--out", sel], capture_output=True, text=True)
+            with open(os.path.join(t, "dec.json"), "w") as f:
+                json.dump({"drop_pending": True}, f)
+            r = subprocess.run([sys.executable, CLI, "select", "--gt", fx("gt_now_sample.json"), "--pool", fx("pool_sample.tsv"),
+                                "--decisions", os.path.join(t, "dec.json"), "--out", sel], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            env = dict(os.environ, LIMA_BUDGET="4")
+            r = subprocess.run([sys.executable, CLI, "plan", "--selected", sel, "--pool", fx("pool_sample.tsv"),
+                                "--journey-seed", "ai 비서", "--out", os.path.join(t, "plan.json")],
+                               capture_output=True, text=True, env=env)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            pl = readj(os.path.join(t, "plan.json"))
+            self.assertEqual((pl["budget"], pl["lima_estimate"]), (4, 4))
+            self.assertTrue(pl["cut"])
+            r = subprocess.run([sys.executable, CLI, "ref-candidates", "--gt", fx("gt_now_sample.json"), "--selected", sel,
+                                "--gt-category", "4"], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn("하늘 ai", r.stdout)       # 같은 이름
+            self.assertIn("미스터트롯", r.stdout)    # 분야 분류 상위
 
 
 if __name__ == "__main__":

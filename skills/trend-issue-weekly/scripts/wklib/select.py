@@ -238,6 +238,7 @@ def select(gt, pool, rules, aliases=(), decisions=None, prior=None, exclude=(), 
     group_over = {compact(k): v for k, v in (decisions.get("group") or {}).items()}
 
     cands, noise, start_index = [], [], {}
+    unmatched = []  # 풀과 안 겹친 묶음 (새 이름 후보 · 실행 자료 칸에서 다시 본다)
     for g in groups:
         members = [items[j] for j in g]
         main = members[0]
@@ -258,6 +259,7 @@ def select(gt, pool, rules, aliases=(), decisions=None, prior=None, exclude=(), 
                 continue
         field_hit = False
         if not level and not forced:
+            unmatched.append(members)
             if not (field_cats and cats & field_cats) or (main["volume"] or 0) < fcfg.get("min_volume", 0) \
                     or _is_noise(main["keyword"], rules):
                 continue
@@ -314,6 +316,45 @@ def select(gt, pool, rules, aliases=(), decisions=None, prior=None, exclude=(), 
             "category_ids": sorted(cats), "related": related,
             "members": [_member(it) for it in members],
         })
+    # 새 이름 후보: 이슈로 잡힌 묶음(이번 주 후보 + 지난 기록)의 묶인 검색어에 있던 말이 따로 급상승 줄로
+    # 올라오면 판정 대기로 올린다 (예: '뮤즈' 묶음의 '네이버 버드' 가 다음 날 따로 뜸). 풀에 없는 경쟁 이름을 잡는 길.
+    rel_src = {}
+    for c in cands + field_cands:
+        for q in c["related"]:
+            rel_src.setdefault(compact(q), c["name"])
+    for pi in prior or []:
+        for q in list(pi.get("related") or []):
+            rel_src.setdefault(compact(q), pi.get("name"))
+    have = set(compact(x) for c in cands + field_cands for x in c["merged"])
+    nm = rules.get("new_names", {})
+    new_cands = []
+    for members in unmatched:
+        main = members[0]
+        kc = compact(main["keyword"])
+        src = rel_src.get(kc)
+        if not src or kc in have or (main["volume"] or 0) < nm.get("min_volume", 200):
+            continue
+        if not any(meaningful(t, common, rules["min_hangul"], rules["min_latin"]) for t in tokens(main["keyword"])):
+            continue
+        if _is_noise(main["keyword"], rules) or (compact(main["keyword"]) in force_drop):
+            continue
+        related = []
+        for it in members:
+            for q in [it["keyword"]] + it["related"]:
+                if q not in related and q != main["keyword"]:
+                    related.append(q)
+        status = "keep" if (set(compact(it["keyword"]) for it in members) & force_keep) else "needs_judgement"
+        group = group_over.get(kc, "지켜봄")
+        new_cands.append({
+            "id": slug(main["keyword"]), "name": main["keyword"], "status": status, "level": 0.5,
+            "group": group, "tier": tier_of(group), "category": "", "brand": "", "matched_pool": [],
+            "reasons": ["새 이름 후보: 이슈 '%s'의 묶인 검색어에 있던 말이 따로 급상승에 오름 (풀에 없음)" % src],
+            "merged": [it["keyword"] for it in members], "volume": main["volume"], "bucket": bucket_label(main["volume"]),
+            "growth": main["growth"], "start": main["start"], "end": main["end"], "active": main["active"],
+            "category_ids": sorted(set(c for it in members for c in it["category_ids"])), "related": related,
+            "members": [_member(it) for it in members], "new_name": True})
+    new_cands.sort(key=lambda c: -(c["volume"] or 0))
+    cands += new_cands[:nm.get("max", 8)]
     # 같은 분야 후보는 검색 수 큰 순으로 상한까지만 (나머지는 dropped 에 이유와 함께)
     field_cands.sort(key=lambda c: -(c["volume"] or 0))
     cap = fcfg.get("max", 12)
@@ -354,4 +395,10 @@ def select(gt, pool, rules, aliases=(), decisions=None, prior=None, exclude=(), 
                    "needs_judgement": sum(c["status"] == "needs_judgement" for c in cands),
                    "dropped": len(noise)},
         "candidates": cands, "dropped": noise,
+        "unmatched_top": [{"keyword": m[0]["keyword"], "bucket": m[0]["bucket"], "volume": m[0]["volume"],
+                           "start": m[0]["start"], "active": m[0]["active"],
+                           "category_ids": sorted(set(c for it in m for c in it["category_ids"]))}
+                          for m in sorted(unmatched, key=lambda m: -(m[0]["volume"] or 0))
+                          if set(c for it in m for c in it["category_ids"]) & (field_cats | set(rules.get("seen", {}).get("extra_categories", [18])))
+                          ][:rules.get("seen", {}).get("unmatched_max", 40)],
     }

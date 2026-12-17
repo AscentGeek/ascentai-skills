@@ -1,8 +1,8 @@
 name: trend-issue-weekly
 # 기획 중인 판(배포 전). 첫 공개 배포 때 1.0.0 으로 올린다 (AGENTS.md §3).
-version: "0.2.0"
+version: "0.3.0"
 slug: trend-issue-weekly
-mcp_tools: [trend_finder]
+mcp_tools: [trend_finder, keyword_info, path_finder]
 vendor_chart: false
 report_langs: [kr]
 # 공용 렌더러(_core)를 쓰지 않는다.

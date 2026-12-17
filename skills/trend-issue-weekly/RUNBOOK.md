@@ -15,8 +15,14 @@
 | `CATEGORY` | `기술` | 풀의 추정 카테고리 (TSV 에 없을 때) |
 | `FIELD` | `식음료` / `5` | 고객 분야 이름과 구글 분류 번호(여러 개 가능). 풀과 안 겹쳐도 같은 분류로 뜬 급상승을 "같은 분야" 후보로 본다. 분류표에 맞는 것이 없으면 비운다 |
 | `EXCLUDE` | `e스포츠`, `lck` | 브랜드 이름이 다른 뜻으로 쓰일 때 빼는 말 (첫 주만. 이후는 기록에 쌓인 것을 쓴다) |
+| `LIMA_BUDGET` | `30` | 이번 실행에서 쓸 리마 한도 (기본 30). plan 이 이 안에서 우선순위대로 자른다 |
+| `WATCH_ADD` | `네이버 버드, 에이닷` | 지켜볼 목록에 더할 말 (쉼표로 구분, 없으면 비움). 기록에 쌓이고 상한 10개 |
+| `HOURLY` | `on` | 시간별 관심도(헤드리스 Chrome) 단계를 할지. `off` 면 건너뜀 |
 
-리마 상한: 한 주에 `plan.json` 의 `lima_estimate` 까지만 쓴다 (기본 씨앗 8개 × 2리마 = 16리마 이하).
+**쓰는 ListeningMind 도구** — `trend_finder` · `keyword_info` · `path_finder` 셋. 한도(`LIMA_BUDGET`) 안에서 plan 이 정한
+호출만 한다. 우선순위: 우리 이슈 → 함께 볼 만한 이슈 → 지켜볼 목록 → 원래 있던 수요(`keyword_info` 1회) →
+앞뒤 검색(`path_finder` 1회) → 추가 씨앗(이슈당 상한 때문에 빠진 별칭, 예: muse ai). 넘친 것은 plan 의 `cut` 에 남고
+실행 결과에 적는다.
 
 ## 준비
 
@@ -28,7 +34,7 @@ W="python3 $SKILL_DIR/scripts/weekly.py"
 WORK="${TMPDIR:-/tmp}/weekly-issue-$(date +%Y%m%d-%H%M)" && mkdir -p "$WORK/raw" "$WORK/out"
 ```
 
-파이썬 표준 라이브러리만 쓴다. 설치할 것은 없다.
+파이썬 표준 라이브러리만 쓴다. 설치할 것은 없다. 시간별 관심도 단계만 이미 깔린 Chrome(`CHROME_PATH`)을 쓴다.
 
 ## (가) 지난 기록 꺼내기
 
@@ -58,7 +64,9 @@ $W state-extract --page "$WORK/prev.html" --out "$WORK/state.json"
 
 ```bash
 $W fetch --geo "$GEO" --out-dir "$WORK/raw"          # 한 번만. 되풀이하지 않는다
-GT=$(ls -t "$WORK"/raw/gt_*_168h_*.json | head -1)
+GT=$(ls -t "$WORK"/raw/gt_$(echo $GEO | tr A-Z a-z)_168h_*.json | head -1)
+# 다른 나라(참고) 칸: 일본·미국 목록도 매 실행 받는다 (나라마다 한 번씩, 실패하면 그 나라만 건너뜀)
+$W fetch --geo JP --out-dir "$WORK/raw"; $W fetch --geo US --out-dir "$WORK/raw"
 $W select --gt "$GT" $STATE_OR_POOL --out "$WORK/selected.json"
 ```
 
@@ -81,6 +89,10 @@ $W select --gt "$GT" $STATE_OR_POOL --out "$WORK/selected.json"
   select 와 이슈 기록 세기에서 자동으로 빠진다.
 - 다 보고 남은 판정 대기는 `"drop_pending": true` 로 한꺼번에 닫는다.
 - `keep` 후보도 틀렸으면 `drop` 할 수 있다. 지난주에 남긴 이슈는 자동으로 `keep` 된다.
+- **새 이름 후보**(이유가 "새 이름 후보: 이슈 'X'의 묶인 검색어에 있던 말이 따로 급상승에 오름")는 풀에 없는 경쟁 이름일
+  가능성이 높다 (예: '뮤즈' 묶음의 '네이버 버드'가 다음 날 따로 뜸). 같은 분야의 서비스·제품 이름이면 `keep` 하고 묶음을
+  `경쟁` 으로, notes 의 `pool_add` 에 넣어 다음 주부터 풀로 잡히게 한다. 이슈 기록 요약에 같이 나온 회사·제품 이름도
+  같은 방법으로 넣는다. 남기든 빼든 이유를 실행 결과에 한 줄 적는다.
 
 ```json
 {"keep": ["뮤즈"], "drop": ["카카오"], "aliases": [["뮤즈", "muse"]], "group": {"뮤즈": "경쟁"}}
@@ -89,8 +101,13 @@ $W select --gt "$GT" $STATE_OR_POOL --out "$WORK/selected.json"
 ```bash
 # 위 내용을 $WORK/decisions.json 으로 저장한 뒤
 $W select --gt "$GT" $STATE_OR_POOL --decisions "$WORK/decisions.json" --out "$WORK/selected.json"
-$W plan --selected "$WORK/selected.json" --gl "$GL" --out "$WORK/plan.json"
+$W plan --selected "$WORK/selected.json" $STATE_OR_POOL --carry-from "$WORK/prev.html" --gl "$GL" \
+  --budget "${LIMA_BUDGET:-30}" --out "$WORK/plan.json"
 ```
+
+- plan 표의 `call` 줄이 이번에 할 조회, `cut` 줄이 한도로 잘린 것이다. 원래 있던 수요·앞뒤 검색에 쓸 기준 키워드와
+  씨앗은 기록(`settings`)에서, 없으면 지난 판(`--carry-from`)에서 가져온다. 둘 다 없으면(첫 주) `--base-keyword`
+  · `--journey-seed` 로 정해 준다 (예: 카테고리 대표 검색어). `skip` 줄에 왜 빠졌는지 나온다.
 
 `plan` 이 `FAIL 3 판정 대기` 를 내면 남은 후보를 decisions 에 넣고 다시 돌린다.
 이슈가 0건이면 (다)를 건너뛰고 빈 notes(`"issues": []`)로 (마)를 한다 — "이번 주 이슈 없음"도 기록이다.
@@ -98,7 +115,7 @@ $W plan --selected "$WORK/selected.json" --gl "$GL" --out "$WORK/plan.json"
 ### (나-2) 구글 트렌드가 막힌 주
 
 ```bash
-$W plan --fallback $STATE_OR_POOL --gl "$GL" --out "$WORK/plan.json"
+$W plan --fallback $STATE_OR_POOL --carry-from "$WORK/prev.html" --gl "$GL" --budget "${LIMA_BUDGET:-30}" --out "$WORK/plan.json"
 ```
 
 풀의 우리·경쟁 묶음에서 브랜드·제품·경쟁사 이름을 씨앗으로 고른다. (다)대로 조회한 뒤,
@@ -106,11 +123,11 @@ $W plan --fallback $STATE_OR_POOL --gl "$GL" --out "$WORK/plan.json"
 notes 의 이슈에는 `gt` 를 쓰지 않고, notes 에 `"captured_at": "<실행 시각 ISO>"` 를 넣고, (마)에서 `--gt` 대신 `--no-gt` 를 준다. 페이지에는
 "급상승 목록 없음 · 이슈 기록으로만" 으로 표시되고, 검색 수·평소 대비 칸은 비어 나온다.
 
-## (다) 씨앗별 trend_finder 조회
+## (다) plan 의 조회를 하나씩
 
-`plan.json` 의 `seeds` 를 위에서부터 하나씩:
+`plan.json` 의 `calls_list` 를 위에서부터 하나씩 (`kind` 가 도구 이름: `trend_finder` · `keyword_info` · `path_finder`):
 
-1. `call` 객체를 **그대로** `trend_finder` 파라미터로 보낸다 (`is_skills`, `skill_desc`, `response_format: download_url` 포함).
+1. `call` 객체를 **그대로** 그 도구의 파라미터로 보낸다 (`is_skills`, `skill_desc`, `response_format: download_url` 포함).
    `user_query` 에는 이 예약 작업의 프롬프트 첫 줄을 넣는다.
 2. 응답은 내용 대신 `download` 블록으로 온다. 그 값을 그대로 넘겨 내려받는다:
    `$W fetch-download --url <browser_download_url> --sha256 <sha256> --expect <item_count> --out "$WORK/raw/<file>"`
@@ -123,7 +140,31 @@ notes 의 이슈에는 `gt` 를 쓰지 않고, notes 에 `"captured_at": "<실�
   같은 호출 (최대 2번). 그래도 안 되면 그 씨앗은 건너뛰고 notes 의 `next` 에 "조회 못 함"을 적는다.
 - `Insufficient Lima` · `Account Locked` · `Credit Limit Exceeded` · `Invalid API Key` ·
   `Not Authenticated` → 즉시 멈추고 사유를 그대로 알린다. 페이지는 올리지 않는다.
-- `plan.json` 에 없는 씨앗을 더 조회하지 않는다. 다른 ListeningMind 도구는 쓰지 않는다.
+- `plan.json` 에 없는 조회는 하지 않는다. 세 도구 말고 다른 ListeningMind 도구는 쓰지 않는다.
+- 저장 이름: trend_finder 는 plan 의 `file`, keyword_info 는 `ki.json`, path_finder 는 `pf.json`.
+
+### (다-2) 시간별 관심도 (선택, `HOURLY=on` 일 때만)
+
+```bash
+$W hourly --from-plan "$WORK/plan.json" --out "$WORK/raw/hourly.json" --dom-out "$WORK/hourly_dom.html"
+```
+
+- 이미 깔린 Chrome(`CHROME_PATH`)을 헤드리스로 한 번 띄워 탐색 화면의 그래프 표를 읽는다. 설치는 하지 않는다.
+- **한 번만 시도한다.** `FAIL 2 … HTTP 429` · `FAIL 3 … ROBOT_CHECK` · `FAIL 4 … NO_TABLE/TIMEOUT` · `FAIL 5 … CHROME_MISSING`
+  이면 다시 시도하지 않고, 프록시·쿠키·사용자 에이전트 바꾸기 같은 회피도 하지 않는다. 그 줄을 실행 결과에 그대로 적고
+  build 에 `--hourly` 를 주지 않는다. 페이지는 묵은 곡선 대신 급상승 목록으로 "언제 떠서 언제 식었나" 막대를 그린다.
+  (2026-12-17 로컬 헤드리스 시험에서 탐색 화면은 `Error 429 (Too Many Requests)` 를 돌려줬다. 막대가 기본이라고 보면 된다.)
+
+### (다-3) 다른 나라 후보 고르기
+
+```bash
+$W ref-candidates --gt "$(ls -t $WORK/raw/gt_jp_168h_*.json | head -1)" --gt "$(ls -t $WORK/raw/gt_us_168h_*.json | head -1)" \
+  --selected "$WORK/selected.json" $( [ -f "$WORK/state.json" ] && echo --state "$WORK/state.json" )
+```
+
+이번 이슈와 같은 이름, 그리고 고객 분야 분류의 상위 줄이 나온다. 그 분야에 맞는 것을 나라마다 2~6개 골라
+notes 의 `ref` 에 `[원문, 한국어 뜻]` 으로 적는다 (일본어·영어 검색어는 괄호 속 뜻이 화면에 나온다). 맞는 것이 없으면
+적지 않는다 — 억지로 채우지 않는다.
 
 ## (라) notes.json 쓰기
 
@@ -176,14 +217,27 @@ notes 의 이슈에는 `gt` 를 쓰지 않고, notes 에 `"captured_at": "<실�
 
 ```bash
 $W diff --current "$WORK/selected.json" --state "$WORK/state.json" --out "$WORK/diff.json"   # 첫 주는 생략
-$W build --gt "$GT" --notes "$WORK/notes.json" $STATE_OR_POOL --raw "$WORK/raw" \
+R="$WORK/raw"
+$W build --gt "$GT" --notes "$WORK/notes.json" $STATE_OR_POOL --raw "$R" \
+  --selected "$WORK/selected.json" --plan "$WORK/plan.json" \
+  $( [ -f "$R/ki.json" ] && echo --ki "$R/ki.json" ) $( [ -f "$R/pf.json" ] && echo --pf "$R/pf.json" ) \
+  $( [ -f "$R/hourly.json" ] && echo --hourly "$R/hourly.json" ) \
+  $(for f in "$R"/gt_jp_168h_*.json; do [ -f "$f" ] && echo --ref jp="$f"; done | tail -1) \
+  $(for f in "$R"/gt_us_168h_*.json; do [ -f "$f" ] && echo --ref us="$f"; done | tail -1) \
   --carry-from "$WORK/prev.html" --out-dir "$WORK/out" --name page.html   # 첫 주는 --carry-from 없이
 # 구글 트렌드가 막힌 주: --gt "$GT" 대신 --no-gt
 ```
 
-- **새로 받지 않은 칸**(시간별 관심도 · 원래 있던 수요 · 앞뒤 검색 · 다른 나라)은 매주 받지 않는다. `--carry-from` 이
-  지난 판에서 그 칸을 **받은 날 그대로** 옮기고 "이번 주에 새로 받지 않은 자료"로 표시한다. 옛 값을 이번 주 값처럼
-  손으로 옮겨 붙이지 않는다. 새로 받은 주에는 `--hourly` · `--ki --ki-asof` · `--pf --pf-asof` · `--ref` 를 준다.
+- **칸마다 받은 날이 보인다.** 이번 실행에서 받은 칸은 "이번 실행에서 받음", 받지 못한 칸만 지난 판에서 받은 날 그대로
+  옮겨 "○월 ○일 자료 · 이번 실행에서 새로 받지 않음"으로 표시된다. 전부 새로 받은 실행이면 묵은 표시가 하나도 없어야
+  한다 — build 의 `sections fresh=… stale=…` 줄로 확인한다.
+- 월 검색량은 월 자료라 값이 그대로여도 "확인한 날"은 오늘, 자료의 기준 달은 따로 보인다. 새 달이 들어오면
+  `NEW_MONTH` 줄이 나오고 기록의 `last_volume_month` 가 바뀐다.
+- 시간별 곡선은 옮기지 않는다. 이번 실행에서 못 받았으면 "언제 떠서 언제 식었나" 막대가 그 자리에 나온다.
+- 지켜볼 목록: `WATCH_ADD` 가 있으면 build 가 환경 변수에서 읽어 기록에 더한다 (상한을 넘으면 경고). notes 의
+  `watch_add` · `watch_remove` 로도 넣고 뺀다. 목록의 말은 급상승 여부와 이슈 기록 수가 한 줄씩 나온다.
+- 페이지 아래 "이번 실행이 본 자료"(접힘)에 급상승 받은 시각·줄 수, 후보로 본 줄 전부와 이유, 안 본 줄 가운데
+  분야·기술 분류 상위, 조회한 것과 받은 기록 수가 남는다. 실행이 끝나 작업 폴더가 사라져도 여기서 확인한다.
 - `diff` 는 확인용이다 (계속 / 새로 뜸 / 잦아듦 / 사라짐). build 도 같은 규칙으로 페이지에 넣는다.
 - `build` 의 `warn` 줄을 읽는다. `모르는 자리표시` · `숫자를 직접 씀` 은 notes 를 고쳐 다시 build,
   `trend_finder 파일 없음` 은 (다)에서 빠진 씨앗이다.
@@ -206,5 +260,7 @@ $W build --gt "$GT" --notes "$WORK/notes.json" $STATE_OR_POOL --raw "$WORK/raw" 
 
 - 페이지 주소, 이번 주 이슈 수와 이름, 지난주 대비 요약(계속·새로 뜸·잦아듦·사라짐 건수)
 - 판정으로 남기거나 뺀 후보와 이유 한 줄씩
-- 쓴 trend_finder 호출 수와 리마(응답의 `cost_detail.total_cost` 합)
+- 쓴 호출 수와 리마(응답의 `cost_detail.total_cost` 합), plan 의 `cut`(한도로 빠진 것)
+- 시간별 관심도를 받았는지, 못 받았으면 `hourly` 의 FAIL 줄 그대로
+- `NEW_MONTH` 줄이 나왔으면 새 달 검색량이 들어온 것 (월간 정리 대상)
 - build 경고가 남았으면 그 목록

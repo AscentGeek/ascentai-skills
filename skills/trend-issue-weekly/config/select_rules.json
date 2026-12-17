@@ -36,10 +36,27 @@
   "max": 12,
   "min_volume": 500
  },
+ "new_names": {
+  "_doc": "새 이름 후보: 이슈로 잡힌 묶음(이번 주 + 지난 기록)의 묶인 검색어에 있던 말이 따로 급상승 줄로 오르면 판정 대기. 검색 수 min_volume 미만은 뺀다.",
+  "min_volume": 200,
+  "max": 8
+ },
+ "seen": {
+  "_doc": "페이지의 '이번 실행이 본 자료' 칸: 풀과 안 겹쳐 안 본 줄 가운데 고객 분야 + extra_categories(18 기술) 분류의 상위 줄 수",
+  "unmatched_max": 40,
+  "extra_categories": [18]
+ },
+ "watch": {
+  "max": 10
+ },
  "plan": {
   "max_seeds_per_issue": 1,
   "max_seeds_total": 8,
   "lima_per_call": 2,
+  "lima_cost": {"trend_finder": 2, "keyword_info": 2, "path_finder": 2},
+  "budget": 30,
+  "ki_max": 200,
+  "pf_limit": 300,
   "period_days": 7,
   "limit": 100,
   "response_format": "download_url",

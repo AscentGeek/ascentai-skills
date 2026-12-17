@@ -39,37 +39,107 @@ def _call(seed, gl, cfg):
             "skill_desc": skill_desc()}
 
 
-def plan(selected, rules, gl="kr"):
+def _cost(cfg, tool):
+    return (cfg.get("lima_cost") or {}).get(tool, cfg["lima_per_call"])
+
+
+def _ki_call(keywords, gl):
+    return {"keywords": keywords, "gl": gl, "data_type": "all", "response_format": "download_url",
+            "is_skills": True, "skill_desc": skill_desc()}
+
+
+def _pf_call(seed, gl, cfg):
+    return {"keyword": seed, "gl": gl, "limit": cfg.get("pf_limit", 300), "response_format": "download_url",
+            "is_skills": True, "skill_desc": skill_desc()}
+
+
+PRIORITY = ["우리 이슈", "함께 볼 만한 이슈", "지켜볼 목록", "원래 있던 수요", "앞뒤 검색", "추가 씨앗"]
+
+
+def watch_file(term):
+    return "tf_watch_%s.json" % slug(term)
+
+
+def plan(selected, rules, gl="kr", budget=None, settings=None, pool=None, watch=None):
+    """이번 실행에서 부를 MCP 호출 목록.
+
+    우선순위: 우리 이슈 씨앗 → 함께 볼 만한 이슈 씨앗 → 원래 있던 수요(keyword_info 1회) →
+    앞뒤 검색(path_finder 1회) → 추가 씨앗(이슈당 상한 때문에 빠진 합친 검색어·별칭, 예: muse ai).
+    한도(budget, 리마)를 넘는 것은 위 순서의 뒤에서부터 잘라 cut 에 이유와 함께 적는다.
+    """
     cfg = rules["plan"]
+    settings = settings or {}
+    budget = cfg.get("budget", 30) if budget is None else budget
     pending = [c["name"] for c in selected["candidates"] if c["status"] == "needs_judgement"]
-    seeds, skipped = [], []
-    for c in selected["candidates"]:
-        if c["status"] != "keep":
-            continue
-        picked, seen = [], set()
-        for text in [c["name"]] + list(c.get("merged") or []):
+    queue, skipped = [], []
+    extras = []
+    used_c = set()
+    keep = [c for c in selected["candidates"] if c["status"] == "keep"]
+    keep.sort(key=lambda c: c.get("tier") != "우리" and c.get("group") != "우리")
+    for c in keep:
+        tier = "우리 이슈" if (c.get("tier") == "우리" or c.get("group") == "우리") else "함께 볼 만한 이슈"
+        picked = []
+        for text in [c["name"]] + list(c.get("merged") or []) + list(c.get("aliases") or []):
             k = compact(text)
-            if k in seen:
+            if k in used_c:
                 continue
-            seen.add(k)
+            used_c.add(k)
             # 이슈 이름은 풀 키워드와 똑같이 걸렸으면(level 3) 흔한 말이 섞여도 씨앗으로 쓴다.
             is_name = k == compact(c["name"])
             if not _specific(text, rules) and not (is_name and c.get("level", 0) >= 3 and len(tokens(text)) >= 2):
                 skipped.append({"issue": c["name"], "seed": text, "why": "구체적이지 않은 말"})
                 continue
-            if len(picked) >= cfg["max_seeds_per_issue"]:
-                skipped.append({"issue": c["name"], "seed": text, "why": "이슈당 상한"})
-                continue
-            if len(seeds) >= cfg["max_seeds_total"]:
-                skipped.append({"issue": c["name"], "seed": text, "why": "전체 상한"})
-                continue
+            n = len(picked)
+            item = {"kind": "trend_finder", "priority": tier, "issue": c["name"], "issue_id": c["id"], "seed": text,
+                    "file": "tf_%s%s.json" % (slug(c["name"]), ("_%d" % n) if n else ""),
+                    "call": _call(text, gl, cfg), "lima": _cost(cfg, "trend_finder")}
             picked.append(text)
-            n = len(picked) - 1
-            fname = "tf_%s%s.json" % (slug(c["name"]), ("_%d" % n) if n else "")
-            seeds.append({"issue": c["name"], "issue_id": c["id"], "seed": text, "file": fname,
-                          "call": _call(text, gl, cfg)})
-    return {"mode": "issues", "pending_judgement": pending, "seeds": seeds, "skipped": skipped,
-            "calls": len(seeds), "lima_estimate": len(seeds) * cfg["lima_per_call"]}
+            if n < cfg["max_seeds_per_issue"]:
+                queue.append(item)
+            else:
+                extras.append(dict(item, priority="추가 씨앗"))
+    # 지켜볼 목록: 급상승에 없어도 매 실행 trend_finder 기록 수를 본다 (이번 주 이슈 씨앗과 같은 말이면 건너뜀)
+    for w in watch or []:
+        term = w["term"] if isinstance(w, dict) else w
+        if compact(term) in used_c:
+            skipped.append({"issue": None, "seed": term, "why": "이번 주 이슈 씨앗과 같아 따로 조회하지 않음"})
+            continue
+        used_c.add(compact(term))
+        queue.append({"kind": "trend_finder", "priority": "지켜볼 목록", "issue": None, "watch": term, "seed": term,
+                      "file": watch_file(term), "call": _call(term, gl, cfg), "lima": _cost(cfg, "trend_finder")})
+    # 원래 있던 수요: 풀 키워드 전체 + 기준 키워드의 월 검색량·검색자 (한 번에)
+    kws = []
+    for k in list(settings.get("base_keywords") or []) + [p["keyword"] for p in (pool or [])]:
+        if k and k not in kws:
+            kws.append(k)
+    kws = kws[:cfg.get("ki_max", 200)]
+    if kws:
+        queue.append({"kind": "keyword_info", "priority": "원래 있던 수요", "issue": None, "seed": "키워드 %d개" % len(kws),
+                      "file": "ki.json", "call": _ki_call(kws, gl), "lima": _cost(cfg, "keyword_info")})
+    else:
+        skipped.append({"issue": None, "seed": "keyword_info", "why": "풀·기준 키워드가 없음"})
+    seed = settings.get("journey_seed")
+    if seed:
+        queue.append({"kind": "path_finder", "priority": "앞뒤 검색", "issue": None, "seed": seed, "file": "pf.json",
+                      "call": _pf_call(seed, gl, cfg), "lima": _cost(cfg, "path_finder")})
+    else:
+        skipped.append({"issue": None, "seed": "path_finder", "why": "앞뒤 검색 씨앗(journey_seed)이 정해지지 않음"})
+    queue += extras
+    queue.sort(key=lambda q: PRIORITY.index(q["priority"]))
+    calls, cut, spent = [], [], 0
+    for q in queue:
+        if spent + q["lima"] <= budget:
+            calls.append(q)
+            spent += q["lima"]
+        else:
+            cut.append({"priority": q["priority"], "kind": q["kind"], "seed": q["seed"], "issue": q["issue"],
+                        "why": "한도 %d리마를 넘음" % budget})
+    seeds = [q for q in calls if q["kind"] == "trend_finder"]
+    names = [c["name"] for c in keep]
+    return {"mode": "issues", "pending_judgement": pending, "budget": budget, "seeds": seeds,
+            "others": [q for q in calls if q["kind"] != "trend_finder"], "calls_list": calls,
+            "cut": cut, "skipped": skipped, "calls": len(calls), "lima_estimate": spent,
+            "hourly_terms": names[:5]}
 
 
 def plan_fallback(pool, rules, gl="kr"):
@@ -99,3 +169,50 @@ def plan_fallback(pool, rules, gl="kr"):
                       "file": "tf_%s.json" % slug(p["keyword"]), "call": _call(p["keyword"], gl, cfg)})
     return {"mode": "fallback", "pending_judgement": [], "seeds": seeds, "skipped": skipped,
             "calls": len(seeds), "lima_estimate": len(seeds) * cfg["lima_per_call"]}
+
+
+def add_monthly(res, rules, gl, budget, settings, pool):
+    """구글 트렌드가 막힌 주(plan_fallback)에도 원래 있던 수요·앞뒤 검색을 한도 안에서 붙인다."""
+    cfg = rules["plan"]
+    budget = cfg.get("budget", 30) if budget is None else budget
+    calls, cut, spent = [], [], 0
+    for q in res["seeds"]:
+        q.setdefault("priority", "우리 이슈" if q.get("group") == "우리" else "함께 볼 만한 이슈")
+        q.setdefault("kind", "trend_finder")
+        q.setdefault("lima", _cost(cfg, "trend_finder"))
+    extra = []
+    kws = []
+    for k in list(settings.get("base_keywords") or []) + [p["keyword"] for p in (pool or [])]:
+        if k and k not in kws:
+            kws.append(k)
+    if kws:
+        extra.append({"kind": "keyword_info", "priority": "원래 있던 수요", "issue": None, "seed": "키워드 %d개" % len(kws[:cfg.get("ki_max", 200)]),
+                      "file": "ki.json", "call": _ki_call(kws[:cfg.get("ki_max", 200)], gl), "lima": _cost(cfg, "keyword_info")})
+    if settings.get("journey_seed"):
+        extra.append({"kind": "path_finder", "priority": "앞뒤 검색", "issue": None, "seed": settings["journey_seed"],
+                      "file": "pf.json", "call": _pf_call(settings["journey_seed"], gl, cfg), "lima": _cost(cfg, "path_finder")})
+    queue = sorted(res["seeds"] + extra, key=lambda q: PRIORITY.index(q["priority"]))
+    for q in queue:
+        if spent + q["lima"] <= budget:
+            calls.append(q)
+            spent += q["lima"]
+        else:
+            cut.append({"priority": q["priority"], "kind": q["kind"], "seed": q["seed"], "issue": q.get("issue"),
+                        "why": "한도 %d리마를 넘음" % budget})
+    res.update({"budget": budget, "seeds": [q for q in calls if q["kind"] == "trend_finder"],
+                "others": [q for q in calls if q["kind"] != "trend_finder"], "calls_list": calls, "cut": cut,
+                "calls": len(calls), "lima_estimate": spent})
+    return res
+
+
+def settings_from(state=None, page_data=None):
+    """다음 실행이 쓸 설정: 기록(state.settings)이 먼저, 없으면 지난 판 화면 데이터(기준 키워드·앞뒤 검색 씨앗)."""
+    s = dict((state or {}).get("settings") or {})
+    d = page_data or {}
+    if not s.get("base_keywords") and d.get("base"):
+        s["base_keywords"] = [b["kw"] for b in d["base"] if b.get("kw")]
+    if not s.get("journey_seed") and (d.get("journey") or {}).get("seed"):
+        s["journey_seed"] = d["journey"]["seed"]
+    if not s.get("demo_keyword") and (d.get("demo") or {}).get("kw"):
+        s["demo_keyword"] = d["demo"]["kw"]
+    return s

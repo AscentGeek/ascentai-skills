@@ -140,23 +140,39 @@ def cmd_select(a):
 
 def cmd_plan(a):
     rules = rules_of(a)
+    st = state_of(a.state) if a.state else None
+    pool = pool_of(a, rules, st) or []
+    page = None
+    if a.carry_from and os.path.exists(a.carry_from):
+        with open(a.carry_from, encoding="utf-8") as f:
+            page = statemod.extract_page_data(f.read())
+    settings = planmod.settings_from(st, page)
+    if a.journey_seed:
+        settings["journey_seed"] = a.journey_seed
+    if a.base_keyword:
+        settings["base_keywords"] = a.base_keyword
+    budget = a.budget if a.budget is not None else int(os.environ.get("LIMA_BUDGET") or rules["plan"].get("budget", 30))
     if a.fallback:
-        st = state_of(a.state)
-        pool = pool_of(a, rules, st)
         if not pool:
             fail(1, "풀이 없음: --pool 또는 --state")
-        res = planmod.plan_fallback(pool, rules, a.gl)
+        res = planmod.add_monthly(planmod.plan_fallback(pool, rules, a.gl), rules, a.gl, budget, settings, pool)
     else:
         if not a.selected:
             fail(1, "--selected 가 필요 (또는 --fallback)")
-        res = planmod.plan(load_json(a.selected), rules, a.gl)
+        res = planmod.plan(load_json(a.selected), rules, a.gl, budget=budget, settings=settings, pool=pool,
+                           watch=(st or {}).get("watch"))
+    res["settings_used"] = settings
     write_json(a.out, res)
-    for s in res["seeds"]:
-        print("  seed  %-20s -> %s  (%s)" % (s["seed"], s["file"], s["issue"] or s.get("group")))
+    for q in res.get("calls_list") or res["seeds"]:
+        print("  call  %-12s %-14s %-22s -> %s" % (q.get("kind", "trend_finder"), q.get("priority", ""), q["seed"], q["file"]))
+    for q in res.get("cut") or []:
+        print("  cut   %-12s %-14s %-22s  %s" % (q["kind"], q["priority"], q["seed"], q["why"]))
     for s in res["skipped"]:
         print("  skip  %-20s  %s" % (s["seed"], s["why"]))
-    print("%s plan mode=%s calls=%d lima~%d file=%s" % (
-        "OK" if not res["pending_judgement"] else "WAIT", res["mode"], res["calls"], res["lima_estimate"], a.out))
+    print("  hourly terms (선택 단계): %s" % ", ".join(res.get("hourly_terms") or []))
+    print("%s plan mode=%s calls=%d lima~%d/%d cut=%d file=%s" % (
+        "OK" if not res["pending_judgement"] else "WAIT", res["mode"], res["calls"], res["lima_estimate"],
+        res.get("budget", 0), len(res.get("cut") or []), a.out))
     if res["pending_judgement"] and not a.allow_pending:
         fail(3, "판정 대기 %d건: %s → decisions.json 을 쓰고 select --decisions 를 다시 돌리기" % (
             len(res["pending_judgement"]), ", ".join(res["pending_judgement"])))
@@ -218,7 +234,9 @@ def cmd_build(a):
     page, data, new_st, warnings = buildmod.build(
         a.gt, notes, prev_state=st, raw_dir=a.raw, pool=pool, ki_path=a.ki, pf_path=a.pf,
         hourly_path=a.hourly, ref_paths=refs or None, source="trend_finder_only" if a.no_gt else "google_trends",
-        carry=carry, ki_asof=a.ki_asof, pf_asof=a.pf_asof)
+        carry=carry, ki_asof=a.ki_asof, pf_asof=a.pf_asof,
+        selected=load_json(a.selected) if a.selected else None, plan_res=load_json(a.plan) if a.plan else None,
+        watch_add=list(a.watch_add or []) + [x.strip() for x in (os.environ.get("WATCH_ADD") or "").split(",") if x.strip()])
     os.makedirs(a.out_dir, exist_ok=True)
     with open(os.path.join(a.out_dir, a.name), "w", encoding="utf-8") as f:
         f.write(page)
@@ -227,6 +245,12 @@ def cmd_build(a):
     for w in warnings:
         print("  warn  " + w)
     stale = [k for k, v in data["asof"].items() if not v["fresh"]]
+    fresh = [k for k, v in data["asof"].items() if v["fresh"]]
+    print("  sections fresh=%s stale=%s hourly=%s" % (",".join(fresh) or "-", ",".join(stale) or "-",
+                                                     "곡선" if data.get("hourly") else "없음(막대로 대신)"))
+    if data.get("new_volume_month"):
+        print("  NEW_MONTH 새 달 검색량이 들어옴: %s → %s (월간 정리 대상)" % (
+            data["new_volume_month"]["from"] or "-", data["new_volume_month"]["to"]))
     print("OK build issues=%d (우리 %d · 함께 볼 만한 %d)%s stale=%s compare=%s weeks=%d size=%d file=%s" % (
         len(data["issues"]), sum(i["tier"] == "우리" for i in data["issues"]),
         sum(i["tier"] != "우리" for i in data["issues"]), " 조용한 주" if data["quiet"] else "",
@@ -234,6 +258,54 @@ def cmd_build(a):
         len(new_st["weeks"]), len(page.encode("utf-8")), os.path.join(a.out_dir, a.name)))
     if a.strict and warnings:
         fail(1, "경고 %d건 (--strict)" % len(warnings))
+
+
+def cmd_hourly(a):
+    from wklib import hourly as hourlymod
+    terms = list(a.term or [])
+    if a.from_plan:
+        terms += load_json(a.from_plan).get("hourly_terms") or []
+    if not terms:
+        fail(1, "검색어가 없음: --term 또는 --from-plan")
+    try:
+        path, data = hourlymod.fetch_hourly(terms, a.out, geo=a.geo, dom_out=a.dom_out)
+    except hourlymod.HourlyError as e:
+        fail(e.code, "HOURLY_SKIPPED %s · 이 칸은 건너뛰고 build 에 --hourly 를 주지 않는다 (막대로 대신 그림)" % e.reason)
+    print("OK hourly terms=%s points=%d %s~%s file=%s" % (",".join(data["series"]), len(data["times"]),
+                                                        data["times"][0], data["times"][-1], path))
+
+
+def cmd_ref_candidates(a):
+    """다른 나라 급상승에서 고를 후보: ① 이번 이슈와 같은 이름(합친 검색어·별칭 포함) ② 고객 분야 분류의 상위 검색어.
+    고르는 것과 한국어 뜻은 에이전트가 notes.ref 에 적는다."""
+    from wklib.text import compact
+    st = state_of(a.state) if a.state else None
+    cats = set(a.gt_category or ((st or {}).get("field") or {}).get("gt_categories") or [])
+    names = {}
+    if a.selected:
+        for c in load_json(a.selected)["candidates"]:
+            if c["status"] == "keep":
+                for q in [c["name"]] + c.get("merged", []):
+                    names.setdefault(compact(q), c["name"])
+    for g in (st or {}).get("aliases") or []:
+        hit = next((names[compact(x)] for x in g if compact(x) in names), None)
+        if hit:
+            for x in g:
+                names.setdefault(compact(x), hit)
+    out = {}
+    for path in a.gt:
+        g = gtmod.load(path)
+        same = [{"kw": it["keyword"], "ko_hint": names[compact(it["keyword"])], "bucket": it["bucket"], "why": "이번 이슈와 같은 이름"}
+                for it in g["items"] if compact(it["keyword"]) in names]
+        field = sorted([it for it in g["items"] if cats & set(it["category_ids"]) and compact(it["keyword"]) not in names],
+                       key=lambda it: -(it["volume"] or 0))
+        field = [{"kw": it["keyword"], "ko_hint": "", "bucket": it["bucket"], "why": "고객 분야 분류 %s" % sorted(cats & set(it["category_ids"])),
+                  "related": it["related"][:3]} for it in field[:a.max]]
+        out[g["geo"] or os.path.basename(path)] = same + field
+        print("== %s (%d건 중)" % (g["geo"], g["count"]))
+        for r in same + field:
+            print("  %-40s %-7s %s %s" % (r["kw"], r["bucket"], r["why"], (" | " + ", ".join(r.get("related", []))) if r.get("related") else ""))
+    print("OK ref-candidates · 고른 것을 notes.ref 에 [원문, 한국어 뜻] 으로 적기")
 
 
 def cmd_fetch_download(a):
@@ -299,8 +371,28 @@ def main(argv=None):
     p.add_argument("--state")
     p.add_argument("--gl", default="kr")
     p.add_argument("--allow-pending", action="store_true")
+    p.add_argument("--budget", type=int, help="이번 실행 리마 한도 (없으면 환경 변수 LIMA_BUDGET, 그것도 없으면 30)")
+    p.add_argument("--carry-from", help="지난 판 페이지. 기록에 설정이 없을 때 기준 키워드·앞뒤 검색 씨앗을 여기서 가져온다")
+    p.add_argument("--journey-seed", help="앞뒤 검색(path_finder) 씨앗을 직접 정함")
+    p.add_argument("--base-keyword", action="append", help="원래 있던 수요 기준 키워드 (여러 번)")
     p.add_argument("--out", default="plan.json")
     p.set_defaults(fn=cmd_plan)
+
+    p = sp.add_parser("hourly")
+    p.add_argument("--term", action="append", help="검색어 (5개까지, 여러 번)")
+    p.add_argument("--from-plan", help="plan.json 의 hourly_terms 를 검색어로 쓴다")
+    p.add_argument("--geo", default="KR")
+    p.add_argument("--out", required=True)
+    p.add_argument("--dom-out", help="실패 사유 확인용으로 그려진 HTML 을 남길 곳")
+    p.set_defaults(fn=cmd_hourly)
+
+    p = sp.add_parser("ref-candidates")
+    p.add_argument("--gt", action="append", required=True, help="다른 나라 급상승 파일 (여러 번)")
+    p.add_argument("--selected", help="이번 주 select 결과 (이슈 이름·합친 검색어와 같은 것을 찾는다)")
+    p.add_argument("--state", help="고객 분야(field)·별칭을 가져온다")
+    p.add_argument("--gt-category", type=int, action="append", help="분야 구글 분류 번호 (기록 대신)")
+    p.add_argument("--max", type=int, default=12)
+    p.set_defaults(fn=cmd_ref_candidates)
 
     p = sp.add_parser("diff")
     p.add_argument("--current", required=True, help="이번 주 select 결과")
@@ -329,6 +421,9 @@ def main(argv=None):
     p.add_argument("--carry-from", help="지난 판 페이지 HTML. 새로 받지 않은 칸을 기준일 그대로 이어 붙인다")
     p.add_argument("--ki-asof", help="keyword_info 를 받은 날 (YYYY-MM-DD, 없으면 파일 시각)")
     p.add_argument("--pf-asof", help="path_finder 를 받은 날")
+    p.add_argument("--selected", help="이번 실행 select 결과 → 페이지의 '이번 실행이 본 자료' 칸")
+    p.add_argument("--plan", help="이번 실행 plan 결과 → 조회한 씨앗과 받은 기록 수, 한도로 자른 것")
+    p.add_argument("--watch-add", action="append", help="지켜볼 목록에 더할 말 (여러 번, 환경 변수 WATCH_ADD 쉼표 구분도 받음)")
     p.set_defaults(fn=cmd_build)
 
     p = sp.add_parser("fetch-download")

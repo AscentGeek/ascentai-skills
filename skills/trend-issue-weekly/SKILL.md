@@ -9,7 +9,7 @@ description: >
   for "weekly issue report", "주간 이슈", "주간 이슈 리포트", "이번 주 이슈 정리",
   「週間イシュー」 when it runs as a scheduled routine. For a one-off issue map around a
   keyword, use lm-trend-issue-report instead.
-allowed-tools: Bash, Read, Write, trend_finder
+allowed-tools: Bash, Read, Write, trend_finder, keyword_info, path_finder
 metadata:
   author: AscentKorea
   category: output
@@ -45,13 +45,15 @@ Reference: [state v2](references/state-v2.md) · [select rules](references/selec
 
 ## MCP call protocol
 
-- Only `trend_finder`. One call at a time; never two ListeningMind calls in one response.
-- Use exactly the parameters `plan.json` gives for each seed (`period_days` 7, `limit` 100,
-  `sort` score, `is_skills` true and the `skill_desc` object — both are already filled in).
+- `trend_finder`, `keyword_info` and `path_finder`, only the calls listed in `plan.json` (`calls_list`).
+  One call at a time; never two ListeningMind calls in one response.
+- Use exactly the `call` object `plan.json` gives (`response_format` download_url, `is_skills` true and the
+  `skill_desc` object are already filled in). The run budget is `LIMA_BUDGET` (default 30); plan cuts by priority.
 - Retry `Too Many Requests` · `Internal Server Error` · `Service Unavailable` twice (5 s, 15 s).
   Stop on `Insufficient Lima` · `Account Locked` · `Credit Limit Exceeded` · `Invalid API Key` ·
   `Not Authenticated` and report the reason as given.
-- Do not exceed the call count in `plan.json` (`lima_estimate` is the budget for the week).
+- Do not exceed the calls in `plan.json` (`lima_estimate` ≤ `budget`). Hourly interest is an optional,
+  single-attempt headless Chrome step (`weekly.py hourly`); on 429 / robot check it is skipped, never worked around.
 
 ## Tests
 
