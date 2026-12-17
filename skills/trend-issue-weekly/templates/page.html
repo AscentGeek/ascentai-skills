@@ -148,6 +148,11 @@ details.pool > summary .more { font-size:.8rem; color:var(--accent); }
 .pkw.hit { background:var(--accent-soft); color:var(--accent); font-weight:600; box-shadow:inset 0 0 0 1px var(--accent); }
 .pkw .o { font-size:.68rem; color:var(--faint); font-weight:400; }
 .pkw.hit .o { color:var(--accent); }
+button.pkw { font:inherit; font-size:.8rem; border:0; cursor:pointer; }
+button.pkw:disabled { cursor:default; opacity:.6; }
+.dlbar { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-top:.6rem; }
+.dlmsg { font-size:.8rem; color:var(--muted); }
+.dl-none .dl { display:none; }
 .foot { color:var(--faint); font-size:.8rem; text-align:center; padding-top:.5rem; }
 </style>
 
@@ -326,6 +331,7 @@ function seenCard() {
   return `<section class="card"><details class="pool"><summary><h2>이번 실행이 본 자료</h2><span class="sub">급상승 목록 ${md(S.captured)} 받음 · ${fmt(S.gt_total)}줄${S.lima_estimate != null ? ` · 조회 ${fmt((S.calls || []).length)}회 ${fmt(S.lima_estimate)}/${fmt(S.budget)}리마` : ""}. 실행이 끝나면 작업 폴더가 사라져서, 나중에 확인할 수 있게 여기 남겨요.</span><span class="more">펼쳐서 보기</span></summary>
     ${cand || drop ? `<div class="pgrp"><h3>후보로 본 줄 <span class="tiny">남김·판정 대기 ${(S.candidates || []).length} · 뺌 ${fmt(S.dropped_total || 0)}${(S.dropped || []).length < (S.dropped_total || 0) ? ` (앞 ${(S.dropped || []).length}줄만)` : ""}</span></h3><div class="scroll"><table><thead><tr><th>급상승 검색어</th><th>결과</th><th>묶음</th><th>검색 수</th><th>이유</th></tr></thead><tbody>${cand}${drop}</tbody></table></div></div>` : ""}
     ${un ? `<div class="pgrp"><h3>풀과 안 겹쳐 안 본 줄 <span class="tiny">고객 분야·기술 분류 상위 ${(S.unmatched || []).length}줄</span></h3><div class="scroll"><table><thead><tr><th>검색어</th><th>검색 수</th><th>시작</th><th>분류</th></tr></thead><tbody>${un}</tbody></table></div></div>` : ""}
+    <div class="dlbar"><button type="button" class="pkw dl" disabled data-dl-seen="1">이번 실행이 본 자료 CSV로 내려받기</button><span class="dlmsg" data-dl-msg aria-live="polite"></span></div>
     ${calls ? `<div class="pgrp"><h3>조회한 것</h3><div class="scroll"><table><thead><tr><th>도구</th><th>우선순위</th><th>씨앗</th><th class="r">받은 기록</th></tr></thead><tbody>${calls}</tbody></table></div></div>` : ""}
   </details></section>`;
 }
@@ -336,7 +342,8 @@ function archiveCard() {
   const byGeo = {}; A.forEach(e => (byGeo[e.geo] = byGeo[e.geo] || []).push(e));
   const name = {kr: "한국", jp: "일본", us: "미국"};
   return `<section class="card"><details class="pool"><summary><h2>쌓인 자료 <span class="tiny">· 급상승 목록 ${fmt(A.length)}개 파일</span></h2><span class="sub">구글 트렌드 급상승은 지금부터 7일만 보여 줘서 지난주를 다시 볼 수 없어요. 실행마다 받은 목록을 하루 한 파일로 이 페이지에 쌓아 두어요.</span><span class="more">펼쳐서 보기</span></summary>
-    ${Object.keys(byGeo).sort().map(g => `<div class="pgrp"><h3>${esc(name[g] || g)} <span class="tiny">${byGeo[g].length}일</span></h3><div class="kws">${byGeo[g].slice().reverse().map(e => `<a class="pkw" href="${esc(e.path)}" download>${day(e.date)} <span class="o">${fmt(e.rows)}줄${e.new ? " · 이번 실행" : ""}</span></a>`).join("")}</div></div>`).join("")}
+    ${Object.keys(byGeo).sort().map(g => `<div class="pgrp"><h3>${esc(name[g] || g)} <span class="tiny">${byGeo[g].length}일</span></h3><div class="kws">${byGeo[g].slice().reverse().map(e => `<button type="button" class="pkw dl" disabled data-dl-path="${esc(e.path)}" data-dl-name="${esc("gt_" + e.geo + "_" + e.date + ".csv")}" title="CSV 내려받기">${day(e.date)} <span class="o">${fmt(e.rows)}줄${e.new ? " · 이번 실행" : ""}</span></button>`).join("")}</div></div>`).join("")}
+    <div class="dlbar"><span class="dlmsg" data-dl-msg aria-live="polite">내려받기 준비 중…</span></div>
     <p class="tiny" style="margin-top:.8rem">열: 검색어, 시작, 끝, 진행 여부(1/0), 검색 수 구간, 검색 수, 평소 대비(%), 묶인 검색어(" | "), 분류 번호, 받은 시각.</p>
   </details></section>`;
 }
@@ -468,5 +475,71 @@ function render() {
   drawLine();
 }
 render();
+
+// ---------- 내려받기 (아티팩트 downloads 기능) ----------
+// 아티팩트 화면은 일반 링크 내려받기를 막는다. claude.use("downloads") 가 풀리면 버튼을 켜고, null 이면 숨긴다.
+// use() 는 첫 스크립트 실행 뒤에 늦게 풀리므로 페이지는 그것 없이 먼저 그린다. window.claude 에는 use 만 있다.
+const BOM = "\ufeff";   // 엑셀에서 한글이 깨지지 않게
+const csvCell = v => { const t = String(v ?? ""); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+const csvOf = rows => rows.map(r => r.map(csvCell).join(",")).join("\n") + "\n";
+function seenCsv(S) {
+  const rows = [["구분", "검색어", "결과", "묶음", "검색 수", "시작", "진행 중", "분류 번호", "이유·씨앗", "받은 기록"]];
+  (S.candidates || []).forEach(c => rows.push(["후보", c.name, c.status === "keep" ? "남김" : c.status === "needs_judgement" ? "판정 대기" : c.status, c.group, c.bucket, "", "", "", c.why, ""]));
+  (S.dropped || []).forEach(c => rows.push(["후보", c.name, "뺌", "", "", "", "", "", c.why, ""]));
+  (S.unmatched || []).forEach(u => rows.push(["안 본 줄", u.kw, "", "", u.bucket, u.start, u.active ? "1" : "0", (u.cats || []).join(" "), "", ""]));
+  (S.calls || []).forEach(c => rows.push(["조회", c.seed, c.kind, c.priority, "", "", "", "", c.file, c.records == null ? "" : c.records]));
+  (S.cut || []).forEach(c => rows.push(["잘림", c.seed, c.kind, "", "", "", "", "", c.why, ""]));
+  return csvOf(rows);
+}
+let DL;   // undefined: 아직 모름 · null: 이 화면에서는 못 씀 · 객체: 쓸 수 있음
+const dlButtons = () => Array.from(document.querySelectorAll("[data-dl-path],[data-dl-seen]"));
+const dlMsg = (btn, text) => { const box = btn && btn.closest ? btn.closest(".pool") : null; const m = box ? box.querySelector("[data-dl-msg]") : null; if (m) m.textContent = text; };
+function dlNone() {
+  DL = null;
+  dlButtons().forEach(b => { b.hidden = true; });
+  document.querySelectorAll("[data-dl-msg]").forEach(m => { m.textContent = "이 화면에서는 내려받을 수 없어요."; });
+}
+function dlReady(d) {
+  DL = d;
+  dlButtons().forEach(b => { b.disabled = false; b.hidden = false; });
+  document.querySelectorAll("[data-dl-msg]").forEach(m => { m.textContent = ""; });
+}
+async function dlSave(btn) {
+  if (!DL) return;
+  let data, name;
+  try {
+    if (btn.dataset.dlSeen) {
+      data = new Blob([BOM + seenCsv(D.seen || {})], {type: "text/csv"});
+      name = "seen_" + String(D.captured || "").slice(0, 10) + ".csv";
+    } else {
+      const r = await fetch(btn.dataset.dlPath);
+      if (!r.ok) throw {code: "fetch_failed", message: String(r.status)};
+      const text = await r.text();
+      data = new Blob([text.startsWith(BOM) ? text : BOM + text], {type: "text/csv"});
+      name = btn.dataset.dlName;
+    }
+  } catch (e) { dlMsg(btn, "파일을 읽지 못했어요" + (e && e.message ? " (" + e.message + ")" : "") + "."); return; }
+  try {
+    await DL.save({filename: name, data});
+    dlMsg(btn, name + " 저장했어요.");
+  } catch (e) {
+    const code = e && e.code;
+    if (code === "declined") dlMsg(btn, "저장하지 않았어요.");                 // 자동으로 다시 묻지 않는다
+    else if (code === "rate_limited") dlMsg(btn, "잠시 뒤에 다시 눌러 주세요.");
+    else if (code === "host_unavailable") dlMsg(btn, "이 앱에서는 저장할 수 없어요. 브라우저나 컴퓨터에서 열어 주세요.");
+    else if (code === "too_large" || code === "rejected_extension" || code === "bad_request") dlMsg(btn, "이 파일은 저장할 수 없어요 (" + code + ").");
+    else dlNone();
+  }
+}
+document.addEventListener("click", ev => {
+  const btn = ev.target && ev.target.closest ? ev.target.closest("[data-dl-path],[data-dl-seen]") : null;
+  if (btn && !btn.disabled) { ev.preventDefault(); dlSave(btn); }
+});
+if (typeof claude !== "undefined" && claude && typeof claude.use === "function") {
+  claude.use("downloads").then(d => (d ? dlReady(d) : dlNone()), dlNone);
+} else {
+  dlNone();
+}
+
 let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(drawLine, 150); });
 </script>

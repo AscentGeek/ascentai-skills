@@ -935,5 +935,66 @@ class V5ArchiveTest(unittest.TestCase):
         self.assertEqual(gtmod.load(os.path.join(self.root, "lw.json"))["count"], lw["count"])   # select 에 그대로 넣을 수 있다
 
 
+@unittest.skipUnless(__import__("shutil").which("node"), "node 없음")
+class V6DownloadsTest(unittest.TestCase):
+    """6차: 쌓인 자료 내려받기를 아티팩트 downloads 기능으로 (일반 링크는 아티팩트 화면이 막는다)"""
+
+    @classmethod
+    def setUpClass(cls):
+        from wklib import archive
+        cls.tmp = tempfile.TemporaryDirectory()
+        root = cls.tmp.name
+        archive.write_day(gtmod.load(fx("gt_now_sample.json")), root)
+        sel = selmod.select(gtmod.load(fx("gt_now_sample.json")), pool(), RULES)
+        pl = planmod.plan(sel, RULES, budget=4, settings={}, pool=pool())
+        page, d, st, w = buildmod.build(fx("gt_now_sample.json"), notes(), raw_dir=FX, pool=pool(), archive_dir=root,
+                                        selected=sel, plan_res=pl)
+        cls.page = os.path.join(root, "page.html")
+        with open(cls.page, "w", encoding="utf-8") as f:
+            f.write(page)
+        cls.html = page
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def run_js(self, mode):
+        r = subprocess.run(["node", os.path.join(HERE, "downloads_check.js"), self.page, mode], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout.strip().splitlines()[-1])
+
+    def test_page_has_buttons_not_links(self):
+        self.assertIn('data-dl-path="${esc(e.path)}"', self.html)
+        self.assertNotIn('href="${esc(e.path)}" download', self.html)
+        self.assertIn('claude.use("downloads")', self.html)
+        self.assertNotIn("claude.downloads", self.html.replace('claude.use("downloads")', ""))
+
+    def test_save_with_bom(self):
+        o = self.run_js("ok")
+        self.assertEqual((o["dl"], o["fileDisabled"], o["fileHidden"]), ("object", False, False))
+        names = [x["filename"] for x in o["saved"]]
+        self.assertEqual(names, ["gt_kr_2026-12-17.csv", "seen_2026-12-16.csv"])
+        self.assertTrue(all(x["isBlob"] and x["bom"] for x in o["saved"]))
+        self.assertTrue(o["saved"][0]["text"].startswith("\ufeffkeyword,start"))
+        seen = o["saved"][1]["text"]
+        self.assertTrue(seen.startswith("\ufeff구분,검색어,결과"))
+        self.assertIn("후보,하늘 ai,남김", seen)
+        self.assertIn("잘림,", seen)
+        self.assertEqual(o["csvQuote"], '"a,b","x""y",plain\n')
+
+    def test_null_hides_buttons(self):
+        o = self.run_js("null")
+        self.assertEqual((o["dl"], o["fileHidden"]), ("null", True))
+        self.assertIn("이 화면에서는 내려받을 수 없어요.", o["msgs"])
+
+    def test_declined_and_rate_limited(self):
+        o = self.run_js("declined")
+        self.assertEqual(o["saved"], [])
+        self.assertIn("저장하지 않았어요.", o["msgs"])
+        self.assertEqual(o["fileHidden"], False)        # 거절은 기능을 끄지 않는다 (다시 누르면 다시 묻는다, 자동 재시도 없음)
+        o = self.run_js("rate")
+        self.assertIn("잠시 뒤에 다시 눌러 주세요.", o["msgs"])
+
+
 if __name__ == "__main__":
     unittest.main()
