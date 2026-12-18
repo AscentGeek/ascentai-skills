@@ -51,11 +51,20 @@
  "col_crit_ai": "AI概要が勧める点",
  "col_crit_ours": "自社製品",
  "extra": "さらに打ち出せる点",
- "b_questions": "よくある質問",
- "aio_source": "AI概要",
+ "b_passages": "AI概要の該当箇所",
+ "ao_hint": "行を押すと本文と出典",
  "alt_title": "ほかのポジショニング候補",
  "why_not": "選ばなかった理由",
  "nav_aria": "{n}枚目",
  "more_btn": "もっと見る",
- "close_btn": "閉じる"
+ "close_btn": "閉じる",
+ "crit_cnt": "{n}件",
+ "col_crit_n": "概要",
+ "crit_note": "AI概要 {n}件中 · 基準を押すと切り替わる",
+ "ao_sub": "この基準に触れたAI概要 {n}件",
+ "ao_src": "引用元 {n}件",
+ "ao_also": "他{n}件",
+ "ao_nosrc": "この概要には収集された引用元がない",
+ "ao_source": "AI概要 {n}件 ({from}~{to} 収集)",
+ "back_btn": "一覧"
 }

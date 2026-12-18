@@ -62,7 +62,7 @@ h2.t{font:900 clamp(24px,calc(var(--vw)*2.6),34px)/1.25 var(--fs);letter-spacing
 .kp b{font:800 24px/1.1 var(--fn);color:#fff;white-space:nowrap}.kp b.ko{font-family:var(--ff);font-size:19px;font-weight:700}
 .kp b .up{color:#C4B5FD}.kp b .dn{color:rgba(255,255,255,.6)}.kp small{font-size:12px;color:rgba(255,255,255,.6);font-weight:500;margin-left:4px;font-family:var(--ff)}
 .tabs{display:flex;gap:0;margin-top:16px;border:1px solid rgba(255,255,255,.3);border-radius:2px}
-.tabs a{flex:1;text-align:center;font:600 12px/1 var(--ff);padding:9px 0;text-decoration:none;color:rgba(255,255,255,.7)}
+.tabs a{flex:1 1 auto;text-align:center;font:600 12px/1 var(--ff);padding:9px 4px;white-space:nowrap;text-decoration:none;color:rgba(255,255,255,.7)}
 .tabs a.on{background:#fff;color:#001233}
 .main{padding:28px max(min(calc(var(--vw)*3.2),38px),22px) 22px;display:flex;flex-direction:column;min-width:0}
 .main .top{margin-bottom:18px}
@@ -98,7 +98,7 @@ h2.t{font:900 clamp(24px,calc(var(--vw)*2.6),34px)/1.25 var(--fs);letter-spacing
 .exh{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid var(--ink);padding-bottom:6px;margin-bottom:8px}
 .exh .kick{color:var(--sig)}.exh b{font:700 14px/1.2 var(--ff)}
 .gt{width:100%;border-collapse:collapse;font-size:13px}
-.gt th{font:500 11px/1.2 var(--ff);color:var(--dim);text-align:left;padding:0 0 5px}.gt th.r,.gt td.r{text-align:right}
+.gt th{font:500 11px/1.2 var(--ff);color:var(--dim);text-align:left;padding:0 0 5px}.gt th.r,.gt td.r{text-align:right}.gt th{vertical-align:bottom}
 .gt td{padding:5px 0;border-top:1px solid var(--rule)}.gt td.r{font-family:var(--fn)}.gt svg{width:96px;height:20px;display:block;margin-left:auto}
 .sz{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:84px}
 .sz div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px}
@@ -113,17 +113,27 @@ h2.t{font:900 clamp(24px,calc(var(--vw)*2.6),34px)/1.25 var(--fs);letter-spacing
 .ck li:first-child{border-top:0}
 .ck li::before{content:"";width:12px;height:12px;border:1.5px solid var(--ink2);margin-top:4px}
 /* 순위 */
-.pg2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;flex:1;min-height:0}
-.fig{height:min(50vh,450px);min-height:280px;background:var(--card);border:1px solid var(--rule)}
-.fig svg{width:100%;height:100%;display:block}.fig text{font:500 11px var(--fn);fill:var(--mute)}
-.fig .pt{cursor:pointer}.fig .pt text{font:600 11.5px var(--fn);fill:var(--ink)}
-.rl{width:100%;border-collapse:collapse;font-size:13px}
-.rl th{font:500 11px/1.2 var(--ff);color:var(--dim);text-align:left;padding:0 6px 6px 0;border-bottom:1px solid var(--ink)}.rl th.r,.rl td.r{text-align:right}
-.rl td{padding:4px 6px 4px 0;line-height:1.4;border-bottom:1px solid var(--rule);cursor:pointer}.rl td.r{font-family:var(--fn);white-space:nowrap}
-.rl td.k{font:600 12px var(--fn);color:var(--mute);width:26px}
-.rl tr.hl td{font-weight:700}.rl tr.hl td.k{color:var(--sig)}.rl tr.on td{background:var(--paper2)}
-.pick{margin-top:10px;font-size:13px;color:var(--ink2);min-height:44px}
-.pick .chips{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:12px;color:var(--mute)}
+/* 상황 순위 · 한 줄에 그룹 하나 · 줄을 누르면 그 그룹의 검색어 전부가 펼쳐진다 */
+#s-prio h2.t{font-size:28px}#s-prio .lede2{max-width:none;margin-bottom:12px;font-size:14px}#s-prio .top{margin-bottom:14px}
+.gk{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;margin-bottom:6px}
+.gk .r{display:grid;grid-template-columns:24px 362px 156px 84px 66px minmax(0,1fr);column-gap:14px;align-items:center;padding:0 8px;border-bottom:1px solid color-mix(in srgb,var(--rule) 55%,transparent)}
+.gk .gr{flex:1 1 0;min-height:30px;max-height:52px;cursor:pointer;font-size:14px}.gk .gr:hover{background:var(--paper2)}
+.gk .h{font-size:12px;color:var(--mute);border-bottom:1px solid var(--ink);padding-bottom:6px}.gk .h .c{text-align:right;font-size:12px!important}
+.gk .n{font:600 13px var(--fn);color:var(--mute)}.gk .g{font-weight:400;font-size:14.5px;line-height:1.25}
+.gk .v{display:flex;align-items:center;gap:8px}.gk .v i{height:12px;border-radius:2px;background:#B9C4D6;min-width:2px}.gk .v b{flex:none;min-width:48px;text-align:right;font:500 14px var(--fn);font-variant-numeric:tabular-nums}.gk .sel .v b{font-weight:700}
+.gk .c{text-align:right;font-size:13.5px;white-space:nowrap;color:var(--mute)}.gk .c.ft{color:var(--ink);font-weight:800}
+.gk .h span{white-space:nowrap}.gk .s svg{display:block;width:84px;height:26px}.gk.many .s svg{height:20px}.gk .s polyline{stroke:var(--mute);stroke-width:1.5}.gk .sel .s polyline{stroke:var(--accent)}
+.gk .w{display:flex;align-items:center;gap:8px;min-width:0}.gk .q{flex:0 1 auto;min-width:0;display:flex;gap:14px;overflow:hidden;white-space:nowrap}
+.gk .q span,.gkp .pb span{color:var(--ink2)}.gk .q em,.gkp .pb em{font-style:normal;font-size:.88em;color:var(--dim);margin-left:4px}
+.gk .mbtn{flex:none;margin-left:auto;padding:4px 0 4px 9px;font-size:12px;font-weight:500;border:0;background:none;color:var(--mute)}.gk .gr:hover .mbtn{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.gk .sel{background:#F8F3FF}.gk .sel:hover{background:#F1E7FF}.gk .sel .n,.gk .sel .g{color:var(--accent)}.gk .sel .g{font-weight:800}.gk .sel .v i{background:var(--accent)}
+.gk .tag{display:inline-block;font:700 10.5px/1 var(--ff);color:#fff;background:var(--accent);border-radius:3px;padding:3px 5px;margin-left:7px;white-space:nowrap;vertical-align:1px}
+.pop.gkp{left:0;right:0;bottom:auto;padding:12px 18px 16px;border:1.5px solid var(--accent)}.gkp .poph b{font-size:15.5px}.gkp .poph span{font-size:13px}
+.gkp .pb{display:flex;flex-wrap:wrap;gap:6px 18px;padding-top:10px;font-size:14px;line-height:1.5}
+/* 상황이 16개 이상이면 줄을 낮추고 이름은 한 줄로 (전체 이름은 펼친 창에) */
+@media(min-width:721px){.gk.many .gr{min-height:22px;font-size:13px}.gk.many .g{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gk.many .mbtn{padding:2px 0 2px 8px;font-size:11.5px}.gk.many .v b,.gk.many .c{font-size:13px}.gk.many .v i{height:10px}}
+@media(max-width:720px){.gk{display:block}.gk .h{display:none}.gk .r{grid-template-columns:24px minmax(0,1fr) 84px 62px;row-gap:4px;padding:10px 6px}.gk .gr{max-height:none}.gk .g{grid-column:2/-1}.gk .v{grid-column:2}.gk .w{grid-column:2/-1}}
+@media print{.gk .r,.gk .v i,.gk .tag{print-color-adjust:exact;-webkit-print-color-adjust:exact}.gk .mbtn{display:inline-block!important}}
 /* 데이터 */
 .dl{display:grid;grid-template-columns:150px minmax(0,1fr);margin:0;border-top:1px solid var(--ink);font-size:13px}
 .dl dt,.dl dd{padding:8px 0;border-bottom:1px solid var(--rule);margin:0}.dl dt{font-weight:700}.dl dd{color:var(--ink2);line-height:1.55}
@@ -150,7 +160,7 @@ h2.t{font:900 clamp(24px,calc(var(--vw)*2.6),34px)/1.25 var(--fs);letter-spacing
 .hb{font-size:clamp(13px,calc(var(--u)*1.65),15.5px)!important;padding:clamp(3px,calc(var(--u)*.7),8px) 0!important}.hb i{height:clamp(8px,calc(var(--u)*1.1),12px)!important}
 .ck li{font-size:clamp(13.5px,calc(var(--u)*1.75),16px)!important}
 .exh b{font-size:clamp(14px,calc(var(--u)*1.75),16.5px)!important}
-@media(max-width:720px){.sp,.cvg,.pg2,.ex,.two{grid-template-columns:minmax(0,1fr)}.blk{grid-template-columns:minmax(0,1fr);gap:8px}.fe{grid-template-columns:minmax(0,1fr)}.fe li:nth-child(2){border-top:1px solid var(--rule)}.nav{display:none}html{scroll-snap-type:none}.sl,.sp{min-height:auto}.rl th,.rl td:not(.r){word-break:normal;overflow-wrap:anywhere}.rl th.r{white-space:normal}}
+@media(max-width:720px){.sp,.cvg,.ex,.two{grid-template-columns:minmax(0,1fr)}.blk{grid-template-columns:minmax(0,1fr);gap:8px}.fe{grid-template-columns:minmax(0,1fr)}.fe li:nth-child(2){border-top:1px solid var(--rule)}.nav{display:none}html{scroll-snap-type:none}.sl,.sp{min-height:auto}}
 
 /* PPT형 · 모든 장표를 16:9(1280×720)로 고정하고 화면에 맞춰 통째로 확대·축소 */
 html.sa{--vw:12.8px;--u:7.2px;scroll-snap-type:none}
@@ -167,7 +177,7 @@ html.sa body{background:#E6EAF0}
 .sa .pz .spine .big{font-size:72px}
 .sa .pz .blks .blk{padding:14px 0}
 .sa .pz.cv h1{font-size:56px}
-.sa .fig{height:470px!important;min-height:0!important}.sa .pz .sz{height:120px!important}.sa .pz .hb{padding:6px 0!important}.sa .pz .ex>div:nth-child(2) .exh:not(:first-child){margin-top:26px!important}.sa .pz .obs{margin-bottom:10px}.sa .pz .ex>div[style]{padding-top:4px}
+.sa .pz .sz{height:120px!important}.sa .pz .hb{padding:6px 0!important}.sa .pz .ex>div:nth-child(2) .exh:not(:first-child){margin-top:26px!important}.sa .pz .obs{margin-bottom:10px}.sa .pz .ex>div[style]{padding-top:4px}
 .sa .nav,.sa .cnt{display:none}
 @page{size:1280px 720px;margin:0}
 @media print{html.sa body{background:none}.sa .deck{padding:0}.sa .sl{height:auto;display:block;background:none!important;break-after:page;margin:0}.sa .pz{zoom:1!important;border:0;border-radius:0;height:720px}}
@@ -203,6 +213,31 @@ html.sa body{background:#E6EAF0}
 .pclose{border:0;background:none;font-size:20px;line-height:1;color:var(--mute);cursor:pointer;padding:0 2px}
 .pop .mt tr:first-child td{border-top:0}.pn{display:inline-block;width:22px;font-size:11.5px;color:var(--dim)}
 @media print{.mbtn,.pop{display:none!important}}
+/* 컨셉 보드 · 니즈별 검색어 */
+.nd{display:grid;gap:7px;margin-top:14px;font-size:13.5px}.nd>div{display:grid;grid-template-columns:10px minmax(0,11.5em) 52px minmax(0,1fr);gap:10px;align-items:baseline}
+.nd i{width:10px;height:10px;display:block}.nd b{font-weight:700}.nd em{font:700 13.5px var(--fn);text-align:right}
+.nd>div>span{display:flex;flex-wrap:wrap;gap:2px 14px;padding-left:8px;color:var(--ink2);font-size:13px}.nd span em{font:500 .9em var(--fn);color:var(--dim);margin-left:4px}
+.sa .blks:not(.eb) .stl{gap:12px}.sa .blks:not(.eb) .stl li{padding:13px 16px 13px 12px}.sa .blks:not(.eb) .stl b{font-size:16.5px}.sa .blks:not(.eb) .stl span{font-size:13.5px}.sa .blks:not(.eb) .quote{font-size:21px!important}.sa .nd{gap:9px;font-size:14.5px}
+/* AI 개요 장표 · 왼쪽 항목, 오른쪽 근거 */
+.aon{margin:0 0 14px;font-size:12.5px;color:var(--mute);line-height:1.5}
+.ao{flex:1;min-height:0;display:grid;grid-template-columns:348px minmax(0,1fr);gap:22px}
+.al{min-height:0}.al .sh2{margin-bottom:6px}.al .sh2:not(:first-child){margin-top:13px}.al .afs{margin-top:-6px}.al button{font-family:var(--ff);color:var(--ink);cursor:pointer;text-align:left}
+.al em,.ap em{font:600 11.5px/1 var(--fn);font-style:normal;color:var(--mute);white-space:nowrap}
+.af{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;background:none;border:0;border-bottom:1px solid var(--rule);border-left:3px solid transparent;padding:6px 6px;font-size:13px;line-height:1.35}
+.af:hover{background:var(--paper2)}.af.on{background:#F8F3FF;border-left-color:var(--accent);font-weight:700}.al .on em{color:var(--accent)}
+.aps{display:flex;flex-wrap:wrap;gap:5px}.ap{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--rule2);border-radius:999px;padding:4px 10px;font-size:12px;line-height:1.2}
+.ap:hover{border-color:var(--ink2)}.ap.on{border-color:var(--accent);background:#F8F3FF;font-weight:700}
+.ar{position:relative;min-height:0;min-width:0;overflow:auto;background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:14px 16px}
+.aqt{margin:0;font-size:15.5px;font-weight:700;line-height:1.4}.aqs{margin:3px 0 8px;font-size:12px;color:var(--mute)}
+.oq{display:grid;width:100%;grid-template-columns:132px minmax(0,1fr);gap:12px;text-align:left;background:none;border:0;border-top:1px solid var(--rule);padding:8px 4px;font-family:var(--ff);color:var(--ink2);font-size:13px;line-height:1.5;cursor:pointer}
+.oq b em{font:500 11.5px var(--ff);color:var(--dim);margin-left:4px}:lang(ja) .oq span,:lang(ja) .aob p{word-break:normal;overflow-wrap:anywhere}
+.ar::-webkit-scrollbar,.aop::-webkit-scrollbar{width:8px}.ar::-webkit-scrollbar-thumb,.aop::-webkit-scrollbar-thumb{background:var(--rule2);border-radius:4px}
+.oq:hover{background:var(--paper2)}.oq b{color:var(--ink);font-weight:600;font-size:12.5px}.oq span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.ar mark{background:#EBDDFF;color:var(--ink);font-weight:600;border-radius:2px;padding:0 1px}
+.pop.aop{inset:0;max-height:none;border:1.5px solid var(--accent);border-radius:8px;padding:12px 16px;box-shadow:none}.aop .poph b{font-size:15px;white-space:normal}
+.aob p{margin:8px 0;font-size:13.5px;line-height:1.65;color:var(--ink2)}.aop .sh2{margin-top:16px}.aor{margin:0;padding-left:20px;font-size:12.5px;line-height:1.5}.aor li{padding:3px 0}.aor a{color:var(--ink2)}.aor a:hover{color:var(--accent)}
+@media(max-width:720px){.ao{grid-template-columns:minmax(0,1fr);gap:16px}.ar{overflow:visible}.oq{grid-template-columns:minmax(0,1fr);gap:2px}.nd>div{grid-template-columns:10px minmax(0,1fr) auto}.nd>div>span{grid-column:2/-1;padding-left:0}.pop.aop{bottom:auto}}
+@media print{.ar,.af.on,.ap.on,mark{print-color-adjust:exact;-webkit-print-color-adjust:exact}.ar{overflow:hidden}}
 /* 16:9 근거 장표 · 그래도 넘칠 때만(.clip) 검색어를 한 줄로 자른다 (전체는 마우스를 올리거나 더보기에서) */
 .sa .eb.clip .etp[data-p=all] .gt{table-layout:fixed}.sa .eb.clip .etp[data-p=all] .gt td:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sa .eb.clip .etp[data-p=all] .gt th:nth-child(2){width:54px}.sa .eb.clip .etp[data-p=all] .gt th:nth-child(3){width:58px}.sa .eb.clip .etp[data-p=all] .gt th:nth-child(4){width:74px}
@@ -213,7 +248,7 @@ html.sa body{background:#E6EAF0}
 <script>
 // 클로드 안(액자)에서는 화면에 맞춰 보이고, 파일로 바로 열면 클로드 패널 비율(1000×925)로 고정해 확대·축소한다
 const WIDE=()=>innerWidth>720;
-function setZ(){const r=document.documentElement,on=WIDE(),was=r.classList.contains('sa');r.classList.toggle('sa',on);if(on)r.style.setProperty('--z',Math.min((innerWidth-32)/1280,(innerHeight-32)/720,1.3));if(was!==on&&typeof drawMap==='function'){fitRows();drawMap()}}
+function setZ(){const r=document.documentElement,on=WIDE(),was=r.classList.contains('sa');r.classList.toggle('sa',on);if(on)r.style.setProperty('--z',Math.min((innerWidth-32)/1280,(innerHeight-32)/720,1.3));if(was!==on&&typeof fitPrio==='function'){fitRows();fitPrio()}}
 setZ();addEventListener('resize',()=>{setZ();clearTimeout(window._fz);window._fz=setTimeout(()=>{typeof fitRows==='function'&&fitRows()},150)});
 const D=/*__DATA__*/null;
 const L=/*__LABELS__*/null;
@@ -227,7 +262,7 @@ const lv=v=>v==null?'':v>=67?L.ci_hi:v>=34?L.ci_mid:L.ci_lo;
 const money=v=>T(L.price_unit,{v:f(Math.round(v))});
 const PAL=['#1E2A3A','#7AACF6','#B9C4D6','#DDE5F1'];
 function spark(t){const w=96,h=20,mx=Math.max(...t,1);const p=t.map((v,i)=>`${(i/(t.length-1)*w).toFixed(1)},${(h-2-(v/mx)*(h-4)).toFixed(1)}`).join(' ');return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${p}" fill="none" stroke="var(--ink)" stroke-width="1.3" vector-effect="non-scaling-stroke"/></svg>`}
-const NS=2+NC*2;let PG=0;
+const NS=2+NC*3;let PG=0;
 const hdr=()=>{PG++;return `<div class="top"><span class="kick">${esc(L.cover_ey)} — ${esc(M.category)}</span><span class="pg">${String(PG).padStart(2,'0')} / ${String(NS).padStart(2,'0')}</span></div>`};
 const foot=`<div class="foot"><span>${esc(T(L.source,{country:M.country,from:D.months[0],to:D.months[D.months.length-1]}))}</span><span>${esc(M.date)}</span></div>`;
 document.getElementById('nav').setAttribute('aria-label',L.nav_aria);
@@ -242,55 +277,64 @@ H+=`<section class="sl cv" id="s-cover"><div class="frame">
 <p class="meta">${esc(T(L.meta,{seeds:M.seeds.join(L.seed_sep),date:M.date,month:M.last_month}))}</p></div>
 <div>${D.concepts.map((c,i)=>`<a class="tk" href="#s-c${i+1}"><span class="no">${String(i+1).padStart(2,'0')}</span><div><p class="sit">${esc(c.name)}</p><p class="ln">${esc(c.props[0].line)}</p><span class="st">${T(L.cover_card_meta,{avg:f(c.avg),g:`<b>${pct(c.g12)}</b>`})}</span></div></a>`).join('')}</div></div>
 </div></section>`;
-// 순위
+// 상황 순위
+const CI=Object.fromEntries(D.concepts.map((c,i)=>[c.gid,i+1])),VM=Math.max(...D.groups.map(g=>g.avg),1);
+const kws=a=>a.map(x=>`<span>${esc(x[0])}<em>${f(x[1])}</em></span>`).join('');
 H+=`<section class="sl" id="s-prio"><div class="frame">${hdr()}
 <h2 class="t">${esc(L.prio_h)}</h2><p class="lede2">${esc(T(L.prio_sub,{n:NC}))}</p>
-<div class="pg2"><div class="fig" id="map"></div>
-<div><table class="rl" id="rt"><thead><tr><th></th><th>${L.th_group}</th><th class="r">${L.th_avg2}</th><th class="r">${L.th_g}</th></tr></thead><tbody>
-${D.groups.map((g,i)=>`<tr data-i="${i}" class="${g.sel?'hl':''}"><td class="k">${String(g.rank).padStart(2,'0')}</td><td>${esc(g.name)}</td><td class="r">${f(g.avg)}</td><td class="r">${sg(g.g12)}</td></tr>`).join('')}
-</tbody></table><div class="pick" id="pick">${esc(L.pick_hint)}</div></div></div>
+<div class="gk${D.groups.length>15?' many':''}"><div class="r h"><span></span><span>${esc(L.th_group)}</span><span>${esc(L.th_avg2)}</span><span>${esc(L.th_spark)}</span><span class="c">${esc(L.k_g)}</span><span>${esc(L.th_kws)}</span></div>
+${D.groups.map((g,i)=>`<div class="r gr${g.sel?' sel':''}"><span class="n">${String(g.rank).padStart(2,'0')}</span><span class="g">${esc(g.name)}${CI[g.id]?`<span class="tag">${esc(T(L.prio_tag,{n:CI[g.id]}))}</span>`:''}</span><span class="v"><b>${f(g.avg)}</b><i style="width:calc((100% - 56px)*${(g.avg/VM).toFixed(4)})"></i></span><span class="s">${spark(g.t)}</span><span class="c${g.fast?' ft':''}">${g.fast?'▲ ':''}${pct(g.g12)}</span><span class="w"><span class="q">${kws(g.kws)}</span><button class="mbtn" type="button" data-pop="pq${i}"></button></span></div>`).join('')}
+${D.groups.map((g,i)=>`<div class="pop gkp" id="pq${i}" hidden><div class="poph"><b>${g.rank}. ${esc(g.name)}</b><span>${T(L.ev_r2_note,{n:g.kws.length,avg:f(g.avg),g:pct(g.g12)})}</span><button class="pclose" type="button" aria-label="${esc(L.close_btn)}">×</button></div><div class="pb">${kws(g.kws)}</div></div>`).join('')}
+</div>
 ${foot}</div></section>`;
+// AI 개요 본문 · 걸린 표현을 칠하고, 긴 줄은 그 표현이 보이게 앞을 자른다
+const AO=[],rxe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const mark=(s,m)=>{if(!m.length)return esc(s);const r=new RegExp('((?:'+[...m].sort((a,b)=>b.length-a.length).map(rxe).join('|')+')'+(L.html_lang==='ja'?'':'[^\\s,.:·()/]*')+')');return s.split(r).map((x,j)=>j%2?`<mark>${esc(x)}</mark>`:esc(x)).join('')};
+const excerpt=(s,m)=>{const at=Math.min(...m.map(x=>s.indexOf(x)).filter(x=>x>=0)),w={en:60,ja:16}[L.html_lang]||24;if(!isFinite(at)||at<=w)return s;let c=at-w;const b=s.indexOf(' ',c);if(b>0&&b<at)c=b+1;return '…'+s.slice(c)};
 // 컨셉 스프레드
 D.concepts.forEach((c,i)=>{const p=c.props[0],d=c.detail||{rising:[],needs:[],season:[],peak:[],products:[],checks:[]};
 const spine=k=>`<aside class="spine"><span class="kick">${esc(L.v2_concept)}</span><div class="big">${String(i+1).padStart(2,'0')}</div>
 <p class="rk">${esc(c.name)}</p><h2>${esc(p.line)}</h2>
 <div class="kp"><div><span>${esc(L.k_avg)}</span><b>${f(c.avg)}</b></div><div><span>${esc(L.k_g)}</span><b>${sg(c.g12)}</b></div>
 <div><span>${esc(L.k_peak)}</span><b class="ko">${d.peak&&d.peak.length?d.peak.map(x=>L.months_long[x-1]).join(L.list_sep):'–'}</b></div><div><span>${esc(L.k_ci)}</span><b>${d.ci!=null?d.ci:'–'}<small>${esc(lv(d.ci))}</small></b></div></div>
-<nav class="tabs"><a href="#s-c${i+1}" class="${k?'':'on'}">${esc(L.tab_board)}</a><a href="#s-d${i+1}" class="${k?'on':''}">${esc(L.tab_evid)}</a></nav></aside>`;
+<nav class="tabs">${[['c',L.tab_board],['d',L.tab_evid],['a',L.tab_aio]].map((x,j)=>`<a href="#s-${x[0]}${i+1}" class="${k===j?'on':''}">${esc(x[1])}</a>`).join('')}</nav></aside>`;
 const tot=d.needs.reduce((a,x)=>a+x.avg,0)||1;
 H+=`<section class="sl" id="s-c${i+1}"><div class="sp">${spine(0)}<div class="main">${hdr()}<div class="blks">
 <div class="blk"><div class="bh"><span class="n">01</span><span class="h">${esc(L.col1)}</span><span class="s">${esc(L.col1_note)}</span></div><div>
 <p class="quote">${esc(p.rows[0][1])}</p>
 <div class="stack">${d.needs.map((x,j)=>`<i style="width:${(x.avg/tot*100).toFixed(1)}%;background:${PAL[j]}"></i>`).join('')}</div>
-<div class="lg">${d.needs.map((x,j)=>`<span><i style="background:${PAL[j]}"></i>${esc(x.name)} <b>${f(x.avg)}</b></span>`).join('')}</div></div></div>
-<div class="blk"><div class="bh"><span class="n">02</span><span class="h">${esc(L.v2_strat)}</span><span class="s">${esc(L.v2_strat_note)}</span></div><div>
+<div class="nd">${d.needs.map((x,j)=>`<div><i style="background:${PAL[j]}"></i><b>${esc(x.name)}</b><em>${f(x.avg)}</em><span>${kws(x.kws.slice(0,3))}</span></div>`).join('')}</div></div></div>
+<div class="blk" style="border-bottom:0"><div class="bh"><span class="n">02</span><span class="h">${esc(L.v2_strat)}</span><span class="s">${esc(L.v2_strat_note)}</span></div><div>
 ${(c.strategy||[]).length?`<ol class="stl">${c.strategy.map(x=>`<li><b>${esc(x.t)}</b><span>${esc(x.e)}</span></li>`).join('')}</ol>`:`<p class="cap">${esc(L.d_none)}</p>`}
 </div></div>
-<div class="blk" style="border-bottom:0"><div class="bh"><span class="n">03</span><span class="h">${esc(L.v2_base)}</span><span class="s">${p.aio?T(L.v2_base_note,{n:p.aio.n}):''}</span></div><div>
-${p.aio&&p.aio.pts.length?`<ul class="fe">${p.aio.pts.map(t=>`<li><span>${esc(t)}</span></li>`).join('')}</ul>`:`<p class="cap">${esc(L.d_none)}</p>`}
-${p.aio&&p.aio.scenes&&p.aio.scenes.length?`<div class="pills"><span class="pl">${esc(L.aio_scene_short)}</span>${p.aio.scenes.map(s=>`<span>${esc(s)}</span>`).join('')}</div>`:''}</div></div>
 </div>${foot}</div></div></section>`;
-const mx=Math.max(...(d.products.map(x=>x[1])),1),smx=Math.max(...(d.season||[]).filter(v=>v!=null),1);
+const smx=Math.max(...(d.season||[]).filter(v=>v!=null),1);
 H+=`<section class="sl" id="s-d${i+1}"><div class="sp">${spine(1)}<div class="main">${hdr()}
 <div class="blks eb">
 <div class="blk"><div class="bh"><span class="n">01</span><span class="h">${esc(L.feat_label)}</span><span class="s">${esc(L.ev_r1_note)}</span></div><div><p class="efeat">${esc(c.feat)}</p></div></div>
 <div class="blk"><div class="bh"><span class="n">02</span><span class="h">${esc(L.th_kw)}</span><span class="s">${T(L.ev_r2_note,{n:c.n,avg:f(c.avg),g:pct(c.g12)})}</span></div><div>
 <div class="etabs"><button type="button" class="on" data-et="all">${esc(L.et_all)} <span>${c.grows.length}</span></button><button type="button" data-et="up">${esc(L.et_up)} <span>${d.rising.length}</span></button></div>
-<div class="etp" data-p="all"><div class="two gt2">${[0,1].map(h=>{const rs=c.grows.slice(0,8),half=Math.ceil(rs.length/2),part=h?rs.slice(half):rs.slice(0,half);return part.length?`<table class="gt"><thead><tr><th></th><th class="r">${L.th_avg}</th><th class="r">${L.th_g.replace('<br>',' ')}</th><th class="r">${L.th_spark}</th></tr></thead><tbody>${part.map(r=>`<tr><td title="${esc(r.k)}">${esc(r.k)}</td><td class="r">${f(r.avg)}</td><td class="r">${sg(r.g)}</td><td>${spark(r.t)}</td></tr>`).join('')}</tbody></table>`:'<div></div>'}).join('')}</div>
+<div class="etp" data-p="all"><div class="two gt2">${[0,1].map(h=>{const rs=c.grows.slice(0,8),half=Math.ceil(rs.length/2),part=h?rs.slice(half):rs.slice(0,half);return part.length?`<table class="gt"><thead><tr><th></th><th class="r">${L.th_avg}</th><th class="r">${L.th_g}</th><th class="r">${L.th_spark}</th></tr></thead><tbody>${part.map(r=>`<tr><td title="${esc(r.k)}">${esc(r.k)}</td><td class="r">${f(r.avg)}</td><td class="r">${sg(r.g)}</td><td>${spark(r.t)}</td></tr>`).join('')}</tbody></table>`:'<div></div>'}).join('')}</div>
 <div class="mw">${c.grows.length>8?`<div class="msum"><span>${T(L.ev_more_rows,{n:c.grows.length-8})}</span><button class="mbtn" type="button" data-pop="pg${i}">${esc(L.more_btn)} +${c.grows.length-8}</button></div>
 <div class="pop" id="pg${i}" hidden><div class="poph"><b>${esc(L.th_kw)}</b><span>${T(L.ev_r2_note,{n:c.n,avg:f(c.avg),g:pct(c.g12)})}</span><button class="pclose" type="button" aria-label="${esc(L.close_btn)}">×</button></div><table class="mt">${c.grows.map((r,j)=>`<tr><td><span class="pn">${j+1}</span>${esc(r.k)}</td><td class="r">${f(r.avg)} ${sg(r.g)}</td></tr>`).join('')}</table></div>`:''}</div></div>
 <div class="etp" data-p="up" hidden>${d.rising.length?`<div class="two gt2">${[0,1].map(h=>{const rs=d.rising.slice(0,8),half=Math.ceil(rs.length/2),part=h?rs.slice(half):rs.slice(0,half),tk=k=>(c.grows.find(g=>g.k===k)||{}).t;return part.length?`<table class="gt"><thead><tr><th></th><th class="r">${L.th_pn_short}</th><th class="r">${L.th_g_short}</th></tr></thead><tbody>${part.map(r=>`<tr><td>${esc(r[0])}</td><td class="r">${f(r[1])} → <b>${f(r[2])}</b></td><td class="r">${sg(r[3])}</td></tr>`).join('')}</tbody></table>`:'<div></div>'}).join('')}</div>
 <div class="mw"><div class="msum"><span>${T(L.rise_sum,{n:d.rising.length,b:f(M.min_base)})} · ${esc(L.et_up_note)}</span>${d.rising.length>8?`<button class="mbtn" type="button" data-pop="pu${i}">${esc(L.more_btn)} +${d.rising.length-8}</button>`:''}</div>
 ${d.rising.length>8?`<div class="pop" id="pu${i}" hidden><div class="poph"><b>${esc(L.et_up)}</b><span>${T(L.rise_sum,{n:d.rising.length,b:f(M.min_base)})}</span><button class="pclose" type="button" aria-label="${esc(L.close_btn)}">×</button></div><table class="mt">${d.rising.map((r,j)=>`<tr><td><span class="pn">${j+1}</span>${esc(r[0])}</td><td class="r">${f(r[1])} → <b>${f(r[2])}</b> ${sg(r[3])}</td></tr>`).join('')}</table></div>`:''}</div>`:`<p class="cap">${esc(L.d_none)}</p>`}</div></div></div>
-<div class="blk" style="border-bottom:0"><div class="bh"><span class="n">03</span><span class="h">${esc(L.ev_r3)}</span><span class="s">${esc(L.ev_r3_note)}</span></div><div class="two">
-<div><p class="sh2">${esc(L.d_season)}</p><div class="sz">${(d.season||[]).map((v,m)=>`<div class="${d.peak.includes(m+1)?'pk':''}"><b style="height:${v==null?0:(v/smx*62).toFixed(1)}px"></b><span>${L.months[m]}</span></div>`).join('')}</div>
-<p class="cap">${T(L.d_season_note,{m:d.peak.map(x=>L.months_long[x-1]).join(L.list_sep),y:d.years||0})}</p></div>
-<div><p class="sh2">${esc(L.d_prod)}</p>${d.products.length?`<table class="mt">${d.products.slice(0,5).map(x=>`<tr class="pr"><td>${esc(x[0])}</td><td class="r">${T(L.aio_cnt,{n:x[1]})}</td></tr>`).join('')}</table>`:`<p class="cap">${esc(L.d_none)}</p>`}
-
-<p class="cap">${esc(L.d_prod_note)}</p></div>
-</div></div>
+<div class="blk" style="border-bottom:0"><div class="bh"><span class="n">03</span><span class="h">${esc(L.ev_r3)}</span><span class="s">${esc(L.ev_r3_note)}</span></div><div>
+<div class="sz">${(d.season||[]).map((v,m)=>`<div class="${d.peak.includes(m+1)?'pk':''}"><b style="height:${v==null?0:(v/smx*62).toFixed(1)}px"></b><span>${L.months[m]}</span></div>`).join('')}</div>
+<p class="cap">${T(L.d_season_note,{m:d.peak.map(x=>L.months_long[x-1]).join(L.list_sep),y:d.years||0})}</p></div></div>
 </div>
-${foot}</div></div></section>`});
+${foot}</div></div></section>`;
+// AI 개요 · 왼쪽 항목을 고르면 오른쪽에 그 말이 나온 개요의 구절이, 줄을 누르면 본문과 출처가 나온다
+const ao=p.aio,AI=[];
+const it=(x,cls)=>{AI.push(x);const n=AI.length-1;return `<button type="button" class="${cls}${n?'':' on'}" data-ao="${n}"><span>${esc(x.t)}</span><em>${T(L.ao_n,{n:x.hits.length})}</em></button>`};
+const left=ao?[[L.v2_base,ao.pts,'af'],[L.aio_scene_short,ao.scenes,'ap'],[L.d_prod,d.products,'ap']].filter(g=>g[1].length).map(g=>`<p class="sh2">${esc(g[0])}</p><div class="${g[2]}s">${g[1].map(x=>it(x,g[2])).join('')}</div>`).join(''):'';
+H+=`<section class="sl" id="s-a${i+1}"><div class="sp">${spine(2)}<div class="main">${hdr()}
+${AI.length?`<p class="aon">${esc(T(L.ao_note,{n:ao.n}))}</p>
+<div class="ao" data-c="${i}"><div class="al">${left}</div><div class="ar">${AI.map((x,n)=>`<div class="aq"${n?' hidden':''} data-ao="${n}"><p class="aqt">${esc(x.t)}</p><p class="aqs">${esc(T(L.ao_sub,{n:x.hits.length}))}</p>
+${x.hits.map((h,j)=>`<button type="button" class="oq" data-h="${j}"><b>${esc(h.k)}${h.also.length?`<em>${esc(T(L.ao_also,{n:h.also.length}))}</em>`:''}</b><span>${h.l==null?'':mark(excerpt(ao.items[h.k].lines[h.l],h.m),h.m)}</span></button>`).join('')}</div>`).join('')}
+<div class="pop aop" hidden></div></div></div>`:`<p class="cap">${esc(L.d_none)}</p>`}
+${ao&&ao.collected.length?`<div class="foot"><span>${esc(T(L.ao_source,{country:M.country,from:ao.collected[0],to:ao.collected[ao.collected.length-1]}))}</span><span>${esc(M.date)}</span></div>`:foot}</div></div></section>`;AO.push(AI)});
 
 document.getElementById('deck').innerHTML=H;setZ();
 document.querySelectorAll('#deck > section.sl').forEach(sec=>{const c=document.createElement('div');const cl=[...sec.classList].filter(x=>x!=='sl');c.className='pz '+cl.join(' ')+(sec.querySelector('.sp')?' pzs':'');while(sec.firstChild)c.appendChild(sec.firstChild);sec.classList.add(cl.includes('cv')?'bg-cv':c.querySelector('.sp')?'bg-sp':'bg-pp');sec.appendChild(c)});
@@ -307,27 +351,26 @@ const ft=sec.querySelector('.foot');if(ft&&(A4||innerWidth>720)){const spare=ft.
 (document.fonts?document.fonts.ready:Promise.resolve()).then(fitRows);let _rt;addEventListener('resize',()=>{clearTimeout(_rt);_rt=setTimeout(fitRows,120)});
 
 document.addEventListener('click',e=>{const t=e.target.closest('.etabs button');if(!t)return;const blk=t.closest('.blk');blk.querySelectorAll('.etabs button').forEach(b=>b.classList.toggle('on',b===t));blk.querySelectorAll('.etp').forEach(p=>p.hidden=p.dataset.p!==t.dataset.et)});
+// AI 개요 · 항목 고르기와 본문 열기
+document.querySelectorAll('.ao').forEach(box=>{const c=+box.dataset.c,items=D.concepts[c].props[0].aio.items,pop=box.querySelector('.aop');
+box.querySelectorAll('.al button').forEach(b=>b.addEventListener('click',()=>{box.querySelectorAll('.al button').forEach(x=>x.classList.toggle('on',x===b));box.querySelectorAll('.aq').forEach(q=>q.hidden=q.dataset.ao!==b.dataset.ao);box.querySelector('.ar').scrollTop=0}));
+box.querySelectorAll('.oq').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const h=AO[c][b.closest('.aq').dataset.ao].hits[b.dataset.h],o=items[h.k];
+pop.innerHTML=`<div class="poph"><b>${esc(h.k)}</b><span>${esc(h.also.join(L.list_sep))}</span><button class="pclose" type="button" aria-label="${esc(L.close_btn)}">×</button></div><div class="aob">${o.lines.map(s=>`<p>${mark(s,h.m)}</p>`).join('')}</div>${o.refs.length?`<p class="sh2">${esc(T(L.ao_src,{n:o.refs.length}))}</p><ol class="aor">${o.refs.map(r=>`<li><a href="${esc(r[1])}" target="_blank" rel="noopener noreferrer">${esc(r[0])}</a></li>`).join('')}</ol>`:`<p class="cap">${esc(L.ao_nosrc)}</p>`}`;
+document.querySelectorAll('.pop').forEach(x=>x.hidden=true);pop.hidden=false;pop.scrollTop=0;pop.querySelector('.pclose').focus({preventScroll:true})}))});
 // 더보기 팝업
 document.addEventListener('click',e=>{const b=e.target.closest('.mbtn');if(b){const p=document.getElementById(b.dataset.pop);const open=p.hidden;document.querySelectorAll('.pop').forEach(x=>x.hidden=true);p.hidden=!open;e.stopPropagation();return}
 if(e.target.closest('.pclose')||!e.target.closest('.pop'))document.querySelectorAll('.pop').forEach(x=>x.hidden=true)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.pop').forEach(x=>x.hidden=true)});
-// 지도
-let _rtb=false;function drawMap(){const el=document.getElementById('map');if(!el)return;const W=el.clientWidth||600,Hh=el.clientHeight||400,Lm=56,R=16,Tm=24,B=34;
-const gv=g=>g.g12==null?0:g.g12;const xs=D.groups.map(gv);const x0=Math.min(...xs,0)-8,x1=Math.max(...xs,0)+8;
-const ys=D.groups.map(g=>Math.log10(Math.max(g.avg,1)));const y0=Math.floor(Math.min(...ys)*2)/2-.1,y1=Math.ceil(Math.max(...ys)*2)/2+.1;
-const X=v=>Lm+(v-x0)/(x1-x0)*(W-Lm-R),Y=v=>Tm+(1-(Math.log10(Math.max(v,1))-y0)/(y1-y0))*(Hh-Tm-B);
-let s=`<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(L.map_aria)}">`;
-for(let e=Math.ceil(y0*2)/2;e<=y1;e+=.5){const v=Math.pow(10,e);s+=`<line x1="${Lm}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${Lm-6}" y="${Y(v)+4}" text-anchor="end">${f(Math.round(v))}</text>`}
-const span=x1-x0,stp=span>300?100:span>150?50:span>80?20:10;for(let v=Math.ceil(x0/stp)*stp;v<=x1;v+=stp){s+=`<text x="${X(v)}" y="${Hh-B+18}" text-anchor="middle">${v}%</text>`}
-s+=`<line x1="${X(0)}" x2="${X(0)}" y1="${Tm}" y2="${Hh-B}" stroke="var(--ink)" stroke-dasharray="2 3"/><text x="${W-R}" y="${Hh-6}" text-anchor="end">${esc(L.map_x)}</text><text x="${Lm}" y="${Tm-9}">${esc(L.map_y)}</text>`;
-D.groups.forEach((g,i)=>{const cx=X(gv(g)),cy=Y(g.avg);s+=`<g class="pt" data-i="${i}" tabindex="0"><circle cx="${cx}" cy="${cy}" r="${g.sel?9:5.5}" fill="${g.sel?'var(--sig)':'var(--card)'}" stroke="${g.sel?'var(--sig)':'var(--ink)'}" stroke-width="1.5"/><text x="${cx+12}" y="${cy+4}">${g.rank}</text></g>`});
-el.innerHTML=s+'</svg>';
-const svg=el.querySelector('svg'),pick=document.getElementById('pick');
-const sel=i=>{const g=D.groups[i];pick.innerHTML=`<b>${g.rank}. ${esc(g.name)}</b> · ${T(L.pick_line,{avg:f(g.avg),g:pct(g.g12)})}<div class="chips">${g.top.map(t=>`<span>${esc(t[0])} ${f(t[1])}</span>`).join('')}</div>`;
-svg.querySelectorAll('.pt circle').forEach((c,j)=>c.setAttribute('stroke-width',j==i?4:1.5));document.querySelectorAll('#rt tbody tr').forEach(r=>r.classList.toggle('on',+r.dataset.i===i))};
-svg.querySelectorAll('.pt').forEach(p=>{p.addEventListener('click',()=>sel(+p.dataset.i));p.addEventListener('keydown',e=>{if(e.key==='Enter')sel(+p.dataset.i)})});
-window._sel=sel;if(!_rtb){_rtb=true;document.querySelectorAll('#rt tbody tr').forEach(r=>r.addEventListener('click',()=>window._sel(+r.dataset.i)))}}
-(document.fonts?document.fonts.ready:Promise.resolve()).then(drawMap);
+// 상황 순위 · 줄마다 큰 검색어 2개까지(자리가 모자라면 1개) 보이고, 나머지는 "+n" 을 누르면 전부 펼친다
+function fitPrio(){document.querySelectorAll('.gk .gr').forEach(r=>{const g=r.querySelector('.g');g.style.fontSize='';for(let z=14;z>=12&&innerWidth>720&&r.scrollHeight>r.clientHeight+1;z-=.5)g.style.fontSize=z+'px'; // 이름이 길어 두 줄이 되면 글자를 조금 줄인다
+const w=r.querySelector('.w'),b=w.querySelector('.mbtn'),s=[...w.querySelectorAll('.q span')];
+s.forEach(x=>x.style.display='');b.style.display='none';let n=s.length;const q=w.querySelector('.q'),ov=()=>q.scrollWidth>q.clientWidth+1;
+while(n>2||(n>1&&ov())){s[--n].style.display='none';b.style.display='';b.textContent=T(L.prio_more,{n:s.length-n})}})}
+document.querySelectorAll('.gk .gr').forEach(r=>r.addEventListener('click',e=>{const b=r.querySelector('.mbtn'),p=b&&document.getElementById(b.dataset.pop);if(!p)return;
+// 아래쪽 줄은 위로 펼친다 · 장표 밖으로 잘리지 않게
+p.style.visibility='hidden';const was=p.hidden;p.hidden=false;const gk=r.parentNode,y=r.offsetTop+r.offsetHeight+2;p.style.top=(y+p.offsetHeight<=gk.clientHeight?y:Math.max(0,r.offsetTop-p.offsetHeight-2))+'px';p.hidden=was;p.style.visibility='';
+if(!e.target.closest('.mbtn')){e.stopPropagation();b.click()}}));
+(document.fonts?document.fonts.ready:Promise.resolve()).then(fitPrio);
 // 넘김
 const secs=[...document.querySelectorAll('.sl')];const nav=document.getElementById('nav'),cnt=document.getElementById('cnt');
 nav.innerHTML=secs.map((s,i)=>`<a href="#${s.id}" aria-label="${T(L.slide_aria,{n:i+1})}"></a>`).join('');

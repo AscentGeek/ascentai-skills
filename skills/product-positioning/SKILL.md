@@ -94,6 +94,7 @@ If an artifact tool is available, publish this file as an artifact; otherwise se
 Produce the artifact itself. Do not stop at a plan.
 
 Slides: cover → positioning proposal → evidence 1, 2, 3… → message check → other positioning candidates.
+In the message check each criterion shows how many AI Overviews name it; the passages of the first one are open from the start, and selecting another switches them; a passage opens the full text and cited sources.
 
 ## Analysis rules
 
@@ -191,7 +192,7 @@ The MCP tools accept `skill_desc` — it tells the platform **which skill and ve
 Send this object **as is** (a JSON object, not a string), next to `"is_skills": true`, on every call:
 
 ```json
-"skill_desc": {"name": "lm-product-positioning", "version": "1.0.0"}
+"skill_desc": {"name": "__SKILL_NAME__", "version": "__SKILL_VERSION__"}
 ```
 
 > It is not attached automatically and is not part of the cache key — do not put it in

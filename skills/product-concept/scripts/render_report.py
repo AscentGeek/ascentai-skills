@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -35,12 +36,18 @@ def norm(k):
 def pct(v):
     if v is None:
         return "–"
-    s = f"{v:.1f}" if abs(v) < 100 and v % 1 else f"{round(v)}"
+    s = f"{v:.1f}" if abs(v) < 100 and v % 1 else f"{math.floor(v + 0.5)}"  # 화면(JS Math.round)과 같은 반올림
     return ("+" if v > 0 else "") + s.replace("-", "−") + "%"
 
 
 def num(n, lang):
     return f"{n:,}"  # 세 나라 모두 천 단위 쉼표
+
+
+def used_items(ai, dt):
+    """화면에서 열어 볼 수 있는 개요만 싣는다 · 특징·사용 상황·제품 중 하나라도 걸린 것."""
+    used = {h["k"] for x in ai["pts"] + ai["scenes"] + (dt or {}).get("products", []) for h in x["hits"]}
+    return {k: v for k, v in ai["items"].items() if k in used}
 
 
 def main():
@@ -119,11 +126,15 @@ def main():
             "feat": PH.sub(kwfmt, c["feat"]), "grows": grows, "detail": detail.get(c["gid"]),
             "strategy": [{"t": x["title"], "e": fill_strategy(x["evidence"], c["gid"], c)} for x in strat.get(c["gid"], [])][:3],
             "props": [{"line": c["line"], "rows": [[L["worry"], c["worry"]]], "ev": c["ev"],
-                       "aio": ({"n": ai["n"], "pts": ai["pts"], "scenes": ai["scenes"], "seeds": c["aio_seeds"]}
-                               if ai else None)}]})
+                       "aio": ({"n": ai["n"], "pts": ai["pts"], "scenes": ai["scenes"], "seeds": c["aio_seeds"], "collected": ai.get("collected", []),
+                                "items": used_items(ai, detail.get(c["gid"]))} if ai else None)}]})
 
-    groups = [{"id": g["id"], "name": g["name"], "avg": g["avg"], "g12": g["g12"], "rank": g["rank"], "sel": g["sel"],
-               "top": [[k, kv[k]["avg"]] for k in g["kws"] if kv[k]["s12"] > 0][:8]} for g in gdat["groups"]]
+    # ▲ 가장 빨리 느는 상황 3개 · 월평균 100 이상에서만 고른다 (작은 수에서 튄 증감률을 막는다)
+    fast = {g["id"] for g in sorted((g for g in gdat["groups"] if g["avg"] >= 100 and (g["g12"] or 0) > 0),
+                                    key=lambda g: -g["g12"])[:3]}
+    groups = [{"id": g["id"], "name": g["name"], "fast": g["id"] in fast,
+               "t": [sum(v) for v in zip(*(kv[k]["t"][-24:] for k in g["kws"]))], "avg": g["avg"], "g12": g["g12"], "rank": g["rank"], "sel": g["sel"],
+               "kws": [[k, kv[k]["avg"]] for k in g["kws"] if kv[k]["s12"] > 0]} for g in gdat["groups"]]
 
     country = L["countries"][a.gl]
     removed = L["list_sep"].join(L["removed_item"].format(k=k, n=len(v)) for k, v in keep["removed"].items() if v)

@@ -8,7 +8,10 @@ LLM 은 해석(무엇을 뺄지, 어떻게 묶을지, 컨셉 문장, AI 개요 �
   collect   cluster_finder 파일들 → 수집 검색어 목록          (Step 2a)
   filter    LLM 의 제외 규칙 적용 → keyword_info 파라미터      (Step 2b)
   volumes   keyword_info 파일들 → 키워드별 구글 검색량         (Step 2c)
-  groups    LLM 의 그룹 규칙 적용 → 그룹 지표·순위·상위 3개    (Step 3)
+  reps      상황별 대표 검색어 → intent_finder 파라미터        (Step 4b)
+  expand    intent_finder 결과에서 빠진 검색어를 더함          (Step 4b)
+  groups    LLM 의 그룹 규칙 적용 → 그룹 지표·순위·고를 목록    (Step 4a·4c·4d)
+  pickpage  상황을 고르는 페이지(HTML)                         (Step 4d)
   concepts  LLM 의 컨셉 → 근거 검색어 검증·정렬                (Step 4)
   aio       ai_overview 파일 → 개요 본문 정리(되묻는 문장 제외) (Step 5a)
   aiocount  LLM 의 특징·장면 → 개요 수 세기·거르기            (Step 5b)
@@ -20,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+from html import escape
 import io
 import json
 import re
@@ -27,12 +31,18 @@ import sys
 from pathlib import Path
 
 MAX_KW_PER_CALL = 1000          # keyword_info maxItems
+MAX_REPS = 100                  # intent_finder maxItems
+REC_MIN_AVG = 100               # 추천 · 빠르게 느는 상황의 최소 월평균 (작은 수에서 튄 증감률을 막는다)
+REC_MAX_SHARE = 0.8             # 추천 · 한 검색어가 이 비율을 넘으면 일시적인 급증일 수 있어 추천에서 뺀다
 FOLLOWUP = {                    # AI 개요가 사용자에게 되묻는 문장
     "kr": r"알려\s?주|말씀해\s?주|말씀해|알려\s?드릴|추천해\s?드릴\s?수",
     "jp": r"教えて|お知らせください|お聞かせ",
     "us": r"let me know|tell me|if you (?:can )?share|could you share",
 }
 SENT_SPLIT = r"(?<=[.!?다요。！？])\s+"
+
+
+SKILL_DIR = Path(__file__).resolve().parents[1]
 
 
 # ───────────────────────── 공통 ─────────────────────────
@@ -114,9 +124,7 @@ def cmd_collect(a):
 
 
 # ───────────────────────── Step 2b filter ─────────────────────────
-def cmd_filter(a):
-    col = load(a.collect)
-    rules = load(a.exclude)
+def apply_rules(keywords, rules):
     if not isinstance(rules, dict):
         die("제외 규칙은 {\"이유\": \"정규식\", ...} 형태여야 합니다")
     comp = []
@@ -127,13 +135,19 @@ def cmd_filter(a):
         except re.error as e:
             die(f"제외 규칙 '{label}' 정규식 오류 · {e}")
     keep, removed = [], {label: [] for label, _ in comp}
-    for k in col["keywords"]:
+    for k in keywords:
         for label, rx in comp:
             if rx.search(k):
                 removed[label].append(k)
                 break
         else:
             keep.append(k)
+    return keep, removed
+
+
+def cmd_filter(a):
+    col = load(a.collect)
+    keep, removed = apply_rules(col["keywords"], load(a.exclude))
     if not keep:
         die("남은 검색어가 없습니다 · 제외 규칙이 너무 넓습니다")
     workdir = Path(a.out_dir)
@@ -147,6 +161,84 @@ def cmd_filter(a):
     print(f"✓ {col['n_coll']:,}개 → 남김 {len(keep):,}개 · 뺌 " +
           ", ".join(f"{k} {len(v)}" for k, v in removed.items()))
     print(f"  keyword_info 호출 {len(chunks)}회 · kw_params_1..{len(chunks)}.json")
+    return 0
+
+
+# ───────────────────────── Step 4b reps · expand ─────────────────────────
+def load_reps(path):
+    raw = load(path)
+    if not isinstance(raw, dict) or not raw:
+        die("대표 검색어는 {\"<그룹 id>\": [\"검색어\", ...], ...} 형태여야 합니다")
+    return {g: list(dict.fromkeys(norm(k) for k in ks if str(k).strip())) for g, ks in raw.items()}
+
+
+def cmd_reps(a):
+    reps = load_reps(a.reps)
+    ids = [g["id"] for g in load(a.groups)["groups"]]
+    miss = [g for g in ids if not reps.get(g)]
+    if miss:   # 일부 상황만 넓히면 넓힌 상황만 커져 순위를 비교할 수 없다
+        die(f"대표 검색어가 없는 상황 · {miss} · 모든 상황에 1~2개씩 있어야 순위를 같은 기준으로 비교할 수 있습니다")
+    category = norm(load(a.collect)["seeds"][0])   # 시드 1 = 카테고리 이름 · 나머지 시드는 상황이 담길 수 있다 (보온 텀블러)
+    flat = list(dict.fromkeys(k for ks in reps.values() for k in ks))
+    broad = [k for k in flat if k == category]
+    if broad:
+        die(f"카테고리 이름만 있는 대표 검색어 · {broad} · 상황을 나타내는 말이 들어가야 합니다")
+    if len(flat) > MAX_REPS:
+        die(f"대표 검색어가 {len(flat)}개입니다 · {MAX_REPS}개까지 · 상황마다 1~2개로 줄이세요")
+    dump({"keywords": flat, "gl": a.gl, "limit": 3000, "volume_threshold": 10,
+          "sort": "volume_avg", "order": "desc", "response_format": "download_url"}, a.out)
+    print(f"✓ 대표 검색어 {len(flat)}개 · 상황 {len(ids)}개 · intent_finder 호출 1회 · {a.out}")
+    return 0
+
+
+def spread(cands, reps, cap):
+    """cap 을 넘으면 검색량순으로 자르지 않고 상황마다 돌아가며 담는다 · cands 는 검색량순."""
+    if len(cands) <= cap:
+        return cands
+    words = {g: [k.split() for k in ks] for g, ks in reps.items()}
+    queues = {g: [] for g in reps}
+    rest = []
+    for k in cands:
+        g = next((g for g, ws in words.items() if any(all(w in k for w in ww) for ww in ws)), None)
+        (queues[g] if g else rest).append(k)
+    picked = []
+    while len(picked) < cap and any(queues.values()):
+        for q in queues.values():
+            if q and len(picked) < cap:
+                picked.append(q.pop(0))
+    chosen = set(picked + rest[:cap - len(picked)])
+    return [k for k in cands if k in chosen]
+
+
+def cmd_expand(a):
+    W = Path(a.workdir)
+    # 다시 돌려도 같은 결과가 나오게 첫 수집본을 따로 두고 늘 거기서 시작한다
+    first = W / "lm_collect_first.json"
+    if not first.exists():
+        dump(load(W / "lm_collect.json"), first)
+    col, reps = load(first), load_reps(a.reps)
+    have = set(col["keywords"])
+    found = list(dict.fromkeys(norm(k.get("keyword", "") if isinstance(k, dict) else k) for k in records(load(a.intent))))
+    new = [k for k in found if k and k not in have]
+    rules = load(a.exclude)
+    keep1, rem1 = apply_rules(col["keywords"], rules)
+    cand, rem2 = apply_rules(new, rules)
+    added = spread(cand, reps, MAX_KW_PER_CALL)
+    removed = {k: rem1[k] + rem2[k] for k in rem1}
+    dump({**col, "n_coll": len(have) + len(new), "keywords": col["keywords"] + new}, W / "lm_collect.json")
+    dump({"keep": keep1 + added, "removed": removed, "added": added, "cut": len(cand) - len(added)}, W / "lm_keep.json")
+    (W / "lm_expand.txt").write_text(" | ".join(added), encoding="utf-8")
+    params = W / "kw_params_expand.json"
+    params.unlink(missing_ok=True)
+    print(f"✓ 찾은 검색어 {len(found):,}개 · 이미 있던 것 {len(found) - len(new):,}개 · 규칙으로 뺀 것 "
+          f"{len(new) - len(cand):,}개 · 더한 것 {len(added):,}개")
+    if len(cand) > len(added):
+        print(f"· {MAX_KW_PER_CALL:,}개를 넘어 상황마다 골고루 담음 · 못 담은 것 {len(cand) - len(added):,}개")
+    if not added:
+        print("· 더할 검색어가 없습니다 · keyword_info 를 부르지 말고 Step 4c 로 가세요")
+        return 0
+    dump({"keywords": added, "gl": a.gl, "data_type": "ads_info", "response_format": "download_url"}, params)
+    print(f"  → {W / 'lm_expand.txt'} 를 읽고 브랜드·무관 검색어가 남았으면 lm_exclude.json 을 고쳐 다시 돌리세요 · 그다음 {params.name} 로 keyword_info 1회")
     return 0
 
 
@@ -204,6 +296,44 @@ def cmd_volumes(a):
 
 
 # ───────────────────────── Step 3 groups ─────────────────────────
+def top_queries(kws, kv, n=5):
+    """검색량이 큰 검색어 n개 · 띄어쓰기나 낱말 순서만 다른 것은 하나로 본다 (「텀블러 세척」=「세척 텀블러」)."""
+    out, seen = [], set()
+    for k in sorted(kws, key=lambda k: -kv[k]["s12"]):
+        key = "".join(sorted(k.replace(" ", "")))
+        if kv[k]["s12"] > 0 and key not in seen:
+            seen.add(key)
+            out.append(k)
+    return out[:n]
+
+
+def cmd_pickpage(a):
+    """상황을 고르는 페이지 · 수치는 lm_groups.json 것을 그대로 옮긴다 (추천 ★ · 가장 빠르게 느는 ▲ 3개는 리포트와 같은 기준)."""
+    gdat, kvd = load(a.groups), load(a.kv)
+    kv, L = kvd["kv"], load(SKILL_DIR / "labels" / f"product-concept.{a.lang}.json")
+    # 한국어 조사 · 카테고리 이름의 마지막 글자에 받침이 있으면 「을」, 없으면 「를」 (한글이 아니면 「를」)
+    last = a.category.strip()[-1:]
+    josa = "을" if "가" <= last <= "힣" and (ord(last) - 0xAC00) % 28 else "를"
+    L = {k: v.replace("{을를}", josa) if isinstance(v, str) else v for k, v in L.items()}
+    fast = {g["id"] for g in sorted((g for g in gdat["groups"] if g["avg"] >= REC_MIN_AVG and (g["g12"] or 0) > 0),
+                                    key=lambda g: -g["g12"])[:3]}
+    groups = [{"rank": g["rank"], "id": g["id"], "name": g["name"], "avg": g["avg"], "g12": g["g12"],
+               "rec": g["rec"], "fast": g["id"] in fast, "qs": top_queries(g["kws"], kv),
+               "kws": [[k, kv[k]["avg"]] for k in g["kws"] if kv[k]["s12"] > 0],
+               "t": [sum(v) for v in zip(*(kv[k]["t"][-24:] for k in g["kws"]))]} for g in gdat["groups"]]
+    D = {"category": a.category, "country": L["countries"][a.gl], "month": kvd["last_month"], "top": a.top, "groups": groups}
+    html = (SKILL_DIR / "scripts" / "templates" / "product-concept-pick.html").read_text(encoding="utf-8")
+    for k, v in {"{{HTML_LANG}}": L["html_lang"], "{{TITLE}}": L["pick_title"].format(category=a.category),
+                 "{{FONT_URL}}": L["font_url"], "{{FONT_FAMILY}}": L["font_family"],
+                 "{{SEARCH}}": L["pick_search"].format(category=a.category, top=a.top)}.items():
+        html = html.replace(k, v if k in ("{{FONT_URL}}", "{{FONT_FAMILY}}") else escape(v))
+    js = lambda o: json.dumps(o, ensure_ascii=False).replace("</", "<\\/")
+    html = html.replace("/*__DATA__*/null", js(D)).replace("/*__LABELS__*/null", js({k: v for k, v in L.items() if k.startswith(("pick_", "th_", "k_g"))}))
+    Path(a.out).write_text(html, encoding="utf-8")
+    print(f"✓ {a.out} · 상황 {len(groups)}개 · 추천 {[g['rank'] for g in groups if g['rec']]}")
+    return 0
+
+
 def cmd_groups(a):
     kvd = load(a.kv)
     kv = kvd["kv"]
@@ -234,33 +364,67 @@ def cmd_groups(a):
         groups.append({"id": gid, "name": name, "kws": mem, "n": len(mem), "s12": s12, "p12": p12,
                        "avg": round(s12 / 12), "g12": growth(s12, p12)})
     groups.sort(key=lambda g: -g["s12"])
-    dropped = groups[a.max:]
-    groups = groups[:a.max]
+    dropped = []
+    if not a.first:   # 1차 묶음(--first)은 검색어를 채우기 전이라 작은 상황과 0인 상황도 남긴다
+        zero = [g for g in groups if not g["avg"]]
+        warn += [f"{g['id']}: 검색량이 없어 목록에서 뺌 · {g['name']}" for g in zero]
+        groups = [g for g in groups if g["avg"]]
+        dropped, groups = groups[a.max:], groups[:a.max]
     if len(groups) < 4:
         die(f"그룹이 {len(groups)}개뿐입니다 · 4개 이상으로 다시 나누세요")
     for i, g in enumerate(groups, 1):
-        g["rank"], g["sel"] = i, i <= a.top
+        g["rank"] = i
+        g["share"] = round(kv[g["kws"][0]]["s12"] / g["s12"], 2) if g["s12"] else None
+    # 추천 = 검색량 상위 2개 + 나머지 중 가장 빠르게 느는 상황 1개 (없으면 검색량 다음 순위)
+    rec, rest = groups[:a.top - 1], groups[a.top - 1:]
+    fast = [g for g in rest if (g["g12"] or 0) > 0 and g["avg"] >= REC_MIN_AVG and (g["share"] or 1) <= REC_MAX_SHARE]
+    rec = [g["id"] for g in rec + [max(fast, key=lambda g: g["g12"]) if fast else rest[0]]]
+    pick = rec
+    if a.pick:
+        ids, ranks = {g["id"] for g in groups}, {str(g["rank"]): g["id"] for g in groups}
+        pick = [ranks.get(x, x) for x in (s.strip() for s in a.pick.split(",")) if x]
+        bad = [x for x in pick if x not in ids]
+        if bad:
+            die(f"목록에 없는 상황 · {bad} · 번호나 id 로 고르세요")
+        pick = list(dict.fromkeys(pick))
+        if not 1 <= len(pick) <= a.top:
+            die(f"상황은 1~{a.top}개여야 합니다 · 받은 것 {pick}")
+    for g in groups:
+        g["rec"], g["sel"] = g["id"] in rec, g["id"] in pick
     grouped = {k for g in groups for k in g["kws"]}
     ungrouped = sorted((k for k in kv if k not in grouped), key=lambda k: -kv[k]["s12"])
     dump({"groups": groups, "n_drop": len(dropped), "dropped": [g["name"] for g in dropped],
-          "ungrouped_n": len(ungrouped), "warn": warn}, a.out)
+          "ungrouped_n": len(ungrouped), "warn": warn, "picked": bool(a.pick)}, a.out)
     for w_ in warn:
         print("· " + w_)
     for g in groups:
         gs = "–" if g["g12"] is None else f"{g['g12']:+.1f}%"
         print(f"{g['rank']:>2} {'★' if g['sel'] else ' '} {g['id']:<10} 월 {g['avg']:>7,} · "
               f"{gs:>8} · {g['n']}개 · {g['name']}")
+    if not a.pick:
+        # 사용자에게 보여줄 목록 · 수치를 옮겨 적다 틀리지 않게 코드가 만든다 (★ 추천 · ▲ 가장 빠르게 느는 추천)
+        rows = []
+        for g in groups:
+            gs = "–" if g["g12"] is None else f"{g['g12']:+.0f}%".replace("-", "−")
+            up = " ▲" if g["rec"] and fast and g["id"] == rec[-1] else ""
+            rows.append(f"{g['rank']}. {'★ ' if g['rec'] else ''}{g['name']} · {g['avg']:,} · {gs}{up}")
+            rows.append("    - " + " · ".join(top_queries(g["kws"], kv)))
+        Path(a.out).with_name("lm_choices.txt").write_text("\n".join(rows), encoding="utf-8")
+        for g in groups:
+            if (g["share"] or 0) > REC_MAX_SHARE and g["n"] > 1:
+                print(f"· {g['id']}: 검색량의 {g['share']:.0%} 가 '{g['kws'][0]}' 하나에서 나옴")
+        print(f"  → 사용자에게 보여줄 목록: {Path(a.out).with_name('lm_choices.txt')}")
     if dropped:
-        print(f"· 15개를 넘어 뺀 그룹: {', '.join(g['name'] for g in dropped)}")
+        print(f"· {a.max}개를 넘어 뺀 그룹: {', '.join(g['name'] for g in dropped)}")
     print("UNGROUPED 상위 40:", " | ".join(f"{k} {kv[k]['avg']}" for k in ungrouped[:40]))
-    # 상위 그룹의 검색어 목록 (컨셉 작성용)
+    # 고른 그룹의 검색어 목록 (컨셉 작성용)
     lines = []
     for g in groups:
         if g["sel"]:
             lines.append(f"## {g['rank']}. {g['id']} · {g['name']}")
             lines += [f"{k},{kv[k]['avg']},{'' if kv[k]['g'] is None else kv[k]['g']}" for k in g["kws"]]
     Path(a.out).with_name("lm_top_groups.csv").write_text("\n".join(lines), encoding="utf-8")
-    print(f"  → 상위 {a.top}개 그룹 검색어: {Path(a.out).with_name('lm_top_groups.csv')}")
+    print(f"  → {'고른' if a.pick else '추천'} {len(pick)}개 그룹 검색어: {Path(a.out).with_name('lm_top_groups.csv')}")
     return 0
 
 
@@ -276,7 +440,7 @@ def cmd_concepts(a):
     raw = raw.get("concepts", raw) if isinstance(raw, dict) else raw
     byid = {c.get("gid"): c for c in raw}
     if set(byid) != set(sel):
-        die(f"컨셉은 상위 그룹 {sel} 마다 하나씩 있어야 합니다 · 받은 것 {list(byid)}")
+        die(f"컨셉은 고른 그룹 {sel} 마다 하나씩 있어야 합니다 · 받은 것 {list(byid)}")
     out = []
     for gid in sel:
         c, g = byid[gid], gd[gid]
@@ -322,6 +486,54 @@ def _flat_text(o, acc):
             _flat_text(v, acc)
 
 
+def _refs(o, acc, key="references", name="title"):
+    """인용 출처 · 제목과 주소만 (같은 주소는 한 번)."""
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k == key and isinstance(v, list):
+                for r in v:
+                    u, t = str(r.get("url") or ""), str(r.get(name) or "").strip()
+                    if u.startswith(("http://", "https://")) and t and u not in [x[1] for x in acc]:
+                        acc.append([t, u])
+            else:
+                _refs(v, acc, key, name)
+    elif isinstance(o, list):
+        for v in o:
+            _refs(v, acc, key, name)
+
+
+def find_hits(rx, items, same):
+    """걸린 개요 목록 · 같은 제품을 말한 개요는 하나로 묶는다 (화면의 개수와 줄 수가 같아진다).
+    {"k": 대표 검색어, "also": [묶인 검색어], "m": [본문에서 걸린 표현], "l": 그 표현이 나온 줄 번호}"""
+    hits, at = [], {}
+    for it in items:
+        if not rx.search(it["text"]):
+            continue
+        k = it["keyword"]
+        gk = same.get(k, k)
+        if gk in at:
+            hits[at[gk]]["also"].append(k)
+            continue
+        # 되묻는 문장이 없는 줄을 먼저 본다
+        lines = it.get("lines", [])
+        order = sorted(range(len(lines)), key=lambda i: (i in it.get("ask", []), i))
+        line = next((i for i in order if rx.search(lines[i])), None)
+        m = []
+        for s in lines:
+            for x in rx.finditer(s):
+                if x.group(0).strip() and x.group(0) not in m:
+                    m.append(x.group(0))
+        if line is None:
+            print(f"⚠ '{k}' 개요에서 '{rx.pattern[:30]}' 가 한 줄 안에 있지 않아 강조하지 못합니다")
+        at[gk] = len(hits)
+        hits.append({"k": k, "also": [], "m": m, "l": line})
+    return hits
+
+
+def same_map(spec):
+    return {norm(k): f"same{i}" for i, grp in enumerate(spec.get("same_product", [])) for k in grp}
+
+
 def cmd_aio(a):
     fu = re.compile(FOLLOWUP[a.lang], re.I)
     ex = re.compile(a.exclude, re.I) if a.exclude else None
@@ -336,8 +548,14 @@ def cmd_aio(a):
             _flat_text(x.get("data"), acc)
             sents = [s for s in re.split(SENT_SPLIT, " ".join(acc)) if s.strip()]
             dropped = [s for s in sents if fu.search(s)]
+            refs = []
+            _refs(x.get("data"), refs)
+            if not refs:                        # 출처 목록이 없는 개요는 본문에 걸린 링크를 쓴다
+                _refs(x.get("data"), refs, "snippet_links", "text")
+            lines = [s.strip() for s in acc if s.strip()]
             items.append({"keyword": k, "volume": x.get("volume"), "collected_at": str(x.get("collected_at", ""))[:10],
-                          "text": " ".join(s for s in sents if not fu.search(s)), "followup_dropped": len(dropped)})
+                          "text": " ".join(s for s in sents if not fu.search(s)), "followup_dropped": len(dropped),
+                          "lines": lines, "ask": [i for i, s in enumerate(lines) if fu.search(s)], "refs": refs})
     dump({"gid": a.gid, "items": items}, a.out)
     txt = Path(a.out).with_suffix(".txt")
     txt.write_text("\n\n".join(f"### {i['keyword']} ({i['volume']})\n{i['text']}" for i in items), encoding="utf-8")
@@ -358,15 +576,13 @@ def cmd_aiocount(a):
         spec = raw.get(gid)
         if not spec:
             die(f"{gid}: AI 개요 특징이 없습니다")
-        same = {}
-        for i, grp in enumerate(spec.get("same_product", [])):
-            for k in grp:
-                same[norm(k)] = f"same{i}"
+        if items and "lines" not in items[0]:
+            die(f"{gid}: 본문 줄 정보가 없는 예전 파일입니다 · aio 를 다시 돌리세요")
+        same = same_map(spec)
 
         def count(pattern):
-            rx = re.compile(pattern, re.I)
-            hit = [it["keyword"] for it in items if rx.search(it["text"])]
-            return len({same.get(k, k) for k in hit}), hit
+            hits = find_hits(re.compile(pattern, re.I), items, same)
+            return len(hits), hits
 
         def pick(lst, cap):
             scored = []
@@ -379,8 +595,9 @@ def cmd_aiocount(a):
             keep = sorted([s for s in scored if s[0] >= 2], key=lambda s: (-s[0], s[1]))[:cap]
             for n, _, t, hit in sorted(scored, key=lambda s: (-s[0], s[1])):
                 mark = "✓" if any(t == k[2] for k in keep) else "✗"
-                print(f"   {mark} {n} · {t}  ← {', '.join(hit[:6])}{' …' if len(hit) > 6 else ''}")
-            return [s[2] for s in keep]
+                ks = [h["k"] for h in hit]
+                print(f"   {mark} {n} · {t}  ← {', '.join(ks[:6])}{' …' if len(ks) > 6 else ''}")
+            return [{"t": s[2], "hits": s[3]} for s in keep]
 
         print(f"■ {gid} · AI 개요 {len(items)}개")
         print("  제품 특징")
@@ -389,7 +606,8 @@ def cmd_aiocount(a):
         scenes = pick(spec.get("scenes", []), 6)
         if len(pts) < 2:
             print(f"⚠ {gid}: 2개 이상 개요에 나온 특징이 {len(pts)}개뿐입니다")
-        out[gid] = {"n": len(items), "pts": pts, "scenes": scenes,
+        out[gid] = {"n": len(items), "pts": pts, "scenes": scenes, "same_product": spec.get("same_product", []),
+                    "items": {i["keyword"]: {"lines": i["lines"], "refs": i["refs"]} for i in items},
                     "collected": sorted({i["collected_at"] for i in items if i["collected_at"]})}
     dump(out, a.out)
     print("  → ✗ 는 2개 미만이라 뺀 것 · ✓ 항목은 걸린 개요의 문맥이 정말 그 특징을 말하는지 .txt 에서 확인하세요")
@@ -418,6 +636,7 @@ def cmd_detail(a):
     cons = {c["gid"]: c for c in load(a.concepts)["concepts"]}
     raw = load(a.raw)
     flats = dict(x.split("=", 1) for x in a.flat)
+    aio = load(a.aio)
     out = {"_meta": {"min_base": a.min_base}}
     for gid, c in cons.items():
         g, spec = gd[gid], raw.get(gid) or {}
@@ -449,13 +668,12 @@ def cmd_detail(a):
         ci = round(sum(kv[k]["ci"] * kv[k]["s12"] for k in evk) / w) if w else None
         # ⑤ AI 개요에 나온 제품·브랜드 · 2개 이상 개요에 나온 것만
         items = load(flats[gid])["items"] if gid in flats else []
-        prods = []
+        prods, same = [], same_map(aio.get(gid) or {})
         for pr in spec.get("products", []):
-            rx = re.compile(pr["pattern"], re.I)
-            n = sum(1 for it in items if rx.search(it["text"]))
-            if n >= 2:
-                prods.append([pr["name"], n])
-        prods.sort(key=lambda x: -x[1])
+            hits = find_hits(re.compile(pr["pattern"], re.I), items, same)
+            if len(hits) >= 2:
+                prods.append({"t": pr["name"], "hits": hits})
+        prods.sort(key=lambda x: -len(x["hits"]))
         out[gid] = {"rising": rising, "needs": needs[:3], "season": sidx, "years": years,
                     "peak": [p + 1 for p in peak], "ci": ci, "ci_n": len(evk), "products": prods[:6]}
         print(f"■ {gid}")
@@ -463,7 +681,7 @@ def cmd_detail(a):
         print("  세부 니즈:", "; ".join(f"{x['name']} 월 {x['avg']} ({x['n']}개)" for x in needs[:3]) or "없음")
         print(f"  많이 찾는 달: {[p + 1 for p in peak]} · 지수 {sidx} ({years}년)")
         print(f"  광고 경쟁도: {ci} (근거 검색어 {len(evk)}개)")
-        print("  AI 개요 제품:", prods[:6])
+        print("  AI 개요 제품:", ", ".join(f"{x['t']} {len(x['hits'])}" for x in prods[:6]) or "없음")
     dump(out, a.out)
     return 0
 
@@ -484,7 +702,22 @@ def main():
 
     s = sub.add_parser("groups"); s.add_argument("--raw-groups", required=True)
     s.add_argument("--kv", required=True); s.add_argument("--out", required=True)
-    s.add_argument("--top", type=int, default=3); s.add_argument("--max", type=int, default=15)
+    s.add_argument("--top", type=int, default=3); s.add_argument("--max", type=int, default=20)
+    s.add_argument("--first", action="store_true", help="1차 묶음 · 개수를 자르지 않고 검색량 0인 상황도 남긴다")
+    s.add_argument("--pick", help="사용자가 고른 상황 1~3개 · 번호나 id 를 쉼표로")
+
+    s = sub.add_parser("pickpage"); s.add_argument("--groups", required=True); s.add_argument("--kv", required=True)
+    s.add_argument("--category", required=True); s.add_argument("--gl", required=True, choices=["kr", "jp", "us"])
+    s.add_argument("--lang", required=True, choices=["kr", "jp", "us"]); s.add_argument("--out", required=True)
+    s.add_argument("--top", type=int, default=3)
+
+    s = sub.add_parser("reps"); s.add_argument("--reps", required=True); s.add_argument("--groups", required=True)
+    s.add_argument("--collect", required=True); s.add_argument("--out", required=True)
+    s.add_argument("--gl", required=True, choices=["kr", "jp", "us"])
+
+    s = sub.add_parser("expand"); s.add_argument("--intent", required=True); s.add_argument("--reps", required=True)
+    s.add_argument("--exclude", required=True); s.add_argument("--workdir", required=True)
+    s.add_argument("--gl", required=True, choices=["kr", "jp", "us"])
 
     s = sub.add_parser("concepts"); s.add_argument("--raw", required=True)
     s.add_argument("--groups", required=True); s.add_argument("--kv", required=True); s.add_argument("--out", required=True)
@@ -500,6 +733,7 @@ def main():
     s = sub.add_parser("detail"); s.add_argument("--raw", required=True)
     s.add_argument("--groups", required=True); s.add_argument("--kv", required=True)
     s.add_argument("--concepts", required=True); s.add_argument("--flat", nargs="*", default=[], help="gid=경로")
+    s.add_argument("--aio", required=True, help="lm_aio.json · 같은 제품을 말한 개요 묶음을 함께 쓴다")
     s.add_argument("--gl", required=True, choices=["kr", "jp", "us"]); s.add_argument("--out", required=True)
     s.add_argument("--min-base", type=float, default=10, help="늘어나는 검색어의 작년 월평균 최소값")
     s.add_argument("--rising", type=int, default=15)
@@ -508,6 +742,7 @@ def main():
     if a.cmd == "detail":
         return cmd_detail(a)
     return {"collect": cmd_collect, "filter": cmd_filter, "volumes": cmd_volumes, "groups": cmd_groups,
+            "reps": cmd_reps, "expand": cmd_expand, "pickpage": cmd_pickpage,
             "concepts": cmd_concepts, "aio": cmd_aio, "aiocount": cmd_aiocount}[a.cmd](a)
 
 

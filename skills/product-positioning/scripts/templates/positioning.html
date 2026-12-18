@@ -86,11 +86,11 @@ P.evidence.forEach((e,i)=>{
 /* 메시지 점검 */
 if(P.check){const c=P.check;
 H+=page('s-check',KICK+T('sfx_check'),T('check_title'),c.lede,
-`<div class="two" style="grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);margin-top:4px"><div><div class="exh"><span class="kick">01</span><b>${T('b_criteria')}</b></div>
-<table class="gt"><thead><tr><th>${T('col_crit')}</th><th>${T('col_crit_ai')}</th><th>${T('col_crit_ours')}${P.meta.assumed?T('assumed_paren'):''}</th></tr></thead><tbody>${c.criteria.map(x=>`<tr><td><b>${esc(x[0])}</b></td><td>${esc(x[1])}</td><td>${x[3]?'<span class="up">✓</span> ':'<span style="color:var(--dim)">–</span> '}${esc(x[2])}</td></tr>`).join('')}</tbody></table>
+`<div class="two mck"><div><div class="exh"><span class="kick">01</span><b>${T('b_criteria')}</b><span class="exn">${T('crit_note',{n:c.aio.n})}</span></div>
+<table class="gt cr"><thead><tr><th>${T('col_crit')}</th><th>${T('col_crit_ai')}</th><th>${T('col_crit_n')}</th><th>${T('col_crit_ours')}${P.meta.assumed?T('assumed_paren'):''}</th></tr></thead><tbody>${c.criteria.map((x,i)=>`<tr data-c="${i}"><td><b>${esc(x[0])}</b></td><td>${esc(x[1])}</td><td><button type="button" class="cn" aria-label="${T('ao_sub',{n:c.aio.hits[i].length})}">${T('crit_cnt',{n:c.aio.hits[i].length})}</button></td><td>${x[3]?'<span class="up">✓</span> ':'<span style="color:var(--dim)">–</span> '}${esc(x[2])}</td></tr>`).join('')}</tbody></table>
 <div class="obs" style="margin-top:14px"><span class="kick">${T('extra')}</span><p>${md(c.extra)}</p></div></div>
-<div><div class="exh"><span class="kick">02</span><b>${T('b_questions')}</b></div><ol class="stl">${c.questions.map(q=>`<li><b>${esc(q[0])}</b><span>${md(q[1])}</span><span style="grid-column:2;color:var(--ink2)">→ ${md(q[2])}</span></li>`).join('')}</ol></div></div>`,
-esc(c.source||T('aio_source'))+' · '+SRCB);}
+<div class="crr"><div class="exh"><span class="kick">02</span><b>${T('b_passages')}</b><span class="exn">${T('ao_hint')}</span></div><div class="aop"></div></div></div>`,
+T('ao_source',{n:c.aio.n,from:c.aio.dates[0]||'',to:c.aio.dates[c.aio.dates.length-1]||''})+' · '+SRCB);}
 
 /* 다른 포지셔닝 후보 */
 if(ALT){const A=P.alternatives;
@@ -109,7 +109,7 @@ function fitSlides(){
  const isT=l=>l.tagName==='TBODY', host=l=>isT(l)?l.closest('table'):l;
  const items=l=>isT(l)?[...l.children].filter(r=>!r.classList.contains('fit-hid')).map(r=>[r])
    :[...l.querySelectorAll(':scope>.hb')].filter(h=>!h.classList.contains('fit-hid')).map(h=>{const n=h.nextElementSibling;return n&&n.classList.contains('rt')?[h,n]:[h]});
- const all=l=>isT(l)?[...l.children].map(r=>{const c=r.children;return [c[0].textContent,`${c[1].innerHTML} ${c[2].innerHTML}`]})
+ const all=l=>isT(l)?[...l.children].map(r=>{const c=r.children;return [c[0].textContent,l.closest('.cr')?`${c[1].innerHTML} · ${c[3].innerHTML}`:`${c[1].innerHTML} ${c[2].innerHTML}`]})
    :[...l.querySelectorAll(':scope>.hb')].map(h=>{const n=h.nextElementSibling;return [h.querySelector('span').textContent+(n&&n.classList.contains('rt')?` <span style="color:var(--mute)">${esc(n.textContent)}</span>`:''),h.querySelector('em').textContent]});
  let pid=0;
  const mark=l=>{const h=host(l),nx=h.nextElementSibling;if(nx&&nx.classList.contains('fit-more'))nx.remove();
@@ -129,6 +129,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('.mbtn');if(b){co
   e.stopPropagation();return}
  if(e.target.closest('.pclose')||!e.target.closest('.pop'))document.querySelectorAll('.pop').forEach(x=>x.hidden=true)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.pop').forEach(x=>x.hidden=true)});
+/* 메시지 점검 · 오른쪽에 고른 기준(처음은 첫 기준)을 말한 AI 개요의 구절이 늘 보이고, 구절을 누르면 본문과 출처가 열린다 */
+if(P.check){const A=P.check.aio,pop=document.querySelector('#s-check .aop'),rows=[...document.querySelectorAll('.cr tbody tr')];
+ const rxe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ const hl=(s,m)=>{const r=new RegExp('((?:'+[...m].sort((a,b)=>b.length-a.length).map(rxe).join('|')+')'+(L.html_lang==='ja'?'':'[^\\s,.:·()/]*')+')');return s.split(r).map((x,j)=>j%2?`<mark>${esc(x)}</mark>`:esc(x)).join('')};
+ const cut=(s,m)=>{const at=Math.min(...m.map(x=>s.indexOf(x)).filter(x=>x>=0)),w={en:60,ja:16}[L.html_lang]||24;if(!isFinite(at)||at<=w)return s;let c=at-w;const b=s.indexOf(' ',c);if(b>0&&b<at)c=b+1;return '…'+s.slice(c)};
+ const show=()=>{pop.scrollTop=0;if(!document.documentElement.classList.contains('sa'))pop.parentNode.scrollIntoView({block:'start'})};
+ const list=(i,quiet)=>{const h=A.hits[i];rows.forEach((r,j)=>r.classList.toggle('on',j===i));
+  pop.innerHTML=`<div class="poph"><b>${esc(P.check.criteria[i][0])}</b><span>${T('ao_sub',{n:h.length})}</span></div>${h.map((o,j)=>`<button type="button" class="oq" data-h="${j}"><b>${esc(o.k)}${o.also.length?`<em>${T('ao_also',{n:o.also.length})}</em>`:''}</b><span>${hl(cut(A.items[o.k].lines[o.l],o.m),o.m)}</span></button>`).join('')}`;
+  if(!quiet)show();pop.querySelectorAll('.oq').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();full(i,+b.dataset.h)}))};
+ const full=(i,j)=>{const o=A.hits[i][j],d=A.items[o.k];
+  pop.innerHTML=`<div class="poph"><button class="bk" type="button">← ${T('back_btn')}</button><b>${esc(o.k)}</b><span>${esc(o.also.join(' · '))}</span></div><div class="aob">${d.lines.map(s=>`<p>${hl(s,o.m)}</p>`).join('')}</div>${d.refs.length?`<p class="sh2">${T('ao_src',{n:d.refs.length})}</p><ol class="aor">${d.refs.map(r=>`<li><a href="${esc(r[1])}" target="_blank" rel="noopener noreferrer">${esc(r[0])}</a></li>`).join('')}</ol>`:`<p class="cap">${T('ao_nosrc')}</p>`}`;
+  show();pop.querySelector('.bk').addEventListener('click',e=>{e.stopPropagation();list(i)})};
+ rows.forEach((r,i)=>r.addEventListener('click',e=>{e.stopPropagation();list(i)}));
+ list(0,true);}
 fitSlides();if(document.fonts)document.fonts.ready.then(fitSlides);
 const secs=[...document.querySelectorAll('.sl')];const nav=document.getElementById('nav'),cnt=document.getElementById('cnt');
 nav.innerHTML=secs.map((s,i)=>`<a href="#${s.id}" aria-label="${T('nav_aria',{n:i+1})}"></a>`).join('');

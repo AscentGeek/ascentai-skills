@@ -1,5 +1,15 @@
 # CHANGELOG · lm-product-positioning
 
+## v1.1.0 · 2026-12-17
+
+- Message check shows its evidence: each criterion carries the number of AI Overviews that name it and the table is sorted by that
+  number (it was in the order the LLM wrote) · the passages are always on the slide, highlighted (first criterion open, also in print) · a passage opens the full text and cited sources
+- "Questions people ask" removed from the message check: they repeated the criteria · what to prepare moved to the "our product" column
+- New `scripts/aio_evidence.py` cleans the AI Overviews · sentences in which the overview asks the user back no longer count as
+  evidence (the vacuum example cited one) · `render_report.py` needs `--aio` · criteria take a regex as their 5th value · `check.source` is written by code
+- Overviews that say the same thing count once (`check.aio_same`) · queries about a different product can be excluded
+- Mobile: the message check stacks into one column (it stayed in two)
+
 ## v1.0.0 · 2026-12-09
 
 - Path slide: blocks with no paths (before / after) are not drawn, and blocks are numbered in drawn order (an empty "paths after" block read "of 1 outgoing paths")

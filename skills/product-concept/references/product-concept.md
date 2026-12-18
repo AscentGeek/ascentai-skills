@@ -7,7 +7,7 @@ These must all exist: `{SKILL_DIR}/scripts/{concept_aggregate.py,render_report.p
 
 **Division of roles** · numbers (volume sums, growth rates, ranks, overview counts) are computed by
 `concept_aggregate.py`. The LLM writes only interpretation, as JSON: exclusion rules (Step 2) · situation
-groups (Step 4) · concepts (Step 5) · AI Overview features (Step 6) · detailed needs and products (Step 7) ·
+groups and representative queries (Step 4) · concepts (Step 5) · AI Overview features (Step 6) · detailed needs and products (Step 7) ·
 concept proposals (Step 8). If an LLM-written JSON contains a query that was not collected, the aggregator
 drops it or stops.
 
@@ -46,7 +46,7 @@ Call **once per seed, in order**. File names are `cluster_<i>.json` (`<i>` = 1�
 ```json
 {"keyword": "<SEED_i>", "gl": "<MARKET>", "data_type": "communities", "response_format": "download_url",
  "user_query": "<the user's message, verbatim>", "is_skills": true,
- "skill_desc": {"name": "lm-product-concept", "version": "1.0.0"}}
+ "skill_desc": {"name": "lm-product-concept", "version": "__SKILL_VERSION__"}}
 ```
 
 `--params` for `mcp_cache.py` holds only `keyword` · `gl` · `data_type` (not `response_format` · `user_query` · `is_skills` · `skill_desc`).
@@ -59,7 +59,7 @@ python3 "$SKILL_DIR/scripts/concept_aggregate.py" collect \
   --seeds "<SEED_1>" "<SEED_2>" ... --out "{WORKDIR}/lm_collect.json"
 ```
 
-Later steps use only the queries collected here.
+Later steps use only the queries collected here and in Step 4b.
 
 **Too little data → ask before widening.** Call seed 1 (the category as the user said it) first. If its result is
 empty (`communities` is `{}`) or holds **fewer than 30 queries**, stop here — do not call the other seeds and do not
@@ -103,7 +103,7 @@ python3 "$SKILL_DIR/scripts/mcp_cache.py" lookup keyword_info \
 ```
 
 On a miss, call with the file contents + `"user_query": "<verbatim>"` · `"is_skills": true` ·
-`"skill_desc": {"name": "lm-product-concept", "version": "1.0.0"}`, then fetch → store (same `--params-file`).
+`"skill_desc": {"name": "lm-product-concept", "version": "__SKILL_VERSION__"}`, then fetch → store (same `--params-file`).
 
 ```bash
 python3 "$SKILL_DIR/scripts/concept_aggregate.py" volumes \
@@ -114,9 +114,14 @@ For each query this computes 48 months of Google volume, the last-12-month sum (
 sum (`p12`), the monthly average and the growth rate. Queries with an identical trend are counted once.
 The list for grouping is `lm_kv.csv` (`keyword, avg, growth`, by volume).
 
-### Step 4 — Situation groups (LLM → lm_groups_raw.json)
+### Step 4 — Situation groups · fill the gaps · the user picks 1–3
 
-Read `lm_kv.csv` and split the queries into **4–15** situation groups by "who · when · why".
+`cluster_finder` returns queries searched **together** with the seeds, so large queries of a situation can be missing.
+Group once (4a), search each situation's own words to fill the gaps (4b), regroup (4c), then let the user pick (4d).
+
+#### 4a. First groups (LLM → lm_groups_raw.json)
+
+Read `lm_kv.csv` and split the queries into **4–20** situation groups by "who · when · why".
 
 **Group names**
 - Describe the consumer's situation in one phrase, not a product name, ending in "when …"
@@ -138,19 +143,101 @@ Read `lm_kv.csv` and split the queries into **4–15** situation groups by "who 
 
 ```bash
 python3 "$SKILL_DIR/scripts/concept_aggregate.py" groups \
+  --raw-groups "{WORKDIR}/lm_groups_raw.json" --kv "{WORKDIR}/lm_kv.json" --first --out "{WORKDIR}/lm_groups.json"
+```
+
+`--first` keeps every first group, so small ones are filled in 4b too. Do not show this list to the user.
+
+#### 4b. Fill the gaps (LLM → lm_reps.json · intent_finder once · keyword_info once)
+
+Write **1–2 representative queries for every group**, plus `_ungrouped` for queries in `UNGROUPED` that carry a target,
+worry, material or situation but are too few to form a group (e.g. a material the category comes in).
+
+- Take them from the collected queries and shorten them to **situation word + category word**
+  (「군대 텀블러 추천 디시」 → 「군대 텀블러」). `intent_finder` returns queries that **contain** these words, so a long query finds almost nothing.
+- Use words the queries use. Never the category word alone, or with only a general word (best, price). A seed that names a situation (「보온 텀블러」) is fine.
+- Cover every group. If only some are filled, only those grow and the ranking is no longer comparable (`reps` stops on a missing group).
+- A representative is only a search term. It enters the data only if a tool returns it.
+
+```json
+{"<gid 1>": ["query", "query"], "<gid 2>": ["query"], "_ungrouped": ["query", "query"]}
+```
+
+```bash
+python3 "$SKILL_DIR/scripts/concept_aggregate.py" reps --reps "{WORKDIR}/lm_reps.json" \
+  --groups "{WORKDIR}/lm_groups.json" --collect "{WORKDIR}/lm_collect.json" --gl <MARKET> --out "{WORKDIR}/intent_params.json"
+```
+
+Call `intent_finder` **once** with the contents of `intent_params.json` + `"user_query": "<verbatim>"` · `"is_skills": true` ·
+`"skill_desc": {"name": "lm-product-concept", "version": "__SKILL_VERSION__"}` (cache: `--params-file "{WORKDIR}/intent_params.json"`) → `intent_1.json`. Then:
+
+```bash
+python3 "$SKILL_DIR/scripts/concept_aggregate.py" expand --workdir "{WORKDIR}" --intent "{WORKDIR}/intent_1.json" \
+  --reps "{WORKDIR}/lm_reps.json" --exclude "{WORKDIR}/lm_exclude.json" --gl <MARKET>
+```
+
+Read `lm_expand.txt`. Brand and retailer queries the first rules did not know are common here: add them to `lm_exclude.json`
+and run `expand` again until only category queries remain (it always restarts from the first collection). Over 1,000 new
+queries, the aggregator takes them evenly by situation, not by volume, so small situations are not pushed out.
+
+Call `keyword_info` **once** with `kw_params_expand.json` (as in Step 3) → `ki_expand.json`, then run `volumes` again with
+**all** files: `--raw "{WORKDIR}/ki_1.json" ... "{WORKDIR}/ki_expand.json"`. If `expand` says there is nothing to add, skip both.
+
+#### 4c. Regroup and rank
+
+Read the new `lm_kv.csv` and update `lm_groups_raw.json` with the 4a rules: fix patterns that now catch wrong queries,
+and **add groups for situations that were too small before**. End with 4–20 groups. 20 is a ceiling, not a target: do not split a situation to reach it.
+
+```bash
+python3 "$SKILL_DIR/scripts/concept_aggregate.py" groups \
   --raw-groups "{WORKDIR}/lm_groups_raw.json" --kv "{WORKDIR}/lm_kv.json" --out "{WORKDIR}/lm_groups.json"
 ```
 
 The aggregator computes each group's monthly average volume (last-12-month sum ÷ 12) and year-on-year
-growth, and ranks groups **by monthly average volume**. Growth is not part of the rank. Beyond 15 groups,
-the smallest drop out of the ranking. **Concepts are proposed for the top 3 (★).**
+growth, and ranks groups **by monthly average volume**. Growth is not part of the rank. Groups with no volume, and the
+smallest beyond 20, drop out of the ranking. It recommends 3 (★): the **two largest**, and of the rest the **fastest growing** (▲) with
+100 or more searches a month, skipping a group in which one query makes up over 80% (often a one-off surge).
 
 If the output's `UNGROUPED` list still holds queries that show a situation, fix the rules and run again.
 If a group name does not fit its queries (it fits only some of them), rename it.
 
+#### 4d. The user picks 1–3 (stop)
+
+Make the page that lists the situations (number · name · the 5 most searched queries · monthly average · 24-month line ·
+growth · ★ recommendations marked · each row opens all of its queries). The page is for reading only: the user answers
+in the chat with the numbers. The numbers on it come from `lm_groups.json`; write none yourself.
+
+```bash
+python3 "$SKILL_DIR/scripts/concept_aggregate.py" pickpage --groups "{WORKDIR}/lm_groups.json" --kv "{WORKDIR}/lm_kv.json" \
+  --category "<category>" --gl <MARKET> --lang <REPORT_LANGUAGE> --out "{WORKDIR}/product-concept-pick.html"
+```
+
+Show `product-concept-pick.html` the way Step 10 shows the report: publish it as an artifact if an artifact tool is
+available, otherwise send the file. Only if you cannot show an HTML page at all, show **every line of `lm_choices.txt`
+as is** in the chat instead (keep the numbers).
+
+Then send a short message in the REPORT LANGUAGE and **stop and wait**. Do not repeat the list in the chat:
+
+> I split the searches for {category} into {n} situations — see the page. Which should I make concepts for? Tell me up to 3 numbers,
+> e.g. "1, 4, 7" or just "4". My recommendation is {the ★ numbers and names}: the two largest and the fastest growing. For these, say "as recommended".
+
+- If the aggregator said one query makes up most of a group's volume, add one line saying so. The surge may not last.
+- 1 or 2 picked → go on with just those; do not add others. More than 3 → ask which 3 to keep.
+- Something not on the list → say it is not in the collected data and ask for a pick from the list. Do not invent a group.
+- If the user already said to go on without questions, use the ★ ones and say so.
+
+Run `groups` once more with the picks (numbers or ids). Use this even for "as recommended".
+
+```bash
+python3 "$SKILL_DIR/scripts/concept_aggregate.py" groups \
+  --raw-groups "{WORKDIR}/lm_groups_raw.json" --kv "{WORKDIR}/lm_kv.json" --out "{WORKDIR}/lm_groups.json" --pick "1,4,7"
+```
+
+**From here on, only the picked groups get concepts.** The ranking itself does not change.
+
 ### Step 5 — Concepts and evidence queries (LLM → lm_concepts_raw.json)
 
-Read `lm_top_groups.csv` (queries, monthly averages and growth of the top-3 groups) and write **one**
+Read `lm_top_groups.csv` (queries, monthly averages and growth of the picked groups) and write **one**
 concept per group. The concept must be a product in the category the user named.
 
 - `line` **concept sentence**: concrete enough that the group's situation queries show. If it could fit any brand, rewrite it.
@@ -162,7 +249,7 @@ concept per group. The concept must be a product in the category the user named.
   **`{{kw:query}}`**; the renderer fills it as `"query" (monthly 786, +112% YoY)`.
   Do not write numbers in the sentence. Do not mention the group total (it is shown separately).
 - `aio_seeds` **AI Overview lookup queries**, 1–5: queries that show the concept's situation — not the
-  group's broad representative queries but ones matching the concept sentence, chosen from the Step 1 queries.
+  group's broad representative queries but ones matching the concept sentence, chosen from the collected queries.
 
 Write text in the REPORT LANGUAGE and queries exactly as they appear in the csv.
 
@@ -187,7 +274,7 @@ python3 "$SKILL_DIR/scripts/concept_aggregate.py" concepts \
 ```json
 {"keywords": ["<aio_seeds…>"], "gl": "<MARKET>", "limit": 15, "response_format": "download_url",
  "user_query": "<the user's message, verbatim>", "is_skills": true,
- "skill_desc": {"name": "lm-product-concept", "version": "1.0.0"}}
+ "skill_desc": {"name": "lm-product-concept", "version": "__SKILL_VERSION__"}}
 ```
 
 The tool expands related queries itself, so do not look them up separately.
@@ -240,7 +327,7 @@ again. A concept with fewer than 2 features is left as is; the report shows only
 
 ### Step 7 — Detailed needs · products in AI Overviews (LLM → lm_detail_raw.json)
 
-For each top-3 group write two things. The aggregator produces the numbers.
+For each picked group write two things. The aggregator produces the numbers.
 
 - `needs` **2–3 detailed needs**: rules (`pattern`) that regroup the group's queries by need. Short names in the REPORT LANGUAGE.
   Write the rules so that **each query falls into one need only** (the board's ratio bar must sum to 100%).
@@ -259,7 +346,7 @@ For each top-3 group write two things. The aggregator produces the numbers.
 ```bash
 python3 "$SKILL_DIR/scripts/concept_aggregate.py" detail \
   --raw "{WORKDIR}/lm_detail_raw.json" --groups "{WORKDIR}/lm_groups.json" --kv "{WORKDIR}/lm_kv.json" \
-  --concepts "{WORKDIR}/lm_concepts.json" --gl <MARKET> \
+  --concepts "{WORKDIR}/lm_concepts.json" --aio "{WORKDIR}/lm_aio.json" --gl <MARKET> \
   --flat <gid1>="{WORKDIR}/aio_<gid1>_flat.json" <gid2>="…" <gid3>="…" --out "{WORKDIR}/lm_detail.json"
 ```
 
@@ -301,29 +388,32 @@ python3 "$SKILL_DIR/scripts/render_report.py" --workdir "{WORKDIR}" \
 python3 "$SKILL_DIR/scripts/check_fit.py" "{WORKDIR}/product-concept-report.html" --shots "{WORKDIR}/shots"
 ```
 
-The page is **8 slides at 16:9 (1280×720)**: cover → situation ranking by search demand → for each
-concept a concept board and an evidence page. Slides scale as a whole to the screen width and stack
+The page is **2 slides + 3 per concept (11 with 3 concepts) at 16:9 (1280×720)**: cover → situation ranking by search demand (click a row for all its queries) → for each
+concept three slides: board, search data, AI Overviews. Slides scale as a whole to the screen width and stack
 vertically — the same in the Claude panel, a browser or a downloaded file.
 
-- **Concept board**: left column (number · situation name · concept sentence · monthly average · YoY ·
-  peak months · ad competition) + 01 consumer need (one-line worry · need ratio bar) · 02 concept proposals ·
-  03 common features (product features and usage scenes seen in AI Overviews)
-- **Evidence page**: 01 search characteristics · 02 group queries (all / rising tabs, 8 at a time ·
-  "more" pop-up) · 03 season and market (search season · products in AI Overviews)
+- **Board**: left column (number · situation name · concept sentence · monthly average · YoY ·
+  peak months · ad competition) + 01 consumer need (one-line worry · need ratio bar · top 3 queries per need) · 02 concept proposals
+- **Search data**: 01 search characteristics · 02 group queries (all / rising tabs, 8 at a time ·
+  "more" pop-up) · 03 search season
+- **AI Overviews**: left, the common features, usage scenes and products / brands, each with its overview count ·
+  right, the passages of the selected item with the matched words highlighted · clicking a passage opens
+  that overview's full text and cited sources. The highlight is what the Step 6b / Step 7 `pattern` matched, so a loose
+  pattern is visible to the reader. Overviews in one `same_product` group are one row and count once.
 
 `check_fit.py` looks for overflow inside slides and for JS errors. If a slide overflows, cut what can be cut:
-drop common features with the fewest overviews first but **keep at least 5**, and cut concept proposals down to 2.
+shorten common features to one line or drop those with the fewest overviews (**keep at least 5**), and cut concept proposals down to 2.
 Without Playwright this check is skipped.
 
 Screen rules (the template already follows them · for reference when editing):
 - Queries with zero Google volume in the last 12 months are hidden from visible lists. Sums and averages are unchanged.
 - Increases and decreases are marked by color and by a +/− sign.
-- Print / PDF is one 16:9 slide per page; tabs show all queries only and the "more" button is hidden.
+- Print / PDF is one 16:9 slide per page; tabs show all queries only, the "more" button is hidden, and the AI Overviews slide prints the first feature's passages.
 
 ### Step 10 — Publish and reply
 
 If an artifact tool is available, publish `product-concept-report.html` as an artifact (in a session's
 first publish, read the tool's page guide first). Otherwise send the file to the user.
 
-Reply in the REPORT LANGUAGE in one or two sentences: only the top-priority situation's concept and its
+Reply in the REPORT LANGUAGE in one or two sentences: only the concept of the largest picked situation and its
 supporting numbers (monthly average · growth). The result is a proposal, so do not assert.
