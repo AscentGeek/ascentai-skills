@@ -41,13 +41,38 @@ def _rows(gt_items, keys):
     return [it for it in gt_items if compact(it["keyword"]) in keys]
 
 
-def day_over_day(keys, today_gt, yday_gt, captured_at):
-    """돌려줌: {"status", "label", "prev_bucket", "prev_volume", "note"}"""
+def _rec_keys(p):
+    return set(compact(q) for q in [p.get("name"), p.get("google_name")] + list(p.get("merged") or []) if q)
+
+
+def find_yday_issue(record, issue_id, keys, keys_of=None):
+    """어제 브리핑 기록에서 같은 이슈: id 가 같거나, 이름·구글 묶음 이름·합친 검색어(keys_of 가 별칭을 넓힘)가 겹치면."""
+    keys_of = keys_of or _rec_keys
+    ps = (record or {}).get("issues") or []
+    if issue_id:
+        p = next((p for p in ps if p.get("id") == issue_id), None)
+        if p:
+            return p
+    return next((p for p in ps if keys_of(p) & keys), None)
+
+
+def day_over_day(keys, today_gt, yday_gt, captured_at, yday_issue=None, yday_keys=None):
+    """돌려줌: {"status", "label", "prev_bucket", "prev_volume", "note"}
+    yday_issue: 어제 브리핑 기록에 있던 같은 이슈. 구글이 묶음 이름·대표 줄을 바꿔 오늘 keys 와 어제 급상승 줄이
+    안 겹쳐도, 어제 기록의 이름·구글 묶음 이름·합친 검색어로 어제 줄을 찾는다. 그래도 줄이 없으면 어제 기록의 값으로 비교한다.
+    어제 기록에 있던 이슈는 '새로 뜸'이 되지 않는다."""
     if yday_gt is None:
         return {"status": None, "label": NO_YESTERDAY}
     t = _rows(today_gt["items"], keys)
+    if yday_issue:
+        keys = set(keys) | (yday_keys or _rec_keys(yday_issue))
     y = _rows(yday_gt["items"], keys)
+    if not y and yday_issue and (yday_issue.get("bucket") or yday_issue.get("volume") is not None):
+        y = [{"keyword": yday_issue.get("google_name") or yday_issue.get("name") or "", "bucket": yday_issue.get("bucket"),
+              "volume": yday_issue.get("volume"), "start": yday_issue.get("start"), "active": yday_issue.get("active")}]
     if not y:
+        if yday_issue:
+            return {"status": CONT, "label": CONT, "note": "어제 브리핑에도 있던 이슈 (어제 급상승 값은 없음)"}
         return {"status": NEW, "label": NEW}
     ymax = max(y, key=lambda r: r.get("volume") or 0)
     base = {"prev_bucket": ymax.get("bucket"), "prev_volume": ymax.get("volume")}
@@ -62,6 +87,9 @@ def day_over_day(keys, today_gt, yday_gt, captured_at):
         return dict(base, status=DOWN, label=DOWN, note="오늘 급상승 목록에 줄이 없음")
     tmax = max(t, key=lambda r: r.get("volume") or 0)
     tv, yv = tmax.get("volume") or 0, ymax.get("volume") or 0
+    if (compact(tmax["keyword"]), tmax.get("start")) != (compact(ymax["keyword"]), ymax.get("start")):
+        base["note"] = "어제는 '%s'(%s 시작) 줄, 오늘은 '%s'(%s 시작) 줄로 잡힌 같은 이슈" % (
+            ymax["keyword"], (ymax.get("start") or "")[5:16].replace("T", " "), tmax["keyword"], (tmax.get("start") or "")[5:16].replace("T", " "))
     if tv > yv:
         return dict(base, status=UP, label=UP)
     if tv < yv:

@@ -1596,5 +1596,100 @@ class V14TopicsOutsideFieldTest(unittest.TestCase):
         self.assertIn("관심 주제어에 걸린 줄은 다른 구글 분류에서도 가져와요", out)
 
 
+class V15DayOverDayRenameTest(unittest.TestCase):
+    """15차: 어제 브리핑에 있던 이슈가 오늘 다른 대표 줄·시작 시각으로 잡혀도 '새로 뜸'이 아니다
+    (12/18 실행: 뮤즈 — 어제 '뉴스1' 줄, 오늘 '폴스타' 줄 / 클로드듀엣 — 어제 '앤트로픽' 줄)"""
+
+    @staticmethod
+    def gt(rows, cap):
+        return {"items": [dict({"related": [], "category_ids": [11], "growth": None, "end": None}, **r) for r in rows],
+                "captured_at": cap}
+
+    def setUp(self):
+        from wklib import daily
+        self.d = daily
+        self.y = self.gt([{"keyword": "뉴스1", "bucket": "5천+", "volume": 5000, "start": "2026-12-17T01:00+09:00",
+                           "end": "2026-12-17T18:10+09:00", "active": False},
+                          {"keyword": "앤트로픽", "bucket": "1만+", "volume": 10000, "start": "2026-12-17T17:20+09:00", "active": True}],
+                         "2026-12-17T18:42+09:00")
+        self.t = self.gt([{"keyword": "폴스타", "bucket": "5천+", "volume": 5000, "start": "2026-12-14T14:30+09:00",
+                           "end": "2026-12-15T16:00+09:00", "active": False},
+                          {"keyword": "클로드듀엣", "bucket": "200+", "volume": 200, "start": "2026-12-11T10:40+09:00",
+                           "end": "2026-12-11T16:00+09:00", "active": False}],
+                         "2026-12-18T09:04+09:00")
+        self.rec = {"date": "2026-12-17", "issues": [
+            {"id": "ie85db286", "name": "뮤즈", "google_name": "뉴스1", "merged": ["뉴스1"], "bucket": "5천+", "volume": 5000,
+             "start": "2026-12-17T01:00+09:00", "active": False},
+            {"id": "i6b738a24", "name": "클로드 듀엣", "google_name": "앤트로픽", "merged": ["앤트로픽"], "bucket": "1만+",
+             "volume": 10000, "start": "2026-12-17T17:20+09:00", "active": True}]}
+        self.aliases = [["뮤즈", "muse", "뮤즈 ai"], ["클로드 듀엣", "클로드듀엣"]]
+
+    def K(self, x):
+        ks = set(text.compact(q) for q in [x.get("name"), x.get("google_name")] + list(x.get("merged") or []) if q)
+        for g in self.aliases:
+            if ks & set(text.compact(y) for y in g):
+                ks |= set(text.compact(y) for y in g)
+        return ks
+
+    def dod(self, issue, rec=None):
+        yp = self.d.find_yday_issue(self.rec if rec is None else rec, issue.get("id"), self.K(issue), self.K)
+        return self.d.day_over_day(self.K(issue), self.t, self.y, self.t["captured_at"], yday_issue=yp,
+                                   yday_keys=self.K(yp) if yp else None)
+
+    def test_bug_reproduced_without_record(self):
+        muse = {"id": "ie85db286", "name": "뮤즈", "google_name": "폴스타", "merged": ["폴스타"]}
+        self.assertEqual(self.d.day_over_day(self.K(muse), self.t, self.y, self.t["captured_at"])["label"], "새로 뜸")
+
+    def test_renamed_rows_not_new(self):
+        muse = {"id": "ie85db286", "name": "뮤즈", "google_name": "폴스타", "merged": ["폴스타"]}
+        r = self.dod(muse)
+        self.assertEqual(r["label"], "이어짐")
+        self.assertIn("어제는 '뉴스1'", r["note"])
+        self.assertIn("오늘은 '폴스타'(12-14 14:30 시작)", r["note"])
+        duet = {"id": "i6b738a24", "name": "클로드듀엣", "google_name": "", "merged": ["클로드듀엣"]}
+        r = self.dod(duet)
+        self.assertEqual((r["label"], r["prev_bucket"]), ("식음", "1만+"))     # 어제 1만+ 진행 중 → 오늘 200+ 끝남
+
+    def test_alias_and_id(self):
+        # id 가 달라도 별칭(muse ↔ 뮤즈)으로 같은 이슈
+        r = self.dod({"id": "other", "name": "muse", "merged": ["폴스타"]})
+        self.assertEqual(r["label"], "이어짐")
+        # 이름이 전혀 안 겹쳐도 id 가 같으면 같은 이슈
+        r = self.dod({"id": "ie85db286", "name": "폴스타", "merged": []})
+        self.assertEqual(r["label"], "이어짐")
+
+    def test_record_only_and_truly_new(self):
+        # 어제 급상승 파일에 그 이슈의 줄이 하나도 없어도 어제 기록 값으로 비교
+        y_empty = self.gt([], "2026-12-17T18:42+09:00")
+        yp = self.rec["issues"][0]
+        r = self.d.day_over_day({"폴스타"}, self.t, y_empty, self.t["captured_at"], yday_issue=yp, yday_keys=self.K(yp))
+        self.assertEqual((r["label"], r["prev_bucket"]), ("이어짐", "5천+"))
+        # 어제 기록에도 어제 줄에도 없는 이슈는 그대로 '새로 뜸'
+        r = self.dod({"id": "x1", "name": "새 이름", "merged": ["폴스타"]}, rec={"issues": []})
+        self.assertEqual(r["label"], "새로 뜸")
+
+    def test_build_uses_yesterday_record(self):
+        from wklib import archive
+        with tempfile.TemporaryDirectory() as root:
+            prev = gtmod.load(fx("gt_prev_sample.json"))
+            prev["items"] = [it for it in prev["items"] if "별빛" not in it["keyword"]] + [
+                dict(prev["items"][0], keyword="구름 공연", related=["구름 공연"], bucket="5천+", volume=5000,
+                     start="2026-12-15T08:00+09:00", end=None, active=True, category_ids=[4])]
+            archive.write_day(prev, root, geo="kr")
+            archive.write_day(gtmod.load(fx("gt_now_sample.json")), root)
+            n = notes()
+            n["issues"] = [{"name": "별빛 콘서트", "gt": ["별빛 콘서트"], "group": "경쟁", "verdict": "지켜봄", "tf": None}]
+            yrec = {"date": "2026-12-15", "issues": [{"id": "x", "name": "별빛 콘서트", "google_name": "구름 공연",
+                                                       "merged": ["구름 공연"], "bucket": "5천+", "volume": 5000}]}
+            _, d, _, _ = buildmod.build(fx("gt_now_sample.json"), n, prev_state=statemod.new_state(pool=pool()), raw_dir=FX,
+                                        archive_dir=root, mode="daily", yday_record=yrec)
+            i = next(i for i in d["issues"] if i["name"] == "별빛 콘서트")
+            self.assertNotEqual(i["dod"]["label"], "새로 뜸")
+            self.assertIn("어제는 '구름 공연'", i["dod"]["note"])
+            _, d0, _, _ = buildmod.build(fx("gt_now_sample.json"), n, prev_state=statemod.new_state(pool=pool()), raw_dir=FX,
+                                         archive_dir=root, mode="daily")
+            self.assertEqual(next(i for i in d0["issues"] if i["name"] == "별빛 콘서트")["dod"]["label"], "새로 뜸")
+
+
 if __name__ == "__main__":
     unittest.main()

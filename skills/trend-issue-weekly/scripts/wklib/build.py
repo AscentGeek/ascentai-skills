@@ -569,7 +569,11 @@ def build(gt_path, notes, prev_state=None, raw_dir=".", pool=None, ki_path=None,
     yday = dailymod.yesterday_of(days, today) if days else None
     for i in issues:
         i["tier_daily"] = dailymod.tier_of(i)
-        i["dod"] = dailymod.day_over_day(_keys(i), gt, days.get(yday) if yday else None, cap) if gt["items"] else \
+        # 어제 브리핑 기록에 있던 같은 이슈(id · 이름 · 구글 묶음 이름 · 합친 검색어 · 별칭)는 대표 줄이 바뀌어도 '새로 뜸'이 아니다
+        yp = dailymod.find_yday_issue(yday_record, i.get("id"), _keys(i), _keys) if yday_record and \
+            (yday_record.get("date") in (None, yday)) else None
+        i["dod"] = dailymod.day_over_day(_keys(i), gt, days.get(yday) if yday else None, cap,
+                                         yday_issue=yp, yday_keys=_keys(yp) if yp else None) if gt["items"] else \
             {"status": None, "label": dailymod.NO_YESTERDAY}
     gone_daily = dailymod.gone_since_yesterday(yday_record, issues, _keys, days, gt, cap)
     # 카테고리 칸: 고객 분야 분류의 그날 급상승 (조회 없이 급상승 목록 값만). 이슈로 있는 말은 그쪽에만 둔다.
