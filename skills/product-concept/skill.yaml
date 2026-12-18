@@ -1,7 +1,7 @@
 name: product-concept
-version: "1.0.0"
+version: "1.1.0"
 slug: product-concept
-mcp_tools: [cluster_finder, keyword_info, ai_overview]
+mcp_tools: [cluster_finder, intent_finder, keyword_info, ai_overview]
 vendor_chart: false
 report_langs: [kr, jp, us]
 standalone: true

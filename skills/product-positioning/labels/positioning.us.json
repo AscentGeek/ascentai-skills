@@ -51,11 +51,20 @@
  "col_crit_ai": "What AI Overviews say to check",
  "col_crit_ours": "Our product",
  "extra": "More to lead with",
- "b_questions": "Questions people ask",
- "aio_source": "AI Overviews",
+ "b_passages": "What the AI Overviews say",
+ "ao_hint": "Select a row for full text and sources",
  "alt_title": "Other positioning candidates",
  "why_not": "Why not chosen",
  "nav_aria": "Slide {n}",
  "more_btn": "More",
- "close_btn": "Close"
+ "close_btn": "Close",
+ "crit_cnt": "{n}",
+ "col_crit_n": "Overviews",
+ "crit_note": "of {n} AI Overviews · select a criterion",
+ "ao_sub": "{n} AI Overviews mention this",
+ "ao_src": "{n} cited sources",
+ "ao_also": "+{n}",
+ "ao_nosrc": "No cited sources were collected for this overview",
+ "ao_source": "{n} AI Overviews (collected {from}–{to})",
+ "back_btn": "Back"
 }

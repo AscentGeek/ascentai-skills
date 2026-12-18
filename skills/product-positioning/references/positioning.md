@@ -19,7 +19,7 @@ Number rules (all steps):
 - Do not use demographics (gender, age).
 
 Every MCP call follows the two steps in SKILL.md (① lookup ② call · store) and carries
-`"user_query": "<verbatim>"` · `"is_skills": true` · `"skill_desc": {"name": "lm-product-positioning", "version": "1.0.0"}`.
+`"user_query": "<verbatim>"` · `"is_skills": true` · `"skill_desc": {"name": "__SKILL_NAME__", "version": "__SKILL_VERSION__"}`.
 Call tools one at a time.
 
 ## Execution procedure
@@ -65,7 +65,7 @@ On a miss, call `intent_finder` (take the response in the body · it is a small 
 {"keywords": ["<SEED_i>"], "gl": "<MARKET>", "limit": 1000,
  "sort": "volume_avg", "order": "desc", "volume_threshold": 0,
  "user_query": "<the user's message, verbatim>", "is_skills": true,
- "skill_desc": {"name": "lm-product-positioning", "version": "1.0.0"}}
+ "skill_desc": {"name": "__SKILL_NAME__", "version": "__SKILL_VERSION__"}}
 ```
 
 Write the raw response as is with a heredoc and store it (`--expect` is the length of the `data` array):
@@ -113,7 +113,7 @@ Look up all queries at once (1,000 or fewer):
 ```json
 {"keywords": [<all queries in kw_pick.json>], "gl": "<MARKET>", "data_type": "ads_info",
  "response_format": "download_url", "user_query": "<the user's message, verbatim>", "is_skills": true,
- "skill_desc": {"name": "lm-product-positioning", "version": "1.0.0"}}
+ "skill_desc": {"name": "__SKILL_NAME__", "version": "__SKILL_VERSION__"}}
 ```
 → `{WORKDIR}/raw/lm_kw_1.json`
 
@@ -168,6 +168,15 @@ Compare the worry · anxiety · situation groups in one table. Ad competition is
 Before any path is collected, `ai_overview` (`limit: 30`, `download_url`) with 3–4 representative queries of **each
 core candidate** → `{WORKDIR}/raw/lm_aio_<group>.json` (one file per group · never reuse a file name).
 
+```bash
+python3 "$SKILL_DIR/scripts/aio_evidence.py" --raw "{WORKDIR}/raw/lm_aio_<group>.json" --lang <MARKET> \
+  --exclude '<regex of queries with a different meaning (optional)>' --out "{WORKDIR}/lm_aio_<group>.json"
+```
+
+Run it once per candidate and read the `.txt` it writes next to `--out`, not the raw file. Sentences in which the AI Overview
+**asks the user back** ("do you also need wet cleaning?") are already removed there: they are not evidence that something matters.
+Use `--exclude` for queries about a different product (e.g. corded or mop models when the product is a cordless vacuum).
+
 - For each candidate, read what the AI Overview says to look at when choosing, and whether our features meet it.
 - **Fix the core** as the candidate whose criteria our features meet best. A candidate where the AI Overview
   places our feature below what searchers compare (e.g. 8,000Pa vs the 20,000Pa+ models people look for) is not the core.
@@ -195,15 +204,20 @@ judgment (product fit, etc.), fix it.
 Look up what you need plus the main queries on the paths with `keyword_info` (`ads_info`) → `{WORKDIR}/raw/lm_kw_2.json`,
 and run `aggregate.py` again with two `--kw`.
 
-**5c. Message check** — use the core group's AI Overview from Step 4b (`{WORKDIR}/raw/lm_aio_<core group>.json`) ·
-do not call `ai_overview` again. Extract from the source text (`text_blocks`):
+**5c. Message check** — use the core group's AI Overview from Step 4b (`{WORKDIR}/lm_aio_<core group>.txt`) ·
+do not call `ai_overview` again. Extract from that text:
 - **Selection criteria and our product**: for each criterion the AI Overview says to look at when choosing, whether our features meet it (✓ / –).
   Features already in the criteria are baseline conditions and hardly differentiate.
-- **More to lead with**: features not in the criteria but connected to other content of the AI Overview. If none, say so.
-- **Questions people ask**, 3–4: drawn from the group's queries and paths, each with its evidence query and the material to answer it.
+  Give each criterion a regex (5th value) that catches the sentences **telling people to look at it** — not every mention of the word
+  (a model's "up to 100AW suction" is a spec, not advice). The renderer counts the overviews, sorts the criteria by that count and
+  shows the passages to the reader, so check the passages it prints and tighten a pattern that catches anything else.
+  Do not write the counts yourself. A criterion the most overviews name but our features do not cover must be said in `lede`.
+- `aio_same`: lists of queries whose overviews say the same thing (word-order variants, the same two products). Each list counts as one.
+- **More to lead with**: features not in the criteria but connected to other content of the AI Overview or to the paths. If none, say so. Never cite a question the AI Overview asks back.
+- In "our product", also write what has to be prepared or stated to answer the criterion (Korean example: 「본체 1.5kg · 손목 하중 측정치 준비 필요」).
 - If the AI Overview states a limit (e.g. "cannot avoid 100%"), the message must not go beyond it.
 
-AI Overviews are stored snapshots — record the collection time from each item's `collected_at`.
+AI Overviews are stored snapshots; the renderer writes their number and collection dates in the source line.
 
 ### Step 6 — Positioning and message (LLM)
 
@@ -251,9 +265,8 @@ Numbers in the text are copied as is from `lm_data.json` · `lm_path_*.json`. `*
    "sub_keywords": ["하위 검색어"]},
   {"type": "groups", "role": "서브 메시지"}],
  "check": {
-  "lede": "…", "criteria": [["기준", "AI 개요가 보라는 것", "우리 제품", true]],
-  "extra": "더 내세울 점(없으면 없다고)", "questions": [["질문", "근거 검색어·경로", "답할 재료"]],
-  "source": "AI 개요(‘…’ 등, YYYY-MM 수집)"},
+  "lede": "…", "criteria": [["기준", "AI 개요가 보라는 것", "우리 제품", true, "regex"]], "aio_same": [["검색어 a", "검색어 b"]],
+  "extra": "더 내세울 점(없으면 없다고)"},
  "alternatives": {
   "lede": "…",
   "items": [{"title": "후보 이름", "situation": "~때", "evidence": [["근거", "작은 설명"]], "why_not": "고르지 않은 이유(데이터로)"}]}
@@ -267,10 +280,10 @@ Numbers in the text are copied as is from `lm_data.json` · `lm_path_*.json`. `*
 
 ```bash
 python3 "$SKILL_DIR/scripts/render_report.py" --data "{WORKDIR}/lm_data.json" \
-  --report "{WORKDIR}/lm_report.json" --lang <REPORT_LANGUAGE> --out "{WORKDIR}/positioning-report.html"
+  --report "{WORKDIR}/lm_report.json" --aio "{WORKDIR}/lm_aio_<core group>.json" --lang <REPORT_LANGUAGE> --out "{WORKDIR}/positioning-report.html"
 ```
 
-If it prints `❌`, fix the listed items and run again. If a browser tool is available, check each slide once for overflow.
+It prints every criterion with its overviews and the matched sentence; read them once. If it prints `❌`, fix the listed items and run again. If a browser tool is available, check each slide once for overflow.
 
 ### Step 8 — Tell the user
 

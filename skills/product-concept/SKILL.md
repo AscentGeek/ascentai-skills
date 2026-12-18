@@ -2,8 +2,8 @@
 name: lm-product-concept
 description: >-
   Finds product concept candidates for a category from search data (ListeningMind MCP · cluster_finder ·
-  keyword_info · ai_overview): groups the queries around 3–4 seeds into consumer situations, ranks them by
-  Google search demand, and proposes a concept for each of the top 3 with the consumer need, proposals
+  intent_finder · keyword_info · ai_overview): groups the queries around 3–4 seeds into consumer situations, ranks
+  them by Google search demand, lets the user pick 1–3, and proposes a concept for each with the consumer need, proposals
   grounded in rising queries and the features AI Overviews repeatedly mention. Output is a 16:9 slide-style
   "Product Concept Discovery" board (HTML). Use it for "product concept discovery", "new product concept
   from search data", "{category} new product concept", "what should we make and for whom", or in Korean —
@@ -11,7 +11,7 @@ description: >-
   Japanese — 「製品コンセプト発掘」「検索データから商品企画」「{カテゴリ}の新商品コンセプト」.
   For positioning an existing product, use lm-product-positioning; for why demand changed,
   search-demand-report; for seasonal patterns, lm-season-trend-report.
-allowed-tools: Bash, Read, Write, cluster_finder, keyword_info, ai_overview
+allowed-tools: Bash, Read, Write, cluster_finder, intent_finder, keyword_info, ai_overview
 metadata:
   author: AscentKorea
   category: output
@@ -24,7 +24,7 @@ Finds clues for product concepts in search data. The report answers three questi
 
 1. Situations · in which situations are consumers searching, and for what?
 2. Priority · which of those situations have the largest search demand?
-3. Concepts · for each top situation, what could be made — and what do the evidence queries and AI Overviews say?
+3. Concepts · for each situation the user picks, what could be made — and what do the evidence queries and AI Overviews say?
 
 The result is evidence for a planning decision. Concepts are **proposals**, not conclusions.
 Never assert "this will sell" or "there is a market"; write only as far as the search numbers show.
@@ -32,7 +32,7 @@ Never assert "this will sell" or "there is a market"; write only as far as the s
 ## Prerequisites
 
 - **The ListeningMind MCP connector must be connected.** Data comes only from
-  `cluster_finder` · `keyword_info` · `ai_overview`. Never use another source and never invent numbers.
+  `cluster_finder` · `intent_finder` · `keyword_info` · `ai_overview`. Never use another source and never invent numbers.
   Do not ask for an API key or look for one in environment variables or `.env`.
 - python3 (standard library only). No pip install needed. The screen check (`scripts/check_fit.py`)
   runs only if Playwright is installed and is skipped otherwise.
@@ -68,8 +68,11 @@ from Step 0 in order. Do not skip steps.
 | 1 | MCP | `cluster_finder` once per seed → merge |
 | 2 | LLM → code | Exclusion rules for unrelated queries → filter |
 | 3 | MCP → code | `keyword_info` per 1,000 queries → 48-month Google volume |
-| 4 | LLM → code | Situation groups (4–15) → code ranks them by monthly average volume |
-| 5 | LLM → code | One concept per top-3 group + evidence queries |
+| 4a | LLM → code | First situation groups |
+| 4b | LLM → MCP → code | Representative queries of **every** group → `intent_finder` once → `keyword_info` once → missed queries added |
+| 4c | LLM → code | Regroup (4–20) → code ranks by monthly average volume and recommends 3 |
+| 4d | code → user | Situation list page (`product-concept-pick.html` · an artifact when possible) → the user **picks 1–3 situations** by number in the chat (or "as recommended") |
+| 5 | LLM → code | One concept per picked group + evidence queries |
 | 6 | MCP · LLM → code | `ai_overview` per concept → features · scenes · code counts overviews |
 | 7 | LLM → code | Detailed needs · products in overviews → code adds rising queries · seasonality · ad competition |
 | 8 | LLM | Concept proposals (2–3 per concept) with data placeholders |
@@ -88,9 +91,9 @@ contain no numbers — they use placeholders (`{{kw:query}}` etc.) that the rend
 If an artifact tool is available, publish this file as an artifact; otherwise send the file to the user.
 Produce the artifact itself. Do not stop at a plan.
 
-Slides (8): cover (purpose + top-3 concepts) → situation ranking by search demand → for each concept a
-**concept board** (consumer need · concept proposals · common features) and an **evidence page**
-(search characteristics · group queries · seasonality and market).
+Slides (2 + 3 per concept · 11 with 3 concepts): cover (purpose + concepts) → situation ranking by search demand (click a row for all its queries) → for each concept a
+**board** (consumer need · concept proposals), **search data** (search characteristics · group queries · search season) and
+**AI Overviews** (common features · usage scenes · brands, each opening the overview passages, full text and sources behind it).
 
 ## Analysis rules
 
@@ -187,7 +190,7 @@ The MCP tools accept `skill_desc` — it tells the platform **which skill and ve
 Send this object **as is** (a JSON object, not a string), next to `"is_skills": true`, on every call:
 
 ```json
-"skill_desc": {"name": "lm-product-concept", "version": "1.0.0"}
+"skill_desc": {"name": "lm-product-concept", "version": "__SKILL_VERSION__"}
 ```
 
 > It is not attached automatically and is not part of the cache key — do not put it in

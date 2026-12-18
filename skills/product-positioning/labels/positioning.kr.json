@@ -51,11 +51,20 @@
  "col_crit_ai": "AI 개요가 보라는 것",
  "col_crit_ours": "우리 제품",
  "extra": "더 내세울 점",
- "b_questions": "사람들이 묻는 질문",
- "aio_source": "AI 개요",
+ "b_passages": "AI 개요가 말한 구절",
+ "ao_hint": "구절을 누르면 본문과 출처",
  "alt_title": "다른 포지셔닝 후보",
  "why_not": "고르지 않은 이유",
  "nav_aria": "{n}장",
  "more_btn": "더보기",
- "close_btn": "닫기"
+ "close_btn": "닫기",
+ "crit_cnt": "{n}개",
+ "col_crit_n": "개요",
+ "crit_note": "AI 개요 {n}개 중 · 기준을 누르면 구절이 바뀐다",
+ "ao_sub": "이 기준을 말한 AI 개요 {n}개",
+ "ao_src": "인용 출처 {n}개",
+ "ao_also": "외 {n}개",
+ "ao_nosrc": "이 개요에는 수집된 인용 출처가 없다",
+ "ao_source": "AI 개요 {n}개 ({from}~{to} 수집)",
+ "back_btn": "목록"
 }
