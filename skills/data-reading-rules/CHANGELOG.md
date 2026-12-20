@@ -21,3 +21,6 @@
 - description 첫머리: "Read this BEFORE calling any ListeningMind MCP tool … whether … or while another lm-* report skill is running" → "When an lm-* report skill handles the request, start that skill first and follow its steps in order, including asking the user for market and language; these rules then only govern how numbers are read and written. Otherwise read this before calling …". 쿼리파인더와 함께 켠 시험에서 이 스킬을 먼저 읽은 실행 5회 중 4회가 시장·언어를 묻지 않고 intent_finder 를 불렀다(보조 스킬 없이는 6회 중 1회)
 - SKILL.md 함께 실행 절: 그 스킬의 확인·되묻기 단계를 건너뛰지 않고 첫 단계부터 · 시장·언어를 짐작하지 않음 · 호출은 한 번에 하나씩(동시에 보내 한 번 거절되고 재호출한 4회 사례)
 - tool-cautions: cluster_finder 묶음 크기·비중은 data_type all/communities 로 묶음 정보를 받아 키워드 수 기준으로 내고 "검색량 비중이 아니다"라고 밝힌다. "묶음 번호가 아니라 키워드로" 는 시점 비교에만 해당한다고 범위를 좁힘
+
+## 1.0.0 · 초안 수정 (description 순서 · 미배포)
+- description 을 "무엇에 쓰고 언제 읽는지(리포트 스킬 없이 7개 도구 중 어느 것이든 부르기 전 · 검색량·경로·클러스터·이슈·검색 결과·AI 개요 질문)"로 시작하고, 리포트 스킬 예외 문장을 뒤로 옮김. 트리거에 "검색 경로", "클러스터", "묶음", "이슈", "화제", "검색 결과", "AI 개요" 추가, 길이 제한 때문에 "검색량 알려줘" 를 뺌. 046dd01 재시험에서 스킬 없는 숫자 질문 중 검색량이 아닌 도구 문항의 읽힘이 23/23 → 17/23 으로 줄었던 것을 되돌리려는 것
