@@ -1,0 +1,94 @@
+---
+name: lm-data-reading-rules
+description: Reading rules for ListeningMind MCP search data. Read this BEFORE calling any ListeningMind MCP tool (keyword_info, intent_finder, path_finder, cluster_finder, trend_finder, serp, ai_overview) and before answering any question about search volume, trends, comparisons or "why did it change" — whether the question comes with no skill at all or while another lm-* report skill is running. It tells you what the data does not contain (daily/weekly values, PC/mobile, region, social mentions, sales, causes), how to state the latest month and the basis of every number, and how to handle empty months, Google bucket values and merged spellings. Korean triggers — "검색량", "검색량 알려줘", "검색량 비교", "추이", "전년 대비", "늘었어 줄었어", "일별 검색량", "지역별 검색량", "리스닝마인드". Japanese — 「検索ボリューム」「検索数の推移」「前年比」.
+metadata:
+  author: AscentKorea
+  category: guide
+  tags: listeningmind, search volume, data reading, rules
+---
+
+# 리스닝마인드 검색 데이터 읽는 규칙
+
+리스닝마인드 MCP 도구를 부르기 전에 읽고, 답을 쓸 때 아래 규칙을 따른다. 다른 리포트 스킬이 함께 실행 중이면 그 스킬의 흐름과 산출물 형식은 그대로 두고, 숫자를 읽고 적는 방법에만 이 규칙을 적용한다.
+
+## 규칙
+
+1. 월별 값을 받으면 가장 최근 달이 몇 월인지 먼저 적는다. 지난달이 아니면 "아직 반영 전"이라고 쓰고, 언제 들어올지 날짜를 추측하지 않는다.
+2. 숫자를 낼 때마다 표 아래 한 줄로 기준을 적는다: 기간(최근 3개월 평균 / 최근 12개월 합 / 특정 월), 매체(구글 / 네이버 / 합계). 한 답 안에서는 기준을 하나로 맞춘다.
+3. 값이 없는 달은 0이 아니다. 한 달만 비었거나 0이고 앞뒤 달이 크면 미수집으로 보고, 증감 계산에서 뺀 뒤 뺐다고 적는다.
+4. 전년 대비나 계절을 타는 품목은 같은 달끼리 비교한다.
+5. 구글 값은 구간 값으로 온다. 한 칸 차이는 늘었다, 줄었다고 쓰지 않는다.
+6. 일별·주별 값, PC·모바일 구분, 지역, 소셜 언급량, 판매량, 변화의 원인은 이 데이터에 없다. 찾으려고 호출하지 말고 첫 문장에서 없다고 말한 뒤, 줄 수 있는 것을 준다. 지역 이름을 붙인 키워드(예: "서울 필라테스")의 검색량은 그 지역에서 검색한 양이 아니다. 지역 비교의 답으로 내지 않고, 참고로 줄 때는 지역별 검색량이 아니라고 먼저 적는다.
+7. 도구 응답에 없는 값은 빈칸으로 두고 "응답에 없음"이라고 적는다. 추정으로 채우지 않는다.
+8. 띄어쓰기만 다른 표기는 한 건으로 합쳐져 온다. 요청한 키워드와 돌아온 키워드가 다르면 둘 다 적고, 다시 더하지 않는다.
+
+## keyword_info 응답 필드의 뜻
+
+- `volume_avg`: 최근 3개월 월평균. 한국은 구글과 네이버의 합계다. "월 검색량"이라고 쓸 때는 이 뜻을 기준 줄에 적는다.
+- `volume_total`: 최근 12개월 합.
+- `volume_trend`: 3개월 전 대비 증감(0.2는 +20%). 전년 대비가 아니다.
+- `gg_`로 시작하는 값은 구글, `nv_`로 시작하는 값은 네이버 값이다(한국만 나뉜다). `monthly_volume`의 `gg`·`nv`·`total`도 같다.
+
+## 답 끝에 붙이는 기준 줄 (숫자를 낸 답에만)
+
+`기준: <기간> · <매체> · 가장 최근 달 <YYYY년 M월>`
+
+예: `기준: 최근 3개월(2026-09~11) 월평균 · 구글+네이버 합계 · 가장 최근 달 2026년 11월`
+
+## 상황별 참고 문서 (해당할 때만 읽는다)
+
+| 상황 | 읽을 문서 |
+|---|---|
+| 연관 키워드·경로·묶음 도구로 키워드 목록을 만들고, 순위·크기·추천을 말해야 할 때 | `references/keyword-work.md` |
+| 캠페인·콜라보·방송 같은 행사 전후의 변화를 물을 때 | `references/campaign-before-after.md` |
+| 브랜드끼리 검색량을 비교할 때 | `references/brand-compare.md` |
+| 성별·연령 비율을 말할 때 | `references/gender-age.md` |
+| intent_finder · path_finder · cluster_finder · trend_finder 결과를 해석할 때 | `references/tool-cautions.md` |
+
+## 계산 스크립트 (코드를 실행할 수 있는 환경에서만)
+
+코드를 실행할 수 없는 환경이면 스크립트는 건너뛰고 위 규칙만 적용한다. 다른 리포트 스킬이 실행 중이면 그 스킬의 흐름·산출물은 건드리지 않는다. 스크립트는 그 스킬 밖에서 숫자 답을 낼 때 쓴다.
+
+python3 표준 라이브러리만 쓴다. 설치할 것이 없다.
+
+### SKILL_DIR 찾기 (모든 Bash 명령 맨 앞에)
+
+```bash
+SKILL_DIR=$(find ~/.claude/skills ~/.claude/plugins /mnt/skills /mnt/user-data \
+    ~/.codex/skills ~/.gemini/skills ~/.config/skills ./skills . \
+    -maxdepth 4 -type d -name lm-data-reading-rules 2>/dev/null \
+    | grep -v '\.trash' | head -1)
+[ -z "$SKILL_DIR" ] && echo "❌ skill path not found" >&2
+echo "SKILL_DIR=$SKILL_DIR"
+```
+
+비어 있으면 이 SKILL.md 가 있는 폴더를 직접 찾아 쓴다.
+
+### 응답 저장
+
+keyword_info 응답 원문을 가공 없이 `{WORKDIR}/lm_kwinfo_<n>.json` 으로 저장한다(호출마다 한 파일). `response_format=download_url` 로 받았으면 내려받은 파일을 그대로 쓴다. 그 파일이 data 배열만이면 요청 키워드·조회 시각·비용은 "모름"으로 나온다.
+
+### 전후 비교 · `scripts/compare.py`
+
+월별 증감·전년 대비·캠페인 전후를 숫자로 답할 때 쓴다.
+
+```bash
+python3 "$SKILL_DIR/scripts/compare.py" {WORKDIR}/lm_kwinfo_*.json \
+  [--base YYYY-MM] [--groups {WORKDIR}/groups.json] \
+  --xlsx {WORKDIR}/전후비교.xlsx --json {WORKDIR}/compare.json
+```
+
+- `--base` 기준 월. 없으면 가장 최근 달이다.
+- `--groups` 키워드 묶음 `{"묶음 이름": ["키워드", ...]}`. 철자 변형 행은 합에 넣지 않는다.
+- 화면에 나온 마크다운 표와 마지막 줄의 기준 줄을 답에 그대로 붙인다. "표시" 칸의 내용(응답에 없음 · 수집 이상 가능 · 구간 값 한 칸 · 판단 유보)은 지우지 않는다.
+- 엑셀 시트는 요약표 · 월별 원자료 · 계산식 · 조회기록 네 개다. 사용자가 원자료나 근거를 원하면 이 파일을 준다.
+
+### 답 대조 · `scripts/check_answer.py` (내부 검사용)
+
+답을 보내기 전에, 답에 적은 숫자가 응답에서 나오는지 확인할 때 쓴다. 결과를 사용자에게 보여 주지 않는다.
+
+```bash
+python3 "$SKILL_DIR/scripts/check_answer.py" {WORKDIR}/lm_kwinfo_*.json --answer {WORKDIR}/answer.md
+```
+
+`unmatched`(근거를 못 찾은 숫자) · `null_as_zero`(값이 없는 달을 0 으로 쓴 흔적) · `latest_month_mentioned` · `basis_line_present` 가 문제면 답을 고친다.

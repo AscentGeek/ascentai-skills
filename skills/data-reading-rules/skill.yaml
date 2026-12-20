@@ -1,0 +1,12 @@
+name: data-reading-rules
+version: "1.0.0"
+slug: data-reading-rules
+# 이 스킬은 MCP 를 직접 부르지 않는다. 다른 스킬이나 사용자가 부른 응답을 읽는 규칙이다.
+mcp_tools: []
+vendor_chart: false
+# 공용 렌더러(_core)를 쓰지 않는다.
+#
+# 산출물이 리포트가 아니라 답을 쓰는 규칙 + 계산 스크립트다. 스크립트는 표준 라이브러리만 쓰고
+# 엑셀도 zipfile 로 직접 쓴다(scripts/xlsx_lite.py). 라벨이 없다 — 규칙 문장이 한국어 한 벌이다.
+# tests/ 는 build.sh 가 싣지 않는다(scripts/*.py · references/*.md 만 싣는다).
+standalone: true
