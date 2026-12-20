@@ -3,7 +3,7 @@
 
 openpyxl 을 설치할 수 없는 환경에서도 돌게 하려는 것이다. 지원하는 것은 이 스킬에 필요한 만큼:
   - 시트 여러 개 · 문자열(inline) · 숫자 · 빈칸
-  - 머리글 굵게 · 첫 행 고정 · 열 너비
+  - 머리글 굵게 · 첫 행 고정 · 열 너비 · 자동 필터
   - 숫자 서식 세 가지: 정수(#,##0) · 소수 한 자리(#,##0.0) · 퍼센트(0.00%)
 
 사용:
@@ -48,6 +48,11 @@ class Sheet:
         if len(name) > 31 or re.search(r"[\[\]\*\?/\\:]", name):
             raise ValueError(f"시트 이름으로 쓸 수 없음: {name!r}")
         self.name, self.widths, self.rows = name, widths or [], []
+        self.filter_rows = None
+
+    def set_filter(self):
+        """지금까지 쓴 행(머리글 포함)에 자동 필터를 건다."""
+        self.filter_rows = len(self.rows)
 
     def row(self, cells, header=False):
         self.rows.append((cells, header))
@@ -82,7 +87,11 @@ class Sheet:
                     st = S_HEAD if header else (S_WRAP if "\n" in t else S_TEXT)
                     cs.append(f'<c r="{ref}" s="{st}" t="inlineStr"><is><t xml:space="preserve">{t}</t></is></c>')
             out.append(f'<row r="{r}">' + "".join(cs) + "</row>")
-        out.append("</sheetData></worksheet>")
+        out.append("</sheetData>")
+        if self.filter_rows and self.filter_rows > 1 and self.rows:
+            ncol = max(len(c) for c, _ in self.rows[:self.filter_rows])
+            out.append(f'<autoFilter ref="A1:{_col(ncol - 1)}{self.filter_rows}"/>')
+        out.append("</worksheet>")
         return "".join(out)
 
 
