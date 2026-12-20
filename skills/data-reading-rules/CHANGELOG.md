@@ -16,3 +16,8 @@
 - references/tool-cautions.md: 이슈 점수는 검색량이 아닌 상대 점수(같은 조회 안 순위용, 계산식 비공개) · path_finder 시점 값은 날짜를 정할 수 없어 행사일에 맞춘 직전·직후 비교를 만들 수 없다고 이유를 밝혀 고침 · cluster_finder 는 과거 시점 조회가 가능하니 변화를 말하려면 과거 시점과 키워드로 비교
 - references/gender-age.md: 한국 한정·네이버 원천은 유지, "구글 검색과 통합하여 산출" 문장이 있어 반영 매체는 단정하지 않음
 - SKILL.md: keyword_info 필드 뜻에 nv_code=1 한 줄 · 계산 스크립트를 언제 쓰는지(파일 요청이면 반드시 엑셀, 여러 키워드·여러 달은 compare.py, 짧은 질문은 직접 답하고 엑셀 안내 한 줄)
+
+## 1.0.0 · 초안 수정 (본 시험 부작용 · 미배포)
+- description 첫머리: "Read this BEFORE calling any ListeningMind MCP tool … whether … or while another lm-* report skill is running" → "When an lm-* report skill handles the request, start that skill first and follow its steps in order, including asking the user for market and language; these rules then only govern how numbers are read and written. Otherwise read this before calling …". 쿼리파인더와 함께 켠 시험에서 이 스킬을 먼저 읽은 실행 5회 중 4회가 시장·언어를 묻지 않고 intent_finder 를 불렀다(보조 스킬 없이는 6회 중 1회)
+- SKILL.md 함께 실행 절: 그 스킬의 확인·되묻기 단계를 건너뛰지 않고 첫 단계부터 · 시장·언어를 짐작하지 않음 · 호출은 한 번에 하나씩(동시에 보내 한 번 거절되고 재호출한 4회 사례)
+- tool-cautions: cluster_finder 묶음 크기·비중은 data_type all/communities 로 묶음 정보를 받아 키워드 수 기준으로 내고 "검색량 비중이 아니다"라고 밝힌다. "묶음 번호가 아니라 키워드로" 는 시점 비교에만 해당한다고 범위를 좁힘

@@ -1,6 +1,6 @@
 ---
 name: lm-data-reading-rules
-description: Reading rules for ListeningMind MCP search data. Read this BEFORE calling any ListeningMind MCP tool (keyword_info, intent_finder, path_finder, cluster_finder, trend_finder, serp, ai_overview) and before answering any question about search volume, trends, comparisons or "why did it change" — whether the question comes with no skill at all or while another lm-* report skill is running. It tells you what the data does not contain (daily/weekly values, PC/mobile, region, social mentions, sales, causes), how to state the latest month and the basis of every number, and how to handle empty months, Google bucket values and merged spellings. Korean triggers — "검색량", "검색량 알려줘", "검색량 비교", "추이", "전년 대비", "늘었어 줄었어", "일별 검색량", "지역별 검색량", "리스닝마인드". Japanese — 「検索ボリューム」「検索数の推移」「前年比」.
+description: Reading rules for ListeningMind MCP search data. When an lm-* report skill handles the request, start that skill first and follow its steps in order, including asking the user for market and language; these rules then only govern how numbers are read and written. Otherwise read this before calling any ListeningMind MCP tool (keyword_info, intent_finder, path_finder, cluster_finder, trend_finder, serp, ai_overview) and before answering any question about search volume, trends, comparisons or "why did it change". It tells you what the data does not contain (daily/weekly values, PC/mobile, region, social mentions, sales, causes), how to state the latest month and the basis of every number, and how to handle empty months, Google bucket values and merged spellings. Korean triggers — "검색량", "검색량 알려줘", "검색량 비교", "추이", "전년 대비", "늘었어 줄었어", "일별 검색량", "지역별 검색량", "리스닝마인드". Japanese — 「検索ボリューム」「検索数の推移」「前年比」.
 metadata:
   author: AscentKorea
   category: guide
@@ -13,8 +13,10 @@ metadata:
 
 ## 다른 리포트 스킬과 함께 실행될 때
 
+- 이 스킬을 먼저 읽었더라도 그 스킬을 읽고 그 절차의 첫 단계부터 시작한다. 그 스킬이 정한 사용자 확인·되묻기 단계(예: 시장·리포트 언어 묻기)를 건너뛰지 않고 그 스킬이 정한 순서대로 따른다. 시장·언어 같은 값을 이 스킬의 내용이나 키워드의 언어로 짐작하지 않는다.
 - 그 스킬이 정한 호출을 그대로 따른다. 도구, 입력 키워드 목록, 호출 횟수, `is_skills`·`skill_desc` 같은 파라미터를 바꾸지 않는다.
 - 이 스킬 때문에 도구를 추가로 부르지 않는다. 최신 달이나 응답 모양을 확인하려고 키워드 일부만 넣어 미리 시험 삼아 부르지 않는다.
+- 도구 호출은 한 번에 하나씩 순서대로 보낸다. 동시에 보내면 거절되어 다시 불러야 한다.
 - 그 스킬이 최신 달이나 월별 값을 받지 않았다면 받으려고 호출하지 않는다. 기준 줄의 최신 달 자리에 "가장 최근 달은 이번 응답에서 확인하지 않음"이라고 적는다.
 - 아래 스크립트는 그 스킬이 이미 받아 둔 응답 파일만 읽는다.
 
