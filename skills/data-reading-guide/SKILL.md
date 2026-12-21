@@ -81,6 +81,16 @@ If a required input is missing or the request is outside what this data covers, 
 - ai_overview: the Google AI Overview from the same stored copy as serp. Queries without an AI Overview are skipped while filling, and `aio_count` is capped at `limit`. `volume` is keyword_info's `volume_avg`.
 - Common: path_finder · cluster_finder · trend_finder · serp do not measure search volume (ai_overview's `volume` is copied from keyword_info). Do not restate their results as "number of searchers · search share · customer share". US path_finder · cluster_finder 6m · 9m · 12m are empty results marked as success.
 
+### Wording to avoid in the answer
+
+These apply to every sentence of the answer, including the closing offer of a next step.
+
+- Do not write "함께 검색되는 키워드" · "함께 검색하는 말" (searched together) for intent_finder, path_finder or cluster_finder results. Write "입력어가 들어간 검색어" (queries containing the input) for intent_finder, and "구글이 함께 제안하는 검색어" (queries Google suggests together) for paths and clusters.
+- Do not write a path as people's behaviour ("사람들이 A 를 찾다가 B 로 넘어간다"). Write it as a link between suggested queries ("A 에서 B 로 제안이 이어진다").
+- Do not call the top-scored issue "가장 큰 이슈" · "가장 관심이 큰" · "단연 중심". Write "점수 순서로 첫 번째". Do not divide, add or average issue scores. The recorded date is the day the query was first caught as rising, not the day the event happened — do not write "발생일".
+- Do not infer demand from a count of keywords. A group or list with many keywords does not mean "수요가 크다" · "많이 찾는다"; say so only from search volume you actually fetched.
+- Do not write that an AI Overview or search result "노출됩니다" in the present tense without the collection date.
+
 ### Situational reference documents (read only when they apply)
 
 | Situation | Document |
