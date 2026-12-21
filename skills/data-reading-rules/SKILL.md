@@ -50,7 +50,7 @@ metadata:
 - trend_finder: 이슈는 구글 자동완성에 새로 급상승으로 나타난 검색어이고, 요약은 그 검색 결과를 AI 가 줄인 것이다. 이슈 점수는 0~100 이고 검색량이 들어가지 않으며, 같은 날짜 안의 순서로만 쓴다("2.2배 화제" 같은 비율은 뜻이 없다). 같은 검색어는 약 한 달 안에 다시 기록되지 않는다.
 - serp: 실시간이 아니라 키워드별 최신 저장본 한 건(구글, 모바일, 나라 단위)이다. 키워드마다 `collected_at` 이 다르고 1년 넘은 저장본도 있다.
 - ai_overview: serp 와 같은 저장본의 구글 AI 개요다. AI 개요가 없는 검색어는 건너뛰고 채우며, `aio_count` 는 `limit` 에서 막힌다. `volume` 은 keyword_info 의 `volume_avg` 다.
-- 공통: path_finder·cluster_finder·trend_finder·serp·ai_overview 는 검색량을 재지 않는다. 그 결과를 "검색한 사람 수·검색 비중·고객 비중"으로 바꿔 말하지 않는다. 미국의 path_finder·cluster_finder 6m·9m·12m 은 성공으로 표시된 빈 결과다.
+- 공통: path_finder·cluster_finder·trend_finder·serp 는 검색량을 재지 않는다(ai_overview 의 `volume` 은 keyword_info 값을 옮긴 것이다). 그 결과를 "검색한 사람 수·검색 비중·고객 비중"으로 바꿔 말하지 않는다. 미국의 path_finder·cluster_finder 6m·9m·12m 은 성공으로 표시된 빈 결과다.
 
 ## 답 끝에 붙이는 기준 줄 (숫자를 낸 답에만)
 
