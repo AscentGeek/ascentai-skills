@@ -1,54 +1,54 @@
-# serp — 데이터가 만들어지는 방식
+# serp — how the data is made
 
-한 줄 정의: 리스닝마인드가 미리 수집해 둔 구글 **모바일** 검색 결과 화면 가운데, 그 키워드의 가장 최근 저장본 한 건이다. 지금 이 순간의 검색 결과가 아니다.
+One-line definition: the most recent stored copy of a keyword's Google **mobile** search results page, from those ListeningMind collected in advance. It is not the search result at this moment.
 
-## 어디서 오는가
+## Where it comes from
 
-- 구글만이다. 네이버 검색 결과는 없다.
-- 모바일 화면만이다. 위치는 도시가 아니라 나라 단위다.
-- 실시간으로 검색하지 않는다. 저장해 둔 것을 돌려준다.
+- Google only. No Naver search results.
+- Mobile pages only. The location is country level, not city.
+- It does not search in real time. It returns what was stored.
 
-## 어떻게 만들어지는가
+## How it is made
 
-- 모든 키워드를 정해진 주기로 다시 수집하지 않는다. 수집 여력 안에서 우선순위가 높은 키워드부터 다시 수집하므로 키워드마다 수집일이 다르다.
-- 한국 키워드는 대개 몇 주 안의 저장본이지만, 미국·일본과 검색량이 작은 키워드는 1년이 넘은 저장본이 오기도 한다(일본 작은 키워드에서는 대부분 그랬다).
-- 오래된 저장본을 걸러 내는 동작은 없다.
+- Not every keyword is recollected on a fixed cycle. Within the collection capacity, high-priority keywords are recollected first, so the collection date differs by keyword.
+- Korean keywords usually have stored copies from within a few weeks, but the US · Japan and keywords with small search volume sometimes return copies more than a year old (for small Japanese keywords this was the case most of the time).
+- There is no step that filters out old stored copies.
 
-## 언제 바뀌는가
+## When it changes
 
-- 그 키워드가 다시 수집될 때만 바뀐다. 그 사이에 다시 불러도 같은 저장본(같은 `collected_at`)이 온다.
-- 과거 시점을 고르는 입력이 없다. 늘 최신 저장본 한 건이다.
+- It changes only when that keyword is recollected. Calling again in between returns the same stored copy (the same `collected_at`).
+- There is no input to choose a past point. It is always the single latest stored copy.
 
-## 응답 필드의 뜻
+## Meaning of response fields
 
-| 필드 | 뜻 |
+| Field | Meaning |
 |---|---|
-| `collected_at` | 그 저장본을 수집한 시각. 결과를 말할 때 붙이는 날짜다. `request_at`(도구를 부른 시각)이 아니다 |
-| `type` | 화면 블록의 종류(일반 검색 결과, AI 개요, 관련 질문, 관련 검색어, 이미지 등) |
-| `sequence` | 화면 전체에서 그 블록이 몇 번째인지 |
-| `position` | 일반 검색 결과끼리만 센 순위 |
-| `num` (입력) | 응답을 바꾸지 않는다. 저장본이 그대로 온다. "결과 20개"는 일반 검색 결과 수가 아니다 |
+| `collected_at` | the time the stored copy was collected. This is the date to attach when you talk about the results. Not `request_at` (the time the tool was called) |
+| `type` | the kind of page block (organic results, AI Overview, related questions, related searches, images, etc.) |
+| `sequence` | the block's position on the whole page |
+| `position` | rank counted among organic results only |
+| `num` (input) | does not change the response. The stored copy comes back as is. "20 results" is not the number of organic results |
 
-기기·지역·언어를 적은 필드는 응답 본문에 없다(기기는 요청 정보에 mobile 로만 보인다).
+No field in the response body states device, region or language (the device shows only as mobile in the request details).
 
-## 값이 없거나 빠지는 까닭
+## Why values are missing or left out
 
-- 저장본이 없는 키워드: 성공 응답에 `data` 가 비고 `collected_at` 키 자체가 없다.
-- 특정 블록(예: AI 개요)이 없다: 수집한 그 한 번의 화면에 없었다는 뜻이다. 지금도 없다는 뜻이 아니다.
+- Keyword with no stored copy: a success response with empty `data` and no `collected_at` key at all.
+- A particular block (e.g. AI Overview) is missing: it was not on the page that one time it was collected. It does not mean it is missing now.
 
-## 이렇게 풀이하면 틀린다 → 이렇게 말한다
+## Reading it this way is wrong → say this instead
 
-| 틀린 풀이 | 이렇게 말한다 |
+| Wrong reading | Say instead |
 |---|---|
-| "지금 구글에서 3위다" | "`collected_at`(날짜) 저장본에서 일반 결과 3위였다" |
-| `sequence` 3 → "검색 순위 3위" | "화면에서 세 번째 블록이다. 순위는 `position`" |
-| "순위가 올랐다 / 밀려났다" | "이 도구는 저장본 한 건이라 변화를 말할 수 없다" |
-| "PC 화면에서도 이렇다 / 서울에서 보면" | "구글 모바일, 나라 단위 화면 기준이다" |
-| 여러 키워드 결과를 같은 날 화면으로 묶어 말한다 | "키워드마다 수집일이 다르다(각 `collected_at` 을 적는다)" |
-| "네이버 검색 결과도 이렇다" | "구글 검색 결과만 있다" |
+| "it ranks 3rd on Google now" | "it was 3rd among organic results in the stored copy of `collected_at` (date)" |
+| `sequence` 3 → "search rank 3" | "it is the third block on the page. Rank is `position`" |
+| "the rank went up / was pushed down" | "this tool is a single stored copy, so it cannot tell change" |
+| "it is like this on PC too / seen from Seoul" | "based on the Google mobile, country-level page" |
+| describing several keywords' results as one day's pages | "collection dates differ by keyword (write each `collected_at`)" |
+| "Naver search results are like this too" | "there are Google search results only" |
 
-## 확인되지 않은 것
+## Not confirmed
 
-- 수집할 때 로그인·개인화 상태.
-- 나라별·키워드별 수집일 분포의 전체 모습(본 것은 일부 표본이다).
-- 저장본의 AI 개요가 오류 문구로 저장된 경우 어떻게 오는지.
+- The login · personalization state at collection.
+- The overall distribution of collection dates by country and keyword (what was seen is a partial sample).
+- How an AI Overview stored as an error message comes back.

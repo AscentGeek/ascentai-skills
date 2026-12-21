@@ -1,54 +1,54 @@
-# intent_finder — 데이터가 만들어지는 방식
+# intent_finder — how the data is made
 
-한 줄 정의: 리스닝마인드가 모아 둔 키워드 가운데 **입력한 말이 글자로 들어 있는** 검색어를, 검색량 기준으로 정렬해 이름만 돌려주는 목록이다. 사람들이 함께 검색한 말의 목록이 아니다.
+One-line definition: a list that returns, by name only, the queries among the keywords ListeningMind has collected **that contain the input text**, sorted by search volume. It is not a list of words people searched together.
 
-## 어디서 오는가
+## Where it comes from
 
-- 키워드 풀은 구글 검색 결과 화면의 "함께 검색한 항목"·"관련 검색어"를 따라 넓혀 가며 모은 검색어다. 여기에 검색량(구글, 한국은 네이버도)을 붙이고, 유효한 구글 검색 결과가 있는 것만 조회 대상으로 둔다.
-- 검색 세션이나 사용자 행동 기록은 쓰지 않는다.
+- The keyword pool is queries collected by following "People also search for" · "Related searches" on Google search results pages. Search volume (Google, and Naver in Korea) is attached, and only those with valid Google search results are kept for lookup.
+- Search sessions and user behaviour records are not used.
 
-## 어떻게 만들어지는가
+## How it is made
 
-- 입력어를 띄어쓰기로 나눠 **조각이 모두 들어 있는** 키워드를 찾는다. 순서는 따지지 않는다("비건 화장품" → "화장품 비건 뜻", "비건 인증 화장품").
-- 붙여 쓴 시드의 결과는 띄어 쓴 시드 결과의 일부다. "전기자전거"는 "전기자전거"가 이어진 말만, "전기 자전거"는 두 낱말이 떨어진 말("전기 세발 자전거")까지 잡는다. 넓게 받으려면 띄어 쓴다.
-- 영어 대문자는 소문자로 바뀌어 조회된다.
-- 검색량 임계값(`volume_threshold`, 기본 100)은 `volume_avg`(최근 3개월 월평균, 한국은 구글+네이버 합)에 걸린다. 12개월 합이 커도 3개월 평균이 임계값보다 작으면 빠진다.
-- 정렬 기본은 `volume_avg` 내림차순, 개수 기본 100(최대 10,000). 시드를 여러 개 주면 한 목록으로 합쳐 오고 개수 제한은 합친 뒤에 건다.
+- The input is split on spaces, and keywords that **contain all the pieces** are found. Order does not matter ("비건 화장품" → "화장품 비건 뜻", "비건 인증 화장품").
+- The results for a seed written as one word are part of the results for the same seed written with a space. "전기자전거" catches only words where "전기자전거" runs together; "전기 자전거" also catches words where the two are apart ("전기 세발 자전거"). To get a wider list, write it with a space.
+- Uppercase English is looked up as lowercase.
+- The search volume threshold (`volume_threshold`, default 100) applies to `volume_avg` (monthly average of the last 3 months, in Korea Google + Naver). A keyword with a large 12-month total is still left out if its 3-month average is below the threshold.
+- Default sort is `volume_avg` descending, default count 100 (max 10,000). Several seeds come back merged into one list, and the count limit applies after merging.
 
-## 언제 바뀌는가
+## When it changes
 
-- 키워드 목록과 검색량은 keyword_info 와 같은 바탕에서 갱신된다. 검색량은 월 단위로 바뀐다.
-- 대표 표기가 바뀌면 어제 보이던 표기가 오늘은 다른 표기로 나올 수 있다.
+- The keyword list and search volume are updated on the same basis as keyword_info. Search volume changes monthly.
+- If the representative spelling changes, a spelling seen yesterday can appear as a different spelling today.
 
-## 응답 필드의 뜻
+## Meaning of response fields
 
-- `data`: 키워드 문자열 배열. 검색량·순위 값은 없다. 순서만 정렬 기준을 따른다.
-- 검색량이 같은 키워드끼리의 순서는 호출마다 달라질 수 있다.
-- `sort: volume_trend` 로 받은 맨 위쪽은 "많이 오른 키워드"가 아니라 3개월 전 값이 0 이어서 trend 자리에 검색량 숫자가 들어간 키워드인 경우가 많다(`data-origin-keyword_info.md` 의 volume_trend 참고).
+- `data`: an array of keyword strings. No search volume or rank values. Only the order follows the sort key.
+- The order among keywords with the same search volume can change from call to call.
+- The top of a list fetched with `sort: volume_trend` is often not "keywords that rose most" but keywords whose value 3 months earlier was 0, so the search volume number went into the trend slot (see volume_trend in `data-origin-keyword_info.md`).
 
-## 값이 없거나 빠지는 까닭
+## Why values are missing or left out
 
-목록에 없다고 검색되지 않는 말이 아니다.
+Not being on the list does not mean nobody searches it.
 
-- 3개월 평균 검색량이 임계값보다 작다.
-- 개수 제한(`limit`)에서 잘렸다.
-- 시드의 글자가 들어 있지 않다(별칭, 줄임말, 영문 표기, 경쟁 브랜드는 관련이 깊어도 안 나온다).
-- 아직 수집되지 않았거나 유효한 검색 결과가 없어 조회 대상이 아니다.
-- 다른 대표 표기 아래로 묶였다.
-- 형식 기준(지나치게 긴 검색어 등)이나 제외 목록으로 빠졌다.
+- Its 3-month average search volume is below the threshold.
+- It was cut by the count limit (`limit`).
+- It does not contain the seed text (aliases, abbreviations, English spellings and competitor brands do not appear however closely related).
+- It has not been collected yet, or has no valid search results, so it is not available for lookup.
+- It was grouped under another representative spelling.
+- It was dropped by format rules (overly long queries, etc.) or an exclusion list.
 
-## 이렇게 풀이하면 틀린다 → 이렇게 말한다
+## Reading it this way is wrong → say this instead
 
-| 틀린 풀이 | 이렇게 말한다 |
+| Wrong reading | Say instead |
 |---|---|
-| "이 키워드와 함께 검색하는 말" | "이 말이 글자로 들어간 검색어" |
-| "목록 순서 = 이 분야 인기 순위" | "시드 글자가 든 검색어 안에서 최근 3개월 검색량이 큰 순서(기본 정렬일 때)" |
-| "1위와 2위 차이가 크다" | "이 도구에는 검색량이 없어 차이는 keyword_info 로 확인해야 한다" |
-| "연관 키워드가 N개다 = 관심의 폭" | "임계값·개수 제한에서 정해진 개수다" |
-| "목록에 없으니 아무도 검색하지 않는다" | "임계값 아래이거나 시드 글자가 없어 이 조회에 걸리지 않았다" |
-| "결과가 모두 관련 있는 말이다" | "글자만 맞으면 나오므로 뜻이 무관한 말이 섞일 수 있다" |
+| "words searched together with this keyword" | "queries that contain this text" |
+| "list order = popularity ranking in this field" | "order by last-3-months search volume among queries containing the seed text (with the default sort)" |
+| "the gap between #1 and #2 is large" | "this tool has no search volume, so check the gap with keyword_info" |
+| "N related keywords = breadth of interest" | "a count set by the threshold and the count limit" |
+| "not on the list, so nobody searches it" | "below the threshold or without the seed text, so not caught by this lookup" |
+| "all results are related words" | "anything that matches the text appears, so unrelated words can be mixed in" |
 
-## 확인되지 않은 것
+## Not confirmed
 
-- 시드 조각이 들어 있지 않은 키워드가 드물게 나오는 까닭(예: "lg 제습기" 결과에 "lg 공기청정기").
-- 제외 목록에 무엇이 어떤 기준으로 들어가는지.
+- Why keywords without the seed pieces occasionally appear (e.g. "lg 공기청정기" in the results for "lg 제습기").
+- What goes into the exclusion list and on what basis.

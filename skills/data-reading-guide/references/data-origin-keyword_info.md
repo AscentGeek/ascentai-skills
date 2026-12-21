@@ -1,81 +1,81 @@
-# keyword_info — 데이터가 만들어지는 방식
+# keyword_info — how the data is made
 
-한 줄 정의: 구글 광고 키워드 플래너가 주는 월별 검색량(한국은 네이버 검색광고 키워드 도구의 월별 검색량도 함께)에, 구글 광고 지표·검색 결과로 추정한 의도·성별·연령 비율을 붙인 키워드별 기록이다. 검색 로그를 직접 센 값이 아니다.
+One-line definition: a per-keyword record built from the monthly search volume the Google Ads Keyword Planner gives (in Korea, also the monthly search volume from the Naver search ads keyword tool), with Google ad metrics, intent estimated from search results, and gender · age ratios attached. It is not a count taken directly from search logs.
 
-## 어디서 오는가
+## Where it comes from
 
-- 구글 값(`gg`, `gg_*`, 일본·미국의 `total`): 구글 광고 키워드 플래너의 월별 검색량. 광고 계획용 추정치라 정해진 구간 값으로만 온다.
-- 네이버 값(`nv`, `nv_*`, 한국만): 네이버 검색광고의 키워드 도구가 주는 월별 검색량. PC 와 모바일을 더한 한 숫자로 저장한다.
-- 광고 지표(`competition`, `competition_index`, `cpc`, `low_bid_micros`, `high_bid_micros`): 한국도 포함해 모두 구글 광고 키워드 플래너 값이다. 네이버 광고 지표는 쓰지 않는다.
-- 의도(`intents`)와 `features`: 그 키워드의 구글 모바일 검색 결과 화면(가장 최근에 수집한 한 건)에서 판정한 값이다.
-- 성별·연령(`demography`, 한국만): 네이버 검색광고가 주는 성별·연령별 검색 수에서 만든 비율이다(`gender-age.md` 참고).
+- Google values (`gg`, `gg_*`, and `total` in Japan · the US): monthly search volume from the Google Ads Keyword Planner. They are estimates for ad planning, so they come only as fixed bucket values.
+- Naver values (`nv`, `nv_*`, Korea only): monthly search volume from the Naver search ads keyword tool. Stored as one number, PC plus mobile.
+- Ad metrics (`competition`, `competition_index`, `cpc`, `low_bid_micros`, `high_bid_micros`): all Google Ads Keyword Planner values, Korea included. Naver ad metrics are not used.
+- Intent (`intents`) and `features`: judged from that keyword's Google mobile search results page (the one most recently collected).
+- Gender · age (`demography`, Korea only): ratios made from the per-gender · per-age search counts Naver search ads provides (see `gender-age.md`).
 
-## 어떻게 만들어지는가
+## How it is made
 
-- 월별 값은 지난달부터 거슬러 48개월이다. 한국은 `total = gg + nv` 의 단순 합이고(한쪽 키가 없으면 그쪽을 0 으로 더한다), 그 달 네이버 값을 수집하지 못했으면(`nv_code: 1`) `total` 이 오지 않는다.
-- `volume_avg`: 최근 3개월 `total` 의 월평균. 값이 있는 달만 평균하고 소수점은 버린다. 12개월 평균이 아니다.
-- `volume_total`: 최근 12개월 `total` 의 합.
-- `volume_trend`: 최근 월을 3개월 전 달과 견준 증감 **비율**. `(최근 월 − 3개월 전) ÷ 3개월 전`, 소수 둘째 자리에서 버림. 0.2 는 +20%, 4.12 는 +412%, −0.5 는 −50% 다.
-  - 3개월 전 값이 0 이면 비율을 낼 수 없어 **최근 월 검색량이 그대로** 들어간다. 191.0 은 "+19,100%"가 아니라 "최근 월 191회, 3개월 전 0회"다.
-  - `gg_volume_trend`, `nv_volume_trend` 도 같은 식이다. 그 매체의 3개월 전 값이 0 이면 그 매체의 최근 월 값이 그대로 들어간다. `nv_volume_trend` 가 −1 이면 네이버 최근 월이 0 이다.
-- 구글은 철자·띄어쓰기만 다른 표기 여러 개를 같은 검색어로 묶어 같은 값을 준다. 그래서 묶인 표기들은 구글 48개월 값·CPC·경쟁도가 똑같다.
-- 응답은 요청한 표기가 아니라 대표 표기로 올 수 있다("국민 은행"을 요청해도 "국민은행" 행이 온다). 값은 더하지 않고 대표 행의 값 그대로다.
+- Monthly values run 48 months back from last month. In Korea `total = gg + nv` as a plain sum (if one key is missing, that side is added as 0), and if that month's Naver value could not be collected (`nv_code: 1`) no `total` comes.
+- `volume_avg`: monthly average of `total` over the last 3 months. Only months with a value are averaged, and decimals are truncated. Not a 12-month average.
+- `volume_total`: sum of `total` over the last 12 months.
+- `volume_trend`: the change **ratio** of the latest month against the month 3 months earlier. `(latest month − 3 months earlier) ÷ 3 months earlier`, truncated at the second decimal. 0.2 is +20%, 4.12 is +412%, −0.5 is −50%.
+  - If the value 3 months earlier is 0, no ratio can be made, so the **latest month's search volume goes in as is**. 191.0 is not "+19,100%" but "191 in the latest month, 0 three months earlier".
+  - `gg_volume_trend` and `nv_volume_trend` use the same formula. If that medium's value 3 months earlier is 0, that medium's latest-month value goes in as is. `nv_volume_trend` of −1 means Naver's latest month is 0.
+- Google groups several spellings that differ only in spelling or spacing as the same query and gives them the same value. So grouped spellings have identical Google 48-month values, CPC and competition.
+- The response can come under the representative spelling rather than the requested one (request "국민 은행" and the "국민은행" row comes). Values are not added; they are the representative row's values as is.
 
-## 언제 바뀌는가
+## When it changes
 
-- 구글의 새 달은 매월 중순 무렵 들어오고 날짜는 달마다 다르다.
-- 네이버의 새 달은 한 달에 걸쳐 키워드마다 차례로 들어온다. 검색량이 작은 키워드일수록 늦게 들어오거나 그 달에는 들어오지 않을 수 있다.
-- 그래서 "지난달 값이 아직 없다"는 반영 전일 수 있다. 언제 들어올지 날짜를 단정하지 않는다.
-- 과거 달 값도 바뀔 수 있다. 구글이 48개월을 다시 주거나 표기 묶음을 바꾸면 한 키워드의 과거 값이 한꺼번에 바뀐다. 다른 날 받은 결과끼리 과거 달을 견주면 맞지 않을 수 있다.
+- Google's new month comes in around the middle of each month, on a date that differs month to month.
+- Naver's new month comes in keyword by keyword over the course of the month. The smaller a keyword's search volume, the later it may come in, or it may not come in that month at all.
+- So "last month's value is not there yet" can mean not yet reflected. Do not state a date when it will come in.
+- Past months' values can change too. If Google gives the 48 months again or changes its spelling groups, a keyword's past values change all at once. Comparing past months between results fetched on different days may not match.
 
-## 응답 필드의 뜻
+## Meaning of response fields
 
-| 필드 | 뜻 |
+| Field | Meaning |
 |---|---|
-| `monthly_volume[].gg` / `nv` / `total` | 그 달 구글 / 네이버(한국만) / 합계 검색량. 일본·미국은 `total` 만 온다 |
-| `nv_code: 1` | 그 달 네이버 검색량을 수집하지 못했다. 그 달에는 `nv` 와 `total` 이 없다 |
-| `volume_avg` | 최근 3개월 월평균(한국은 구글+네이버 합) |
-| `volume_total` | 최근 12개월 합 |
-| `volume_trend` | 3개월 전 대비 증감 비율. 3개월 전이 0 이면 최근 월 검색량 |
-| `competition` / `competition_index` | 구글 검색 광고 입찰 경쟁(LOW·MEDIUM·HIGH / 0~100). 검색 결과 노출 경쟁(SEO 난이도)이 아니다 |
-| `cpc` | 구글 검색 광고의 평균 클릭당 비용 |
-| `low_bid_micros` / `high_bid_micros` | 구글 페이지 상단 입찰가 하한·상한. 100만으로 나눠 읽는다(337,329 → 0.34) |
-| `intents.i/n/c/t` | 검색 결과 화면으로 추정한 의도(정보·탐색·비교·거래). 최대 2개, `c` 와 `t` 는 함께 붙지 않는다. 다른 조건이 없으면 `i` 가 붙는다 |
-| `features` | 가장 최근 수집한 구글 모바일 검색 결과에 어떤 영역이 나왔는지 |
-| `candidate_keywords`, `rep_info` | 대표 표기 묶음 정보. 일부 행에만 온다 |
+| `monthly_volume[].gg` / `nv` / `total` | that month's Google / Naver (Korea only) / total search volume. Japan · the US get only `total` |
+| `nv_code: 1` | that month's Naver search volume could not be collected. That month has no `nv` and no `total` |
+| `volume_avg` | monthly average of the last 3 months (in Korea Google + Naver) |
+| `volume_total` | total of the last 12 months |
+| `volume_trend` | change ratio against 3 months earlier. If 3 months earlier is 0, the latest month's search volume |
+| `competition` / `competition_index` | Google search ad bidding competition (LOW · MEDIUM · HIGH / 0–100). Not competition for search result placement (SEO difficulty) |
+| `cpc` | average cost per click of Google search ads |
+| `low_bid_micros` / `high_bid_micros` | low · high Google top-of-page bids. Divide by 1,000,000 to read (337,329 → 0.34) |
+| `intents.i/n/c/t` | intent estimated from the search results page (informational · navigational · commercial · transactional). At most 2; `c` and `t` never come together. If no other condition applies, `i` is set |
+| `features` | which areas appeared on the most recently collected Google mobile search results |
+| `candidate_keywords`, `rep_info` | representative-spelling group information. Comes only on some rows |
 
-## 값이 없거나 빠지는 까닭
+## Why values are missing or left out
 
-- 행 자체가 없다: 리스닝마인드가 그 키워드를 갖고 있지 않다. 검색이 0 회라는 뜻이 아니다. 대표 묶음에 없는 띄어쓰기 표기("국 민은행")도 빈 결과다.
-- `gg` 키가 없다: 키워드 플래너가 이 키워드의 검색량을 주지 않는다. 이때 `total` 은 네이버 값이다. 구글 검색 0 회라는 뜻이 아니다.
-- `nv_code: 1`: 그 달 네이버 값을 수집하지 못했다. 0 으로 치지 않고 그 달을 계산에서 뺀다. 그 달의 `gg` 를 합계로 쓰지 않는다.
-- `nv` 가 0: 수집은 했는데 네이버가 그 달 값을 주지 않은 경우가 많다. "검색 0 회"라고 단정하지 않는다.
-- `cpc`, `competition` 키가 없다: 구글이 광고 지표를 주지 않았다. 0 으로 읽지 않는다(`competition_index` 0 은 값이 0 인 것이다).
-- 요청하지 않은 행이 섞여 온다: 구글이 같은 검색어로 묶은 표기 변형이다. 한 키워드만 요청해도 여러 행이 올 수 있다. 구글 값이 같으므로 더하지 않는다.
+- No row at all: ListeningMind does not have that keyword. It does not mean 0 searches. A spacing variant that is not in the representative group ("국 민은행") is also an empty result.
+- No `gg` key: the Keyword Planner does not give search volume for this keyword. Then `total` is the Naver value. It does not mean 0 Google searches.
+- `nv_code: 1`: that month's Naver value could not be collected. Do not count it as 0; leave that month out of calculations. Do not use that month's `gg` as a total.
+- `nv` of 0: often the value was collected but Naver did not give a value for that month. Do not state "0 searches".
+- No `cpc`, `competition` key: Google did not give ad metrics. Do not read it as 0 (`competition_index` 0 means the value is 0).
+- Unrequested rows come mixed in: spelling variants Google grouped as the same query. Even a single requested keyword can bring several rows. Their Google values are the same, so do not add them.
 
-## 이렇게 풀이하면 틀린다 → 이렇게 말한다
+## Reading it this way is wrong → say this instead
 
-| 틀린 풀이 | 이렇게 말한다 |
+| Wrong reading | Say instead |
 |---|---|
-| `volume_trend` 4.12 → "+4% 늘었다" | "3개월 전보다 +412%" |
-| `volume_trend` 0.78 → "0.78배로 줄었다" | "3개월 전보다 +78%" |
-| `volume_trend` 191.0 → "+19,100% 급등" | "3개월 전 0회에서 최근 월 191회" |
-| `volume_avg` → "12개월 월평균" | "최근 3개월 월평균" |
-| "구글 검색 로그로 센 검색 횟수" | "구글 광고 키워드 플래너가 주는 월별 검색량(구간 값)" |
-| 구글 값이 한 칸 달라졌다 → "약 20% 늘었다" | "구간 값 한 칸 차이라 증감으로 보지 않는다" |
-| 표기 변형 행들의 검색량을 더한다 | "같은 검색어로 묶여 같은 값이 온 행이라 하나만 쓴다" |
-| `gg` 없음·`nv` 0 → "검색 0 회" | "구글이 값을 주지 않았다 / 네이버 값이 없다" |
-| `competition` HIGH → "상위 노출이 어렵다" | "구글 검색 광고 입찰 경쟁이 높다" |
-| `intents.i` 1 → "정보 탐색 의도가 확인됐다" | "검색 결과 화면 구성으로 추정하면 정보형이다" |
-| 성별·연령 비율 → "고객의 60%가 여성" | "이 키워드 검색 중 여성 비중이 60%(네이버 정보가 원천)" |
+| `volume_trend` 4.12 → "up 4%" | "+412% against 3 months earlier" |
+| `volume_trend` 0.78 → "fell to 0.78×" | "+78% against 3 months earlier" |
+| `volume_trend` 191.0 → "+19,100% surge" | "from 0 three months earlier to 191 in the latest month" |
+| `volume_avg` → "12-month monthly average" | "monthly average of the last 3 months" |
+| "search counts counted from Google search logs" | "monthly search volume given by the Google Ads Keyword Planner (bucket values)" |
+| a Google value moved one bucket → "up about 20%" | "a one-bucket difference, so not treated as a change" |
+| adding up the search volume of spelling-variant rows | "rows grouped as the same query with the same value, so use one" |
+| no `gg` · `nv` of 0 → "0 searches" | "Google did not give a value / there is no Naver value" |
+| `competition` HIGH → "hard to rank at the top" | "Google search ad bidding competition is high" |
+| `intents.i` 1 → "informational intent confirmed" | "estimated from the search results page layout, it is informational" |
+| gender · age ratio → "60% of customers are women" | "women's share of this keyword's searches is 60% (sourced from Naver information)" |
 
-## 확인되지 않은 것
+## Not confirmed
 
-물으면 "확인되지 않았다"고 답한다.
+If asked, answer "not confirmed".
 
-- 구글 값에 검색 파트너(유튜브 등)의 검색이 들어가는지.
-- 구글 구간 값의 경계가 어떻게 정해지는지(이웃 값의 비가 약 1.22 라는 것까지만 확인).
-- 표기 변형이 한 행으로 합쳐지는 경우와 여러 행으로 펼쳐지는 경우를 가르는 규칙.
-- 가장 최근 달 값이 아직 없을 때 `volume_avg` 등의 기준 달이 실제로 한 달 앞당겨지는지(응답으로 확인하지 못했다).
-- `cpc` 의 통화(공개 문서는 USD 라고 적는다).
-- 새 달이 매달 며칠에 다 들어오는지.
+- Whether Google values include searches from search partners (YouTube, etc.).
+- How the boundaries of Google bucket values are set (only that neighbouring values are about 1.22× apart is confirmed).
+- The rule that decides when spelling variants are merged into one row and when they spread into several rows.
+- Whether, when the latest month's value is not in yet, the reference month of `volume_avg` etc. actually moves one month earlier (not confirmed from responses).
+- The currency of `cpc` (public documentation says USD).
+- On which day each month the new month has fully come in.

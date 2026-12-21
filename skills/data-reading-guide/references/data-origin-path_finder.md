@@ -1,55 +1,55 @@
-# path_finder — 데이터가 만들어지는 방식
+# path_finder — how the data is made
 
-한 줄 정의: 구글 검색 결과 화면에 뜨는 "함께 검색한 항목"·"관련 검색어" 제안을 키워드 사이의 연결로 모은 그림에서, 시드로 들어오고 시드에서 나가는 줄을 알고리즘으로 골라 이은 키워드 나열이다. 사람의 검색 순서를 따라가 기록한 것이 아니다.
+One-line definition: a sequence of keywords made by an algorithm choosing and joining lines that come into and go out of the seed, in a picture where the "People also search for" · "Related searches" suggestions on Google search results pages are collected as links between keywords. It is not a record that followed people's search order.
 
-## 어디서 오는가
+## Where it comes from
 
-- 연결 하나는 "A 의 구글 검색 결과 화면에 B 가 제안으로 나왔다"(A → B)이다. 검색 로그, 세션, 사용자 이동 기록은 쓰지 않는다.
-- 나라(kr, jp, us)마다 구글 검색 결과를 따로 모아 따로 만든다. 네이버 검색 결과는 쓰지 않는다.
-- 키워드마다 검색 결과를 수집한 날이 다르다. 한 결과 안에도 수집 시점이 다른 연결이 섞여 있다.
-- cluster_finder 와 같은 연결 그림을 쓴다.
+- One link is "B appeared as a suggestion on A's Google search results page" (A → B). Search logs, sessions and user movement records are not used.
+- Google search results are collected and the picture is built separately for each country (kr, jp, us). Naver search results are not used.
+- Search results were collected on different days for different keywords. Even within one result, links collected at different times are mixed.
+- It uses the same link picture as cluster_finder.
 
-## 어떻게 만들어지는가
+## How it is made
 
-- 요청이 오면 시드 둘레의 연결로 작은 그림을 만들고, 연결이 강한 줄을 알고리즘으로 골라 경로를 만든다. 같은 입력에는 같은 결과가 온다.
-- 경로 하나는 키워드 3~8개다. 2개짜리는 빼고 8개에서 자른다.
-- 시드는 경로의 처음(시드에서 나가는 쪽)이나 끝(시드로 들어오는 쪽)에만 온다. 가운데에는 오지 않는다.
-- 나가는 쪽과 들어오는 쪽을 따로 뽑아 섞는다. 그 비율은 키워드·시점마다 다르다.
-- `limit` 을 줄이면 큰 결과의 일부가 오지만, 앞에서부터 N개를 자른 것이 아니다.
-- 입력한 표기가 그림에 없으면 다른 표기(붙여 쓴 것, 복수형 등)로 바꿔 조회한다. 바뀌었다는 표시는 응답에 없다("electric bike" → 시드 자리에 "electric bikes"). 실제로 조회된 키워드는 경로의 처음·끝에 공통으로 나오는 키워드로 확인한다.
+- When a request comes, a small picture is made from the links around the seed, and an algorithm chooses strongly connected lines to make paths. The same input gives the same result.
+- One path has 3–8 keywords. 2-keyword paths are dropped and paths are cut at 8.
+- The seed appears only at the start of a path (going out of the seed) or at the end (coming into the seed). It never appears in the middle.
+- The going-out side and the coming-in side are picked separately and mixed. The ratio differs by keyword and time point.
+- Reducing `limit` gives part of the larger result, but not the first N cut from the front.
+- If the input spelling is not in the picture, it is looked up under another spelling (written together, plural, etc.). The response has no sign that it changed ("electric bike" → "electric bikes" in the seed slot). Check the keyword actually looked up by the keyword common to the starts and ends of the paths.
 
-## 언제 바뀌는가
+## When it changes
 
-- 연결 그림은 주기적으로 다시 만들어진다. 응답에는 그림의 기준 날짜가 없다.
-- `time_point` 는 curr(현재)와 3m·6m·9m·12m(약 3·6·9·12개월 전 시점) 가운데 하나다. 날짜를 직접 정할 수 없다.
-- 미국은 curr 와 3m 만 결과가 온다. 미국의 6m·9m·12m 은 오류 없이 성공으로 표시된 빈 결과다. "경로가 없다"로 읽지 않는다.
+- The link picture is rebuilt periodically. The response has no reference date for the picture.
+- `time_point` is one of curr (now) and 3m · 6m · 9m · 12m (points about 3 · 6 · 9 · 12 months earlier). The date cannot be set directly.
+- In the US only curr and 3m return results. US 6m · 9m · 12m are empty results marked as success without an error. Do not read them as "there are no paths".
 
-## 응답 필드의 뜻
+## Meaning of response fields
 
-- `data`: 경로의 배열. 경로 하나는 키워드 이름의 배열이다.
-- 숫자 필드가 없다. 검색량, 이동한 사람 수, 빈도, 수집 날짜 모두 없다.
-- 경로의 왼쪽 → 오른쪽은 "왼쪽 키워드의 검색 결과에 오른쪽 키워드가 제안됨"과 같은 방향이다.
-- 경로의 순서는 검색량 순이 아니다(현재 검색량으로 맞춰 보면 어긋난다). 무엇을 기준으로 한 순서인지는 확인되지 않았다.
+- `data`: an array of paths. One path is an array of keyword names.
+- There are no number fields. No search volume, number of people moving, frequency or collection date.
+- Left → right in a path is the same direction as "the right keyword is suggested on the left keyword's search results".
+- The order of the paths is not by search volume (it does not match when checked against current search volume). What the order is based on is not confirmed.
 
-## 값이 없거나 빠지는 까닭
+## Why values are missing or left out
 
-- 빈 결과: 그 표기가 그림에 없다(오류가 아니라 성공으로 온다). 또는 미국의 6m·9m·12m.
-- 어떤 키워드가 경로에 없다: 아직 수집되지 않았거나, 대표 표기로 합쳐졌거나, 알고리즘이 고른 줄에 들지 않았거나, `limit` 에서 빠졌다. 관심이 없다는 뜻이 아니다.
+- Empty result: that spelling is not in the picture (it comes back as success, not an error). Or US 6m · 9m · 12m.
+- A keyword is not in the paths: not collected yet, merged into a representative spelling, not on the lines the algorithm chose, or dropped by `limit`. It does not mean there is no interest.
 
-## 이렇게 풀이하면 틀린다 → 이렇게 말한다
+## Reading it this way is wrong → say this instead
 
-| 틀린 풀이 | 이렇게 말한다 |
+| Wrong reading | Say instead |
 |---|---|
-| "사람들이 A 다음에 B 를 검색한다" | "구글이 A 의 검색 결과에 B 를 함께 제안한다" |
-| "경로 하나 = 한 사람의 검색 순서" | "제안 연결을 알고리즘이 이어 붙인 줄" |
-| "경로의 30%가 X 를 지난다 = 사람의 30%가 X 로 간다" | "가져온 경로 중 X 가 든 경로의 비율(개수 제한과 정렬에 따라 달라짐)" |
-| "앞에 나온 경로가 가장 많이 지나는 길" | "순서는 이동량이나 검색량 순이 아니다" |
-| "경로가 길다 = 고민이 길다 / 끝 = 이탈" | "경로는 3~8개로 잘린 것이고 끝은 알고리즘이 정한 끝점이다" |
-| "경로 길이(또는 개수)만큼 검색했다" | "경로에는 검색 횟수가 없다" |
-| "curr 와 3m 의 차이 = 행사 효과" | "두 시점의 제안 연결이 이렇게 다르다(까닭은 이 데이터로 말할 수 없다)" |
+| "people search B after A" | "Google suggests B on A's search results" |
+| "one path = one person's search order" | "a line joining suggestion links by an algorithm" |
+| "30% of paths pass X = 30% of people go to X" | "the share of fetched paths that contain X (changes with the count limit and sort)" |
+| "the first path is the most travelled route" | "the order is not by traffic or search volume" |
+| "long path = long deliberation / end = drop-off" | "paths are cut to 3–8 keywords and the end is an endpoint set by the algorithm" |
+| "searched as many times as the path length (or count)" | "paths carry no search counts" |
+| "difference between curr and 3m = event effect" | "the suggestion links at the two points differ like this (the cause cannot be told from this data)" |
 
-## 확인되지 않은 것
+## Not confirmed
 
-- 경로 순서의 실제 기준.
-- 각 시점(curr, 3m …) 결과가 정확히 어느 기간의 데이터로 만들어졌는지. 응답에 기준 날짜가 없다.
-- 입력 표기를 다른 표기로 바꾸는 순서.
+- What the order of the paths is actually based on.
+- Exactly which period of data each point's (curr, 3m …) result was built from. The response has no reference date.
+- The order in which the input spelling is replaced with other spellings.

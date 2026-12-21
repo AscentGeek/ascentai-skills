@@ -1,11 +1,11 @@
-# 캠페인 전후
+# Before and after a campaign
 
-캠페인, 콜라보, 방송 같은 행사 전후의 변화를 물을 때 읽는다.
+Read this when asked about change before and after an event such as a campaign, collaboration or broadcast.
 
-캠페인, 콜라보, 방송 뒤의 변화를 물으면 집행 월, 직전 3개월, 전년 같은 달을 나란히 놓는다. 답은 "관측한 사실 / 해석 / 이 데이터로 판단할 수 없는 것"으로 나눈다.
+When asked about change after a campaign, collaboration or broadcast, put the month it ran, the 3 months before it, and the same month a year earlier side by side. Split the answer into "observed facts / interpretation / what this data cannot tell".
 
-행사 날짜를 받으면 월 단위로 바꾼 표를 먼저 보여 준다. 월별 데이터뿐이므로 "9월 22일 이후의 효과"가 아니라 "런칭 월(9월)"로 쓴다. 해당 월 값이 아직 없으면 판단 유보라고 적는다. 여러 행사가 겹치면 한 행사의 기여도를 나누지 않는다. 답의 첫머리는 "확인된 변화 / 아직 판단할 수 없는 변화 / 보고에 쓸 수 있는 문장" 세 칸으로 한다.
+When you are given event dates, first show a table converted to months. The data is monthly only, so write "launch month (September)" rather than "the effect after September 22". If that month's value is not in yet, write that judgement is on hold ("판단 유보"). If several events overlap, do not split the contribution of a single event. Open the answer with three parts: "confirmed changes / changes that cannot be judged yet / sentences usable in a report".
 
-## 계산 (코드를 실행할 수 있을 때)
+## Calculation (when code can run)
 
-`scripts/compare.py` 에 `--baseline <직전 3개월 YYYY-MM:YYYY-MM> --months <집행 월,그 뒤 달들>` 을 주면 비교 월마다 기준 구간 평균 대비 · 전월 · 전년 같은 달이 구글/네이버/합계 각각 나오고, 과거 연도의 같은 달 ÷ 같은 기준 구간으로 계절성을 볼 수 있다. 비교 월 값이 아직 응답에 없으면 결과에 "판단 유보"가 적힌다. 코드를 실행할 수 없으면 같은 표를 직접 만든다.
+Give `scripts/compare.py` `--baseline <the 3 months before, YYYY-MM:YYYY-MM> --months <the month it ran,the months after>` and, for each comparison month, the change against the baseline average · the previous month · the same month a year earlier comes out for Google / Naver / total each, and seasonality can be seen as the same month of past years ÷ the same baseline period. If a comparison month's value is not in the response yet, the result says "판단 유보" (judgement on hold). If code cannot run, build the same table yourself.

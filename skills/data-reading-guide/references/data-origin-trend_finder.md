@@ -1,73 +1,73 @@
-# trend_finder — 데이터가 만들어지는 방식
+# trend_finder — how the data is made
 
-한 줄 정의: 구글 자동완성에 새로 급상승으로 나타난 검색어를 날마다 골라, 그 검색어의 구글 검색 결과를 AI 가 요약하고 0~100 점수를 매겨 날짜별로 쌓은 이슈 목록이다. 검색량을 잰 데이터가 아니다.
+One-line definition: a list of issues stacked by date, made by picking each day the queries that newly appeared as rising in Google autocomplete, having AI summarize each query's Google search results, and giving it a 0–100 score. It is not data that measures search volume.
 
-## 어디서 오는가
+## Where it comes from
 
-- 이슈 후보: 구글 자동완성이 급상승으로 표시한 검색어. 리스닝마인드가 검색량 변화를 계산해 급상승을 판정한 것이 아니다.
-- 자동완성을 끌어내는 출발 말에는 구글 트렌드의 실시간 인기 검색어 목록도 쓰인다. 구글 트렌드의 관심도 수치는 쓰지 않는다.
-- 요약·핵심 구문·근거 링크: 그 검색어의 구글 모바일 검색 결과.
-- 나라는 kr, jp, us.
+- Issue candidates: queries that Google autocomplete marked as rising. ListeningMind does not judge "rising" by calculating changes in search volume.
+- The starting words used to draw out autocomplete also include Google Trends' real-time trending searches list. Google Trends interest figures are not used.
+- Summary · key phrases · source links: that query's Google mobile search results.
+- Countries: kr, jp, us.
 
-## 어떻게 만들어지는가
+## How it is made
 
-- 이슈 한 건 = 검색어 하나. 같은 사건에서 나온 검색어 여러 개가 각각 이슈로 들어간다.
-- 같은 검색어는 약 한 달 안에 다시 이슈로 기록되지 않는다. 이어지는 이슈도 첫날만 보인다.
-- 검색 결과에 그 나라 글자가 거의 없는 검색어(해외발 이슈 등)와, 요약할 설명문이 없는 검색어는 빠진다.
-- 요약(3문장)과 핵심 구문은 AI 가 그 검색어의 검색 결과를 읽고 쓴다. 왜 급상승했는지를 찾는 단계는 없고, 요약이 검색 결과와 어긋난 사례도 있다.
-- 이슈 점수(`issue_score`): 검색 결과 글의 최신성, 검색어와 요약의 가까움, 검색어가 말로서 완결된 정도, AI 가 평가한 사회·경제·감정 영향 등으로 계산한 0~100 점수다. **검색량은 들어가지 않는다.** 같은 주제의 검색어가 여럿이면 대표 하나만 높게 남고 나머지는 크게 깎인다. 그날 함께 계산된 검색어들에 따라서도 값이 달라진다. 그래서 같은 날짜 안에서 순서를 볼 때만 쓰고, 점수의 비율("2.2배")이나 다른 날·다른 나라의 점수 크기는 뜻이 없다. 대중적으로 큰 화제(연예·게임·스포츠 등)가 오히려 낮게 나올 수 있다.
-- 시드와 이슈를 맞추는 방식: 시드를 띄어쓰기로 나눈 낱말 **하나라도** 이슈 검색어나 핵심 구문의 낱말과 같으면 걸린다. 그래서 검색어에는 시드가 없고 핵심 구문에만 낱말이 있는 이슈가 많다. 붙여 쓴 시드("편의점디저트")는 결과가 0 일 수 있다. 영어 대문자는 소문자로 바뀌어 조회된다. 일본어 시드는 시드와 무관해 보이는 이슈가 많이 섞인 적이 있다.
+- One issue = one query. Several queries arising from the same event each go in as separate issues.
+- The same query is not recorded as an issue again within about a month. A continuing issue shows only on its first day.
+- Queries whose search results contain almost no text in that country's script (issues from abroad, etc.) and queries with no description text to summarize are dropped.
+- The summary (3 sentences) and key phrases are written by AI after reading that query's search results. There is no step that looks for why it rose, and there have been cases where the summary did not match the search results.
+- Issue score (`issue_score`): a 0–100 score calculated from the recency of the search result articles, how close the query is to its summary, how complete the query is as a phrase, the social · economic · emotional impact rated by AI, and so on. **Search volume is not part of it.** When there are several queries on the same topic, only one representative stays high and the rest are cut heavily. Its value also changes with the other queries calculated that day. So use it only to see order within the same date; ratios of scores ("2.2×") and the size of scores from other days or other countries mean nothing. Topics that are big with the general public (entertainment · games · sports, etc.) can actually come out low.
+- How seeds are matched to issues: if **any one** of the words from splitting the seed on spaces is the same as a word of the issue query or of its key phrases, it matches. So many issues have the seed only in their key phrases, not in the query. A seed written as one word ("편의점디저트") can give 0 results. Uppercase English is looked up as lowercase. Japanese seeds have once brought in many issues that looked unrelated to the seed.
 
-## 언제 바뀌는가
+## When it changes
 
-- 하루 여러 번 그날 목록을 다시 쓴다. 오늘 날짜 분은 하루 동안 늘고 점수가 다시 계산될 수 있으니 전날까지를 확정분으로 본다.
-- 조회 기간은 오늘부터 거꾸로 최대 365일이다. 그보다 오래된 이슈는 이 도구로 볼 수 없다.
+- The day's list is rewritten several times a day. Today's entries grow during the day and scores can be recalculated, so treat up to the previous day as final.
+- The query period is at most 365 days back from today. Older issues cannot be seen with this tool.
 
-## 응답 필드의 뜻
+## Meaning of response fields
 
-| 필드 | 뜻 |
+| Field | Meaning |
 |---|---|
-| `keyword` | 급상승으로 잡힌 검색어. 입력한 시드와 다를 수 있다 |
-| `issue_score` | 위의 0~100 점수. 같은 날짜 안의 순서용 |
-| `summary` | AI 가 검색 결과를 3문장으로 줄인 것. 급상승의 원인 설명이 아니다 |
-| `key_phrase` | AI 가 검색 결과에서 뽑은 구문. 검색어와 무관한 말이 들어갈 수 있고 시드 일치에 쓰인다 |
-| `source_links` | 그 검색어의 검색 결과에 나온 주소 전체. 요약에 쓰인 글만이 아니고 오래된 글도 섞인다 |
-| `content_type` | 검색 결과 **첫 항목 하나**의 유형(web·news·video). 결과 전체의 주된 유형이 아니다 |
-| `freshness` | 검색 결과 앞쪽 글의 최신성(0~1). 0 은 "검색 결과 앞쪽에 최근 글이 없다"는 뜻이지 오래된 이슈라는 뜻이 아니다 |
-| `topic` | 대개 검색어의 앞 낱말로 묶은 주제. 비어 오는 경우가 많다 |
-| `category` | "trend" 면 그날 검색어들의 공통 앞머리에서 주제를 얻었다는 표시다. 유행으로 판정했다는 뜻이 아니다 |
-| `index_date` | 그 검색어가 처음 이슈로 잡힌 날(그 나라 날짜). 사건이 일어난 날이 아니다. 비어 올 수 있으니 그때는 `recorded_at` 을 함께 본다 |
-| `recorded_at` | 목록에 기록한 시각. 사건 시각이 아니다. 미국은 `index_date` 와 하루 어긋날 수 있다 |
-| `total` | 조건에 걸린 이슈 전체 수. 시드 낱말 하나만 걸려도 세므로 "관련 이슈 수"가 아니다. 정렬을 바꾸면 달라진 적이 있다 |
+| `keyword` | the query caught as rising. Can differ from the input seed |
+| `issue_score` | the 0–100 score above. For order within the same date |
+| `summary` | AI's 3-sentence condensation of the search results. Not an explanation of why it rose |
+| `key_phrase` | phrases AI pulled from the search results. Words unrelated to the query can be in it, and it is used for seed matching |
+| `source_links` | all URLs that appeared in that query's search results. Not only the articles used in the summary; old articles are mixed in too |
+| `content_type` | the type (web · news · video) of **only the first item** in the search results. Not the dominant type of all results |
+| `freshness` | recency of the articles at the top of the search results (0–1). 0 means "there are no recent articles at the top of the search results", not that the issue is old |
+| `topic` | a topic grouped mostly by the first word of the query. Often comes back empty |
+| `category` | "trend" marks that the topic was taken from the common prefix of that day's queries. It does not mean it was judged a trend |
+| `index_date` | the day the query was first caught as an issue (that country's date). Not the day the event happened. It can come back empty; then look at `recorded_at` too |
+| `recorded_at` | the time it was recorded in the list. Not the time of the event. In the US it can be one day off from `index_date` |
+| `total` | total number of issues matching the conditions. Counts even if only one seed word matches, so it is not "the number of related issues". It has come out different when the sort was changed |
 
-## 값이 없거나 빠지는 까닭
+## Why values are missing or left out
 
-결과가 비거나 적다고 이슈가 없던 것이 아니다.
+Empty or few results do not mean there were no issues.
 
-- 출발 말에 걸리지 않은 급상승 검색어는 수집되지 않는다.
-- 약 한 달 안에 이미 잡힌 검색어는 다시 기록되지 않는다.
-- 검색 결과가 그 나라 글이 아니거나 요약할 설명문이 없으면 빠진다.
-- 점수순으로 받으면 같은 주제의 2등 이하와 최근의 낮은 점수 이슈가 개수 제한(최대 100)에서 잘린다.
-- 붙여 쓴 시드는 낱말이 맞지 않아 0 건일 수 있다.
+- Rising queries not caught by the starting words are not collected.
+- Queries already caught within about a month are not recorded again.
+- If the search results are not in that country's text or there is no description to summarize, the query is dropped.
+- Fetched by score, the second and lower queries of the same topic and recent low-score issues are cut by the count limit (max 100).
+- A seed written as one word can give 0 results because the words do not match.
 
-## 이렇게 풀이하면 틀린다 → 이렇게 말한다
+## Reading it this way is wrong → say this instead
 
-| 틀린 풀이 | 이렇게 말한다 |
+| Wrong reading | Say instead |
 |---|---|
-| "점수가 높으니 검색량이 많다 / 화제가 크다" | "이슈 점수에는 검색량이 들어가지 않는다. 규모는 keyword_info 로 따로 본다" |
-| "A 이슈가 B 보다 2.2배 화제다" | "같은 날짜 안에서 A 가 B 보다 위에 있다(점수 비율은 뜻이 없다)" |
-| "지난달 30점과 이번 달 30점은 같은 크기" | "날짜가 다른 점수끼리는 크기를 견주지 않는다" |
-| "요약이 검색량 급등의 원인이다" | "그 검색어의 검색 결과를 AI 가 줄인 것이다" |
-| "index_date 에 사건이 일어났다" | "그날 처음 급상승 검색어로 잡혔다" |
-| "하루만 나왔으니 하루짜리 이슈 / 건수가 줄었으니 관심이 식었다" | "같은 검색어는 한 달 안에 다시 기록되지 않는다. 날짜별 건수는 새 표현의 수다" |
-| "total 이 크니 이 브랜드 이슈가 많다" | "시드 낱말 하나라도 걸린 이슈 수다" |
-| "이슈 N건 = 사건 N개" | "검색어 N개다" |
-| "content_type 이 news 라서 언론이 다뤘다" | "검색 결과 첫 항목이 뉴스였다" |
-| "구글 트렌드 수치다" | "구글 자동완성의 급상승 검색어와 그 검색 결과로 만든 목록이다" |
+| "high score, so large search volume / big buzz" | "the issue score contains no search volume. Check scale separately with keyword_info" |
+| "issue A has 2.2× the buzz of B" | "within the same date A ranks above B (score ratios mean nothing)" |
+| "30 points last month and 30 points this month are the same size" | "do not compare the size of scores from different dates" |
+| "the summary is the cause of the search surge" | "it is AI's condensation of that query's search results" |
+| "the event happened on index_date" | "it was first caught as a rising query that day" |
+| "shown only one day, so a one-day issue / fewer issues, so interest cooled" | "the same query is not recorded again within a month. Issue counts by date are the number of new expressions" |
+| "total is large, so this brand has many issues" | "the number of issues where any one seed word matched" |
+| "N issues = N events" | "it is N queries" |
+| "content_type is news, so the press covered it" | "the first search result item was news" |
+| "these are Google Trends figures" | "a list made from Google autocomplete's rising queries and their search results" |
 
-## 확인되지 않은 것
+## Not confirmed
 
-- 이슈 점수의 정확한 계산식과 가중치(공개하지 않는다. 지어 쓰지 않는다).
-- 오늘 날짜 점수가 회차마다 실제로 얼마나 바뀌는지.
-- 365일 안에 데이터가 빈 날짜가 있는지, `index_date` 가 비어 오는 까닭.
-- 일본어 시드에 무관한 이슈가 걸리는 방식.
+- The exact formula and weights of the issue score (not published; do not make them up).
+- How much today's scores actually change from run to run.
+- Whether there are dates with no data within 365 days, and why `index_date` comes back empty.
+- How unrelated issues get matched for Japanese seeds.

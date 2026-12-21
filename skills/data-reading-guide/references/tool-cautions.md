@@ -1,30 +1,30 @@
-# 도구별 주의
+# Cautions by tool
 
-intent_finder · path_finder · cluster_finder · trend_finder 결과를 해석할 때 읽는다.
+Read this when interpreting intent_finder · path_finder · cluster_finder · trend_finder results.
 
-intent_finder·path_finder·cluster_finder는 검색량을 주지 않는다. 검색량은 keyword_info 로 따로 받는다.
+intent_finder · path_finder · cluster_finder do not give search volume. Get search volume separately with keyword_info.
 
-## trend_finder 이슈 점수
+## trend_finder issue score
 
-이슈 점수(issue_score)는 0~100 점수이고 검색량이 들어가지 않는다. 최신성, 검색어와 요약의 가까움, AI 가 평가한 영향도 등으로 계산하고, 같은 주제의 검색어가 여럿이면 대표 하나만 높게 남는다. 그래서 같은 날짜(index_date) 안에서 순서를 볼 때만 쓴다. 다른 날짜·다른 키워드·다른 나라의 점수와 크기를 견주지 않고, "몇 배 더 화제"처럼 풀지 않는다. 정확한 계산식과 가중치는 공개하지 않으므로 지어 쓰지 않는다. 규모는 keyword_info 검색량으로 따로 확인한다(`data-origin-trend_finder.md`).
+The issue score (issue_score) is a 0–100 score and contains no search volume. It is calculated from recency, how close the query is to its summary, the impact rated by AI and so on, and when there are several queries on the same topic only one representative stays high. So use it only to see order within the same date (index_date). Do not compare its size with scores from other dates, other keywords or other countries, and do not turn it into "N times more buzz". The exact formula and weights are not published, so do not make them up. Check scale separately with keyword_info search volume (`data-origin-trend_finder.md`).
 
-## path_finder 시점 값
+## path_finder time points
 
-time_point 는 curr(현재)와 3m·6m·9m·12m(조회일 기준 3·6·9·12개월 전 시점) 가운데 하나다. 날짜나 기간을 직접 정할 수 없으므로 행사일에 맞춘 직전·직후 비교는 만들 수 없다. 두 시점 사이에 행사가 끼어 있으면 "그 시점과 지금의 경로가 이렇게 다르다"까지만 말하고, 그 차이가 행사 때문이라고 쓰지 않는다. 각 시점 결과가 어느 기간의 데이터로 만들어졌는지는 적지 않는다(응답에 기준 날짜가 없다).
+time_point is one of curr (now) and 3m · 6m · 9m · 12m (the point 3 · 6 · 9 · 12 months before the query date). A date or period cannot be set directly, so a before/after comparison aligned to an event date cannot be made. If an event falls between two points, say only "the paths at that point and now differ like this", and do not write that the difference is because of the event. Do not state which period of data each point's result was built from (the response has no reference date).
 
-## cluster_finder 묶음의 크기·비중
+## cluster_finder group size · share
 
-묶음(클러스터)의 크기나 비중을 물으면 data_type 을 `all`(또는 `communities`)로 불러 묶음 정보(communities)를 받는다. `rels` 만 받으면 묶음이 없으므로 연결선을 세어 묶음을 임의로 만들지 않는다. 크기는 묶음에 든 키워드 수로 세고, 비중은 전체 키워드 수에 대한 비율로 낸다. 답에 "키워드 수 기준이며 검색량 비중이 아니다"라고 밝힌다. 묶음은 조회할 때마다 계산하므로 같은 조회를 다시 하면 구성과 번호가 달라질 수 있다. 검색량 비중이 필요하면 키워드를 keyword_info 로 조회해 따로 계산한다.
+When asked about the size or share of groups (clusters), call with data_type `all` (or `communities`) to get the group information (communities). With `rels` only there are no groups, so do not make up groups by counting links. Count size as the number of keywords in the group, and give share as a ratio to the total number of keywords. State in the answer "키워드 수 기준이며 검색량 비중이 아니다" (by keyword count, not a share of search volume). Groups are calculated on every query, so the same query made again can give different membership and numbers. If a share of search volume is needed, query the keywords with keyword_info and calculate it separately.
 
-## cluster_finder 시점 값
+## cluster_finder time points
 
-cluster_finder 에 지금 있다는 것만으로 "새로 생긴 관심"이라고 쓰지 않는다. 변화를 말하려면 time_point(curr, 3m, 6m, 9m, 12m)로 과거 시점을 한 번 더 조회해 현재와 비교한다(호출마다 비용이 든다). 시점끼리 비교할 때는 limit·hop 을 같게 두고, 묶음 번호가 아니라 묶음에 든 키워드로 견준다. 묶음 번호가 시점 사이에 같은 묶음을 가리킨다는 근거는 없다(한 시점 안의 묶음 크기·비중은 위 절대로 묶음 정보를 받아 낸다). 지금 결과에만 있는 키워드는 "그 과거 시점 결과에는 없었다"까지만 말하고, 검색량이 늘었다는 말은 keyword_info 월별 값으로 확인한 뒤에 쓴다.
+Do not write "newly emerged interest" just because something is in cluster_finder now. To talk about change, query a past point once more with time_point (curr, 3m, 6m, 9m, 12m) and compare with now (each call costs). When comparing points, keep limit · hop the same, and compare by the keywords in the groups, not by group numbers. There is no basis that a group number points to the same group across points (group size · share within one point is obtained from group information as in the section above). For keywords that are only in the current result, say only "they were not in that past point's result", and say that search volume rose only after checking keyword_info monthly values.
 
-## 확인 상태
+## Status
 
-- intent_finder · path_finder · cluster_finder 응답에 검색량이 없다 — 확인됨
-- trend_finder 이슈 점수는 0~100 이고 검색량이 들어가지 않으며 같은 날짜 안의 순서용이다 — 확인됨
-- trend_finder 이슈 점수의 정확한 계산식·가중치 — 공개하지 않음 (지어 쓰지 않는다)
-- path_finder · cluster_finder 의 time_point 값의 뜻과 날짜 지정 불가 — 확인됨
-- path_finder · cluster_finder 의 각 시점 결과가 어느 기간의 데이터인지 — 확인 필요 (문서마다 다르다)
-- cluster_finder 를 과거 시점으로 조회할 수 있다 — 확인됨
+- intent_finder · path_finder · cluster_finder responses contain no search volume — confirmed
+- the trend_finder issue score is 0–100, contains no search volume, and is for order within the same date — confirmed
+- the exact formula and weights of the trend_finder issue score — not published (do not make them up)
+- the meaning of path_finder · cluster_finder time_point values and that dates cannot be set — confirmed
+- which period of data each path_finder · cluster_finder point's result is built from — needs checking (documents differ)
+- cluster_finder can be queried at a past point — confirmed

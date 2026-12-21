@@ -1,5 +1,5 @@
-# 브랜드 비교
+# Brand comparison
 
-브랜드끼리 검색량을 비교할 때 읽는다.
+Read this when comparing search volume between brands.
 
-브랜드를 비교할 때는 한글, 영문, 현지 문자 표기를 각각 조회하고, 어떤 표기를 한 브랜드로 합쳤는지 표 아래에 적는다.
+When comparing brands, query the Korean, English and local-script spellings separately, and write under the table which spellings you merged into one brand.

@@ -1,48 +1,48 @@
-# cluster_finder — 데이터가 만들어지는 방식
+# cluster_finder — how the data is made
 
-한 줄 정의: 구글 검색 결과 화면의 "함께 검색한 항목"·"관련 검색어" 제안으로 이어진 키워드 연결을 시드 둘레에서 일부 가져와, 조회할 때마다 연결이 촘촘한 덩어리로 나눈 결과다. 함께 검색한 사람들의 집단이 아니다.
+One-line definition: part of the keyword links joined by the "People also search for" · "Related searches" suggestions on Google search results pages, fetched around the seed and divided into densely linked clumps each time it is queried. It is not a group of people who searched together.
 
-## 어디서 오는가
+## Where it comes from
 
-- path_finder 와 같은 연결 그림을 쓴다. 연결 하나는 "A 의 구글 검색 결과 화면에 B 가 제안으로 나왔다"이다. 검색 로그, 세션, 사람 단위 기록은 쓰지 않는다.
-- 나라마다 따로 만든다. 키워드마다 검색 결과를 수집한 날이 다르다.
+- It uses the same link picture as path_finder. One link is "B appeared as a suggestion on A's Google search results page". Search logs, sessions and per-person records are not used.
+- Built separately per country. Search results were collected on different days for different keywords.
 
-## 어떻게 만들어지는가
+## How it is made
 
-- 시드에서 `hop` 단계까지 연결을 따라가며 가져오되 `limit` 개에서 멈춘다. 어떤 연결이 먼저 잡히는지에 정해진 순서가 없어, 기본값(hop 2, limit 500)으로는 시드의 이웃 하나 둘레만 담기는 일도 있다.
-- `hop` 을 바꾸면 같은 것에 더 붙는 것이 아니라 전혀 다른 조각이 올 수 있다.
-- 묶음(communities)은 미리 나눠 둔 것이 아니라 **조회할 때마다** 가져온 연결만으로 계산한다. 같은 입력을 다시 불러도 묶음 구성과 번호가 달라질 수 있다. 연결(rels) 자체는 같은 입력에 같은 것이 온다.
+- Links are followed from the seed up to `hop` steps and fetching stops at `limit`. There is no fixed order for which links are caught first, so with the defaults (hop 2, limit 500) sometimes only the area around one of the seed's neighbours is captured.
+- Changing `hop` does not attach more to the same thing; a completely different piece can come back.
+- Groups (communities) are not divided in advance; they are calculated **on every query** from only the links fetched. Calling the same input again can change group membership and numbers. The links (rels) themselves come back the same for the same input.
 
-## 언제 바뀌는가
+## When it changes
 
-- 연결 그림은 주기적으로 다시 만들어진다. 응답에는 그림의 기준 날짜가 없다.
-- `time_point` 는 curr 와 3m·6m·9m·12m 가운데 하나다. 미국은 curr 와 3m 만 결과가 오고, 미국의 6m·9m·12m 은 성공으로 표시된 빈 결과다.
+- The link picture is rebuilt periodically. The response has no reference date for the picture.
+- `time_point` is one of curr and 3m · 6m · 9m · 12m. In the US only curr and 3m return results, and US 6m · 9m · 12m are empty results marked as success.
 
-## 응답 필드의 뜻
+## Meaning of response fields
 
-- `rels`: [A, B] 쌍의 배열. 방향을 무시하라고(UNDIRECTED) 불러도 쌍의 순서는 저장된 방향, 곧 "A 의 검색 결과에 B 가 제안됨"이다.
-- `communities`: {묶음 번호: [키워드…]}. 번호는 순서대로 붙인 일련번호일 뿐 뜻이 없고, 호출마다 바뀐다.
-- `data_type`: `rels` 면 묶음이 없고, `communities` 면 연결이 없고, `all` 이면 둘 다 온다.
-- 검색량, 묶음 이름, 연결의 세기는 오지 않는다.
-- 묶음 크기 = 그 묶음에 든 키워드 수. 가져온 범위(hop·limit) 안에서 센 것이다.
+- `rels`: an array of [A, B] pairs. Even when called to ignore direction (UNDIRECTED), the order in a pair is the stored direction, i.e. "B is suggested on A's search results".
+- `communities`: {group number: [keywords…]}. The numbers are only serial numbers given in order, carry no meaning, and change from call to call.
+- `data_type`: `rels` has no groups, `communities` has no links, `all` has both.
+- No search volume, group names or link strength come back.
+- Group size = the number of keywords in the group, counted within the fetched range (hop · limit).
 
-## 값이 없거나 빠지는 까닭
+## Why values are missing or left out
 
-- 어떤 키워드가 결과에 없다: `limit` 에서 잘렸거나, 아직 수집되지 않았거나, 다른 대표 표기로 합쳐졌다. "관계가 없다"고 말할 수 없다.
-- 빈 결과: 그 표기가 그림에 없거나, 미국의 6m·9m·12m 이다.
+- A keyword is not in the result: cut by `limit`, not collected yet, or merged into another representative spelling. You cannot say "there is no relation".
+- Empty result: that spelling is not in the picture, or it is US 6m · 9m · 12m.
 
-## 이렇게 풀이하면 틀린다 → 이렇게 말한다
+## Reading it this way is wrong → say this instead
 
-| 틀린 풀이 | 이렇게 말한다 |
+| Wrong reading | Say instead |
 |---|---|
-| "A 와 B 를 함께 검색한다" | "구글이 A 의 검색 결과에 B 를 제안한다" |
-| "같은 묶음 = 같은 의도 / 같은 고객" | "제안 연결이 촘촘한 키워드 뭉치(의도가 여럿이고 동음이의어가 섞일 수 있다)" |
-| "가장 큰 묶음 = 가장 큰 수요" | "키워드 수가 가장 많은 묶음(키워드 수 기준이며 검색량 비중이 아니다)" |
-| "3번 묶음이 12개월 전보다 커졌다" | "번호는 호출마다 바뀌므로 키워드 겹침으로 짝지은 뒤에만 견준다" |
-| "지금 결과에만 있으니 새로 생긴 관심" | "그 과거 시점 결과에는 없었다(제안 변화·재수집 시점·잘린 범위가 섞인 차이)" |
-| limit·hop 이 다른 두 결과의 묶음 수를 견준다 | "가져온 범위가 달라 견줄 수 없다" |
+| "A and B are searched together" | "Google suggests B on A's search results" |
+| "same group = same intent / same customers" | "a clump of keywords with dense suggestion links (several intents and homonyms can be mixed)" |
+| "largest group = largest demand" | "the group with the most keywords (by keyword count, not a share of search volume)" |
+| "group 3 got bigger than 12 months ago" | "numbers change from call to call, so compare only after pairing groups by keyword overlap" |
+| "only in the current result, so newly emerged interest" | "it was not in that past point's result (a difference mixing suggestion changes, recollection timing and the range cut)" |
+| comparing the number of groups between results with different limit · hop | "the fetched ranges differ, so they cannot be compared" |
 
-## 확인되지 않은 것
+## Not confirmed
 
-- `limit` 에 걸릴 때 어떤 연결이 먼저 잡히는지의 규칙.
-- 각 시점 결과가 정확히 어느 기간의 데이터로 만들어졌는지.
+- The rule for which links are caught first when `limit` is hit.
+- Exactly which period of data each point's result was built from.

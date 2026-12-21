@@ -1,55 +1,55 @@
-# ai_overview — 데이터가 만들어지는 방식
+# ai_overview — how the data is made
 
-한 줄 정의: 시드 글자가 들어간 검색어들 가운데, serp 와 같은 구글 모바일 검색 결과 저장본에 구글 AI 개요가 있었던 것을 검색량 큰 순으로 모아 그 AI 개요를 돌려주는 것이다. 다른 AI(ChatGPT 등)의 답은 들어 있지 않다.
+One-line definition: among the queries containing the seed text, it gathers those that had a Google AI Overview in the same Google mobile search results stored copies as serp, in order of search volume, and returns those AI Overviews. Answers from other AIs (ChatGPT, etc.) are not included.
 
-## 어디서 오는가
+## Where it comes from
 
-- serp 와 **같은 저장본**이다. 같은 키워드의 `collected_at` 과 AI 개요 내용이 serp 와 완전히 같다. 그래서 수집일·기기·지역의 한계도 serp 와 같다(`data-origin-serp.md`).
-- 구글 검색 결과 화면의 AI 개요만이다. ChatGPT, Gemini 앱, Perplexity, 구글 AI 모드, 네이버 AI 브리핑은 없다.
+- The **same stored copy** as serp. For the same keyword, `collected_at` and the AI Overview content are exactly the same as in serp. So the limits on collection date, device and region are the same as serp (`data-origin-serp.md`).
+- Only the AI Overview on Google search results pages. No ChatGPT, Gemini app, Perplexity, Google AI Mode or Naver AI Briefing.
 
-## 어떻게 만들어지는가
+## How it is made
 
-- 시드를 intent_finder 와 같은 방식(시드 글자가 들어간 검색어)으로 넓힌다. 검색량 임계값 기본은 10 이다(intent_finder 의 100 과 다르다).
-- 넓힌 검색어를 검색량 큰 순으로 보며, **AI 개요가 있는 것만** `limit` 개까지 담는다. AI 개요가 없는 검색어는 조용히 건너뛴다. 그래서 받은 N개는 "검색량 상위 N개"가 아니다.
+- The seed is expanded the same way as intent_finder (queries containing the seed text). The default search volume threshold is 10 (different from intent_finder's 100).
+- The expanded queries are scanned in order of search volume and **only those with an AI Overview** are taken, up to `limit`. Queries without an AI Overview are skipped silently. So the N received are not "the top N by search volume".
 
-## 언제 바뀌는가
+## When it changes
 
-- serp 저장본이 다시 수집될 때 바뀐다. 한 응답 안에서도 키워드마다 수집일이 다르다.
-- AI 개요는 같은 검색어에도 뜰 때와 안 뜰 때가 있다. 여기 있는 것은 수집한 그 한 번의 것이다.
+- It changes when the serp stored copy is recollected. Even within one response, the collection date differs by keyword.
+- An AI Overview can appear or not for the same query. What is here is from that one collection.
 
-## 응답 필드의 뜻
+## Meaning of response fields
 
-| 필드 | 뜻 |
+| Field | Meaning |
 |---|---|
-| `summary.total_keywords` | 임계값 이상인 확장 검색어 수(AI 개요가 있든 없든). 같은 임계값의 intent_finder 결과 수와 같다 |
-| `summary.aio_count` | AI 개요가 있는 검색어를 검색량 순으로 `limit` 개까지 센 수, 곧 `limit` 과 "AI 개요가 있는 검색어 수" 중 작은 값 |
-| `data[].volume` | keyword_info 의 `volume_avg` 와 같은 값(최근 3개월 월평균, 한국은 구글+네이버 합) |
-| `data[].collected_at` | 그 검색어 저장본의 수집 시각 |
-| `references[]` | AI 개요가 인용한 출처 목록(제목·발췌·출처명·URL). 인용 수 필드는 없어 세어야 하고, 도메인은 URL 에서 뽑는다 |
-| `text_blocks` | AI 개요 본문. 비어 오는 경우가 있다 |
+| `summary.total_keywords` | the number of expanded queries at or above the threshold (with or without an AI Overview). Same as the intent_finder result count at the same threshold |
+| `summary.aio_count` | the number of queries with an AI Overview counted in search volume order up to `limit`, i.e. the smaller of `limit` and "the number of queries with an AI Overview" |
+| `data[].volume` | the same value as keyword_info's `volume_avg` (monthly average of the last 3 months, in Korea Google + Naver) |
+| `data[].collected_at` | the collection time of that query's stored copy |
+| `references[]` | the list of sources the AI Overview cited (title · excerpt · source name · URL). There is no citation count field, so count them; take the domain from the URL |
+| `text_blocks` | the AI Overview body. Sometimes comes back empty |
 
-## 값이 없거나 빠지는 까닭
+## Why values are missing or left out
 
-"AI 개요가 없다"가 "구글이 안 띄운다"인 경우는 그중 하나뿐이다.
+"No AI Overview" means "Google does not show one" in only one of these cases.
 
-- 검색량이 임계값(기본 10)보다 작다. 이때 serp 에는 AI 개요가 있어도 `aio_count` 가 0 이다(`volume_threshold: 0` 으로 부르면 나온다).
-- 넓힌 검색어 수가 0 이다(시드가 조회 대상에 없거나 모두 임계값 아래).
-- 검색량 순위가 `limit` 밖이다.
-- 저장본이 없다.
-- 수집한 그 한 번에 AI 개요가 없었다.
+- The search volume is below the threshold (default 10). Then `aio_count` is 0 even if serp has an AI Overview (calling with `volume_threshold: 0` brings it).
+- The number of expanded queries is 0 (the seed is not available for lookup, or everything is below the threshold).
+- Its search volume rank is beyond `limit`.
+- There is no stored copy.
+- There was no AI Overview that one time it was collected.
 
-## 이렇게 풀이하면 틀린다 → 이렇게 말한다
+## Reading it this way is wrong → say this instead
 
-| 틀린 풀이 | 이렇게 말한다 |
+| Wrong reading | Say instead |
 |---|---|
-| "`aio_count ÷ total_keywords` = AI 개요 노출률" | "`limit` 을 `total_keywords` 이상으로 줬을 때만 저장본 기준 비율이다. 작으면 `limit` 에서 막힌다" |
-| "받은 10개 = 검색량 상위 10개" | "AI 개요가 있는 검색어 가운데 검색량 상위 10개" |
-| "`aio_count` 0 → 이 주제엔 AI 개요가 안 뜬다" | "임계값·저장본 범위 안에서 없었다. serp 로 그 검색어를 직접 확인한다" |
-| "AI 가 우리 브랜드를 이렇게 말한다" | "구글 AI 개요가 `collected_at` 날짜에 이렇게 말했다" |
-| "이 주제 전체의 AI 개요" | "시드 글자가 든 검색어들의 AI 개요" |
-| 인용 횟수를 전체 점유율로 말한다 | "받은 범위(`limit` 개) 안에서 센 인용 수" |
+| "`aio_count ÷ total_keywords` = AI Overview exposure rate" | "it is a stored-copy-based ratio only when `limit` was set at or above `total_keywords`. If smaller, it is capped at `limit`" |
+| "the 10 received = the top 10 by search volume" | "the top 10 by search volume among queries with an AI Overview" |
+| "`aio_count` 0 → AI Overviews don't appear for this topic" | "there were none within the threshold · stored-copy range. Check that query directly with serp" |
+| "this is how AI talks about our brand" | "this is what the Google AI Overview said on the `collected_at` date" |
+| "AI Overviews for this whole topic" | "AI Overviews of queries containing the seed text" |
+| stating citation counts as an overall share | "citation counts counted within the received range (`limit` items)" |
 
-## 확인되지 않은 것
+## Not confirmed
 
-- 오래된 저장본을 따로 걸러 내는지(serp 에는 그런 동작이 없다).
-- 구글이 오류 문구를 돌려준 AI 개요가 어떻게 오는지.
+- Whether old stored copies are filtered out separately (serp has no such step).
+- How an AI Overview where Google returned an error message comes back.
