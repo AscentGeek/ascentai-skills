@@ -24,3 +24,8 @@
 
 ## 1.0.0 · 초안 수정 (description 순서 · 미배포)
 - description 을 "무엇에 쓰고 언제 읽는지(리포트 스킬 없이 7개 도구 중 어느 것이든 부르기 전 · 검색량·경로·클러스터·이슈·검색 결과·AI 개요 질문)"로 시작하고, 리포트 스킬 예외 문장을 뒤로 옮김. 트리거에 "검색 경로", "클러스터", "묶음", "이슈", "화제", "검색 결과", "AI 개요" 추가, 길이 제한 때문에 "검색량 알려줘" 를 뺌. 046dd01 재시험에서 스킬 없는 숫자 질문 중 검색량이 아닌 도구 문항의 읽힘이 23/23 → 17/23 으로 줄었던 것을 되돌리려는 것
+
+## 1.0.0 · 초안 수정 (리포트 스킬로 보내는 조건 좁힘 · 미배포)
+- description: 리포트 예외 문장을 "This skill never starts another skill: answer questions that do not ask for a report directly with the MCP tools. Only when the user asks for a report, page or dashboard, or an lm-* report skill is already running, follow that skill's steps …" 로 바꿈. 길이 때문에 설명 부분(데이터에 없는 것의 예시 등)을 줄임
+- 본문 '다른 리포트 스킬과 함께 실행될 때' 첫 항목: 이 스킬은 다른 스킬을 시작하지 않고, 리포트를 요청하지 않은 질문은 MCP 도구로 바로 답하며, 아래 항목은 리포트 요청이나 리포트 스킬 실행 중일 때만 적용한다
+- b1a031b 시험에서 리포트를 요청하지 않은 짧은 질문 56회 중 7회가 리포트 스킬로 넘어가 되묻고 멈췄다(보조 스킬 없이는 0회)

@@ -1,6 +1,6 @@
 ---
 name: lm-data-reading-rules
-description: Reading rules for ListeningMind MCP data. Read this before calling any ListeningMind MCP tool without a report skill (keyword_info, intent_finder, path_finder, cluster_finder, trend_finder, serp, ai_overview) and before answering any question about search volume, trends, search paths, clusters, trending issues, search results or AI overviews, comparisons or "why did it change". It tells you what the data does not contain (daily/weekly values, PC/mobile, region, social mentions, sales, causes), how to state the latest month and the basis of every number, and how to handle empty months, Google bucket values and merged spellings. When an lm-* report skill handles the request, start that skill first and follow its steps in order, including asking for market and language; then use these rules only for reading and writing numbers. Korean triggers — "검색량", "검색량 비교", "추이", "전년 대비", "늘었어 줄었어", "일별 검색량", "지역별 검색량", "검색 경로", "클러스터", "묶음", "이슈", "화제", "검색 결과", "AI 개요", "리스닝마인드". Japanese — 「検索ボリューム」「検索数の推移」「前年比」.
+description: Reading rules for ListeningMind MCP data. Read this before calling any ListeningMind MCP tool without a report skill (keyword_info, intent_finder, path_finder, cluster_finder, trend_finder, serp, ai_overview) and before answering any question about search volume, trends, search paths, clusters, trending issues, search results, AI overviews or "why did it change". It covers what the data lacks, how to state the latest month and each number's basis, and empty months, Google buckets and merged spellings. This skill never starts another skill: answer questions that do not ask for a report directly with the MCP tools. Only when the user asks for a report, page or dashboard, or an lm-* report skill is already running, follow that skill's steps in order, including asking for market and language, and use these rules only for numbers. Korean triggers — "검색량", "검색량 비교", "추이", "전년 대비", "늘었어 줄었어", "일별 검색량", "지역별 검색량", "검색 경로", "클러스터", "묶음", "이슈", "화제", "검색 결과", "AI 개요", "리스닝마인드". Japanese — 「検索ボリューム」「検索数の推移」「前年比」.
 metadata:
   author: AscentKorea
   category: guide
@@ -13,6 +13,7 @@ metadata:
 
 ## 다른 리포트 스킬과 함께 실행될 때
 
+- 이 스킬은 다른 스킬을 시작하지 않는다. 사용자가 리포트(보고서·페이지·대시보드)를 요청하지 않은 질문은 리포트 스킬 없이 MCP 도구로 바로 답한다. 아래 항목은 사용자가 리포트를 요청했거나 lm-* 리포트 스킬이 이미 실행 중일 때만 적용한다.
 - 이 스킬을 먼저 읽었더라도 그 스킬을 읽고 그 절차의 첫 단계부터 시작한다. 그 스킬이 정한 사용자 확인·되묻기 단계(예: 시장·리포트 언어 묻기)를 건너뛰지 않고 그 스킬이 정한 순서대로 따른다. 시장·언어 같은 값을 이 스킬의 내용이나 키워드의 언어로 짐작하지 않는다.
 - 그 스킬이 정한 호출을 그대로 따른다. 도구, 입력 키워드 목록, 호출 횟수, `is_skills`·`skill_desc` 같은 파라미터를 바꾸지 않는다.
 - 이 스킬 때문에 도구를 추가로 부르지 않는다. 최신 달이나 응답 모양을 확인하려고 키워드 일부만 넣어 미리 시험 삼아 부르지 않는다.
