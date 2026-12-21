@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """compare.py · check_answer.py 시험 (표준 라이브러리 unittest).
 
-실행:  python3 -m unittest discover -s skills/data-reading-rules/tests -v
+실행:  python3 -m unittest discover -s skills/data-reading-guide/tests -v
 
 fixture 는 실제 keyword_info 응답(2026-12-20 조회, gl=kr, ads_info)에서 키워드 몇 개만 추린 것이다.
   keyword_info_hair_whisky.json   탈모샴푸 추천(2025-09 구글 1,900 · 꺼진 달) · 띄어쓰기 병합 행("탈모 샴푸 가격")

@@ -1,4 +1,4 @@
-# lm-data-reading-rules 변경 이력
+# lm-data-reading-guide 변경 이력
 
 ## 1.0.0 · 초안 (미배포)
 - 리스닝마인드 MCP 검색 데이터를 읽는 규칙 8줄 · keyword_info 필드 뜻 · 기준 줄 (시험을 거친 문장 그대로)
@@ -35,3 +35,10 @@
 - SKILL.md: "도구별 데이터가 만들어지는 방식(핵심)" 절 · 상황표에 data-origin 행 · volume_trend 읽는 법(4.12 는 +412%, 0.78 은 +78%, 3개월 전 0 이면 최근 월 값) · volume_avg 는 12개월 평균이 아님
 - tool-cautions: 이슈 점수를 "상한 없는 상대 점수"에서 "0~100, 검색량 없음, 같은 날짜 안 순서용"으로 고침 · 묶음은 조회마다 달라질 수 있음
 - gender-age: 플래그의 뜻(평균보다 두드러짐, 과반 아님)과 필드 이름
+
+## 1.0.0 · 초안 수정 (이름 변경 · 스킬 규약 · 미배포)
+- 이름을 lm-data-reading-rules 에서 lm-data-reading-guide 로 바꿨다(폴더 skills/data-reading-guide). 위 이력의 옛 이름은 그때의 이름이다
+- 스킬 개발 가이드 규약에 맞춤: frontmatter(allowed-tools 에 MCP 도구 7종, category analysis), Prerequisites · Inputs · Execution · Output · MCP call protocol · Don'ts 절. 기존 규칙·필드 뜻·도구별 사실·기준 줄·참고 문서 표·계산 스크립트는 문장을 바꾸지 않고 이 절들 안으로 옮겼다
+- 새 규칙: 개인정보가 든 요청은 호출 전에 멈춤 · API 키를 묻지도 쓰지도 않고 직접 호출 요청은 거절 · 대상 키워드가 없으면 묻고 멈춤(시장은 따로 되묻지 않음) · 지어내지 않음 · 답에 도구 이름과 비용을 적지 않음
+- 호출 규약: user_query · is_skills · skill_desc 세 블록, 캐시(scripts/mcp_cache.py, 표준본 그대로) lookup → 호출 → store
+- description: 영어 발동 문구를 넣고, 길이 때문에 설명 문장 하나("It covers …")를 뺐다

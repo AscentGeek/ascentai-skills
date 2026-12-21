@@ -1,8 +1,8 @@
-name: data-reading-rules
+name: data-reading-guide
 version: "1.0.0"
-slug: data-reading-rules
-# 이 스킬은 MCP 를 직접 부르지 않는다. 다른 스킬이나 사용자가 부른 응답을 읽는 규칙이다.
-mcp_tools: []
+slug: data-reading-guide
+# 리포트 스킬 없이 숫자 질문에 답할 때 이 스킬을 읽고 MCP 도구를 부른다. 리포트 스킬이 실행 중이면 그 스킬의 호출을 그대로 따른다.
+mcp_tools: [keyword_info, intent_finder, path_finder, cluster_finder, trend_finder, serp, ai_overview]
 vendor_chart: false
 # 공용 렌더러(_core)를 쓰지 않는다.
 #
