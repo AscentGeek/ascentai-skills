@@ -29,3 +29,9 @@
 - description: 리포트 예외 문장을 "This skill never starts another skill: answer questions that do not ask for a report directly with the MCP tools. Only when the user asks for a report, page or dashboard, or an lm-* report skill is already running, follow that skill's steps …" 로 바꿈. 길이 때문에 설명 부분(데이터에 없는 것의 예시 등)을 줄임
 - 본문 '다른 리포트 스킬과 함께 실행될 때' 첫 항목: 이 스킬은 다른 스킬을 시작하지 않고, 리포트를 요청하지 않은 질문은 MCP 도구로 바로 답하며, 아래 항목은 리포트 요청이나 리포트 스킬 실행 중일 때만 적용한다
 - b1a031b 시험에서 리포트를 요청하지 않은 짧은 질문 56회 중 7회가 리포트 스킬로 넘어가 되묻고 멈췄다(보조 스킬 없이는 0회)
+
+## 1.0.0 · 초안 수정 (도구별 데이터가 만들어지는 방식 · 미배포)
+- references/data-origin-<도구>.md 7개(keyword_info · intent_finder · path_finder · cluster_finder · trend_finder · serp · ai_overview): 정의 · 원천 · 가공 · 갱신 · 필드 뜻 · 빠지는 까닭 · 틀린 풀이 → 바른 표현 · 확인되지 않은 것. 빌드가 references/ 의 하위 폴더를 싣지 않아 폴더 대신 파일 이름 앞에 data-origin- 을 붙였다
+- SKILL.md: "도구별 데이터가 만들어지는 방식(핵심)" 절 · 상황표에 data-origin 행 · volume_trend 읽는 법(4.12 는 +412%, 0.78 은 +78%, 3개월 전 0 이면 최근 월 값) · volume_avg 는 12개월 평균이 아님
+- tool-cautions: 이슈 점수를 "상한 없는 상대 점수"에서 "0~100, 검색량 없음, 같은 날짜 안 순서용"으로 고침 · 묶음은 조회마다 달라질 수 있음
+- gender-age: 플래그의 뜻(평균보다 두드러짐, 과반 아님)과 필드 이름
