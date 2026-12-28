@@ -1,0 +1,4 @@
+keyword,ref_month,vol_12m,vol_12m_missing_months,vol_12m_gg,vol_12m_nv,sum_3m,sum_3m_prev_year,yoy_3m_incl_last,status_incl_last,sum_3m_ex_last,sum_3m_ex_last_prev_year,yoy_3m,status,peak_month_12m,missing_months_total,api_volume_total
+털 장갑,2026-11,264000,0,1080,262920,93050,93050,0.0,ok,66000,66000,0.0,ok,2025-12,0,264000
+장갑,2026-11,509400,0,152830,356570,173740,170330,0.02,ok,127350,124850,0.02,ok,2025-12,0,509400
+니트 장갑,2026-11,51480,0,15450,36030,18140,19080,-0.0493,ok,12870,13530,-0.0488,ok,2025-12,0,51480

@@ -1,0 +1,2 @@
+keyword,ref_month,vol_12m,vol_12m_missing_months,vol_12m_gg,vol_12m_nv,sum_3m,sum_3m_prev_year,yoy_3m_incl_last,status_incl_last,sum_3m_ex_last,sum_3m_ex_last_prev_year,yoy_3m,status,peak_month_12m,missing_months_total,api_volume_total
+고구마 말랭이,2026-11,111820,0,33550,78270,41180,37430,0.1002,ok,35590,32350,0.1002,ok,2026-11,0,111820

@@ -5,6 +5,21 @@
 
 ---
 
+## `lm-search-volume-tracker` 추가 · 2026-12-28
+
+**신규 스킬 추가**다. 기존 스킬의 버전은 건드리지 않았다.
+
+| 스킬 | 산출물 | 버전 | 쓰는 MCP 도구 |
+|---|---|---|---|
+| `lm-search-volume-tracker` | 검색량 표·정기 갱신 (키워드 목록 → 월별 표·CSV·xlsx · 등록 목록의 지난번 대비 · 장표 수치 대조) | 1.0.0 | `keyword_info` |
+
+사내 시범판 `check-search-numbers` v0.2.0 을 이어받아 SaaS 규약으로 옮겼다(영문 문서 · 호출 규약 · 키트
+`mcp_cache.py`). **`standalone: true`** 스킬이고 산출물은 리포트가 아니라 표 파일이다.
+시험 자산(`tests/`)은 zip 에 싣지 않으며, 픽스처는 가상의 고정 값(`tests/testset/make_fixtures.py`)이다.
+자가진단 기록은 `eval/search-volume-tracker/`.
+
+---
+
 ## `lm-brand-strategy` 추가 · 2026-12-09
 
 **신규 스킬 추가**다. 기존 스킬의 버전은 건드리지 않았다.

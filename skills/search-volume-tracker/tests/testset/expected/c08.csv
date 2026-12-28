@@ -1,0 +1,3 @@
+keyword,ref_month,vol_12m,vol_12m_missing_months,vol_12m_gg,vol_12m_nv,sum_3m,sum_3m_prev_year,yoy_3m_incl_last,status_incl_last,sum_3m_ex_last,sum_3m_ex_last_prev_year,yoy_3m,status,peak_month_12m,missing_months_total,api_volume_total
+겨울 이불,2026-11,180000,0,54000,126000,61390,61390,0.0,ok,45000,45000,0.0,ok,2025-12,0,180000
+극세사이불,2026-11,72000,0,21600,50400,24560,24560,0.0,ok,18000,18000,0.0,ok,2025-12,0,72000

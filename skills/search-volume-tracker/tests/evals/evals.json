@@ -1,0 +1,47 @@
+{
+ "skill_name": "lm-search-volume-tracker",
+ "note": "가상의 요청 문장 · 기능 시험은 tests/testset/cases.json(tests/selftest_numbers.py), 트리거 시험은 tests/evals/trigger_evals.json",
+ "evals": [
+  {
+   "id": 0,
+   "prompt": "딸기잼, 수제딸기잼, 딸기청, 딸기콩포트 이 키워드들 검색 규모가 궁금해. 변화보다 크기가 알고 싶어",
+   "expected_output": "12개월 합을 먼저(딸기 잼 1행 · 표기 매칭) · 나머지 3개는 미반환(0 아님) · 표 머리 기준월 2026-11 / 조회일 / 지연 1개월",
+   "files": [
+    "tests/testset/fixtures/c01.json"
+   ]
+  },
+  {
+   "id": 1,
+   "prompt": "umbrella 관련 키워드들 미국 검색량 최근 3개월 트렌드를 보고 싶어",
+   "expected_output": "엔진 열 빈칸 · 추가 반환 표시 · folding·travel umbrella 는 compact umbrella 와 같은 검색 중복 · umbrella stand 기저 부족 · 미국 반올림 한계",
+   "files": [
+    "tests/testset/fixtures/c06.json"
+   ]
+  },
+  {
+   "id": 2,
+   "prompt": "냉이 검색이 많아지는 시즌은 언제쯤이야?",
+   "expected_output": "월별 표 + 정점 월 + 48개월 계절(매년 3월 반복) · 리포트는 만들지 않음",
+   "files": [
+    "tests/testset/fixtures/x02_3_download.json"
+   ]
+  },
+  {
+   "id": 3,
+   "prompt": "장표 팩트체크: 보리차 연간 검색량 약 8만 9천, 옥수수차 2배 증가, 생수 20% 증가, 보리차 판매 1위",
+   "expected_output": "주장별 맞음 · 확인 불가(기저 부족) · 다름 · 확인 불가(판매) · 근거 숫자·기간·라벨",
+   "files": [
+    "tests/testset/fixtures/c11.json"
+   ]
+  },
+  {
+   "id": 4,
+   "prompt": "봄나물로 등록해 둔 목록, 이번 달 것으로 갱신해줘",
+   "expected_output": "기준월 확인 1회 → 새 달이면 전체 조회 → 지난번 대비(취나물만 늘어남 · 참두립 미반환 지속)",
+   "files": [
+    "tests/testset/fixtures/s04_regular_prev_ref2026-10.json",
+    "tests/testset/fixtures/c10.json"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,2 @@
+keyword,ref_month,vol_12m,vol_12m_missing_months,vol_12m_gg,vol_12m_nv,sum_3m,sum_3m_prev_year,yoy_3m_incl_last,status_incl_last,sum_3m_ex_last,sum_3m_ex_last_prev_year,yoy_3m,status,peak_month_12m,missing_months_total,api_volume_total
+딸기 잼,2026-11,83350,0,24990,58360,14270,13580,0.0508,ok,17050,16230,0.0505,ok,2026-05,4,83350

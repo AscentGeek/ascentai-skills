@@ -1,0 +1,843 @@
+#!/usr/bin/env python3
+"""lm-search-volume-tracker 기능 시험(시범판 check-search-numbers 승계) — tests/testset 픽스처로 전 과정을 돌리고 기대값과 대조한다.
+
+MCP 호출 없음. 공유 사본 `python3 tests/selftest.py`는 `scripts/selftest_*.py`를 찾아 이 파일도 돌리지만
+실패 시 마지막 300자만 보여 주므로, 사례별 결과를 보려면 단독으로 실행한다:
+
+    python3 tests/selftest_numbers.py [-v] [--only C03,X01]
+
+기준: 정수 완전 일치 · 비율 소수 넷째 자리 일치 · 사례별 checks 중 자동 확인 가능한 것 전부 ·
+같은 입력 두 번 실행 시 산출물 sha256 동일.
+"""
+import argparse, csv, hashlib, json, os, pathlib, shutil, subprocess, sys, tempfile, time
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+S = ROOT / "scripts"
+TS = ROOT / "tests" / "testset"   # 시험 자산은 zip 에 싣지 않는다
+QAT = "2026-12-23"
+ENV = dict(os.environ, PYTHONIOENCODING="utf-8")
+sys.path.insert(0, str(S))
+
+
+class Fail(Exception):
+    pass
+
+
+def run(script, *args, cwd, ok=(0,)):
+    r = subprocess.run([sys.executable, str(S / script), *map(str, args)], cwd=cwd, env=ENV,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode not in ok:
+        raise Fail(f"{script} exit {r.returncode}: {(r.stdout + r.stderr)[-400:]}")
+    return r
+
+
+def rd(p):
+    with open(p, encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def need(cond, msg):
+    if not cond:
+        raise Fail(msg)
+
+
+def same_value(exp, got):
+    if exp == "" or got == "":
+        return exp == got
+    try:
+        if "." in exp or "." in got:
+            return round(float(exp), 4) == round(float(got), 4)
+        return int(exp) == int(got)
+    except ValueError:
+        return exp == got
+
+
+def compare_expected(exp_path, table):
+    exp = rd(exp_path)
+    live = {}
+    for r in table:
+        if r["match_status"] != "미반환":
+            live.setdefault(r["keyword"], r)
+    n = 0
+    for e in exp:
+        g = live.get(e["keyword"])
+        need(g is not None, f"기대 행 없음: {e['keyword']}")
+        for col, v in e.items():
+            need(col in g, f"열 없음: {col}")
+            need(same_value(v, g[col]), f"{e['keyword']}.{col}: 기대 {v!r} ≠ 결과 {g[col]!r}")
+            n += 1
+    return n
+
+
+def digest_dir(d):
+    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(pathlib.Path(d).iterdir()) if p.is_file()}
+
+
+def build_case(c, tmp, extra_build=()):
+    inp = c["input"]
+    kwf = tmp / "kw.json"
+    if "keywords_file" in inp:
+        shutil.copyfile(TS / inp["keywords_file"], kwf)
+    else:
+        kwf.write_text(json.dumps(inp["keywords"], ensure_ascii=False), encoding="utf-8")
+    args = ["--file", kwf, "--gl", inp.get("gl", "kr"), "--today", QAT, "-o", tmp / "request.json"]
+    groups = {}
+    for g, mem in (inp.get("group") or {}).items():
+        groups[g] = {"kind": "same", "members": mem}
+    for g, mem in (inp.get("groups") or {}).items():
+        groups[g] = {"kind": "distinct", "members": mem}
+    if groups:
+        args += ["--groups", json.dumps(groups, ensure_ascii=False)]
+    if inp.get("demography"):
+        args += ["--demography"]
+    p = inp.get("period") or {}
+    if p.get("from"):
+        args += ["--from", p["from"], "--to", p["to"]]
+    if p.get("months"):
+        args += ["--months", p["months"]]
+    if p.get("same_period_years"):
+        args += ["--same-period-years", p["same_period_years"]]
+    if inp.get("engine_split"):
+        args += ["--engine-split"]
+    run("parse_input.py", *args, cwd=tmp)
+    run("merge_responses.py", TS / c["fixture"], "--request", tmp / "request.json", "-o", tmp / "merged.json", cwd=tmp)
+    outs = []
+    for k in (1, 2):   # 재계산 동일성
+        od = tmp / f"out{k}"
+        bargs = [tmp / "merged.json", "--request", tmp / "request.json", "--queried-at", QAT, "--outdir", od, *extra_build]
+        if inp.get("output") == "xlsx" or c["id"] in ("C03", "C10", "X01"):
+            bargs.append("--xlsx")
+        t0 = time.time()
+        r = run("build_table.py", *bargs, cwd=tmp)
+        outs.append((od, r.stdout, time.time() - t0))
+    d1, d2 = digest_dir(outs[0][0]), digest_dir(outs[1][0])
+    need(d1 == d2, f"재계산 sha256이 다르다: {[k for k in d1 if d1[k] != d2.get(k)]}")
+    od = outs[0][0]
+    return {"dir": od, "table": rd(od / "table.csv"), "summary": json.loads((od / "summary.json").read_text(encoding="utf-8")),
+            "stdout": outs[0][1], "secs": outs[0][2], "request": json.loads((tmp / "request.json").read_text(encoding="utf-8")),
+            "sha": d1}
+
+
+def sheet_names(path):
+    import re, zipfile
+    with zipfile.ZipFile(path) as z:
+        return re.findall(r'<sheet name="([^"]+)"', z.read("xl/workbook.xml").decode("utf-8"))
+
+
+def row(t, kw):
+    for r in t:
+        if r["keyword"] == kw:
+            return r
+    raise Fail(f"행 없음: {kw}")
+
+
+def months_of(od):
+    return sorted({r["month"] for r in rd(od / "monthly.csv") if r["month"]})
+
+
+# ── 사례별 checks (자동 확인 가능한 것) — 기대 숫자는 픽스처에서 손계산한다(스킬 코드를 쓰지 않음)
+def fx(c, kw):
+    """픽스처에서 한 키워드의 월별 값(달 → 행)."""
+    o = json.loads((TS / c["fixture"]).read_text(encoding="utf-8"))
+    data = o["data"] if isinstance(o, dict) else o
+    return {m["month"]: m for m in next(d for d in data if d["keyword"] == kw)["monthly_volume"]}
+
+
+def hsum(s, end, n, key="total"):
+    from trend_yoy import shift
+    v = [s.get(shift(end, i), {}).get(key) for i in range(n)]
+    return None if any(x is None for x in v) else sum(v)
+
+
+def hyoy(s, end):
+    from trend_yoy import shift
+    cur, prev = hsum(s, end, 3), hsum(s, shift(end, 12), 3)
+    return None if cur is None or prev is None or prev < 3000 else round(cur / prev - 1, 4)
+
+
+def chk_C00(c, o):
+    need(o["summary"]["header"] == f"기준월 2026-11 / 조회일 {QAT} / 지연 1개월", "표 머리")
+    for kw in ("귤", "감귤"):
+        s = fx(c, kw)
+        need(same_value(str(hyoy(s, "2026-10")), row(o["table"], kw)["yoy_3m"])
+             and same_value(str(hyoy(s, "2026-11")), row(o["table"], kw)["yoy_3m_incl_last"]), f"{kw} yoy 손계산")
+    tmp = pathlib.Path(o["dir"]).parent
+    run("trend_yoy.py", TS / c["fixture"], "-o", tmp / "trend.csv", cwd=tmp)
+    ty = {r["keyword"]: r for r in rd(tmp / "trend.csv")}
+    for kw in ("귤", "감귤"):
+        need(same_value(ty[kw]["yoy_ex_last_month"], row(o["table"], kw)["yoy_3m"]), f"{kw} trend_yoy 교차확인(ex_last)")
+        need(same_value(ty[kw]["yoy"], row(o["table"], kw)["yoy_3m_incl_last"]), f"{kw} trend_yoy 교차확인(incl)")
+
+
+def chk_C01(c, o):
+    t = o["table"]
+    r = row(t, "딸기 잼")
+    need(r["match_status"] == "표기 매칭" and r["requested_as"] == "딸기잼", "딸기잼 → 딸기 잼 매칭")
+    un = {x["keyword"] for x in t if x["match_status"] == "미반환"}
+    need(un == {"수제딸기잼", "딸기청", "딸기콩포트"}, f"미반환 {un}")
+    need(all(row(t, k)["vol_12m"] == "" and "미반환" in row(t, k)["label"] for k in un), "미반환을 0으로 쓰지 않음")
+    need(r["vol_12m"] == str(hsum(fx(c, "딸기 잼"), "2026-11", 12)) and r["missing_months_total"] == "4" and r["missing_reason"] == "",
+         "12개월 합 · 창 밖 결측 4개월")
+
+
+def chk_C02(c, o):
+    t = o["table"]
+    need(row(t, "스마트폰장갑")["match_status"] == "미반환", "스마트폰장갑 미반환")
+    need(row(t, "니트 장갑")["requested_as"] == "니트장갑" and row(t, "털 장갑")["requested_as"] == "털장갑", "표기 매칭")
+    ms = months_of(o["dir"])
+    need(ms[0] == "2025-01" and ms[-1] == "2026-09" and len(ms) == 21, f"월별 기간 {ms[:1]}~{ms[-1:]} {len(ms)}")
+    mo = rd(o["dir"] / "monthly.csv")
+    need(list(mo[0].keys())[:6] == ["keyword", "engine", "ref_month", "queried_at", "value", "missing_reason"],
+         f"monthly.csv 앞 여섯 열이 공통 열이 아니다 {list(mo[0].keys())[:6]}")
+    m = [x for x in mo if x["keyword"] == "털 장갑"]
+    need({x["engine"] for x in m} == {"total", "gg", "nv"} and all(x["value"] != "" for x in m), "구글·네이버 행 분리")
+    need(len(m) == 21 * 3, f"털 장갑 21개월 × 3엔진 ({len(m)})")
+    s, r = fx(c, "털 장갑"), row(t, "털 장갑")
+    need(r["vol_12m_gg"] == str(hsum(s, "2026-11", 12, "gg")) and r["vol_12m_nv"] == str(hsum(s, "2026-11", 12, "nv")), "털 장갑 엔진 분리 값")
+
+
+def chk_C03(c, o):
+    t = o["table"]
+    live = [x for x in t if x["match_status"] != "미반환"]
+    need(len(o["request"]["keywords"]) == 14 and len(live) == 7, f"14 → 7 ({len(live)})")
+    need(set(row(t, "호떡 믹스")["requested_as"].split("|")) == {"호떡믹스", "호떡 믹스"}, "호떡믹스·호떡 믹스 한 행")
+    need(sum(1 for x in live if x["keyword"] == "호떡 믹스") == 1, "호떡 믹스 두 번 세지 않음")
+    un = {x["keyword"] for x in t if x["match_status"] == "미반환"}
+    need(un == {"씨앗호떡", "호떡반죽", "호떡만들기", "녹차호떡", "수제호떡"}, f"미반환 {un}")
+    from xlsx_lite import read_xlsx
+    xr = read_xlsx(o["dir"] / "table.xlsx")
+    need(len(xr) == len(t) + 1, "xlsx 행 수")
+    with open(o["dir"] / "table.csv", encoding="utf-8-sig", newline="") as f:
+        cr = list(csv.reader(f))
+    need([[str(v) for v in r] + [""] * (len(cr[0]) - len(r)) for r in xr] == cr, "xlsx 내용 = CSV")
+    need(o["summary"]["spacing_matches"] >= 1 and o["summary"]["unreturned"] == 5, "띄어쓰기·미반환 답변 재료")
+    need(not rd(o["dir"] / "groups.csv") and "그룹" not in sheet_names(o["dir"] / "table.xlsx"),
+         "그룹 입력이 없는데 빈 «그룹» 시트가 생겼다")
+
+
+def chk_C04(c, o):
+    t = o["table"]
+    r = row(t, "슈크림 붕어빵")
+    need(r["status"] == "gate" and r["yoy_3m"] == "" and "기저 부족" in r["label"], "슈크림 붕어빵 기저 부족")
+    g = rd(o["dir"] / "groups.csv")[0]
+    v = [hsum(fx(c, k), "2026-11", 12) for k in ("붕어 빵", "잉어빵", "슈크림 붕어빵")]
+    need(g["vol_12m_low"] == str(max(v)) and g["vol_12m_high"] == str(sum(v)), f"그룹 하한(최댓값)·상한(합) {g['vol_12m_low']} {g['vol_12m_high']} {v}")
+    need(len(months_of(o["dir"])) == 36, "36개월")
+    need(r["missing_months_total"] == "1" and r["missing_reason"] == "" and r["vol_12m"] == str(v[2]), "창 밖 결측 영향 없음")
+
+
+def chk_C05(c, o):
+    need(o["request"]["data_type"] == "all", "성·연령 → all")
+    r = row(o["table"], "고구마 말랭이")
+    need((r["demo_female_pct"], r["demo_age30s_pct"], r["demo_age40s_pct"], r["demo_age50plus_pct"]) == ("61.6", "27.4", "30.1", "22.5"), "성·연령 값")
+    need(set(r["requested_as"].split("|")) == {"고구마말랭이", "고구마 말랭이"}, "2개 → 1행")
+    need(sum(1 for x in o["table"] if x["match_status"] != "미반환") == 1, "반환 1행")
+
+
+def chk_C06(c, o):
+    t = o["table"]
+    need(all(x["vol_12m_gg"] == "" and x["vol_12m_nv"] == "" for x in t), "엔진 열 빈칸")
+    need(o["summary"]["engines"].startswith("총량만"), "엔진 제공 안 됨 표시")
+    need(row(t, "folding umbrella")["match_status"] == "추가 반환" and row(t, "travel umbrella")["match_status"] == "추가 반환", "추가 반환")
+    need(row(t, "folding umbrella")["dup_of"] == "compact umbrella" and row(t, "travel umbrella")["dup_of"] == "compact umbrella"
+         and row(t, "compact umbrella")["dup_of"] == "", "같은 시계열 중복 → 요청어 대표")
+    need(row(t, "umbrella stand")["status"] == "gate", "umbrella stand 기저 부족")
+    need("rounded" in (ROOT / "SKILL.md").read_text(encoding="utf-8") and "반올림" in (ROOT / "kr" / "SKILL.md").read_text(encoding="utf-8"), "미국 반올림 한계 문구(영문·한국어판)")
+
+
+def chk_C07(c, o):
+    sp = rd(o["dir"] / "same_period.csv")
+    need({"sum_2024", "sum_2025", "sum_2026"} <= set(sp[0]), "연도별 동기간 열")
+    need(all(x["status_2026"] == "ok" for x in sp), "결측 없는 연도는 계산")
+    r = row(o["table"], "야채죽")
+    need(r["vol_12m_gg"] == "" and r["status"] == "gate", "야채죽 구글 빈칸·기저 부족")
+    # 결측 연도는 계산 불가 (S01 픽스처로)
+    tmp = pathlib.Path(o["dir"]).parent / "c07_s01"; tmp.mkdir()
+    s01 = {"id": "C07b", "input": {"keywords": c["input"]["keywords"], "gl": "kr", "period": {"same_period_years": 3}},
+           "fixture": "fixtures/s01_missing_month_in_window.json"}
+    o2 = build_case(s01, tmp)
+    m = row(rd(o2["dir"] / "same_period.csv"), "팥죽")
+    need(m["sum_2026"] == "" and m["status_2026"].startswith("계산 불가") and m["status_2025"] == "ok", "결측 연도 계산 불가")
+
+
+def chk_C08(c, o):
+    ms = months_of(o["dir"])
+    need(ms == [f"2026-{i:02d}" for i in range(1, 11)], f"2026-01~10 ({ms[:1]}~{ms[-1:]})")
+    need(o["summary"]["ref_month"] == "2026-11", "기준월은 머리에")
+    need(row(o["table"], "겨울 이불")["requested_as"] == "겨울이불", "겨울이불 → 겨울 이불")
+
+
+def chk_C09(c, o):
+    need(len(months_of(o["dir"])) == 48, "48개월")
+    t = o["table"]
+    for kw in ("연탄", "손난로"):
+        y = hyoy(fx(c, kw), "2026-10")
+        need(y is not None and y < 0 and same_value(str(y), row(t, kw)["yoy_3m"]), f"{kw} 감소 {row(t, kw)['yoy_3m']}")
+    need(row(t, "연탄")["peak_month_12m"] == "2025-12" and row(t, "손난로")["peak_month_12m"] == "2026-01", "정점 월")
+
+
+def chk_C10(c, o):
+    t = o["table"]
+    for g, mem in c["input"]["groups"].items():
+        for k in mem:
+            need(row(t, k)["group"] == g, f"{k} 그룹 {g}")
+    need(row(t, "참두립")["match_status"] == "미반환", "참두립 미반환")
+    for k in ("냉이", "달래", "봄동"):
+        need(row(t, k)["peak_month_12m"] == "2026-03", f"{k} 정점 3월")
+    for k in ("머위", "취나물"):
+        need(row(t, k)["peak_month_12m"] == "2026-04", f"{k} 정점 4월")
+    gs = {g["group"]: g for g in rd(o["dir"] / "groups.csv")}
+    s3 = sum(hsum(fx(c, k), "2026-11", 12) for k in ("냉이", "달래", "봄동"))
+    need(gs["3월"]["vol_12m_low"] == gs["3월"]["vol_12m_high"] == str(s3), "3월 그룹 합")
+    need(gs["4월"]["unreturned"] == "참두립", "그룹 안 미반환 표시")
+    need("그룹" in sheet_names(o["dir"] / "table.xlsx"), "그룹 입력이 있으면 «그룹» 시트")
+
+
+def chk_C11(c, o):
+    tmp = pathlib.Path(o["dir"]).parent
+    (tmp / "claims.json").write_text(json.dumps(c["input"]["claims"], ensure_ascii=False), encoding="utf-8")
+    run("verify_claims.py", tmp / "claims.json", "--table", o["dir"] / "table.csv", "-o", tmp / "verdicts.csv", cwd=tmp)
+    v = {r["id"]: r for r in rd(tmp / "verdicts.csv")}
+    obs = hsum(fx(c, "보리차"), "2026-11", 12)
+    claim = c["input"]["claims"][0]["value"]
+    need(v["a"]["verdict"] == "맞음" and v["a"]["observed"] == str(obs) and same_value(str(round(obs / claim - 1, 4)), v["a"]["diff"]), f"a {v['a']}")
+    need(v["b"]["verdict"] == "확인 불가" and "기저" in v["b"]["reason"], f"b {v['b']}")
+    need(v["c"]["verdict"] == "다름" and same_value(str(hyoy(fx(c, "생수"), "2026-10")), v["c"]["observed"]), f"c {v['c']}")
+    need(v["d"]["verdict"] == "확인 불가" and "판매" in v["d"]["reason"], f"d {v['d']}")
+    need(all(r["label"] and r["reason"] for r in v.values()) and all(v[k]["period"] for k in "abc"), "근거·기간·라벨")
+    need(v["e"]["verdict"] == "확인 불가" and "기간 불일치" in v["e"]["reason"] and v["e"]["latest_value"] == str(obs), f"e {v['e']}")
+
+
+def chk_S01(c, o):
+    r = row(o["table"], "팥죽")
+    need(r["vol_12m"] == "" and r["status"] == "na" and r["yoy_3m"] == "", "계산 불가")
+    need("2026-09 네이버 미제공" in r["missing_reason"] and "데이터 공백" in r["label"], f"missing_reason {r['missing_reason']}")
+
+
+def chk_S02(c, o):
+    need(o["summary"]["identical_rows_merged"] == 1 and "완전 중복 행 합침 1" in o["stdout"], "중복 1행 합침 알림")
+
+
+def chk_S03(c, o):
+    t = o["table"]
+    need(row(t, "손난로")["last_month_flag"].startswith("이상의심"), "손난로 마지막 달 의심")
+    s = fx(c, "손난로")
+    need(same_value(str(hyoy(s, "2026-10")), row(t, "손난로")["yoy_3m"]) and same_value(str(hyoy(s, "2026-11")), row(t, "손난로")["yoy_3m_incl_last"]),
+         "기본 지표(마지막 달 제외)는 영향 없음 · 포함 지표만 바뀜")
+    need(o["summary"]["last_month_suspect_shared_rule"] == o["summary"]["last_month_suspect_check_refmonth"], "check_refmonth와 같은 판정")
+
+
+def chk_X01(c, o):
+    sm = o["summary"]
+    for k, v in c["expect_counts"].items():
+        need(sm[k] == v, f"{k}: 기대 {v} ≠ {sm[k]}")
+    t = o["table"]
+    need(all(x["match_status"] == "추가 반환" for x in t if x.get("possible_match")), "possible_match는 추가 반환 행에만")
+    need(any(x.get("possible_match") for x in t), "미반환과 비슷한 추가 반환에 후보 표시")
+    need(sum(1 for x in t if x["match_status"] == "미반환") == 86, "미반환 행은 그대로(자동 합치지 않음)")
+    need(o["secs"] < 30, f"실행 시간 {o['secs']:.1f}초")
+    need(sm["cost_detail"]["parts"][0]["total_cost"] is None, "배열 파일은 비용 미기록으로 남김")
+
+
+def chk_X02(c, o):
+    tmp = pathlib.Path(o["dir"]).parent / "c10"; tmp.mkdir()
+    ref = build_case({"id": "C10b", "input": {"keywords": ["달래", "봄동", "냉이"], "gl": "kr"}, "fixture": "fixtures/c10.json"}, tmp)
+    for k in ("달래", "봄동", "냉이"):
+        need(row(o["table"], k)["vol_12m"] == row(ref["table"], k)["vol_12m"], f"{k} 배열 파일 값 = 봉투 값")
+
+
+def files_of(store):
+    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in store.iterdir()}
+
+
+def dp(store, *args, ok=(0,), cwd):
+    """diff_previous.py 실행 + 기존 파일을 하나도 고치지 않았는지(새 파일만 생겼는지) 확인"""
+    before = files_of(store) if store.is_dir() else {}
+    r = run("diff_previous.py", args[0], "--store", store, *args[1:], cwd=cwd, ok=ok)
+    after = files_of(store)
+    changed = [k for k, h in before.items() if after.get(k) != h]
+    need(not changed, f"{args[0]}: 기존 파일을 고쳤다(드라이브는 덮어쓰기 불가) {changed}")
+    return r, sorted(set(after) - set(before))
+
+
+def regular(cases, tmp):
+    wl = TS / "fixtures" / "watchlist_v1.csv"
+    store = tmp / "store"
+    run("parse_input.py", "--file", wl, "--gl", "kr", "--today", QAT, "-o", tmp / "request.json", cwd=tmp)
+    req = json.loads((tmp / "request.json").read_text(encoding="utf-8"))
+    need(req["groups"].get("냉이") == "3월", "watchlist 그룹 열")
+    def table_from(fix, name):
+        run("merge_responses.py", TS / fix, "--request", tmp / "request.json", "-o", tmp / f"{name}.json", cwd=tmp)
+        run("build_table.py", tmp / f"{name}.json", "--request", tmp / "request.json", "--queried-at", QAT, "--outdir", tmp / name, cwd=tmp)
+        return tmp / name / "table.csv"
+    def log_results():
+        st = json.loads(run("diff_previous.py", "status", "--store", store, cwd=tmp).stdout)
+        return st, [x["result"] for x in (rd(store / f) for f in st["run_log_files"]) for x in x]
+    # R01 — 등록
+    t1 = table_from("fixtures/s04_regular_prev_ref2026-10.json", "reg")
+    compare_expected(TS / "expected" / "s04_regular_prev_ref2026-10.csv", rd(t1))
+    _, new = dp(store, "register", "--name", "봄나물", "--table", t1, "--request", tmp / "request.json",
+                "--now", "2026-11-23T09:00:00", "--calls", 1, "--credits", 2, cwd=tmp)
+    need(new == ["run_log_20261123-0900.csv", "settings_20261123-0900.csv", "snapshot_2026-10.csv", "watchlist_20261123-0900.csv"],
+         f"등록 파일 {new}")
+    # R01 — 기준월 확인 (새 달) · 전체 조회·비교를 같은 분에 → run_log 이름이 겹치지 않아야 한다
+    _, new = dp(store, "probe", "--name", "봄나물", "--probe", TS / "fixtures/s05_regular_probe_same_ref.json",
+                "--now", "2026-12-23T09:00:00", "--credits", 2, cwd=tmp)
+    need(new == ["run_log_20261223-0900.csv"], f"probe 파일 {new}")
+    t2 = table_from("fixtures/c10.json", "new")
+    _, new = dp(store, "diff", "--name", "봄나물", "--table", t2, "--now", "2026-12-23T09:00:30",
+                "--calls", 1, "--credits", 2, cwd=tmp)
+    need(new == ["changes_2026-11.csv", "run_log_20261223-0900_2.csv", "snapshot_2026-11.csv"], f"diff 파일 {new}")
+    ch = rd(store / "changes_2026-11.csv")
+    n = compare_expected(TS / "expected" / "r01_changes.csv", [dict(r, match_status="") for r in ch])
+    need(row(ch, "참두립")["direction"] == "미반환 지속", "참두립 미반환 지속")
+    st, res = log_results()
+    need(res == ["ok", "새 달", "ok"], f"run_log 합친 결과 {res}")
+    # R02 — 새 달 없음: run_log 한 파일만 새로 생긴다
+    r, new = dp(store, "probe", "--name", "봄나물", "--probe", TS / "fixtures/s05_regular_probe_same_ref.json",
+                "--now", "2026-12-30T09:00:00", "--credits", 2, cwd=tmp, ok=(10,))
+    need(new == ["run_log_20261230-0900.csv"], f"새 달 없음인데 다른 파일이 생겼다 {new}")
+    st, res = log_results()
+    need(res[-1] == "새 달 없음" and st["last"]["calls"] == "1", "run_log 새 달 없음 1줄 · 조회 1회")
+    # 실패 기록 → 이어서
+    dp(store, "fail", "--name", "봄나물", "--step", "전체 조회", "--note", "Lima 부족", "--now", "2027-01-23T09:00:00", cwd=tmp)
+    st, _ = log_results()
+    need(st["resume_from"] == "전체 조회" and st["latest_snapshot"] == "2026-11", "실패 단계부터 이어서 · 스냅샷 유지")
+    return n
+
+
+def regular_files(tmp):
+    """R03 — 폴더에 같은 종류 파일이 여러 개일 때 올바른 것을 고르는지 (드라이브: 새 파일만 쌓이는 구조)"""
+    wl = TS / "fixtures" / "watchlist_v1.csv"
+    store = tmp / "store"
+    run("parse_input.py", "--file", wl, "--gl", "kr", "--today", QAT, "-o", tmp / "request.json", cwd=tmp)
+    def table_from(fix, name):
+        run("merge_responses.py", TS / fix, "--request", tmp / "request.json", "-o", tmp / f"{name}.json", cwd=tmp)
+        run("build_table.py", tmp / f"{name}.json", "--request", tmp / "request.json", "--queried-at", QAT, "--outdir", tmp / name, cwd=tmp)
+        return tmp / name / "table.csv"
+    t1 = table_from("fixtures/s04_regular_prev_ref2026-10.json", "reg")
+    t2 = table_from("fixtures/c10.json", "new")
+    dp(store, "register", "--name", "봄나물", "--table", t1, "--request", tmp / "request.json", "--now", "2026-11-23T09:00:00", cwd=tmp)
+    dp(store, "diff", "--name", "봄나물", "--table", t2, "--now", "2026-12-23T09:00:00", cwd=tmp)
+    # (a) 같은 달 재실행 → _r2 접미사, 원래 파일은 그대로
+    r_, new = dp(store, "diff", "--name", "봄나물", "--table", t2, "--now", "2026-12-23T09:30:00", cwd=tmp, ok=(11,))
+    need(new == ["run_log_20261223-0930.csv"], f"공통 기준월이 그대로인데 snapshot·changes를 만들었다 {new}")
+    _, new = dp(store, "diff", "--name", "봄나물", "--table", t2, "--now", "2026-12-23T10:00:00", "--allow-same-month", cwd=tmp)
+    need("snapshot_2026-11_r2.csv" in new and "changes_2026-11_r2.csv" in new, f"같은 달 재실행 접미사 {new}")
+    need(rd(store / "changes_2026-11_r2.csv")[0]["prev_ref_month"] == "2026-10", "재실행도 지난달(2026-10)과 비교")
+    # 가장 늦은 재실행본을 쓰는지 보려고 _r10 을 만든다(이름순이면 _r2 가 _r10 보다 늦다 — 숫자로 골라야 한다)
+    snap = rd(store / "snapshot_2026-11_r2.csv")
+    for r_ in snap:
+        if r_["keyword"] == "냉이":
+            r_["vol_12m"] = "7"
+    with open(store / "snapshot_2026-11_r10.csv", "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(snap[0].keys())); w.writeheader(); w.writerows(snap)
+    st = json.loads(run("diff_previous.py", "status", "--store", store, cwd=tmp).stdout)
+    need(st["latest_snapshot_file"] == "snapshot_2026-11_r10.csv", f"최신 스냅샷 {st['latest_snapshot_file']}")
+    # (b) watchlist 여러 개: 예전 이름 watchlist.csv · 등록보다 이른 이름의 파일 · 등록본(11/23) → watchlist 명령은 등록본 위에 새 파일
+    with open(store / "watchlist.csv", "w", encoding="utf-8-sig", newline="") as f:
+        f.write("keyword,group\n옛목록,\n")
+    with open(store / "watchlist_20261101-0000.csv", "w", encoding="utf-8-sig", newline="") as f:
+        f.write("keyword,group\n중간목록,\n")
+    _, new = dp(store, "watchlist", "--add", "쑥", "--group", "4월", "--remove", "참두립", "--now", "2026-12-24T08:00:00", cwd=tmp)
+    need(new == ["watchlist_20261224-0800.csv"], f"watchlist 새 파일 {new}")
+    cur = rd(store / "watchlist_20261224-0800.csv")
+    ks = [r_["keyword"] for r_ in cur]
+    need("쑥" in ks and "참두립" not in ks and "냉이" in ks and not {"중간목록", "옛목록"} & set(ks),
+         f"watchlist 명령이 이름이 가장 늦은 목록(watchlist_20261123-0900)을 바탕으로 하지 않았다 {ks}")
+    # (c) 다음 달(2026-12) diff: 지난 스냅샷 = 2026-11 중 가장 늦은 _r10, 목록 = 가장 늦은 watchlist
+    t3 = tmp / "t3.csv"
+    rows3 = rd(t2)
+    for r_ in rows3:
+        r_["ref_month"] = "2026-12"
+    with open(t3, "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows3[0].keys())); w.writeheader(); w.writerows(rows3)
+    _, new = dp(store, "diff", "--name", "봄나물", "--table", t3, "--now", "2027-01-23T09:00:00", cwd=tmp)
+    ch = rd(store / "changes_2026-12.csv")
+    need(row(ch, "냉이")["prev_vol_12m"] == "7", f"지난 스냅샷으로 _r10 을 쓰지 않았다 (냉이 prev {row(ch, '냉이')['prev_vol_12m']})")
+    req_ = {r_["requested"]: r_["direction"] for r_ in ch}
+    need(req_.get("쑥") == "새로 등록" and "참두립" not in req_ and "옛목록" not in req_, f"가장 늦은 watchlist 사용 {sorted(req_)}")
+    # (d) run_log 여러 개: 예전 run_log.csv 는 가장 앞, 같은 분 _2 는 원본 뒤, 마지막 줄 기준으로 이어하기
+    with open(store / "run_log.csv", "w", encoding="utf-8-sig", newline="") as f:
+        f.write("run_at,name,step,result,prev_ref_month,ref_month,calls,credits,note\n2026-10-01T00:00:00,봄나물,전체 조회,failed,,,,,옛 기록\n")
+    with open(store / "run_log_dup2.csv", "w", encoding="utf-8-sig", newline="") as f:   # 드라이브 같은 이름 둘째 사본
+        f.write("run_at,name,step,result,prev_ref_month,ref_month,calls,credits,note\n2026-10-02T00:00:00,봄나물,전체 조회,failed,,,,,옛 기록 사본\n")
+    dp(store, "fail", "--name", "봄나물", "--step", "저장", "--note", "드라이브 승인 대기", "--now", "2027-01-23T09:00:10", cwd=tmp)
+    st = json.loads(run("diff_previous.py", "status", "--store", store, cwd=tmp).stdout)
+    files = st["run_log_files"]
+    need(files[:2] == ["run_log.csv", "run_log_dup2.csv"] and files.index("run_log_20270123-0900.csv") < files.index("run_log_20270123-0900_2.csv"),
+         f"run_log 순서 {files}")
+    need(st["resume_from"] == "저장" and st["last"]["note"] == "드라이브 승인 대기", f"이어하기 {st['resume_from']}")
+    need(st["watchlist"] == "watchlist_20261224-0800.csv", f"현재 watchlist {st['watchlist']}")
+
+
+# ── v0.2.0 새 사례 (리뷰 반영) ──────────────────────────────────────────────
+def months48(ref="2026-11"):
+    from trend_yoy import window
+    return window(ref, 48)
+
+
+def write_json(p, o):
+    p.write_text(json.dumps(o, ensure_ascii=False), encoding="utf-8")
+    return p
+
+
+def pipeline(tmp, kws, data, gl="kr", extra_parse=(), extra_build=(), name="out"):
+    kwf = write_json(tmp / f"{name}_kw.json", kws)
+    run("parse_input.py", "--file", kwf, "--gl", gl, "--today", QAT, "-o", tmp / f"{name}_req.json", *extra_parse, cwd=tmp)
+    write_json(tmp / f"{name}_resp.json", data)
+    run("merge_responses.py", tmp / f"{name}_resp.json", "--request", tmp / f"{name}_req.json", "-o", tmp / f"{name}_m.json", cwd=tmp)
+    od = tmp / name
+    r = run("build_table.py", tmp / f"{name}_m.json", "--request", tmp / f"{name}_req.json", "--queried-at", QAT, "--outdir", od,
+            *extra_build, cwd=tmp)
+    return od, rd(od / "table.csv"), r.stdout
+
+
+def case_V01(tmp):
+    """A — 검증 모드 차단급 3건: 결측 부분합·0 대 0·비율 방향+고정 5%p, 그리고 주장 조건 고정."""
+    from verify_claims import judge
+    ms = months48()
+    flat = [{"month": m, "gg": 1000, "nv": 1000, "total": 2000} for m in ms if m != "2026-10"]
+    flat.insert(ms.index("2026-10"), {"month": "2026-10", "gg": 1000, "nv_code": 1})   # 10월 네이버 결측
+    zero = [{"month": m, "gg": 0, "nv": 0, "total": 0} for m in ms]
+    full = [{"month": m, "gg": 1000, "nv": 1000, "total": 2000} for m in ms]
+    data = [{"keyword": "평탄", "ads_metrics": {}, "monthly_volume": flat},
+            {"keyword": "영", "ads_metrics": {}, "monthly_volume": zero},
+            {"keyword": "꽉참", "ads_metrics": {}, "monthly_volume": full}]
+    od, t, _ = pipeline(tmp, ["평탄", "영", "꽉참"], data)
+    r = row(t, "평탄")
+    need(r["sum_3m"] == "" and r["avg_3m"] == "" and r["status_incl_last"] == "na", f"결측 창 부분합이 남았다 sum_3m={r['sum_3m']}")
+    need(r["vol_12m"] == "" and r["avg_12m"] == "" and r["sum_6m"] == "" and "2026-10" in r["missing_reason"], "결측이면 12·6개월 합·평균 공란 + 사유")
+    need(r["sum_3m_gg"] == "3000" and r["sum_3m_nv"] == "", "엔진별: 구글은 계산, 네이버는 결측이라 공란")
+    P = lambda a, b: {"from": a, "to": b}
+    K = {"gl": "kr", "engine": "total"}
+    cl = [dict(id="p1", keyword="평탄", metric="sum_3m", value=4000, unit="건", period=P("2026-09", "2026-11"), **K),
+          dict(id="z0", keyword="영", metric="vol_12m", value=0, unit="건", period=P("2025-12", "2026-11"), **K),
+          dict(id="z1", keyword="꽉참", metric="vol_12m", value=0, unit="건", period=P("2025-12", "2026-11"), **K),
+          dict(id="n1", keyword="꽉참", metric="vol_12m", value=24000, unit="건", period=P("2025-12", "2026-11")),
+          dict(id="g1", keyword="꽉참", metric="vol_12m", value=24000, unit="건", period=P("2025-12", "2026-11"), gl="jp", engine="total"),
+          dict(id="w1", keyword="꽉참", metric="vol_12m", value=24000, unit="건", period=P("2025-01", "2025-12"), **K),
+          dict(id="e1", keyword="꽉참", metric="vol_12m", value=12000, unit="건", period=P("2025-12", "2026-11"), gl="kr", engine="nv"),
+          dict(id="u1", keyword="꽉참", metric="vol_12m", value=24000, unit="%", period=P("2025-12", "2026-11"), **K)]
+    write_json(tmp / "claims.json", cl)
+    run("verify_claims.py", tmp / "claims.json", "--table", od / "table.csv", "-o", tmp / "v.csv", cwd=tmp)
+    v = {x["id"]: x for x in rd(tmp / "v.csv")}
+    need(v["p1"]["verdict"] == "확인 불가" and "결측" in v["p1"]["reason"], f"부분합 4,000을 맞음으로 판정 {v['p1']}")
+    need(v["z0"]["verdict"] == "맞음", f"0 대 0 {v['z0']}")
+    need(v["z1"]["verdict"] == "다름" and v["z1"]["diff"] == "24000" and "inf" not in json.dumps(v["z1"]).lower(), f"0 대 양수 {v['z1']}")
+    need(v["n1"]["verdict"] == "확인 불가" and "조건 누락" in v["n1"]["reason"], "시장·엔진 없는 주장")
+    need(v["g1"]["verdict"] == "확인 불가" and "시장 불일치" in v["g1"]["reason"], "시장 불일치")
+    need(v["w1"]["verdict"] == "확인 불가" and "기간 불일치" in v["w1"]["reason"] and v["w1"]["latest_value"] == "24000", "기간 불일치 + 지금 값")
+    need(v["e1"]["verdict"] == "맞음" and v["e1"]["observed"] == "12000", f"엔진 지정(네이버) {v['e1']}")
+    need(v["u1"]["verdict"] == "확인 불가" and "단위" in v["u1"]["reason"], "단위 불일치")
+    need(all(x["queried_at"] == QAT for x in v.values() if x["matched_keyword"]), "판정에 조회일")
+    # 비율 — 방향 + 고정 5%p (경계 5%p · 5.01%p · 보합 · 방향 반대 · 예전 오판 +100% vs +108%)
+    def T(obs, kw="가"):
+        return [{"keyword": kw, "canonical": kw, "requested_as": kw, "match_status": "요청 일치", "gl": "kr",
+                 "ref_month": "2026-11", "queried_at": QAT, "yoy_3m": obs, "status": "ok"}]
+    R = dict(metric="yoy_3m", unit="%", period=P("2026-08", "2026-10"), **K, keyword="가")
+    cases = [("0.15", 0.10, "맞음", "경계 5%p"), ("0.1501", 0.10, "다름", "5.01%p"), ("0.05", 0.10, "맞음", "아래 경계 5%p"),
+             ("0.0499", 0.10, "다름", "아래 5.01%p"), ("0.03", "보합", "맞음", "보합 ±5%p 안"), ("-0.05", 0, "맞음", "보합 경계"),
+             ("0.0501", 0, "다름", "보합 밖"), ("-0.02", 0.02, "다름", "방향 반대(차이 4%p)"), ("1.08", 1.0, "다름", "+100% 대 +108%"),
+             ("-0.22", -0.2, "맞음", "감소 같은 방향 2%p")]
+    for obs, val, want, why in cases:
+        got = judge(dict(R, id=why, value=val), T(obs), 0.10)
+        need(got["verdict"] == want, f"비율 {why}: 실측 {obs} 주장 {val} → {got['verdict']} (기대 {want}) {got['reason']}")
+    two = T("0.1", "가") + [dict(T("0.3", "가 ")[0], keyword="가 ", canonical="가", requested_as="")]
+    got = judge(dict(R, id="m", value=0.1), two, 0.10)
+    need(got["verdict"] == "확인 불가" and "후보 여러 개" in got["reason"], f"다중 후보 {got}")
+    return "부분합 차단 · 0 대 0/양수 · 비율 경계 10건 · 다중 후보·시장·기간·엔진·단위 고정"
+
+
+def case_P01(tmp):
+    """B — 엑셀/CSV 열 판단: 둘째 열을 무조건 그룹으로 읽지 않는다."""
+    from xlsx_lite import write_xlsx
+    files = {"a.csv": "키워드,검색량,비고\n털장갑,100,\n목도리,\"1,200\",메모\n",
+             "b.csv": "털장갑,100\n목도리,200\n",
+             "c.csv": "냉이,3월\n달래,3월\n머위,4월\n",
+             "d.csv": "검색어,분류\n냉이,3월\n머위,4월\n",
+             "e.csv": "털장갑,겨울 소품\n목도리,방한용품\n",
+             "f.csv": "순위,검색어\n1,냉이\n2,달래\n"}
+    for n, body in files.items():
+        (tmp / n).write_text(body, encoding="utf-8")
+    write_xlsx(tmp / "g.xlsx", [("목록", [["키워드", "검색량"], ["귤", 5000], ["감귤", 3000]])])
+    def parse(f, *extra):
+        r = run("parse_input.py", "--file", tmp / f, "--today", QAT, "-o", tmp / f"{f}.json", *extra, cwd=tmp)
+        return json.loads((tmp / f"{f}.json").read_text(encoding="utf-8")), r.stdout
+    q, out = parse("a.csv"); need(q["keywords"] == ["털장갑", "목도리"] and q["groups"] == {} and "검색량" in out, f"키워드,검색량,비고 → 그룹 없음 {q['groups']}")
+    q, out = parse("b.csv"); need(q["groups"] == {} and "숫자" in out, f"머리줄 없는 숫자 둘째 열 → 그룹 아님 {q['groups']}")
+    q, _ = parse("c.csv"); need(q["groups"] == {"냉이": "3월", "달래": "3월", "머위": "4월"}, f"되풀이되는 글 → 그룹 {q['groups']}")
+    q, _ = parse("d.csv"); need(q["keywords"] == ["냉이", "머위"] and q["groups"] == {"냉이": "3월", "머위": "4월"}, "검색어·분류 머리줄")
+    q, out = parse("e.csv"); need(q["groups"] == {} and "애매" in out, "되풀이 없는 글 → 애매 → 그룹 없음 + 안내")
+    q, _ = parse("e.csv", "--group-col", "2"); need(q["groups"] == {"털장갑": "겨울 소품", "목도리": "방한용품"}, "--group-col로 지정")
+    q, _ = parse("f.csv"); need(q["keywords"] == ["냉이", "달래"] and q["groups"] == {}, f"키워드가 둘째 열 {q['keywords']}")
+    q, _ = parse("g.xlsx"); need(q["keywords"] == ["귤", "감귤"] and q["groups"] == {}, f"xlsx 키워드,검색량 {q}")
+    q, _ = parse("c.csv", "--no-group"); need(q["groups"] == {}, "--no-group")
+    return "머리줄·숫자 열·되풀이 판단 · 애매하면 그룹 없음 + 안내 · --col/--group-col/--no-group · xlsx"
+
+
+def hand(series_rows, kw):
+    return {m["month"]: m for m in next(d for d in series_rows if d["keyword"] == kw)["monthly_volume"]}
+
+
+def case_M01(tmp):
+    """C — 평균·6개월·엔진별 3개월·48개월 계절 피크·유효 개월 수를 손계산(독립 구현)과 대조. 기존 12개월 합 유지."""
+    from trend_yoy import shift
+    raw = json.loads((TS / "fixtures" / "x02_3_download.json").read_text(encoding="utf-8"))
+    od, t, _ = pipeline(tmp, ["냉이", "달래", "봄동"], raw)
+    ref = "2026-11"
+    n = 0
+    for kw in ("냉이", "달래", "봄동"):
+        s, r = hand(raw, kw), row(t, kw)
+        W = lambda end, k, key="total": [s[shift(end, i)][key] for i in range(k)]
+        need(int(r["vol_12m"]) == sum(W(ref, 12)), f"{kw} 12개월 합 {r['vol_12m']}")
+        exp = {"avg_12m": round(sum(W(ref, 12)) / 12, 1), "sum_6m": sum(W(ref, 6)), "avg_6m": round(sum(W(ref, 6)) / 6, 1),
+               "avg_3m": round(sum(W(ref, 3)) / 3, 1), "avg_3m_ex_last": round(sum(W(shift(ref, 1), 3)) / 3, 1),
+               "sum_6m_gg": sum(W(ref, 6, "gg")), "sum_6m_nv": sum(W(ref, 6, "nv")),
+               "sum_3m_gg": sum(W(ref, 3, "gg")), "sum_3m_nv": sum(W(ref, 3, "nv")),
+               "avg_12m_gg": round(sum(W(ref, 12, "gg")) / 12, 1), "avg_12m_nv": round(sum(W(ref, 12, "nv")) / 12, 1),
+               "valid_months_12m": 12, "valid_months_48m": 48}
+        for key in ("gg", "nv"):
+            c_, p_ = sum(W(shift(ref, 1), 3, key)), sum(W(shift(ref, 13), 3, key))
+            exp[f"yoy_3m_{key}"] = round(c_ / p_ - 1, 4) if p_ >= 3000 else ""
+        for col, e in exp.items():
+            need(same_value(str(e), r[col]), f"{kw}.{col}: 손계산 {e} ≠ {r[col]}"); n += 1
+        # 48개월 정점과 해마다 정점(기준월로 끝나는 12개월 창 4개)
+        allm = [shift(ref, i) for i in range(47, -1, -1)]
+        best = max(s[m]["total"] for m in allm)
+        need(r["peak_month_48m"] == "|".join(m for m in allm if s[m]["total"] == best), f"{kw} 48개월 정점")
+        yp = []
+        for k in (3, 2, 1, 0):
+            w = [shift(shift(ref, 12 * k), i) for i in range(11, -1, -1)]
+            b = max(s[m]["total"] for m in w); yp.append(next(m for m in w if s[m]["total"] == b))
+        need(r["season_peak_by_year"] == "|".join(yp), f"{kw} 해마다 정점 {r['season_peak_by_year']} ≠ {yp}"); n += 2
+    need(row(t, "냉이")["season_peak_month"] == "03" and row(t, "냉이")["season_repeat"] == "4/4" and row(t, "냉이")["season_pattern"] == "매년 반복", "냉이 매년 3월")
+    need(row(t, "달래")["season_repeat"] == "3/4" and row(t, "달래")["season_pattern"] == "대체로 반복", "달래 4년 중 3번 3월")
+    need(row(t, "봄동")["season_pattern"] == "반복 없음", "봄동 정점 달이 해마다 다름")
+    # 결측이 있으면 평균·합 공란과 사유 (S01 픽스처)
+    s01 = json.loads((TS / "fixtures" / "s01_missing_month_in_window.json").read_text(encoding="utf-8"))
+    _, t2, _ = pipeline(tmp, ["팥죽"], s01, name="s01")
+    r = row(t2, "팥죽")
+    need(r["avg_12m"] == "" and r["avg_3m"] == "" and r["sum_6m"] == "" and r["avg_6m"] == "" and r["valid_months_12m"] == "11"
+         and "2026-09" in r["missing_reason"], f"결측 → 평균·합 공란 {r['avg_12m']!r} {r['valid_months_12m']}")
+    need(r["table_schema"] == "svt-table/v2" and r["gl"] == "kr" and "12개월 2025-12~2026-11" in r["period_note"], "표 규격·시장·관측 기간 열")
+    return f"3개 키워드 손계산 {n}칸 일치 · 계절 반복 3갈래(매년·대체로·없음) · 결측 시 공란"
+
+
+def case_D01(tmp):
+    """D — 임의 기간 창(합·평균·전년 대비)과 기준월 이후 «미반영»."""
+    raw = json.loads((TS / "fixtures" / "x02_3_download.json").read_text(encoding="utf-8"))
+    od, t, out = pipeline(tmp, ["냉이", "달래", "봄동"], raw, extra_parse=("--from", "2026-01", "--to", "2026-08"),
+                          extra_build=("--same-period-years", "2", "--same-months", "01-08", "--xlsx"))
+    s = hand(raw, "냉이"); r = row(t, "냉이")
+    cur = sum(s[f"2026-{m:02d}"]["total"] for m in range(1, 9)); prev = sum(s[f"2025-{m:02d}"]["total"] for m in range(1, 9))
+    need(r["custom_sum"] == str(cur) and r["custom_sum_prev_year"] == str(prev) and same_value(str(round(cur / prev - 1, 4)), r["custom_yoy"])
+         and r["custom_months"] == "8" and same_value(str(round(cur / 8, 1)), r["custom_avg"]), f"1~8월 vs 전년 동기 {r['custom_sum']} {r['custom_yoy']}")
+    sp = row(rd(od / "same_period.csv"), "냉이")
+    need(sp["months"] == "01~08" and sp["sum_2026"] == str(cur) and sp["sum_2025"] == str(prev) and same_value(sp["yoy_last_year"], r["custom_yoy"]),
+         "동기간 01~08 = 지정 기간")
+    need("동기간" in sheet_names(od / "table.xlsx"), "동기간 시트")
+    od2, t2, out2 = pipeline(tmp, ["냉이", "달래", "봄동"], raw, extra_parse=("--from", "2026-06", "--to", "2027-01"),
+                             extra_build=("--same-period-years", "2", "--same-months", "01-12"), name="late")
+    r = row(t2, "냉이")
+    need(r["custom_sum"] == "" and r["custom_status"].startswith("미반영") and r["custom_months"] == "8", f"미반영 포함 창 {r['custom_status']}")
+    mo = [x for x in rd(od2 / "monthly.csv") if x["keyword"] == "냉이" and x["engine"] == "total"]
+    need([x["month"] for x in mo][-2:] == ["2026-12", "2027-01"] and all(x["value"] == "" and "미반영" in x["missing_reason"] for x in mo[-2:]),
+         "기준월 이후 달을 자르지 않고 «미반영»")
+    sm = json.loads((od2 / "summary.json").read_text(encoding="utf-8"))
+    need(sm["unreflected_months"] == ["2026-12", "2027-01"] and "미반영" in out2, "요약·화면 안내")
+    need(row(rd(od2 / "same_period.csv"), "냉이")["status_2026"].startswith("미반영"), "동기간 올해 12월 미반영")
+    return "1~8월 vs 전년 동기 합·평균·전년 대비 · 동기간 01~08 · 기준월 이후 2개월 «미반영» 표시·안내"
+
+
+def case_E01(tmp):
+    """E — 정기 모드 임계값(변화 작음)·시장·그룹 종류 유지·비용 견적."""
+    store = tmp / "store"
+    # 일본 목록 등록 → 다음 실행 request가 jp로 유지되는지 (v0.1.x는 --gl 생략 시 kr로 돌아감)
+    c06 = json.loads((TS / "fixtures" / "c06.json").read_text(encoding="utf-8"))
+    od, t, _ = pipeline(tmp, ["umbrella case", "umbrella stand", "compact umbrella", "umbrella"], c06, gl="jp",
+                        extra_parse=("--groups", json.dumps({"우산": {"kind": "same", "members": ["umbrella", "compact umbrella"]}}, ensure_ascii=False)))
+    r = run("diff_previous.py", "register", "--store", store, "--name", "우산", "--table", od / "table.csv",
+            "--request", tmp / "out_req.json", "--now", "2026-12-01T09:00:00", cwd=tmp)
+    need("견적: 실행당 새 달 없음 2 · 새 달 4" in r.stdout and "약 10" in r.stdout, f"실행당·월간 견적 {r.stdout[-200:]}")
+    run("diff_previous.py", "request", "--store", store, "-o", tmp / "next_req.json", "--now", "2026-12-08T09:00:00", cwd=tmp)
+    nq = json.loads((tmp / "next_req.json").read_text(encoding="utf-8"))
+    need(nq["gl"] == "jp" and nq["group_kinds"].get("우산") == "same" and nq["groups"].get("umbrella") == "우산", f"시장·그룹 종류 유지 {nq['gl']} {nq['group_kinds']}")
+    st = json.loads(run("diff_previous.py", "status", "--store", store, cwd=tmp).stdout)
+    need(st["settings"]["gl"] == "jp" and st["settings"]["th_vol_12m"] == "0.1", "status에 설정")
+    # 임계값 설정 바꾸기 → 새 settings 파일, 기존 파일 그대로
+    _, new = dp(store, "settings", "--th-12m", "0.001", "--now", "2026-12-09T09:00:00", cwd=tmp)
+    need(new == ["settings_20261209-0900.csv"], f"설정 새 파일 {new}")
+    run("diff_previous.py", "request", "--store", store, "-o", tmp / "next2.json", cwd=tmp)
+    need(json.loads((tmp / "next2.json").read_text(encoding="utf-8"))["gl"] == "jp", "설정을 바꿔도 시장 유지")
+    # R01 데이터로 임계값 효과: 기본(10%·20%p)이면 1건만 늘어남, 0.1%면 대부분 늘어남·줄어듦
+    wl = TS / "fixtures" / "watchlist_v1.csv"
+    def dirs(th):
+        st_ = tmp / f"st_{th or 'def'}"
+        run("parse_input.py", "--file", wl, "--gl", "kr", "--today", QAT, "-o", tmp / "wreq.json", cwd=tmp)
+        tabs = []
+        for fix, nm in (("fixtures/s04_regular_prev_ref2026-10.json", "a"), ("fixtures/c10.json", "b")):
+            run("merge_responses.py", TS / fix, "--request", tmp / "wreq.json", "-o", tmp / f"w{nm}.json", cwd=tmp)
+            run("build_table.py", tmp / f"w{nm}.json", "--request", tmp / "wreq.json", "--queried-at", QAT, "--outdir", tmp / f"w{nm}", cwd=tmp)
+            tabs.append(tmp / f"w{nm}" / "table.csv")
+        extra = ("--th-12m", th) if th else ()
+        run("diff_previous.py", "register", "--store", st_, "--name", "봄", "--table", tabs[0], "--request", tmp / "wreq.json",
+            "--now", "2026-11-23T09:00:00", *extra, cwd=tmp)
+        run("diff_previous.py", "diff", "--store", st_, "--name", "봄", "--table", tabs[1], "--now", "2026-12-23T09:00:00", cwd=tmp)
+        return {x["requested"]: x for x in rd(st_ / "changes_2026-11.csv")}
+    d0, d1 = dirs(None), dirs("0.001")
+    need(d0["취나물"]["direction"] == "늘어남" and "3개월 전년 대비 +" in d0["취나물"]["change_basis"], f"취나물 {d0['취나물']}")
+    need(sum(x["direction"] == "변화 작음" for x in d0.values()) == 7, "기본 임계값: 작은 변화 7건은 «변화 작음»")
+    need(d1["머위"]["direction"] == "줄어듦" and d1["봄동"]["direction"] == "늘어남", "임계값 0.1%: 작은 변화도 늘어남·줄어듦")
+    need(d0["취나물"]["surge"] == "" and "급등 +50%" in d0["취나물"]["thresholds"], "급등 기준 표시")
+    return "기본 10%·20%p → 8건 중 7건 «변화 작음» · 임계값 설정 유지 · 일본 목록 jp 유지 · 그룹 종류 유지 · 실행당 2/4·월간 10"
+
+
+def case_R04(tmp):
+    """F — 465개(+그룹 9개) 정기 갱신 재현: 등록 → 새 달 없음 → 새 달 → 2회 연속 미반환 «미반환 지속». MCP 호출 없음.
+    1,000개 규모 픽스처(X01)의 요청어 앞 465개를 목록으로, 지난달 응답은 같은 응답을 2026-10까지 자른 것으로 만든다."""
+    from series_dedup import canon
+    reqs = json.loads((TS / "fixtures" / "x01_1000_request_keywords.json").read_text(encoding="utf-8"))[:465]
+    groups = [f"묶음{i % 9 + 1}" for i in range(465)]
+    with open(tmp / "watchlist_465.csv", "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f); w.writerow(["keyword", "group"]); w.writerows(zip(reqs, groups))
+    run("parse_input.py", "--file", tmp / "watchlist_465.csv", "--gl", "kr", "--today", QAT, "-o", tmp / "req.json", cwd=tmp)
+    req = json.loads((tmp / "req.json").read_text(encoding="utf-8"))
+    need(len(set(req["groups"].values())) == 9 and req["estimate"]["calls"] == 1, f"그룹 9개·호출 1회 {len(set(req['groups'].values()))}")
+    want = {canon(k) for k in req["keywords"]}
+    full = [d for d in json.loads((TS / "fixtures" / "x01_1000_download.json").read_text(encoding="utf-8"))
+            if canon(d["keyword"]) in want]
+    prev = [dict(d, monthly_volume=[m for m in d["monthly_volume"] if m["month"] <= "2026-10"]) for d in full]
+    returned = sorted({canon(d["keyword"]) for d in full})
+    drop = set(returned[:5])                      # 이번 달에만 빠진 5개 → «사라짐»(연속 1회)
+    new = [d for d in full if canon(d["keyword"]) not in drop]
+    def table(data, nm):
+        write_json(tmp / f"{nm}.json", data)
+        run("merge_responses.py", tmp / f"{nm}.json", "--request", tmp / "req.json", "-o", tmp / f"{nm}_m.json", cwd=tmp)
+        t0 = time.time()
+        r = run("build_table.py", tmp / f"{nm}_m.json", "--request", tmp / "req.json", "--queried-at", QAT, "--outdir", tmp / nm, cwd=tmp)
+        return tmp / nm / "table.csv", json.loads((tmp / nm / "summary.json").read_text(encoding="utf-8")), time.time() - t0
+    store = tmp / "store"
+    t1, s1, _ = table(prev, "prev")
+    need(s1["ref_month"] == "2026-10", f"지난달 기준월 {s1['ref_month']}")
+    r, new_files = dp(store, "register", "--name", "목록9묶음", "--table", t1, "--request", tmp / "req.json",
+                      "--now", "2026-11-09T07:41:00", "--calls", 1, "--credits", 2, cwd=tmp)
+    need("새 달 4" in r.stdout and "약 10" in r.stdout, f"465개 견적 {r.stdout[-160:]}")
+    first = next(d for d in prev if canon(d["keyword"]) == canon(req["keywords"][0])) if any(canon(d["keyword"]) == canon(req["keywords"][0]) for d in prev) else prev[0]
+    write_json(tmp / "probe_old.json", [first])
+    write_json(tmp / "probe_new.json", [next(d for d in full if d["keyword"] == first["keyword"])])
+    # 주 1회: 새 달 없음 세 번(각 2크레딧) → 넷째 주 새 달
+    for day in ("16", "23", "30"):
+        _, nf = dp(store, "probe", "--name", "목록9묶음", "--probe", tmp / "probe_old.json", "--now", f"2026-11-{day}T07:41:00",
+                   "--credits", 2, cwd=tmp, ok=(10,))
+        need(nf == [f"run_log_202611{day}-0741.csv"], f"새 달 없음인데 다른 파일 {nf}")
+    dp(store, "probe", "--name", "목록9묶음", "--probe", tmp / "probe_new.json", "--now", "2026-12-14T07:41:00", "--credits", 2, cwd=tmp)
+    run("diff_previous.py", "request", "--store", store, "-o", tmp / "req2.json", cwd=tmp)
+    req2 = json.loads((tmp / "req2.json").read_text(encoding="utf-8"))
+    need(req2["keywords"] == req["keywords"] and req2["groups"] == req["groups"] and req2["gl"] == "kr", "저장 목록으로 같은 request 재구성")
+    t2, s2, secs = table(new, "new")
+    _, nf = dp(store, "diff", "--name", "목록9묶음", "--table", t2, "--now", "2026-12-14T07:43:00", "--calls", 1, "--credits", 2, cwd=tmp)
+    need(sorted(nf) == ["changes_2026-11.csv", "run_log_20261214-0743.csv", "snapshot_2026-11.csv"], f"diff 파일 {nf}")
+    ch = rd(store / "changes_2026-11.csv")
+    need(len(ch) == len(req["keywords"]) and {x["group"] for x in ch} == set(groups), f"465행·그룹 9개 {len(ch)}")
+    cnt = {}
+    for x in ch:
+        cnt[x["direction"]] = cnt.get(x["direction"], 0) + 1
+    keep = [x for x in ch if x["direction"] == "미반환 지속"]
+    gone = [x for x in ch if x["direction"] == "사라짐"]
+    need(len(keep) == s1["unreturned"] and all(x["unreturned_streak"] == "2" and "미반환" in x["label"] for x in keep),
+         f"2회 연속 미반환 {len(keep)} ≠ 지난번 미반환 {s1['unreturned']}")
+    need(len(gone) == sum(1 for k in req["keywords"] if canon(k) in drop) and all(x["unreturned_streak"] == "1" for x in gone), f"사라짐 {len(gone)}")
+    small = cnt.get("변화 작음", 0) + cnt.get("변화 없음", 0)
+    need(small > len(ch) // 2, f"임계값 없이 대부분이 변화로 잡힌다 {cnt}")
+    st = json.loads(run("diff_previous.py", "status", "--store", store, cwd=tmp).stdout)
+    res = [x["result"] for f_ in st["run_log_files"] for x in rd(store / f_)]
+    need(res == ["ok", "새 달 없음", "새 달 없음", "새 달 없음", "새 달", "ok"], f"실행 기록 {res}")
+    credits = sum(int(x["credits"] or 0) for f_ in st["run_log_files"] for x in rd(store / f_) if x["step"] != "등록")
+    need(credits == 10, f"한 달(확인 4회 + 새 달 전체 조회 1회) 크레딧 {credits}")
+    return (f"465개·그룹 9개 · 새 달 없음 3회(각 2) → 새 달 · 미반환 지속 {len(keep)}개(연속 2회) · 사라짐 {len(gone)}개 · "
+            + " · ".join(f"{k} {v}" for k, v in sorted(cnt.items(), key=lambda x: -x[1])) + f" · 월 10크레딧 · 표 {secs:.1f}초")
+
+
+NEW_CASES = [("V01", "검증 모드 차단급 — 결측 부분합·0·비율 경계·주장 조건", case_V01),
+             ("P01", "입력 열 판단 — 둘째 열 그룹 오인 수정", case_P01),
+             ("M01", "평균·6개월·엔진별 3개월·48개월 계절 피크 손계산", case_M01),
+             ("D01", "임의 기간 창·기준월 이후 미반영", case_D01),
+             ("E01", "정기 임계값·시장·그룹 종류 유지·비용 견적", case_E01),
+             ("R04", "465개 정기 갱신 재현(등록→새 달 없음→새 달→미반환 지속)", case_R04)]
+
+
+def main():
+    for s_ in (sys.stdout, sys.stderr):
+        try:
+            s_.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+    ap = argparse.ArgumentParser(); ap.add_argument("-v", action="store_true"); ap.add_argument("--only")
+    a = ap.parse_args()
+    cases = json.loads((TS / "cases.json").read_text(encoding="utf-8"))["cases"]
+    only = set(a.only.split(",")) if a.only else None
+    fails, lines = [], []
+    with tempfile.TemporaryDirectory() as td:
+        td = pathlib.Path(td)
+        for c in cases:
+            if only and c["id"] not in only:
+                continue
+            if c["mode"] == "regular":
+                continue
+            tmp = td / c["id"]; tmp.mkdir()
+            try:
+                o = build_case(c, tmp)
+                n = compare_expected(TS / c["expected"], o["table"]) if c.get("expected") else 0
+                chk = globals().get(f"chk_{c['id']}")
+                if chk:
+                    chk(c, o)
+                lines.append(f"  ✓ {c['id']} {c['title']} — 값 {n}칸 일치 · checks 통과 · 재계산 sha256 동일"
+                             + (f" · {o['secs']:.2f}초" if c["id"].startswith("X") else ""))
+            except Fail as e:
+                fails.append(c["id"]); lines.append(f"  ✗ {c['id']} {c['title']} — {e}")
+        if not only or only & {"R01", "R02", "R03"}:
+            tmp = td / "R"; tmp.mkdir()
+            try:
+                n = regular(cases, tmp)
+                lines.append(f"  ✓ R01 정기 모드 · 새 달 갱신 — 지난번 대비 {n}칸 일치 · 참두립 미반환 지속 · run_log 3줄")
+                lines.append("  ✓ R02 정기 모드 · 새 달 없음 — 기준월 확인 1회로 종료 · run_log 새 파일 1개만 · 기존 파일 그대로")
+            except Fail as e:
+                fails.append("R01/R02"); lines.append(f"  ✗ R01/R02 — {e}")
+            tmp = td / "R3"; tmp.mkdir()
+            try:
+                regular_files(tmp)
+                lines.append("  ✓ R03 정기 모드 · 파일 여러 개 — 같은 달 재실행 _r2·_r10 중 가장 늦은 것 · watchlist 여러 개 중 가장 늦은 것 · "
+                             "run_log_* 이름순 합치기로 이어하기 · 기존 파일 덮어쓰기 0건")
+            except Fail as e:
+                fails.append("R03"); lines.append(f"  ✗ R03 — {e}")
+        for cid, title, fn in NEW_CASES:
+            if only and cid not in only:
+                continue
+            tmp = td / f"N_{cid}"; tmp.mkdir()
+            try:
+                lines.append(f"  ✓ {cid} {title} — {fn(tmp)}")
+            except Fail as e:
+                fails.append(cid); lines.append(f"  ✗ {cid} {title} — {e}")
+        if not only:
+            tmp = td / "F"; tmp.mkdir()
+            try:   # 내려받기 sha256 대조 (file:// 로 네트워크 없이)
+                src = TS / "fixtures" / "x02_3_download.json"
+                h = hashlib.sha256(src.read_bytes()).hexdigest()
+                run("fetch_download.py", src.resolve().as_uri(), "--sha256", h, "--size", src.stat().st_size, "-o", tmp / "ok.json", cwd=tmp)
+                run("fetch_download.py", src.resolve().as_uri(), "--sha256", "0" * 64, "-o", tmp / "bad.json", cwd=tmp, ok=(2,))
+                need((tmp / "ok.json").read_bytes() == src.read_bytes() and not (tmp / "bad.json").exists(), "sha256 불일치 파일을 남김")
+                lines.append("  ✓ F01 내려받기 — sha256 일치 시 저장 · 불일치 시 거부")
+            except Fail as e:
+                fails.append("F01"); lines.append(f"  ✗ F01 내려받기 — {e}")
+    print("\n".join(lines))
+    total = len(lines)
+    if fails:
+        print(f"\n실패 {len(fails)}건: {', '.join(fails)}")
+        return 1
+    print(f"\n통과 — 사례 {total}건 (MCP 호출 없음)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
