@@ -265,7 +265,11 @@ def cmd_next(a):
     k = pending[0]
     p = {"keyword": k.lower() if re.fullmatch(r"[\x00-\x7f]+", k) else k, "gl": w["gl"], "features": ["ai_overview"]}
     pathlib.Path(a.out).write_text(json.dumps(p, ensure_ascii=False), encoding="utf-8")
+    dl = pathlib.Path("dl")
+    dl.mkdir(exist_ok=True)
+    _, _, _, calls, _, _ = progress(store, a.run, rows)
     print(f"next: {k} ({len(rows) - len(left) + 1}/{len(rows)}) → {a.out}")
+    print(f"download_to: dl/serp_{a.run}_{calls + 1:03d}.json   (one file per call — keeps every sha256 checkable)")
     return 0
 
 
@@ -394,9 +398,17 @@ def cmd_finish(a):
     logrow = dict(base, status=status, remaining=0, **{k: r[k] for k in ("new_baseline", "refreshed", "same", "regressed",
                                                                           "no_snapshot", "error", "comparable")})
     if status == "no_new_snapshot":
+        # proof of the run for the quiet month (state · freshness · stored date per keyword, with the evidence rows behind
+        # its flags) — not a snapshot: the baseline and the latest snapshot stay as they are
+        ev = AC.evidence_rows(records, cur, d)
+        kw = AC.keyword_rows(records, d, extra_cols=("prev_collected_at", "prev_run"))
+        kp = free_name(store, f"aio_keywords_{rid}", ".csv")
+        write_csv(kp, AC.kw_cols(d, extra=("prev_collected_at", "prev_run")), kw)
+        ep = free_name(store, f"aio_evidence_{rid}", ".csv")
+        write_csv(ep, EV_COLS, ev)
         lp = write_log(store, a, dict(logrow, note="no refreshed screen — snapshot not written"))
         SM.emit(*SM.monthly_lines(s, a.lang))
-        print(f"upload: {lp} {tp}")
+        print(f"upload: {lp} {tp} {kp} {ep}")
         print("status: no_new_snapshot — baseline and latest snapshot unchanged")
         return 0
     # ok · write the snapshot and the tables

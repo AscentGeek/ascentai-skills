@@ -292,10 +292,10 @@ python3 {SKILL_DIR}/scripts/mcp_cache.py lookup serp --params-file params_serp.j
 **응답을 먼저 읽고** 나서(호출과 같은 단계에 보내지 않는다):
 
 ```bash
-python3 {SKILL_DIR}/scripts/fetch_download.py "<내려받기 URL>" --sha256 <sha256> --size <size_bytes> -o serp_dl.json
+python3 {SKILL_DIR}/scripts/fetch_download.py "<내려받기 URL>" --sha256 <sha256> --size <size_bytes> -o <download_to from next>
 python3 {SKILL_DIR}/scripts/run_state.py save --store store --run <run_id> --keyword "<키워드>" \
     --envelope '{"result":"OK","reason":"SUCCESS","collected_at":"<collected_at — 응답에 없으면 키를 빼기>","cost_detail":{"total_cost":<비용>}}' \
-    --file serp_dl.json --record-out serp_rec.json
+    --file <download_to> --record-out serp_rec.json
 python3 {SKILL_DIR}/scripts/mcp_cache.py store serp --params-file params_serp.json --file serp_rec.json   # 빈 data는 저장 안 됨
 ```
 
@@ -315,7 +315,7 @@ python3 {SKILL_DIR}/scripts/run_state.py finish --store store --run <run_id> --l
 
 - `ok` — `aio_snapshot_<run>.json`(원문 보존), `aio_changes_<run>.csv`, `aio_keywords_<run>.csv`, `aio_evidence_<run>.csv`, `aio_owned_urls_<run>.csv`,
   `aio_domains_<run>.csv`, `aio_summary_<run>.json`, `aio_trend_<run>.csv`, `table_<run>.xlsx`, run_log.
-- `no_new_snapshot` — 갱신 없음: 스냅숏 없음, 기준선·최신 스냅숏 그대로, run_log + 추세 1행, **3줄**("실행 완료 · 갱신 0/30 · 변화 판단 불가" ·
+- `no_new_snapshot` — 갱신 없음: 스냅숏 없음, 기준선·최신 스냅숏 그대로, run_log + 추세 1행 + `aio_keywords_<run>.csv`·`aio_evidence_<run>.csv`(키워드별 상태·신선도·저장일과 그 근거 — 실행 증빙), **3줄**("실행 완료 · 갱신 0/30 · 변화 판단 불가" ·
   마지막 저장일 범위 · 다음 확인).
 - `partial` — 남은 키워드 있음: run_log `status=partial`과 남은 수, 나머지는 그대로.
 - `failed` — 전부 실패: 도구 사유와 함께 바로 알린다.

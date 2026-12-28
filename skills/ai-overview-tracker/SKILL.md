@@ -309,10 +309,10 @@ On a miss, call serp with the values in `params_serp.json` plus the protocol fie
 **Read the response first**, then (never in the same step as the call):
 
 ```bash
-python3 {SKILL_DIR}/scripts/fetch_download.py "<download url>" --sha256 <sha256> --size <size_bytes> -o serp_dl.json
+python3 {SKILL_DIR}/scripts/fetch_download.py "<download url>" --sha256 <sha256> --size <size_bytes> -o <download_to from next>
 python3 {SKILL_DIR}/scripts/run_state.py save --store store --run <run_id> --keyword "<keyword>" \
     --envelope '{"result":"OK","reason":"SUCCESS","collected_at":"<collected_at, or leave the key out when the response has none>","cost_detail":{"total_cost":<cost>}}' \
-    --file serp_dl.json --record-out serp_rec.json
+    --file <download_to> --record-out serp_rec.json
 python3 {SKILL_DIR}/scripts/mcp_cache.py store serp --params-file params_serp.json --file serp_rec.json   # skipped for empty data
 ```
 
@@ -332,7 +332,7 @@ python3 {SKILL_DIR}/scripts/run_state.py finish --store store --run <run_id> --l
 
 - `ok` — `aio_snapshot_<run>.json` (raw bodies kept), `aio_changes_<run>.csv`, `aio_keywords_<run>.csv`, `aio_evidence_<run>.csv`,
   `aio_owned_urls_<run>.csv`, `aio_domains_<run>.csv`, `aio_summary_<run>.json`, `aio_trend_<run>.csv`, `table_<run>.xlsx`, run_log.
-- `no_new_snapshot` — nothing refreshed: no snapshot, baseline and latest snapshot unchanged, run_log + trend row, **3 lines**
+- `no_new_snapshot` — nothing refreshed: no snapshot, baseline and latest snapshot unchanged, run_log + trend row + `aio_keywords_<run>.csv` and `aio_evidence_<run>.csv` (each keyword's state, freshness, stored date and the evidence behind its flags — the proof of the run), **3 lines**
   ("run complete · refreshed 0/30 · change cannot be judged" · last stored range · next check).
 - `partial` — keywords left: run_log `status=partial` with the number left; nothing else changes.
 - `failed` — every call failed: tell the user now, with the tool's reason.

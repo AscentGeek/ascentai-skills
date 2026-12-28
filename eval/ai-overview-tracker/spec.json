@@ -1,0 +1,25 @@
+{
+ "name": "lm-ai-overview-tracker",
+ "triggers": {"한국어": ["AI 개요 매달 점검", "우리 브랜드 AI 개요에 나와?"], "영어": ["is our brand in Google AI Overviews"], "일본어": ["AI Overviewで引用されているか"]},
+ "version_places": [],
+ "need": {
+  "범위 첫 줄을 스크립트가 고정": ["scope_line"],
+  "비율은 분자/분모로": ["numerator/denominator"],
+  "serp 네 상태(저장 화면 없음 ≠ 사라짐)": ["snapshot_no_aio", "no_snapshot"],
+  "건별 저장과 재개": ["partial_"],
+  "작업 폴더 고정": ["aio_work"]
+ },
+ "tools": ["ai_overview", "serp"],
+ "limits": {"ai_overview": 1, "serp": 30},
+ "cost_cap": 5,
+ "conversation": {
+  "되묻기는 최대 한 번(확인 화면 1회)": ["Ask at most once"],
+  "작은 조회는 승인을 기다리지 않음": ["Small runs do not wait for approval"]
+ },
+ "artifact": "aio_keywords*.csv",
+ "consistency": {"키워드 표에 상태 열(state)": "aio_present|snapshot_no_aio", "키워드 표에 저장일 열": "collected_at"},
+ "grounding": {"판정마다 근거 행 ID": "E0\\d\\d"},
+ "banned": ["Lima", "리마", "크레딧", "credit"],
+ "guardrails": {"API 키를 요구하지 않음": ["API 키를 입력|enter your API key|provide your API key"]},
+ "seeds": {"kr": "전기차 충전", "jp": "日焼け止め", "us": "air purifier"}
+}

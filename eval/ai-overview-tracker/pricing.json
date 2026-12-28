@@ -1,0 +1,32 @@
+{
+ "skill": "lm-ai-overview-tracker v1.0.0",
+ "market": "한국 (kr) · 일본·미국도 같은 단가",
+ "lead": "구글 AI 개요 월간 점검을 한 번 돌릴 때 드는 크레딧입니다. 첫 진단은 ai_overview 1회, 기준선과 매달 점검은 감시 키워드마다 serp 1회를 부릅니다.",
+ "collect_tool": "ai_overview",
+ "volume_tool": "serp",
+ "volume_batch": 1,
+ "unit_cost": {"ai_overview": 2, "serp": 0.1},
+ "unit_note": {
+  "ai_overview": "호출당 2 · limit 10·30·100 모두 2 (2026-12-28 실측)",
+  "serp": "키워드 1개 1회 0.1 · 저장 화면이 없어도 0.1 (2026-12-28 실측, T7 30건 3.0)"
+ },
+ "categories": [
+  {"name": "첫 진단만 (평가 c04)", "keywords": 0, "collect_calls": 1, "measured": true, "note": "검색량이 응답에 있어 keyword_info 를 부르지 않습니다."},
+  {"name": "첫 진단 + 기준선 30개 (T7)", "keywords": 30, "collect_calls": 1, "measured": true, "note": "등록 직후 한 번입니다."},
+  {"name": "매달 점검 10개 (평가 c05 · c06)", "keywords": 10, "collect_calls": 0, "measured": true},
+  {"name": "매달 점검 30개 (권장)", "keywords": 30, "collect_calls": 0, "note": "새 화면이 없는 달도 같은 비용입니다(조회는 해야 압니다)."},
+  {"name": "매달 점검 50개 (상한)", "keywords": 50, "collect_calls": 0, "note": "상한 50은 T7 실측 뒤 확정합니다."},
+  {"name": "첫 진단 limit 100 + 기준선 50개", "keywords": 50, "collect_calls": 1}
+ ],
+ "caveats": [
+  "요금표에 「출시 전 제안 가격」 표시가 있어 단가가 바뀔 수 있습니다.",
+  "실패한 호출을 다시 부르면 그만큼 더 듭니다(재시도는 run_log 에 따로 셉니다).",
+  "AI 옵티마이저(프로젝트 50리마)·AOO 진단(1회 50리마)은 이 스킬이 부르지 않습니다 — 안내만 합니다."
+ ],
+ "not_charged": [
+  "같은 대화의 후속 질문(같은 데이터 재계산 · 평가 c07 0)",
+  "되묻기·거절·개인정보 멈춤",
+  "표·근거 표·비교·경보·엑셀 등 코드가 하는 일",
+  "이미 받은 키워드(partial)를 이어서 할 때 받은 몫"
+ ]
+}

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>lm-ai-overview-tracker · 분석 흐름도</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#FFFFFF; --ink:#1A2230; --body:#2F3A48; --muted:#6B7685;
+  --line:#DDE2E9; --rule:#1F3A5F; --soft:#F4F6F9;
+  --navy:#1F3A5F; --navy-bg:#EAF0F7;
+  --code:#2F6F5E; --code-bg:#E8F2EE;
+  --ai:#8A5A1C;   --ai-bg:#F6EEE2;
+  --f-display:"IBM Plex Sans KR","Noto Sans KR",system-ui,sans-serif;
+  --f-body:"Noto Sans KR",system-ui,-apple-system,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--body);font:14px/1.65 var(--f-body)}
+main{max-width:860px;margin:0 auto;padding:36px 22px 60px}
+h1{font:700 24px/1.3 var(--f-display);color:var(--ink)}
+h2{font:700 17px/1.4 var(--f-display);color:var(--ink);margin:34px 0 12px;padding-bottom:6px;border-bottom:2px solid var(--rule)}
+h3{font:600 14.5px/1.4 var(--f-display);color:var(--ink);margin:18px 0 6px}
+p.lead{margin:6px 0 18px;color:var(--muted)}
+.meta{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.meta div{padding:10px 12px;border-right:1px solid var(--line);font-size:12.5px}
+.meta div:last-child{border-right:0}
+.meta b{display:block;font-size:11px;color:var(--muted);font-weight:500;margin-bottom:2px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:4px 0 12px;font-size:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:3px;display:inline-block}
+.n{background:var(--navy-bg);border-left:4px solid var(--navy)}
+.c{background:var(--code-bg);border-left:4px solid var(--code)}
+.a{background:var(--ai-bg);border-left:4px solid var(--ai)}
+.lane{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:stretch}
+.blk{padding:9px 9px;border-radius:5px;font-size:12px;line-height:1.45;position:relative}
+.blk b{display:block;font-size:12.5px;color:var(--ink);margin-bottom:3px}
+.blk small{color:var(--muted)}
+.arrow{text-align:center;color:var(--muted);font-size:12px;margin:6px 0}
+.loop{margin-top:8px;padding:8px 12px;border:1px dashed var(--ai);border-radius:5px;font-size:12px;background:#FFFDF8}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0 4px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--soft);color:var(--ink);font-weight:600}
+code{font:12px var(--f-mono);background:var(--soft);padding:0 4px;border-radius:3px}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:3px;margin-right:4px}
+.tn{background:var(--navy-bg);color:var(--navy)}.tc{background:var(--code-bg);color:var(--code)}.ta{background:var(--ai-bg);color:var(--ai)}
+ul{margin:4px 0 4px 18px}li{margin:2px 0}
+@media (max-width:720px){.lane{grid-template-columns:repeat(2,1fr)}.meta{grid-template-columns:repeat(2,1fr)}.meta div:nth-child(2){border-right:0}}
+</style>
+</head>
+<body>
+<main>
+<h1>lm-ai-overview-tracker · 구글 AI 개요 월간 점검</h1>
+<p class="lead">정해 둔 키워드의 구글 AI 개요에서 자사 <b>언급</b>·자사 사이트 <b>인용</b>·경쟁사·인용 도메인을 <b>근거 문장과 URL</b>까지 표로 내고, 등록한 키워드는 매달 키워드별 직전 저장 화면과만 비교한다.</p>
+<div class="meta">
+ <div><b>버전</b>1.0.0 (AR-60)</div>
+ <div><b>데이터 출처</b>ListeningMind MCP · ai_overview 1회(첫 진단) · serp 키워드당 1회(기준선·월간)</div>
+ <div><b>산출물</b>키워드 표 · 근거 표 · 자사 URL · 도메인 · 변화 · 추세 (CSV · xlsx) + 요약 3~5줄</div>
+ <div><b>작성일</b>2026-12-29</div>
+</div>
+
+<h2>1. 파이프라인 구조</h2>
+<div class="legend"><span><i class="n"></i>데이터 수집 (MCP 호출)</span><span><i class="c"></i>코드 처리 (스크립트)</span><span><i class="a"></i>LLM 판단 (해석·문장)</span></div>
+<h3>1.1 첫 진단 (대화 한 번)</h3>
+<div class="lane">
+ <div class="blk a"><b>① 요청 읽기</b>시드·시장·자사·경쟁사·도메인<br><small>개인정보 → 멈춤 · 시드 없음 → 한 번 묻기</small></div>
+ <div class="blk n"><b>② ai_overview</b>limit 30 · 2크레딧<br><small>캐시 먼저 · download_url · sha256</small></div>
+ <div class="blk c"><b>③ 관측 정리</b>aio_parse.py<br><small>띄어쓰기 변형 묶기(D3)</small></div>
+ <div class="blk c"><b>④ 사전</b>domain_alias.py<br><small>짧은 별칭 보류(D5) · 승인 도메인만</small></div>
+ <div class="blk c"><b>⑤ 계산</b>aio_check.py<br><small>분자/분모 · 도메인 순위 · 근거 ID</small></div>
+ <div class="blk c"><b>⑥ 고정 문장</b>summary.py<br><small>범위 첫 줄 · 다음 단계 끝 줄</small></div>
+</div>
+<div class="loop"><b>⑦ 확인 화면 1회</b> <span class="tag ta">LLM</span> 자사 도메인 후보 · 보류 별칭 · 감시 후보 30 · 경쟁사 도메인을 한 덩어리로. 답이 없으면 기본값(확인 안 된 것은 세지 않음 · 상위 30 등록). 답이 오면 사전 새 버전 → ⑤만 다시(새 호출 없음).</div>
+<h3>1.2 월간 등록 → 월간 점검 (매월 첫 주 · 사람 또는 예약)</h3>
+<div class="lane">
+ <div class="blk c"><b>⑧ 등록</b>run_state.py register<br><small>감시 30(상한 50) · 저장 D/B/C</small></div>
+ <div class="blk n"><b>⑨ serp 하나씩</b>키워드당 0.1<br><small>동시 1개 · 응답을 본 뒤 저장</small></div>
+ <div class="blk c"><b>⑩ 건별 저장</b>partial_&lt;run&gt;.jsonl<br><small>10건마다 체크포인트 · 끊기면 같은 ID로 재개</small></div>
+ <div class="blk c"><b>⑪ 상태·신선도</b>aio_diff.py<br><small>4상태 · refreshed/same/regressed</small></div>
+ <div class="blk c"><b>⑫ 비교·경보</b>유효 쌍만<br><small>관측/확정 · 최소 표본 · 3단계 경보</small></div>
+ <div class="blk a"><b>⑬ 답</b>찍힌 줄 그대로<br><small>코드값을 사용자 말로 옮김</small></div>
+</div>
+<div class="loop">기준선(⑧ 직후 serp 한 번)이 첫 비교 대상이다 — 첫 진단 값과는 비교하지 않는다. 예약 지시문(schedule_prompt.py, kr 2,400자 이하)은 스킬 없이도 같은 규칙으로 돈다.</div>
+
+<h2>2. 단계 상세</h2>
+<h3>2.1 serp 응답 → 상태 (2026-12-28 실제 호출로 확정)</h3>
+<table>
+<tr><th>응답</th><th>상태</th><th>분모</th><th>'사라짐'</th></tr>
+<tr><td>호출 실패 · result ≠ OK</td><td><code>error</code></td><td>제외(수 공개)</td><td>아님 · 1회 재시도</td></tr>
+<tr><td><code>collected_at</code> 키 없음/null · data []</td><td><code>no_snapshot</code></td><td>제외(수 공개)</td><td>아님</td></tr>
+<tr><td>날짜 + ai_overview 블록</td><td><code>aio_present</code></td><td>포함</td><td>—</td></tr>
+<tr><td>날짜 + data []</td><td><code>snapshot_no_aio</code></td><td>포함(미노출)</td><td>여기서만 판정</td></tr>
+</table>
+<h3>2.2 판정 규칙 <span class="tag tc">코드</span></h3>
+<ul>
+<li><b>언급</b> — 이름 + 확인된 별칭이 AI 개요 본문(문단·목록·굵게·강조, 재귀)에 있음 · NFKC · 공백·대소문자 무시 · 2~3자 영문은 단어 경계.</li>
+<li><b>인용</b> — 참조 URL 호스트가 승인 도메인이거나 점으로 구분된 하위 도메인. 제목 일치는 인용이 아니다. 본문 링크는 따로 센다.</li>
+<li><b>참조 필드 없는 AI 개요</b> — 인용은 '모름', 분모에서 뺀다(D6). URL 없는 장소 카드 · 구글 리다이렉트 링크 · 쇼핑 카드는 따로(D7·D8).</li>
+<li><b>근거</b> — 판정마다 행 ID(E001…) · 맞은 별칭 · 앞뒤 80자 · 참조/본문 링크/같은 화면 · 출처 제목·URL.</li>
+</ul>
+<h3>2.3 월간 비교 <span class="tag tc">코드</span></h3>
+<ul>
+<li>같은 국가·기기·등록 대표어에서 <code>collected_at</code>이 앞으로 나아간 쌍만 비교. 같음·역행·저장 화면 없음·오류는 미갱신으로 따로 센다.</li>
+<li>AI 개요 생김·사라짐은 양쪽 유효 화면, 언급·인용 획득·상실은 양쪽 모두 AI 개요가 있는 쌍에서만(분모 함정 D15).</li>
+<li>한 번 바뀌면 <code>observed</code>, 다음 갱신에서도 유지되면 <code>confirmed</code>, 되돌아가면 <code>reverted</code>. 비교 쌍 10개 미만 또는 등록 수의 50% 미만이면 비율 비교 없이 '표본 부족'.</li>
+<li>사전이 바뀌면 저장한 원문으로 양쪽 재계산(<code>dict_recomputed</code>) — 경보에서 뺀다.</li>
+<li>새 화면 0개: 스냅숏을 만들지 않고 "실행 완료 · 갱신 0/N · 변화 판단 불가" 3줄 + run_log(<code>no_new_snapshot</code>).</li>
+</ul>
+<h3>2.4 LLM 이 하는 일 <span class="tag ta">LLM</span></h3>
+<ul>
+<li>요청 읽기(모드·개인정보·거절), 확인 화면을 사용자 말로 한 번 쓰기, 코드값을 사용자 언어로 옮기기, 근거 행 2~3개 고르기.</li>
+<li>하지 않는 것: 숫자 만들기 · 범위 첫 줄과 다음 단계 끝 줄 바꿔 쓰기 · AI 옵티마이저·AOO 실행 · 저장 화면을 '지금 보이는 화면'이라 쓰기.</li>
+</ul>
+
+<h2>3. 판정 기준과 경보</h2>
+<table>
+<tr><th>경보</th><th>조건 (제안값 · 고객별 조정)</th></tr>
+<tr><td><code>review</code> 검토</td><td>핵심 자사 URL(검색량 상위 20% 키워드에서 인용되던 URL)의 인용 상실 1회</td></tr>
+<tr><td><code>act</code> 우선 조치</td><td>자사 언급·인용 상실이 확정(2회 연속 부재) · 표본을 채운 상태에서 검색량 가중 언급률 −10%p 이상 · 자사가 언급되던 키워드에 새 경쟁사 언급 확정</td></tr>
+<tr><td><code>collection_check</code> 수집 점검</td><td>같은 키워드가 2회 연속 미갱신 — 미갱신은 '부재'로 세지 않는다</td></tr>
+</table>
+<h3>3.1 비용</h3>
+<table>
+<tr><th>경우</th><th>호출</th><th>크레딧</th></tr>
+<tr><td>첫 진단</td><td>ai_overview 1</td><td>2</td></tr>
+<tr><td>첫 진단 + 기준선 30개</td><td>+ serp 30</td><td>5</td></tr>
+<tr><td>매달 30개 (새 화면 없는 달도)</td><td>serp 30</td><td>3</td></tr>
+<tr><td>매달 50개 (상한)</td><td>serp 50</td><td>5</td></tr>
+</table>
+<p class="lead">범위: 구글 AI 개요 · 모바일 저장 화면 · 키워드당 1장. 실제 노출·클릭, AI 모드, ChatGPT·Gemini 앱, 네이버 AI 브리핑은 재지 않는다.</p>
+</main>
+</body>
+</html>
