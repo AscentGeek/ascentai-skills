@@ -166,7 +166,8 @@ def fix_items(records, evidence, owner, competitors, lost_urls=(), top=2):
         first_third = next((h for h in r.get("ref_hosts_ordered", []) if h["party"] in ("third_party", "unclassified")), None)
         ids = [i for c in comps for i in ev_by.get((r["keyword"], c, "mention"), [])]
         cand.append({"type": "competitor_only", "keyword": r["keyword"], "volume": r.get("volume") or 0, "competitors": comps,
-                     "top_third_party": first_third["host"] if first_third else "", "evidence_ids": " ".join(ids)})
+                     "top_third_party": first_third["host"] if first_third else "",
+                     "top_party": first_third["party"] if first_third else "", "evidence_ids": " ".join(ids)})
     cand.sort(key=lambda x: -(x["volume"] or 0))
     items += cand[: max(0, top - len(items))]
     return items
