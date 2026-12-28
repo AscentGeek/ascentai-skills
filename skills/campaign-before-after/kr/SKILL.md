@@ -3,7 +3,7 @@ name: lm-campaign-before-after
 description: >-
   캠페인·모델 기용·협업·광고·신제품·재출시 전후의 검색량을 ListeningMind MCP keyword_info로 비교하고, 같은 시기에
   기록된 이슈를 trend_finder로 붙인다(원인은 단정하지 않음). 날짜가 없으면 '브랜드+사건' 조합어가 처음 나온 달로
-  기준월을 추정하고, 근거가 없으면 한 번만 묻는다. "캠페인 전후 비교", "모델 기용 전후 검색량", "콜라보 효과 있었어",
+  사건 시작월을 추정하고, 근거가 없으면 한 번만 묻는다. "캠페인 전후 비교", "모델 기용 전후 검색량", "콜라보 효과 있었어",
   "8월에 왜 급등했어", "campaign before and after", 「キャンペーン前後比較」「コラボの効果」 같은 요청에 쓴다.
   쓰지 않는 곳: 검색량이 왜 줄었는지(lm-search-demand-report), 사건 없는 이슈 탐색(lm-trend-issue-report),
   단순 검색량 표·정기 갱신(lm-search-volume-tracker).
@@ -21,8 +21,8 @@ metadata:
 
 | 모드 | 언제 | 돌려주는 것 |
 |---|---|---|
-| 날짜 있음 | "7~8월 광고", "5월에 모델 기용" | 전후 비교표(전 3개월 vs 후 3개월, 1년 전 같은 달, 카테고리 대비 초과 변화) + 기준월 전후 이슈 |
-| 날짜 없음 | "모델 기용 전후로" | '브랜드+사건' 조합어가 처음 나온 달로 기준월을 정하고 같은 표. 정할 근거가 없으면 **시작 월을 한 번만 묻는다**(데이터는 그대로 두고 새 호출 없음) |
+| 날짜 있음 | "7~8월 광고", "5월에 모델 기용" | 전후 비교표(전 3개월 vs 후 3개월, 1년 전 같은 달, 카테고리 대비 초과 변화) + 사건 시작월 전후 이슈 |
+| 날짜 없음 | "모델 기용 전후로" | '브랜드+사건' 조합어가 처음 나온 달로 사건 시작월을 정하고 같은 표. 정할 근거가 없으면 **시작 월을 한 번만 묻는다**(데이터는 그대로 두고 새 호출 없음) |
 | 급변 점검 | "8월에 왜 뛰었어?", "최근 급증했는데" | 급변 달(값 ÷ 직전 12개월 중앙값) + 한 달 점검 표 + 급변 달 전후 이슈 |
 
 **여기서 하지 않는 것**: 검색량이 **줄어든** 원인(lm-search-demand-report), 사건 없이 "요즘 무슨 이슈 있어"(lm-trend-issue-report),
@@ -34,7 +34,7 @@ metadata:
 - **원인을 단정하지 않는다.** 이슈는 "같은 시기에 기록됨" `[추정]`이다. 사용자가 말한 모델·광고·방송은 "사용자 제공 정보"이지 데이터로 확인한 것이 아니다.
 - **숫자를 지어내지 않는다.** `keyword_info` 가 돌려준 값과 스크립트가 그 값으로 계산한 값만 쓴다.
 - **되묻기는 최대 한 번, 진행할 수 없을 때만.** 첫 메시지에 브랜드(또는 키워드)와 날짜가 있으면 아무것도 묻지 않는다. 묻는 경우는 둘뿐이다 —
-  브랜드·키워드가 전혀 없을 때(호출 전에 묻고 멈춤), 날짜 없는 질문에서 기준월을 정할 근거가 없을 때(표를 만든 뒤 후보 달과 함께 묻기).
+  브랜드·키워드가 전혀 없을 때(호출 전에 묻고 멈춤), 날짜 없는 질문에서 사건 시작월을 정할 근거가 없을 때(표를 만든 뒤 후보 달과 함께 묻기).
 - **작은 조회는 승인을 기다리지 않는다.** 견적을 답에 보이고 같은 턴에서 진행한다. 견적이 20 Lima를 넘을 때만 호출 전에 묻는다(기본 계획으로는 넘지 않는다).
 - **API 키는 없다.** 데이터는 ListeningMind MCP 커넥터로만 받는다. API 키를 묻지도 찾지도 않는다.
 - **개인정보가 있으면 멈춘다.** 요청에 개인정보(전화번호·이메일·주민·카드·계좌 번호 등)가 있으면 MCP 호출 전에 멈추고, 그 부분을 빼고 다시 보내 달라고 한다.
@@ -79,7 +79,7 @@ metadata:
 | 커넥터 | 쓰임 | 질문당 호출 |
 |---|---|---|
 | `keyword_info` (`ads_info`) | 계획의 모든 키워드 48개월 월별 검색량 | 1 (1,000개까지) |
-| `trend_finder` | 기준월 전후 이슈, 날짜순 | 0 (인덱스보다 오래된 달) · 1~3쪽 |
+| `trend_finder` | 사건 시작월 전후 이슈, 날짜순 | 0 (인덱스보다 오래된 달) · 1~3쪽 |
 
 **견적 (2026-12-28 실측)**: 모든 호출의 `cost_detail.total_cost` 가 2였다 — `keyword_info` 5개(`is_skills` 유무 모두), `trend_finder`
 limit 30·100. 그래서 **Lima ≈ 2 × (1 + trend_finder 쪽 수)** = 2(오래된 달) ~ 8. `keyword_info` 를 키워드당 과금한 계정이 있었다
@@ -93,8 +93,8 @@ limit 30·100. 그래서 **Lima ≈ 2 × (1 + trend_finder 쪽 수)** = 2(오래
 | `scripts/mcp_cache.py` | 대화창 단위 응답 캐시 (호출 전 lookup, 호출 후 store) | STEP 2 · 4 |
 | `scripts/fetch_download.py` | `download_url` 파일을 받아 sha256·크기 대조 | STEP 2 · 4 |
 | `scripts/merge_responses.py` | 내려받은 배열과 meta(비용)를 `merged.json` 하나로 | STEP 2 |
-| `scripts/before_after.py` | 매칭 · 전후 · 계절 플래그 · 기준월 후보 · 급변 달 · 한 달 점검 · xlsx | STEP 3 |
-| `scripts/issue_filter.py` | trend_finder 쪽 매개변수(날짜순, 기준월 −1부터)와 관련성 필터 | STEP 4 |
+| `scripts/before_after.py` | 매칭 · 전후 · 계절 플래그 · 사건 시작월 후보 · 급변 달 · 한 달 점검 · xlsx | STEP 3 |
+| `scripts/issue_filter.py` | trend_finder 쪽 매개변수(날짜순, 사건 시작월 −1부터)와 관련성 필터 | STEP 4 |
 | `scripts/series_dedup.py` · `xlsx_lite.py` | 공유 사본 — 표기 정규화, 같은 시계열 중복, xlsx | STEP 3 |
 | `references/metrics-schema.md` | 모든 출력 열과 코드값(한국어·일본어 읽기) | 답 쓰기 |
 | `references/metrics.json` | 모든 숫자의 출처와 계산식 | 열 읽기 |
@@ -159,21 +159,21 @@ python3 {SKILL_DIR}/scripts/before_after.py merged.json --plan plan.json --queri
 
 `decision:` 줄을 읽는다:
 
-- `proceed` — 기준월이 입력(`input`)이거나 조합어 첫 등장으로 정해짐(`combo_entry`: 처음 1,000 이상인 달, 없으면 처음 0보다 커진 달). 계속한다.
-- `ask_user` — 날짜도 없고 기준월을 정할 근거도 없다. STEP 4는 건너뛰고, 가진 것(머리줄, `candidates.csv` 의 급변 달 힌트)과 함께
+- `proceed` — 사건 시작월이 입력(`input`)이거나 조합어 첫 등장으로 정해짐(`combo_entry`: 처음 1,000 이상인 달, 없으면 처음 0보다 커진 달). 계속한다.
+- `ask_user` — 날짜도 없고 사건 시작월을 정할 근거도 없다. STEP 4는 건너뛰고, 가진 것(머리줄, `candidates.csv` 의 급변 달 힌트)과 함께
   시작 월을 한 번 묻는다. 답이 오면 같은 `merged.json` 으로 이 명령만 `--base <월> --base-basis user_confirmed` 를 붙여 다시 돌린다(새 호출 없음).
-- `spike_check` — 전후 비교표의 기준월은 물은 달, 없으면 최근 12개월의 가장 강한 급변 달(`spike`), 그것도 없으면 직전 3개월
+- `spike_check` — 전후 비교표의 사건 시작월은 물은 달, 없으면 최근 12개월의 가장 강한 급변 달(`spike`), 그것도 없으면 직전 3개월
   대비 가장 많이 오른 최근 달(`recent_rise`)이다. `spikes.csv`(키워드별 상위 5, `recent_12m`, `pattern` one_month_spike · sustained)와
   `month_check.csv` 를 함께 쓰고, 그 달을 STEP 4에 `--month` 로 넘긴다.
 - `empty_data` — 월별 값이 하나도 오지 않았다: 그렇다고 말하고 멈춘다. 표도 숫자 추정도 만들지 않는다.
 
-### STEP 4 · 기준월 전후 이슈 (MCP `trend_finder`) — 날짜순, 최대 3쪽
+### STEP 4 · 사건 시작월 전후 이슈 (MCP `trend_finder`) — 날짜순, 최대 3쪽
 
 ```bash
 python3 {SKILL_DIR}/scripts/issue_filter.py page --plan plan.json -o params_tf_1.json   # exit 3 = 범위 밖 → 호출 안 함
 ```
 
-`--month <YYYY-MM>` 로 달을 바꾼다(조합어로 정한 기준월·급변 달). 쪽마다 같은 세 단계:
+`--month <YYYY-MM>` 로 달을 바꾼다(조합어로 정한 사건 시작월·급변 달). 쪽마다 같은 세 단계:
 `mcp_cache.py lookup trend_finder --params-file params_tf_N.json --out tf_N.json` → 미적중이면 호출 →
 저장 → `mcp_cache.py store trend_finder --params-file params_tf_N.json --file tf_N.json --expect <item_count>`.
 
@@ -186,9 +186,9 @@ python3 {SKILL_DIR}/scripts/issue_filter.py page --plan plan.json -o params_tf_1
 
 STEP 2처럼 `fetch_download.py` 로 받는다. 다음 쪽:
 `python3 {SKILL_DIR}/scripts/issue_filter.py page --plan plan.json --after tf_1.json -o params_tf_2.json` (exit 10 = 끝).
-날짜순인 이유: 점수순이면 상위 이슈가 1년에 흩어진다(실측: 30건 중 기준월 1건). 기준월 −1부터 날짜 오름차순이면 창이 시간순으로 오고,
+날짜순인 이유: 점수순이면 상위 이슈가 1년에 흩어진다(실측: 30건 중 사건 시작월 1건). 사건 시작월 −1부터 날짜 오름차순이면 창이 시간순으로 오고,
 다음 쪽은 마지막 기록일부터 이어진다. 이슈가 많은 시드는 한 쪽이 하루로 다 찰 수 있다(실측: 하루 100건) — 그러면 스크립트가
-다음 날로, 아직 기준월(그다음 기준월 +1)에 닿지 못했으면 그 달 1일로 넘겨 창의 달마다 한 쪽씩 보게 한다(`dense_day` · `jump_to`).
+다음 날로, 아직 사건 시작월(그다음 사건 시작월 +1)에 닿지 못했으면 그 달 1일로 넘겨 창의 달마다 한 쪽씩 보게 한다(`dense_day` · `jump_to`). 넘어갈 다음 달이 없으면 하루치씩 사지 않고 멈춘다.
 
 ```bash
 python3 {SKILL_DIR}/scripts/issue_filter.py filter tf_1.json [tf_2.json tf_3.json] --plan plan.json -o out/issues.csv
@@ -199,8 +199,9 @@ python3 {SKILL_DIR}/scripts/issue_filter.py filter tf_1.json [tf_2.json tf_3.jso
 
 ### STEP 5 · 답
 
-1. 머리줄: `기준월 2026-11 / 조회일 2026-12-28 / 지연 1개월 · 출처 ListeningMind keyword_info [실제 데이터]`, 견적과 실제 `cost_detail`,
-   기준월과 근거(입력 · '브랜드+사건' 첫 등장으로 추정 · 사용자 확인), 후 구간이 덜 찼으면 `잠정 (n/3개월)`.
+1. 머리줄: `데이터 기준월 2026-11 / 조회일 2026-12-28 / 지연 1개월 · 출처 ListeningMind keyword_info [실제 데이터]`.
+   데이터 기준월은 데이터의 마지막 달(`ref_month`)이지 사건 달이 아니다. 이어서 견적과 실제 비용 = **이 답을 위해 부른 모든 호출의
+   `cost_detail.total_cost` 합**(keyword_info + trend_finder 쪽마다, 캐시 적중은 0), 그다음 **사건 시작월**(`base_month`)과 근거(입력 · '브랜드+사건' 첫 등장으로 추정 · 사용자 확인), 후 구간이 덜 찼으면 `잠정 (n/3개월)`.
 2. 숫자로만 쓴 결론 3줄: 브랜드의 lift 와 post_yoy. `seasonal_flag` 가 있으면 **post_yoy 를 앞에** 두고 이유(전 구간에 카테고리 정점 ·
    카테고리 자체 변동 · 작년 같은 시기에도 같은 움직임)를 적는다. 카테고리 대비 초과 변화는 %p. lift 와 post_yoy 가 엇갈리면 둘 다와 이유를.
 3. 핵심 표(브랜드 · 조합어 · 경쟁사 · 카테고리): 전 평균 · 후 평균 · lift · post_yoy · 초과 변화 · 상태(말로). `low_base` → 비율 대신
@@ -213,7 +214,7 @@ python3 {SKILL_DIR}/scripts/issue_filter.py filter tf_1.json [tf_2.json tf_3.jso
 7. 파일 **전체 경로**: `out/table.xlsx`, `out/before_after.csv`, `out/monthly.csv`, `out/issues.csv` (만들었으면 `spikes.csv`,
    `month_check.csv`, `candidates.csv`).
 
-같은 대화의 후속 질문(다른 기준월, 네이버만, 열 추가)은 **다시 조회하지 않는다** — 이미 있는 `merged.json` 으로 STEP 3만 다시 돌린다.
+같은 대화의 후속 질문(다른 사건 시작월, 네이버만, 열 추가)은 **다시 조회하지 않는다** — 이미 있는 `merged.json` 으로 STEP 3만 다시 돌린다.
 새 키워드나 다른 시장일 때만 다시 받는다.
 
 ## 출력
@@ -230,7 +231,7 @@ missing_reason · label. `out/monthly.csv`(창·캠페인 표시) · `out/spikes
 | 라벨 (코드) | 이 스킬에서 |
 |---|---|
 | `[실제 데이터]` (`actual_data`) | keyword_info 월별 값과 그 위의 고정 산술 |
-| `[추정]` (`estimate`) | 조합어로 정한 기준월, 같은 시계열 중복, 모든 이슈(시점 일치, 원인 아님) |
+| `[추정]` (`estimate`) | 조합어로 정한 사건 시작월, 같은 시계열 중복, 모든 이슈(시점 일치, 원인 아님) |
 | `[가정]` | 게이트 3,000, 급변 1.8배·3,000, 등장 기준 1,000, 계절 변동 30%, 호출당 2 Lima |
 | `[데이터 공백]` (`data_gap`) | 미반환, 결측 달, 인덱스 밖 달의 이슈 |
 

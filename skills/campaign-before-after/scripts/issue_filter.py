@@ -144,10 +144,13 @@ def cmd_page(a):
         # day) — then the same call would come back again, so skip to the next day. And if the pages have not reached
         # the next month of the window yet (base month, then base+1), jump to its first day so each month gets a page.
         nxt = dt.date.fromisoformat(dates[-1])
-        if dates[0] == dates[-1]:
-            nxt += dt.timedelta(days=1)
-            print(f"dense_day {dates[-1]} — more than {LIMIT} issues on one day; the rest of that day is skipped")
         anchor = max(first_day(shift(month, page - 2)), ISSUE_INDEX_START)
+        if dates[0] == dates[-1]:
+            print(f"dense_day {dates[-1]} — more than {LIMIT} issues on one day; the rest of that day is skipped")
+            if anchor <= nxt:
+                # paging a day at a time would buy one day per call — stop instead
+                print(f"pages_done · dense seed and no later window month to jump to — no next page")
+                return 10
         if nxt < anchor:
             print(f"jump_to {anchor} — page {page - 1} ended at {dates[-1]}; days between are skipped")
             nxt = anchor

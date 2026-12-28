@@ -10,8 +10,8 @@
 | `keyword` · `requested_as` | 응답 키워드 · 그에 대응하는 요청 |
 | `role` | `brand` · `combo` (brand + event) · `product` (brand + product) · `brand_category` · `category` · `competitor` · `keyword` · `extra_return` |
 | `match_status` | `returned` · `spelling_match`(띄어쓰기만 다른 같은 키워드) · `extra_return`(요청 안 함) · `unreturned` |
-| `gl` · `ref_month` · `queried_at` | 시장 · 모든 행에 있는 마지막 달 · 조회일 |
-| `base_month` · `base_basis` | 기준월 B · `input`(입력) · `combo_entry`(조합어 첫 등장으로 추정) · `user_confirmed`(사용자 확인) · `spike` · `recent_rise`(급변 점검) |
+| `gl` · `ref_month` · `queried_at` | 시장 · 데이터 기준월(모든 행에 있는 마지막 달) · 조회일 |
+| `base_month` · `base_basis` | 사건 시작월 B · `input`(입력) · `combo_entry`(조합어 첫 등장으로 추정) · `user_confirmed`(사용자 확인) · `spike` · `recent_rise`(급변 점검) |
 | `pre_from`–`pre_to` · `post_from`–`post_to` | B-3…B-1 · B…B+2 (`ref_month` 를 넘지 않음) |
 | `pre_sum` · `pre_months` · `pre_missing` · `pre_avg` | 전 구간 합, 값 있는 달 수, 결측 달 수, 평균 |
 | `post_sum` · `post_months` · `post_missing` · `post_avg` | 후 구간의 같은 값 |
@@ -59,6 +59,6 @@
 | `mention_only` | 이름만 나옴 (동명이인·스치는 언급) | 名前のみ（同名・言及のみ） |
 | `partial_match` | 다른 단어의 일부로만 걸림 | 別の語の一部として一致 |
 | `unrelated` | 무관 | 無関係 |
-| `in_window` · `outside_window` | 기준월 ±1개월 안 · 밖 | 基準月±1か月内 · 外 |
+| `in_window` · `outside_window` | 사건 시작월 ±1개월 안 · 밖 | 基準月±1か月内 · 外 |
 | `proceed` · `ask_user` · `spike_check` · `empty_data` | 진행 · 한 번 묻기 · 급변 점검 · 빈 결과(멈춤) | 続行 · 一度だけ確認 · 急変チェック · 結果なし（停止） |
 | `actual_data` · `estimate` · `data_gap` | [실제 데이터] · [추정] · [데이터 공백] | [実データ] · [推定] · [データ欠落] |

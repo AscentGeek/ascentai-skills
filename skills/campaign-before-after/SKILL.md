@@ -201,6 +201,7 @@ Why date order: by score, the top issues spread over the year (measured: 1 of 30
 the window comes in time order and the next page continues from the last recorded day. A busy seed can fill a page with
 a single day (measured: 100 issues on one day); then the script moves on to the next day, or to the first day of the base
 month (then base+1) if the pages have not reached it — so each month of the window gets a page (`dense_day` · `jump_to`).
+If there is no later window month to jump to, it stops rather than buy one day per call.
 
 ```bash
 python3 {SKILL_DIR}/scripts/issue_filter.py filter tf_1.json [tf_2.json tf_3.json] --plan plan.json -o out/issues.csv
@@ -212,8 +213,10 @@ Out of range (older than 365 days or before 2025-05-26): do not call; write "iss
 ### STEP 5 · Reply
 
 1. Header: `Ref month 2026-11 / queried 2026-12-28 / lag 1 month · source ListeningMind keyword_info [actual data]`
-   (Korean: `기준월 2026-11 / 조회일 2026-12-28 / 지연 1개월 · 출처 ListeningMind keyword_info [실제 데이터]`), the estimate and the
-   actual `cost_detail`, the base month with its basis (given · dated by «brand+event» first appearing · user confirmed), and
+   (Korean: `데이터 기준월 2026-11 / 조회일 2026-12-28 / 지연 1개월 · 출처 ListeningMind keyword_info [실제 데이터]`). The ref month
+   is the data's last month (`ref_month`), never the event month. Then the estimate and the actual cost = **the sum of
+   `cost_detail.total_cost` over every call made for this answer** (keyword_info + each trend_finder page; 0 for cache hits),
+   then the event month (`base_month`, Korean «사건 시작월») with its basis (given · dated by «brand+event» first appearing · user confirmed), and
    `provisional (n/3 months)` if the post window is not full.
 2. Three-line conclusion with numbers only: lift and post_yoy of the brand; if `seasonal_flag` is set, **lead with post_yoy** and
    say why (category peak in the pre window · category shift · the brand moved the same way last year); excess vs category in %p.

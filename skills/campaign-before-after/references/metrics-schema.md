@@ -59,6 +59,6 @@ language (Korean and Japanese readings below). Arithmetic of each number: `refer
 | `mention_only` | 이름만 나옴 (동명이인·스치는 언급) | 名前のみ（同名・言及のみ） |
 | `partial_match` | 다른 단어의 일부로만 걸림 | 別の語の一部として一致 |
 | `unrelated` | 무관 | 無関係 |
-| `in_window` · `outside_window` | 기준월 ±1개월 안 · 밖 | 基準月±1か月内 · 外 |
+| `in_window` · `outside_window` | 사건 시작월 ±1개월 안 · 밖 | 基準月±1か月内 · 外 |
 | `proceed` · `ask_user` · `spike_check` · `empty_data` | 진행 · 한 번 묻기 · 급변 점검 · 빈 결과(멈춤) | 続行 · 一度だけ確認 · 急変チェック · 結果なし（停止） |
 | `actual_data` · `estimate` · `data_gap` | [실제 데이터] · [추정] · [데이터 공백] | [実データ] · [推定] · [データ欠落] |
