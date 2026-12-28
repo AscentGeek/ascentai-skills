@@ -13,7 +13,7 @@ How to fill it (read from the campaign.json that `follow_up.py init` saved)
 - `{{name}}` campaign.json `name` · `{{market}}` Korea/Japan/US · `{{gl}}` kr/jp/us
 - `{{folder URL}}` `{{folder ID}}` the storage folder (Drive `ListeningMind 캠페인추적/<name>/`) — read it from the `parentId` of a file uploaded at registration
 - `{{base month}}` `base_month` · `{{base basis}}` given · dated by the brand+event keyword's first appearance (estimate) · user confirmed
-- `{{keywords}}` the entries of `keywords` as "keyword (role)", comma-separated (roles stay English codes: brand · combo · product · brand_category · category · competitor). Up to 6; with more, the first 5 + "and n more" — the campaign file is the list of record and the run reads it
+- `{{keywords}}` the entries of `keywords` as "keyword (role)", comma-separated (roles stay English codes: brand · combo · product · brand_category · category · competitor). Up to 4; with more, the first 3 + "and n more" — the campaign file is the list of record and the run reads it. If the filled prompt is over the cap, shorten this list and the name first
 - `{{probe keyword}}` `probe_keyword` · `{{issue seed}}` `issue_seed`
 - `{{last ref month}}` `last_ref_month` · `{{months filled}}` `post_months_filled` · `{{last conclusion}}` the probe keyword's lift and post_yoy (e.g. "lift +175.1%, vs last year +180.7%")
 - For a local-folder (B) schedule, replace the «Storage» line with that folder path and drop the create_file brackets. Keep the file
@@ -26,7 +26,7 @@ file rules, the ref-month check, the calculation rules or the stop rule. `tests/
 <!-- template start -->
 [{{name}}] ListeningMind campaign follow-up — run from this prompt alone (no skill needed).
 
-Goal: recompute the campaign's before/after search volume table, {{market}} (gl={{gl}}, never change it), each new month; stop at 3 post months.
+Goal: redo the campaign's before/after search volume table, {{market}} (gl={{gl}}, never change it), each new month; stop at 3 post months.
 Storage (this one place only): Drive folder {{folder URL}} (ID {{folder ID}}).
 Campaign: base month B={{base month}} ({{base basis}}). Keywords (role): {{keywords}}. Probe keyword {{probe keyword}}.
 At registration: ref month {{last ref month}}, post window {{months filled}}/3, {{last conclusion}}.
@@ -34,23 +34,23 @@ Approved cost: one ref-month check ≈ 2 credits; a new month adds a full call a
 
 File rules
 - Write new files only (create_file, parentId={{folder ID}}, disableConversionToGoogleType true). Never edit, delete, rename or trash an existing file.
-- State: campaign.json (first), then campaign_YYYY-MM.json. The one with the latest ref month is the current state. If a name exists: _r2.
+- State: campaign.json (first), then campaign_YYYY-MM.json. The one with the latest ref month is current. If a name exists: _r2.
 - before_after/changes/issues_YYYY-MM.csv. A new run_log_YYYYMMDD-HHMM.csv per run (same minute: _2), columns run_at,name,step,result,prev_ref_month,ref_month,post_months,calls,credits,note
 
 Steps
-1. Read the latest campaign file and every run_log. If status is complete, make no call; write only an already_complete run_log, ask to turn the schedule off.
+1. Read the latest campaign file and all run_logs. If status is complete, make no call; write only an already_complete run_log, ask to turn the schedule off.
 2. Ref-month check: keyword_info(gl={{gl}}, data_type=ads_info) on the probe keyword only. Its last month with a total is R.
-3. If R equals last_ref_month, write only a no_new_month run_log line and stop (no full query or notice).
-4. If new, query every campaign-file keyword in one call. Match with spaces removed. A keyword not returned is unreturned, not 0. If the last month that every row has equals last_ref_month, write only run_log not_new_month.
-5. Compute: pre = B-3…B-1, post = B…min(B+2, R). lift = post average ÷ pre average − 1. Pre 3-month sum under 3,000, leave lift empty (low_base); pre sum 0 with post values → new_entry. post_yoy = post sum ÷ same months a year earlier − 1 (same gate). A month without total (nv_code=1) is missing: never add it as 0, it empties that measure. With a category, excess = lift − category lift (%p).
-6. Conclusion change: per keyword, previous → this lift (e.g. +175.1% → +124.7%). A change of 20%p or more, or a sign flip = "conclusion changed".
-7. Issues (new months only): trend_finder(keyword={{issue seed}}, gl={{gl}}, sort=date, order=asc, limit=100, period_days = today − (first day of the month after last_ref_month) + 1), one page. Keep only issues with the brand as a whole word plus a context word (ad, model, launch …): "recorded in the same weeks". Never call one a cause.
+3. If R equals last_ref_month, write only a no_new_month run_log line and stop (no full query, no notice).
+4. If new, query all campaign-file keywords in one call. Match with spaces removed. A keyword not returned is unreturned, not 0. If the last month that every row has equals last_ref_month, write only run_log not_new_month.
+5. Compute: pre = B-3…B-1, post = B…min(B+2, R). lift = post average ÷ pre average − 1. Pre 3-month sum under 3,000, leave lift empty (low_base); pre sum 0 with post values → new_entry. post_yoy = post sum ÷ same months a year earlier − 1 (same gate). A month with no total (nv_code=1) is missing: never add it as 0, it empties that measure. An uncomputable status is na (unreturned too). With a category, excess = lift − category lift (%p).
+6. Conclusion change: per keyword, previous → this lift (+175.1% → +124.7%). A change of 20%p or more, or a sign flip = "conclusion changed".
+7. Issues (new months only): trend_finder(keyword={{issue seed}}, gl={{gl}}, sort=date, order=asc, limit=100, period_days = today − (first day of the month after last_ref_month) + 1), one page. Keep only issues with the brand as a whole word plus a context word (ad, launch …): "recorded in the same weeks". Never call one a cause.
 8. New files: before_after_R.csv (columns keyword,role,base_month,ref_month,post_months,pre_avg,post_avg,lift,lift_status,post_yoy,yoy_status,excess_vs_category_pp,label), changes_R.csv, issues_R.csv, campaign_R.json (same keys, values updated), run_log.
-9. At 3/3 set status=complete, give the final report, then "please turn this scheduled task off". Before 3/3 the header says "provisional (n/3 months)".
+9. At 3/3 set status=complete, give the final report, then "please turn this scheduled task off". Before 3/3 the reply's table header says "provisional (n/3 months)" (not inside a CSV).
 10. On failure make no campaign file; log the failed step and the tool's reason in run_log. The next run starts again from the ref-month check.
 
-Labels: response and computed values [실제 데이터] / unreturned, missing, low_base [데이터 공백] / issues [추정].
-Result summary (3–5 lines): ref month, post n/3 · probe keyword lift and post_yoy with the change · issue count · credits, files uploaded.
+Labels: returned and computed values [실제 데이터] / unreturned, missing, low_base [데이터 공백] / issues [추정].
+Result summary (3–5 lines): ref month, post n/3 · probe keyword lift, post_yoy and change · issue count · credits, files.
 <!-- template end -->
 
 ## Filled example — 별빛라면 (a virtual campaign; the folder ID is an example)

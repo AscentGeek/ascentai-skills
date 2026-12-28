@@ -81,7 +81,7 @@ EN = {
         ("수정·삭제·이름변경 금지", "Never edit, delete, rename"),
         ("CSV 변환 막기", "disableConversionToGoogleType true"),
         ("상태 파일", "campaign_YYYY-MM.json"),
-        ("현재 상태 고르기", "latest ref month is the current state"),
+        ("현재 상태 고르기", "latest ref month is current"),
         ("같은 이름 _r2", "_r2"),
         ("run_log 이름", "run_log_YYYYMMDD-HHMM.csv"),
         ("run_log 같은 분", "same minute: _2"),

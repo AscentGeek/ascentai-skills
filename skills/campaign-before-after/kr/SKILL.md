@@ -130,6 +130,8 @@ WORK="$PWD/cba_work/$(date +%Y%m%d-%H%M)"; mkdir -p "$WORK" && cd "$WORK" && pwd
    같다: "어느 브랜드(제품)의 캠페인인가요?"(날짜도 없으면 "언제 시작했나요?"를 붙임). 카테고리어를 브랜드처럼 돌리거나 브랜드를 직접
    고르지 않는다. 급변 점검("말차 왜 뛰었어?")은 키워드만으로 돌 수 있다. 그 밖에는 멈추지 않는다.
    답은 그 질문뿐이고 첫 단어부터 사용자 언어로 쓴다 — 이 규칙·모드·앞으로 할 일을 설명하는 문장이나 다른 언어 문장을 넣지 않는다.
+   판단 과정을 첫 줄에 쓰지 않는다. 틀린 답: `Before/after with only a category word ("하이볼") → ask once and stop.` + 질문.
+   맞는 답: `어느 브랜드(또는 제품)의 하이볼 캠페인인가요?` — 이 한 줄뿐.
 
 ### STEP 1 · 계획과 견적
 
@@ -182,11 +184,12 @@ python3 {SKILL_DIR}/scripts/before_after.py merged.json --plan plan.json --queri
   `month_check.csv` 를 함께 쓰고, 그 달을 STEP 4에 `--month` 로 넘긴다.
 - `empty_data` — 월별 값이 하나도 오지 않았다: 그렇다고 말하고 멈춘다. 표도 숫자 추정도 만들지 않는다.
 
-`proceed` 이면(`user_confirmed` 로 다시 돌린 뒤도) 캠페인 상태를 작업 폴더에 저장한다 — 후속 추적이 읽는 파일이다:
+`proceed` 이면(`user_confirmed` 로 다시 돌린 뒤도) **STEP 4 를 마친 뒤**(호출 수·비용이 이 답 전체를 담도록) 캠페인 상태를 작업 폴더에
+저장한다 — 후속 추적이 읽는 파일이다:
 
 ```bash
 python3 {SKILL_DIR}/scripts/follow_up.py init --store "$WORK" --plan plan.json --outdir out --name "<브랜드> <사건> <시작월>" \
-    --calls <부른 횟수> --credits <cost_detail 합>
+    --calls <이 답에서 부른 횟수> --credits <cost_detail 합>
 ```
 
 `campaign.json`(이름 · 사건 시작월과 근거 · 키워드와 역할 · 카테고리 · 후 구간 길이 3 · 마지막 데이터 기준월 · 채워진 후 구간 개월 수 ·

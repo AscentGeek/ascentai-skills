@@ -142,7 +142,9 @@ WORK="$PWD/cba_work/$(date +%Y%m%d-%H%M)"; mkdir -p "$WORK" && cd "$WORK" && pwd
    (add "and when did it start?" if no date). Do not run the category alone as if it were the brand, and do not pick a brand
    yourself. A spike check ("why did matcha jump?") may run on the keyword alone. Nothing else stops you.
    The reply is that question alone, in the user's language from its first word — no sentence about this rule, the mode or
-   what you are about to do, and no other language.
+   what you are about to do, and no other language. Do not write your reasoning as a first line.
+   Wrong: `Before/after with only a category word ("하이볼") → ask once and stop.` + the question.
+   Right (Korean user): `어느 브랜드(또는 제품)의 하이볼 캠페인인가요?` — and nothing else.
 
 ### STEP 1 · Plan and estimate
 
@@ -198,11 +200,12 @@ Read the `decision:` line:
   with `--month`.
 - `empty_data` — nothing came back with monthly values: say so and stop. Make no table and no estimate of the numbers.
 
-On `proceed` (also after a `user_confirmed` rerun) save the campaign state in the work folder — this is what follow-up tracking reads:
+On `proceed` (also after a `user_confirmed` rerun), **once STEP 4 is done** (so calls and credits cover the whole answer), save the
+campaign state in the work folder — this is what follow-up tracking reads:
 
 ```bash
 python3 {SKILL_DIR}/scripts/follow_up.py init --store "$WORK" --plan plan.json --outdir out --name "<brand> <event> <base month>" \
-    --calls <calls made> --credits <sum of cost_detail>
+    --calls <calls made for this answer> --credits <sum of cost_detail>
 ```
 
 It writes `campaign.json` (name · base month and basis · keywords and roles · categories · post window 3 · last ref month · post months
