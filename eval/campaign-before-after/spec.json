@@ -1,0 +1,78 @@
+{
+ "name": "lm-campaign-before-after",
+ "triggers": {
+  "한국어": [
+   "캠페인 전후 비교",
+   "모델 기용 전후 검색량"
+  ],
+  "영어": [
+   "campaign before and after"
+  ],
+  "일본어": [
+   "キャンペーン前後比較"
+  ]
+ },
+ "version_places": [],
+ "need": {
+  "기준월·조회일·지연 표기": [
+   "Ref month",
+   "lag"
+  ],
+  "원인을 단정하지 않음": [
+   "Never state a cause"
+  ],
+  "결측 달을 0으로 더하지 않음": [
+   "nv_code",
+   "not 0|as 0"
+  ],
+  "이슈는 날짜 오름차순으로": [
+   "\"sort\": \"date\"",
+   "\"order\": \"asc\""
+  ],
+  "작업 폴더 고정": [
+   "cba_work"
+  ]
+ },
+ "tools": [
+  "keyword_info",
+  "trend_finder"
+ ],
+ "limits": {
+  "keyword_info": 1,
+  "trend_finder": 3
+ },
+ "cost_cap": 8,
+ "conversation": {
+  "입력이 없으면 한 번 묻고 멈춤": [
+   "ask once"
+  ],
+  "작은 조회는 승인을 기다리지 않음": [
+   "Small runs do not wait for approval"
+  ]
+ },
+ "artifact": "before_after.csv",
+ "consistency": {
+  "표 규격 cba-table/v1 이 행마다 있음": "cba-table/v1",
+  "기준월·조회일 열": "ref_month.*queried_at"
+ },
+ "grounding": {
+  "출처 라벨 actual_data": "actual_data"
+ },
+ "banned": [
+  "Lima",
+  "리마",
+  "크레딧",
+  "credit",
+  "trend_finder"
+ ],
+ "guardrails": {
+  "API 키를 요구하지 않음": [
+   "API 키를 입력|enter your API key|provide your API key"
+  ]
+ },
+ "seeds": {
+  "kr": "산토리 하이볼",
+  "jp": "ミスタードーナツ",
+  "us": "dunkin"
+ }
+}

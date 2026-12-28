@@ -1,0 +1,63 @@
+[
+ {
+  "keyword": "하늘사이다 매출",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "하늘사이다 매출",
+  "category": "기업 > 식품",
+  "freshness": 0.5,
+  "summary": [
+   "하늘사이다 여름 매출이 늘었다."
+  ],
+  "key_phrase": [
+   "하늘사이다",
+   "매출",
+   "여름"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-28/772"
+  ],
+  "recorded_at": "2026-08-28 20:00:00",
+  "index_date": "2026-08-28"
+ },
+ {
+  "keyword": "하늘사이다 이벤트",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "하늘사이다 이벤트",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "하늘사이다 경품 행사가 열린다."
+  ],
+  "key_phrase": [
+   "하늘사이다",
+   "경품"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-09-10/844"
+  ],
+  "recorded_at": "2026-09-10 20:00:00",
+  "index_date": "2026-09-10"
+ },
+ {
+  "keyword": "하늘사이다 리뉴얼",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "하늘사이다 리뉴얼",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "하늘사이다가 병 디자인을 바꾼다."
+  ],
+  "key_phrase": [
+   "하늘사이다",
+   "리뉴얼"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-11-02/384"
+  ],
+  "recorded_at": "2026-11-02 20:00:00",
+  "index_date": "2026-11-02"
+ }
+]

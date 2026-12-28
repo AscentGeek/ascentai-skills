@@ -1,0 +1,3 @@
+keyword,ref_month,base_month,pre_sum,pre_months,pre_missing,post_sum,post_months,post_missing,pre_avg,post_avg,lift,lift_status,post_yoy,yoy_status,excess_vs_category_pp,excess_yoy_vs_category_pp,first_seen
+달빛크림,2026-11,2024-03,2700,3,0,7200,3,0,900.0,2400.0,,gate,,gate,,,
+달빛크림 리필,2026-11,2024-03,9000,3,0,16200,3,0,3000.0,5400.0,0.8,ok,0.8,ok,,,

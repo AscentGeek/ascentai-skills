@@ -1,0 +1,5 @@
+keyword,ref_month,base_month,pre_sum,pre_months,pre_missing,post_sum,post_months,post_missing,pre_avg,post_avg,lift,lift_status,post_yoy,yoy_status,excess_vs_category_pp,excess_yoy_vs_category_pp,first_seen
+가상세무,2026-11,2026-07,87660,3,0,26437,3,0,29220.0,8812.3,-0.6984,ok,0.3804,ok,12.1,38.0,
+가상세무 환급,2026-11,2026-07,46800,3,0,14400,3,0,15600.0,4800.0,-0.6923,ok,0.6,ok,12.7,60.0,
+다른세무,2026-11,2026-07,291000,3,0,60000,3,0,97000.0,20000.0,-0.7938,ok,0.0,ok,2.6,0.0,
+세금 환급,2026-11,2026-07,249750,3,0,45000,3,0,83250.0,15000.0,-0.8198,ok,0.0,ok,,,

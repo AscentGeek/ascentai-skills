@@ -1,0 +1,6 @@
+keyword,ref_month,base_month,pre_sum,pre_months,pre_missing,post_sum,post_months,post_missing,pre_avg,post_avg,lift,lift_status,post_yoy,yoy_status,excess_vs_category_pp,excess_yoy_vs_category_pp,first_seen
+하늘 사이다,2026-11,2026-06,132000,3,0,132900,3,0,44000.0,44300.0,0.0068,ok,0.0278,ok,,,
+하늘사이다 제로,2026-11,2026-06,0,3,0,7500,3,0,0.0,2500.0,,new,,gate,,,2026-06
+하늘사이다 캔,2026-11,2026-06,4800,2,1,7290,3,0,2400.0,2430.0,,na,0.0519,ok,,,
+하늘사이다 페트,2026-11,2026-06,15600,3,0,15150,3,0,5200.0,5050.0,-0.0288,ok,0.0,ok,,,
+하늘 사이다 페트,2026-11,2026-06,15600,3,0,15150,3,0,5200.0,5050.0,-0.0288,ok,0.0,ok,,,
