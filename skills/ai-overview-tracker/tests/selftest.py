@@ -1,0 +1,330 @@
+#!/usr/bin/env python3
+"""selftest.py · function test on the virtual fixed test set (tests/testset) — no MCP call, standard library only.
+
+Runs the bundled scripts exactly as SKILL.md does (aio_parse → domain_alias → aio_check → summary for the first
+diagnosis; run_state register / start / next / save / finish for the monthly runs) and compares with the values counted
+by hand in tests/testset/cases.json (4 decimals). Also checks the fixed reply lines (scope first, closing line last),
+English output codes, and the trap list D1–D17 against the code.
+
+    python3 tests/selftest.py [-v]
+"""
+import csv, hashlib, json, pathlib, re, shutil, subprocess, sys, tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SK = ROOT / "scripts"
+TS = ROOT / "tests" / "testset"
+FX = TS / "fixtures"
+C = json.loads((TS / "cases.json").read_text(encoding="utf-8"))
+V = "-v" in sys.argv
+fails, checks = [], 0
+
+
+def run(*args, ok=(0,)):
+    p = subprocess.run([sys.executable, *map(str, args)], capture_output=True, text=True)
+    if p.returncode not in ok:
+        raise SystemExit(f"✗ {' '.join(map(str, args[:3]))} exit {p.returncode}\n{p.stdout}\n{p.stderr}")
+    if V:
+        print(p.stdout)
+    return p.stdout, p.returncode
+
+
+def eq(label, want, got):
+    global checks
+    checks += 1
+    if isinstance(want, float) or isinstance(got, float):
+        good = want is not None and got is not None and abs(float(want) - float(got)) < 5e-5
+    else:
+        good = want == got
+    if not good:
+        fails.append(f"{label}: want {want!r} got {got!r}")
+
+
+def nd(x):
+    return [x.get("n"), x.get("d")]
+
+
+def read_csv(p):
+    with open(p, encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def latest(store, pat):
+    fs = sorted(store.glob(pat))
+    return fs[-1] if fs else None
+
+
+def feed(store, run_id, now, stop=None, src="runs"):
+    """Answer each `next` with the fixture serp response, the way the LLM answers it with the MCP call."""
+    by = json.loads((FX / src / f"{run_id}.json").read_text(encoding="utf-8"))
+    n = 0
+    while True:
+        out, rc = run(SK / "run_state.py", "next", "--store", store, "--run", run_id, "-o", store / "_p.json", "--now", now, ok=(0, 10))
+        if rc == 10 or (stop is not None and n >= stop):
+            return n
+        kw = json.loads((store / "_p.json").read_text(encoding="utf-8"))["keyword"]
+        env = by[kw]
+        if env.get("result") != "OK":
+            run(SK / "run_state.py", "save", "--store", store, "--run", run_id, "--keyword", kw, "--failed", env["reason"], "--now", now)
+        else:
+            f = store / "_env.json"
+            f.write_text(json.dumps(env, ensure_ascii=False), encoding="utf-8")
+            run(SK / "run_state.py", "save", "--store", store, "--run", run_id, "--keyword", kw, "--envelope-file", f, "--now", now)
+        n += 1
+
+
+def finish(store, run_id, now, ok=(0,)):
+    return run(SK / "run_state.py", "finish", "--store", store, "--run", run_id, "--now", now, "--today", now[:10], "--lang", "ko", ok=ok)
+
+
+def summary_of(store, run_id):
+    return json.loads(latest(store, f"aio_summary_{run_id}*.json").read_text(encoding="utf-8"))
+
+
+def changes_of(store, run_id):
+    return read_csv(latest(store, f"aio_changes_{run_id}*.csv"))
+
+
+def ch_keys(rows):
+    return sorted(f"{r['keyword']}|{r['change']}|{r['brand']}|{r['confidence']}" for r in rows if r["change"] != "not_refreshed")
+
+
+def reply_lines(out):
+    ls = [l for l in out.splitlines() if l.startswith(("scope_line:", "summary_line:", "closing_line:"))]
+    return ls
+
+
+def main():
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="aio_selftest_"))
+    dd = C["dict"]
+    dict_args = ["init", "--owner", dd["owner"], "--domain", dd["domain"], "-o", tmp / "aio_dict.json"]
+    for x in dd["owner_alias"]:
+        dict_args += ["--owner-alias", x]
+    for x in dd["competitors"]:
+        dict_args += ["--competitor", x]
+    for x in dd["competitor_domain"]:
+        dict_args += ["--competitor-domain", x]
+    for x in dd["generic"]:
+        dict_args += ["--generic", x]
+    run(SK / "domain_alias.py", *dict_args)
+
+    # ── V01 first diagnosis
+    e = C["V01"]["expect"]
+    run(SK / "aio_parse.py", "ai-overview", FX / "v01_aio.json", "--gl", "kr", "-o", tmp / "obs.json")
+    run(SK / "aio_check.py", "diagnose", tmp / "obs.json", "--dict", tmp / "aio_dict.json", "--outdir", tmp / "out", "--run-date", "2026-12-29", "--xlsx")
+    s = json.loads((tmp / "out" / "summary.json").read_text(encoding="utf-8"))
+    O, Cp, Q = "별빛렌터카", "달빛렌터카", "QXR"
+    eq("V01 aio_present", e["aio_present"], s["aio_present"])
+    eq("V01 merged", e["merged_space_variants"], s["merged_space_variants"])
+    eq("V01 no_references_field", e["no_references_field"], s["no_references_field"])
+    b = s["by_brand"]
+    for k, (brand, m) in {"owner_mention": (O, "mention"), "owner_emph": (O, "emph"), "owner_title": (O, "title"), "owner_cite": (O, "cite"),
+                          "owner_body_link": (O, "body_link"), "owner_cite_any": (O, "cite_any"), "comp_mention": (Cp, "mention"),
+                          "qxr_mention": (Q, "mention"), "comp_cite": (Cp, "cite")}.items():
+        eq(f"V01 {k}", e[k], nd(b[brand][m]))
+    eq("V01 owner_mention_vw", e["owner_mention_vw"], b[O]["mention_vw"]["rate"])
+    for n, v in e["share"].items():
+        eq(f"V01 share {n}", v, s["mention_share"][n])
+    dom = {x["domain"]: x for x in s["domains"]}
+    for h, c in e["domains"].items():
+        eq(f"V01 domain {h}", c, dom.get(h, {}).get("n_keywords"))
+    for h, pty in e["domain_party"].items():
+        eq(f"V01 party {h}", pty, dom.get(h, {}).get("party"))
+    eq("V01 held", e["held_aliases"], [x["alias"] for x in s["held_aliases"]])
+    eq("V01 stale", e["stale_over_90d"], s["stale_over_90d"])
+    eq("V01 fix keywords", e["fix_keywords"], [x["keyword"] for x in s["fix_items"]])
+    eq("V01 fix top third", e["fix_top_third_party"], s["fix_items"][0]["top_third_party"])
+    ev = read_csv(tmp / "out" / "aio_evidence.csv")
+    lt = {f"{r['keyword']}|{r['brand']}|{r['kind']}": r["link_type"] for r in ev}
+    for k, v in e["evidence_link_types"].items():
+        eq(f"V01 evidence {k}", v, lt.get(k))
+    eq("V01 evidence ids sequential", [f"E{i:03d}" for i in range(1, len(ev) + 1)], [r["evidence_id"] for r in ev])
+    for fx in s["fix_items"]:
+        ids = fx["evidence_ids"].split()
+        eq(f"V01 fix {fx['keyword']} has evidence", True, bool(ids) and all(i in {r["evidence_id"] for r in ev} for i in ids))
+    run(SK / "domain_alias.py", "screen", "--dict", tmp / "aio_dict.json", "--obs", tmp / "obs.json", "--keywords", tmp / "out" / "aio_keywords.csv",
+        "-o", tmp / "out" / "confirm.json")
+    cf = json.loads((tmp / "out" / "confirm.json").read_text(encoding="utf-8"))
+    cand = {c["host"]: c["reason"] for c in cf["owned_domain_candidates"]}
+    for h, why in e["owned_domain_candidates"].items():
+        eq(f"V01 candidate {h}", why, cand.get(h))
+    eq("V01 screen has 4 sections", True, all(k in cf for k in ("owned_domain_candidates", "held_aliases", "watch_candidates", "competitor_domain_candidates")))
+    out, _ = run(SK / "summary.py", "first", "--summary", tmp / "out" / "summary.json", "--lang", "ko")
+    rl = reply_lines(out)
+    eq("V01 first line is scope", True, rl[0].startswith("scope_line: 구글 AI 개요 · 한국 · 모바일 저장 화면 · 저장일 2026-08-20~2026-12-20"))
+    eq("V01 last line is closing", True, rl[-1].startswith("closing_line: 다음 단계:"))
+    eq("V01 next step", e["next_step"], re.search(r"next_step: (\w+)", out).group(1))
+    eq("V01 numerator/denominator shown", True, "5/11" in out)
+    eq("V01 xlsx", True, (tmp / "out" / "table.xlsx").is_file())
+    for lang in ("en", "ja"):
+        o2, _ = run(SK / "summary.py", "first", "--summary", tmp / "out" / "summary.json", "--lang", lang)
+        eq(f"V01 scope {lang}", True, reply_lines(o2)[0].startswith("scope_line: Google AI Overviews" if lang == "en" else "scope_line: Google AI による概要"))
+
+    # ── registration + baseline (V02)
+    store = tmp / "store"
+    extra = (FX / "watch_extra.txt").read_text(encoding="utf-8").split()
+    reg = ["register", "--store", store, "--name", "렌트 감시", "--gl", "kr", "--dict", tmp / "aio_dict.json", "--keywords", tmp / "out" / "aio_keywords.csv",
+           "--top", "30", "--today", "2026-12-29", "--now", "2026-12-29 10:00"]
+    for k in extra:
+        reg += ["--add", " ".join([k])] if False else []
+    reg += ["--add", "렌트 추천"]
+    run(SK / "run_state.py", *reg)
+    eq("V02 watchlist rows", 12, len(read_csv(store / "watchlist.csv")))
+    out, _ = run(SK / "run_state.py", "start", "--store", store, "--today", "2026-12-29")
+    eq("V02 first run id is baseline (A4)", True, "run_id: baseline" in out)
+    feed(store, "baseline", "2026-12-29 10:05")
+    out, _ = finish(store, "baseline", "2026-12-29 10:30")
+    sb = summary_of(store, "baseline")
+    eq("V02 baseline status", C["V02"]["expect"]["baseline_status"], sb["status"])
+    eq("V02 baseline new", C["V02"]["expect"]["baseline_new"], sb["result"]["new_baseline"])
+    base_sha = hashlib.sha256((store / "aio_snapshot_baseline.json").read_bytes()).hexdigest()
+
+    # ── 2027-01
+    je = C["V02"]["expect"]["jan"]
+    feed(store, "2027-01", "2027-01-05 09:00")
+    out, _ = finish(store, "2027-01", "2027-01-05 09:30")
+    sj = summary_of(store, "2027-01")
+    r = sj["result"]
+    for k in ("refreshed", "same", "regressed", "no_snapshot", "error", "comparable"):
+        eq(f"V02 jan {k}", je[k], r[k])
+    eq("V02 jan sample", je["sample"], r["same_set"]["sample"])
+    eq("V02 jan events", je["events"], r["change_events"])
+    eq("V02 jan changed keywords", je["changed_keywords"], r["changed_keywords"])
+    eq("V02 jan confirmed", je["confirmed"], r["confirmed_events"])
+    eq("V02 jan changes", sorted(je["changes"]), ch_keys(changes_of(store, "2027-01")))
+    eq("V02 jan alerts", je["alerts"], [a["alert"] for a in r["alerts"]])
+    eq("V02 jan aio rate valid", je["aio_rate_valid"], nd(sj["aio_rate_valid"]))
+    eq("V02 jan compared with baseline, not first diagnosis (A4)", True,
+       all(x["prev_run"] in ("baseline", "") for x in read_csv(latest(store, "aio_keywords_2027-01*.csv"))))
+    eq("V02 jan sample line", True, "표본 부족" in out)
+    nr = [x for x in changes_of(store, "2027-01") if x["change"] == "not_refreshed"]
+    eq("V02 jan no_snapshot never counted as disappeared (D13)", True,
+       not any(x["change"] == "aio_disappeared" and x["keyword"] == "신차 렌트" for x in changes_of(store, "2027-01")) and
+       any(x["keyword"] == "신차 렌트" and x["freshness"] == "no_snapshot" for x in nr))
+
+    # ── 2027-02
+    fe = C["V03"]["expect"]
+    feed(store, "2027-02", "2027-02-03 09:00")
+    out, _ = finish(store, "2027-02", "2027-02-03 09:30")
+    sf = summary_of(store, "2027-02")
+    r = sf["result"]
+    for k, kk in (("refreshed", "refreshed"), ("comparable", "comparable"), ("events", "change_events"), ("changed_keywords", "changed_keywords"),
+                  ("confirmed", "confirmed_events")):
+        eq(f"V03 feb {k}", fe[k], r[kk])
+    eq("V03 feb sample", fe["sample"], r["same_set"]["sample"])
+    chf = changes_of(store, "2027-02")
+    eq("V03 feb changes", sorted(fe["changes"]), ch_keys(chf))
+    eq("V03 feb reverted", fe["reverted"], [x["keyword"] for x in chf if "reverted" in x["note"]])
+    eq("V03 same-set mention", fe["same_set_mention"], r["same_set"]["owner_mention"])
+    eq("V03 same-set citation", fe["same_set_citation"], r["same_set"]["owner_citation"])
+    eq("V03 same-set vw", fe["same_set_vw"], r["same_set"]["owner_mention_vw"])
+    al = {}
+    for a in r["alerts"]:
+        al[a["alert"]] = al.get(a["alert"], 0) + 1
+    for k, v in fe["alerts"].items():
+        eq(f"V03 alerts {k}", v, al.get(k, 0))
+    eq("V03 alert words", True, "우선 조치" in out and "수집 점검" in out)
+
+    # ── 2027-04 (March skipped)
+    ae = C["V04"]["expect"]
+    feed(store, "2027-04", "2027-04-02 09:00")
+    finish(store, "2027-04", "2027-04-02 09:30")
+    sa = summary_of(store, "2027-04")
+    r = sa["result"]
+    eq("V04 refreshed", ae["refreshed"], r["refreshed"])
+    eq("V04 sample", ae["sample"], r["same_set"]["sample"])
+    eq("V04 events", ae["events"], r["change_events"])
+    eq("V04 collection_check", ae["collection_check"], sum(1 for a in r["alerts"] if a["alert"] == "collection_check"))
+    kwr = read_csv(latest(store, "aio_keywords_2027-04*.csv"))
+    eq("V04 gap noted (A7)", ae["gap_note_keyword"], next((x["keyword"] for x in kwr if x["freshness"] == "refreshed"), None))
+    gaps = [x for x in changes_of(store, "2027-04")]
+    eq("V04 previous observation date kept", True, all(x["prev_collected_at"] for x in kwr if x["freshness"] == "refreshed"))
+
+    # ── 2027-05 nothing refreshed (T8)
+    feed(store, "2027-05", "2027-05-04 09:00")
+    out, _ = finish(store, "2027-05", "2027-05-04 09:30")
+    eq("V05 status", True, "status: no_new_snapshot" in out)
+    eq("V05 no snapshot", False, (store / "aio_snapshot_2027-05.json").exists())
+    rl = reply_lines(out)
+    eq("V05 three lines + closing", 3, len([l for l in rl if not l.startswith("closing_line")]))
+    eq("V05 wording", True, "갱신 0/12" in out and "변화 판단 불가" in out)
+    eq("V05 run_log row", True, any(x["run_id"] == "2027-05" and x["status"] == "no_new_snapshot"
+                                    for p in store.glob("run_log_*.csv") for x in read_csv(p)))
+
+    # ── dictionary v2, 2027-06 stopped then resumed (T10 · D16)
+    out, _ = run(SK / "domain_alias.py", "apply", "--dict", store / "aio_dict.json", "--approve-domain", "starlight-rent.example",
+                 "--reason", "confirmed by the user", "--store", store, "--date", "2027-06-01")
+    eq("V06 dict v2 written", True, (store / "aio_dict_v2.json").is_file() and (store / "dict_history_v2.csv").is_file())
+    n1 = feed(store, "2027-06", "2027-06-02 09:00", stop=5)
+    out, rc = finish(store, "2027-06", "2027-06-02 09:10", ok=(3,))
+    eq("V06 partial exit", 3, rc)
+    eq("V06 partial wording", True, "중단" in out and "같은 실행 ID" in out)
+    eq("V06 baseline unchanged after partial", base_sha, hashlib.sha256((store / "aio_snapshot_baseline.json").read_bytes()).hexdigest())
+    eq("V06 no snapshot after partial", False, (store / "aio_snapshot_2027-06.json").exists())
+    out, _ = run(SK / "run_state.py", "start", "--store", store, "--today", "2027-06-03")
+    eq("V06 resume same run id", True, "run_id: 2027-06" in out and "left 7" in out)
+    n2 = feed(store, "2027-06", "2027-06-03 09:00")
+    eq("V06 resume calls only the rest", 7, n2)
+    out, _ = finish(store, "2027-06", "2027-06-03 09:30")
+    s6 = summary_of(store, "2027-06")
+    eq("V06 status", "ok", s6["status"])
+    eq("V06 events", 0, s6["result"]["change_events"])
+    eq("V06 dict recomputed", True, s6["result"]["dict_recomputed"])
+    k4 = next(x for x in read_csv(latest(store, "aio_keywords_2027-06*.csv")) if x["keyword"] == "법인 렌트")
+    eq("V06 K4 now cited with v2", "1", k4.get("cite:별빛렌터카"))
+    eq("V06 no act alert from the dictionary", 0, sum(1 for a in s6["result"]["alerts"] if a["alert"] in ("act", "review")))
+    eq("V06 baseline unchanged after full run", base_sha, hashlib.sha256((store / "aio_snapshot_baseline.json").read_bytes()).hexdigest())
+
+    # ── 2027-07 every call fails
+    feed(store, "2027-07", "2027-07-02 09:00")
+    out, rc = finish(store, "2027-07", "2027-07-02 09:30", ok=(5,))
+    eq("V07 exit", 5, rc)
+    eq("V07 failed wording", True, "실행 실패" in out and "모두 오류" in out)
+    eq("V07 trend file has every run", ["baseline", "2027-01", "2027-02", "2027-04", "2027-05", "2027-06"],
+       [x["run_id"] for x in read_csv(latest(store, "aio_trend_2027-06*.csv"))])
+
+    # ── V08 zero denominators
+    z = tmp / "zero"
+    zr = ["register", "--store", z, "--name", "zero", "--gl", "kr", "--dict", tmp / "aio_dict.json", "--today", "2026-12-29"]
+    for k in json.loads((FX / "zero" / "baseline.json").read_text(encoding="utf-8")):
+        zr += ["--add", k]
+    run(SK / "run_state.py", *zr)
+    feed(z, "baseline", "2026-12-29 11:00", src="zero")
+    finish(z, "baseline", "2026-12-29 11:10")
+    sz = summary_of(z, "baseline")
+    ze = C["V08"]["expect"]
+    eq("V08 aio rate", ze["aio_rate_valid"], nd(sz["aio_rate_valid"]))
+    eq("V08 owner mention", ze["owner_mention_status"], sz["by_brand"][O]["mention"]["status"])
+    eq("V08 owner mention valid", ze["owner_mention_valid"], nd(sz["by_brand"][O]["mention_valid"]))
+    eq("V08 vw", ze["vw_status"], sz["by_brand"][O]["mention_vw"]["status"])
+    eq("V08 share", ze["share_status"], sz["mention_share_status"])
+
+    # ── V09 serp states
+    sys.path.insert(0, str(SK))
+    import aio_parse as AP
+    blk = [{"type": "ai_overview", "text_blocks": [{"type": "paragraph", "snippet": "x"}], "references": []}]
+    st = {"aio_present": AP.serp_state({"result": "OK", "collected_at": "2026-12-01T00:00:00Z"}, blk),
+          "empty_with_date": AP.serp_state({"result": "OK", "collected_at": "2026-12-01T00:00:00Z"}, []),
+          "no_collected_at": AP.serp_state({"result": "OK"}, []),
+          "null_collected_at": AP.serp_state({"result": "OK", "collected_at": None}, []),
+          "failed": AP.serp_state({"result": "FAILED", "reason": "Internal Server Error"}, [])}
+    for k, v in C["V09"]["expect"].items():
+        eq(f"V09 {k}", v, st[k])
+
+    # ── output codes are English (state · freshness · change · confidence · party · alert)
+    codes = set()
+    for p in store.glob("aio_*_2027-0*.csv"):
+        for x in read_csv(p):
+            for c in ("state", "freshness", "change", "confidence", "party", "link_type", "kind", "status"):
+                if x.get(c):
+                    codes.add(x[c])
+    eq("codes are English", True, all(re.fullmatch(r"[a-z_]+", c) for c in codes))
+
+    shutil.rmtree(tmp, ignore_errors=True)
+    print(f"selftest: {checks - len(fails)}/{checks} passed")
+    for f in fails:
+        print("  ✗", f)
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

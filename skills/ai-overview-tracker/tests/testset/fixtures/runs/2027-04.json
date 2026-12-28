@@ -1,0 +1,538 @@
+{
+ "장기렌트 비교": {
+  "result": "OK",
+  "reason": "SUCCESS",
+  "version": "1.0.41",
+  "request_at": "2027-01-05T00:00:00.000Z",
+  "request_detail": {
+   "keyword": "장기렌트 비교",
+   "gl": "kr",
+   "num": 20,
+   "device": "mobile",
+   "features": [
+    "ai_overview"
+   ]
+  },
+  "cost_detail": {
+   "total_cost": 0.1
+  },
+  "collected_at": "2027-02-02T01:00:00.000Z",
+  "data": [
+   {
+    "sequence": 1,
+    "type": "ai_overview",
+    "ved": {
+     "type": 171865
+    },
+    "text_blocks": [
+     {
+      "type": "paragraph",
+      "snippet": "장기렌트는 달빛렌터카 같은 대형사의 월 납입금과 보증금을 비교하세요.",
+      "reference_indexes": [
+       0
+      ]
+     }
+    ],
+    "references": [
+     {
+      "index": 0,
+      "title": "Moon long-term",
+      "snippet": "…",
+      "source": "Moon",
+      "url": "https://example-moon.com/lt"
+     },
+     {
+      "index": 1,
+      "title": "장기렌트 고르는 법",
+      "snippet": "…",
+      "source": "blog",
+      "url": "https://blog.example.net/a1"
+     }
+    ]
+   }
+  ]
+ },
+ "전기차 렌트": {
+  "result": "OK",
+  "reason": "SUCCESS",
+  "version": "1.0.41",
+  "request_at": "2027-01-05T00:00:00.000Z",
+  "request_detail": {
+   "keyword": "전기차 렌트",
+   "gl": "kr",
+   "num": 20,
+   "device": "mobile",
+   "features": [
+    "ai_overview"
+   ]
+  },
+  "cost_detail": {
+   "total_cost": 0.1
+  },
+  "collected_at": "2027-02-02T01:00:00.000Z",
+  "data": [
+   {
+    "sequence": 1,
+    "type": "ai_overview",
+    "ved": {
+     "type": 171865
+    },
+    "text_blocks": [
+     {
+      "type": "paragraph",
+      "snippet": "전기차 렌트는 달빛렌터카의 충전 혜택이 자주 언급됩니다.",
+      "reference_indexes": [
+       0
+      ]
+     }
+    ],
+    "references": [
+     {
+      "index": 0,
+      "title": "전기차 렌트 후기",
+      "snippet": "…",
+      "source": "blog",
+      "url": "https://m.blog.example.net/ev"
+     },
+     {
+      "index": 1,
+      "title": "EV 렌트 리뷰",
+      "snippet": "…",
+      "source": "review",
+      "url": "https://review.example.org/ev"
+     }
+    ]
+   }
+  ]
+ },
+ "법인 렌트": {
+  "result": "OK",
+  "reason": "SUCCESS",
+  "version": "1.0.41",
+  "request_at": "2027-01-05T00:00:00.000Z",
+  "request_detail": {
+   "keyword": "법인 렌트",
+   "gl": "kr",
+   "num": 20,
+   "device": "mobile",
+   "features": [
+    "ai_overview"
+   ]
+  },
+  "cost_detail": {
+   "total_cost": 0.1
+  },
+  "collected_at": "2027-02-02T01:00:00.000Z",
+  "data": [
+   {
+    "sequence": 1,
+    "type": "ai_overview",
+    "ved": {
+     "type": 171865
+    },
+    "text_blocks": [
+     {
+      "type": "paragraph",
+      "snippet": "법인 렌트는 비용 처리가 쉽습니다.",
+      "bold": [
+       "별빛렌터카 법인 플랜"
+      ],
+      "snippet_links": [
+       {
+        "text": "법인 플랜",
+        "url": "https://www.example-starlight.com/corp"
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "index": 0,
+      "title": "Starlight business",
+      "snippet": "…",
+      "source": "starlight-rent",
+      "url": "https://starlight-rent.example/biz"
+     },
+     {
+      "index": 1,
+      "title": "Moon biz",
+      "snippet": "…",
+      "source": "Moon",
+      "url": "https://example-moon.com/biz"
+     }
+    ]
+   }
+  ]
+ },
+ "렌트 견적": {
+  "result": "OK",
+  "reason": "SUCCESS",
+  "version": "1.0.41",
+  "request_at": "2027-01-05T00:00:00.000Z",
+  "request_detail": {
+   "keyword": "렌트 견적",
+   "gl": "kr",
+   "num": 20,
+   "device": "mobile",
+   "features": [
+    "ai_overview"
+   ]
+  },
+  "cost_detail": {
+   "total_cost": 0.1
+  },
+  "collected_at": "2027-04-02T01:00:00.000Z",
+  "data": [
+   {
+    "sequence": 1,
+    "type": "ai_overview",
+    "ved": {
+     "type": 171865
+    },
+    "text_blocks": [
+     {
+      "type": "paragraph",
+      "snippet": "렌트 견적은 차종과 기간에 따라 달라집니다.",
+      "reference_indexes": [
+       0
+      ]
+     }
+    ],
+    "references": [
+     {
+      "index": 0,
+      "title": "견적 계산기",
+      "snippet": "…",
+      "source": "Starlight",
+      "url": "https://example-starlight.com/quote"
+     },
+     {
+      "index": 1,
+      "title": "쇼핑",
+      "snippet": "…",
+      "source": "Google",
+      "url": "https://www.google.com/search?q=rent&prds=pid:1"
+     }
+    ]
+   }
+  ]
+ },
+ "중고차 렌트": {
+  "result": "OK",
+  "reason": "SUCCESS",
+  "version": "1.0.41",
+  "request_at": "2027-01-05T00:00:00.000Z",
+  "request_detail": {
+   "keyword": "중고차 렌트",
+   "gl": "kr",
+   "num": 20,
+   "device": "mobile",
+   "features": [
+    "ai_overview"
+   ]
+  },
+  "cost_detail": {
+   "total_cost": 0.1
+  },
+  "collected_at": "2026-11-01T01:00:00.000Z",
+  "data": [
+   {
+    "sequence": 1,
+    "type": "ai_overview",
+    "ved": {
+     "type": 171865
+    },
+    "text_blocks": [
+     {
+      "type": "paragraph",
+      "snippet": "중고차 렌트는 달빛렌터카가 많이 찾는 편이고 qxrental 할인 행사도 있습니다."
+     }
+    ],
+    "references": [
+     {
+      "index": 0,
+      "title": "중고차 렌트 리뷰",
+      "snippet": "…",
+      "source": "review",
+      "url": "https://review.example.org/used"
+     }
+    ]
+   }
+  ]
+ },
+ "신차 렌트": {
+  "result": "OK",
+  "reason": "SUCCESS",
+  "version": "1.0.41",
+  "request_at": "2027-01-05T00:00:00.000Z",
+  "request_detail": {
+   "keyword": "신차 렌트",
+   "gl": "kr",
+   "num": 20,
+   "device": "mobile",
+   "features": [
+    "ai_overview"
+   ]
+  },
+  "cost_detail": {
+   "total_cost": 0.1
+  },
+  "data": []
+ },
+ "렌트 후기": {
+  "result": "OK",
+  "reason": "SUCCESS",
+  "version": "1.0.41",
+  "request_at": "2027-01-05T00:00:00.000Z",
+  "request_detail": {
+   "keyword": "렌트 후기",
+   "gl": "kr",
+   "num": 20,
+   "device": "mobile",
+   "features": [
+    "ai_overview"
+   ]
+  },
+  "cost_detail": {
+   "total_cost": 0.1
+  },
+  "collected_at": "2027-02-02T01:00:00.000Z",
+  "data": [
+   {
+    "sequence": 1,
+    "type": "ai_overview",
+    "ved": {
+     "type": 171865
+    },
+    "text_blocks": [
+     {
+      "type": "list",
+      "list": [
+       {
+        "snippet": "별빛렌트 이용 후기는 대체로 친절하다는 평이 많습니다."
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "index": 0,
+      "title": "별빛렌터카 후기 모음",
+      "snippet": "…",
+      "source": "blog",
+      "url": "https://blog.example.net/review"
+     }
+    ]
+   }
+  ]
+ },
+ "렌트 보험": {
+  "result": "OK",
+  "reason": "SUCCESS",
+  "version": "1.0.41",
+  "request_at": "2027-01-05T00:00:00.000Z",
+  "request_detail": {
+   "keyword": "렌트 보험",
+   "gl": "kr",
+   "num": 20,
+   "device": "mobile",
+   "features": [
+    "ai_overview"
+   ]
+  },
+  "cost_detail": {
+   "total_cost": 0.1
+  },
+  "collected_at": "2027-02-02T01:00:00.000Z",
+  "data": []
+ },
+ "렌트 가격": {
+  "result": "OK",
+  "reason": "SUCCESS",
+  "version": "1.0.41",
+  "request_at": "2027-01-05T00:00:00.000Z",
+  "request_detail": {
+   "keyword": "렌트 가격",
+   "gl": "kr",
+   "num": 20,
+   "device": "mobile",
+   "features": [
+    "ai_overview"
+   ]
+  },
+  "cost_detail": {
+   "total_cost": 0.1
+  },
+  "collected_at": "2027-02-02T01:00:00.000Z",
+  "data": [
+   {
+    "sequence": 1,
+    "type": "ai_overview",
+    "ved": {
+     "type": 171865
+    },
+    "text_blocks": [
+     {
+      "type": "paragraph",
+      "snippet": "렌트 가격은 별빛렌터카와 달빛렌터카의 공식 가격표를 보세요.",
+      "reference_indexes": [
+       0,
+       1
+      ]
+     }
+    ],
+    "references": [
+     {
+      "index": 0,
+      "title": "Moon price",
+      "snippet": "…",
+      "source": "Moon",
+      "url": "https://example-moon.com/price"
+     },
+     {
+      "index": 1,
+      "title": "Starlight price",
+      "snippet": "…",
+      "source": "Starlight",
+      "url": "https://example-starlight.com/price"
+     }
+    ]
+   }
+  ]
+ },
+ "단기 렌트": {
+  "result": "OK",
+  "reason": "SUCCESS",
+  "version": "1.0.41",
+  "request_at": "2027-01-05T00:00:00.000Z",
+  "request_detail": {
+   "keyword": "단기 렌트",
+   "gl": "kr",
+   "num": 20,
+   "device": "mobile",
+   "features": [
+    "ai_overview"
+   ]
+  },
+  "cost_detail": {
+   "total_cost": 0.1
+  },
+  "collected_at": "2027-02-02T01:00:00.000Z",
+  "data": [
+   {
+    "sequence": 1,
+    "type": "ai_overview",
+    "ved": {
+     "type": 171865
+    },
+    "text_blocks": [
+     {
+      "type": "paragraph",
+      "snippet": "단기 렌트는 별빛렌터카 앱에서 바로 예약합니다.",
+      "snippet_links": [
+       {
+        "text": "앱",
+        "url": "https://www.example-starlight.com/short"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "렌트 서울": {
+  "result": "OK",
+  "reason": "SUCCESS",
+  "version": "1.0.41",
+  "request_at": "2027-01-05T00:00:00.000Z",
+  "request_detail": {
+   "keyword": "렌트 서울",
+   "gl": "kr",
+   "num": 20,
+   "device": "mobile",
+   "features": [
+    "ai_overview"
+   ]
+  },
+  "cost_detail": {
+   "total_cost": 0.1
+  },
+  "collected_at": "2027-02-02T01:00:00.000Z",
+  "data": [
+   {
+    "sequence": 1,
+    "type": "ai_overview",
+    "ved": {
+     "type": 171865
+    },
+    "text_blocks": [
+     {
+      "type": "paragraph",
+      "snippet": "서울 렌트 지점은 달빛렌터카 강남점이 가깝습니다."
+     }
+    ],
+    "references": [
+     {
+      "index": 0,
+      "title": "달빛렌터카 강남점",
+      "snippet": "서울 강남구 · 평점 4.5",
+      "source": "Google"
+     },
+     {
+      "index": 1,
+      "title": "서울 렌트 영상",
+      "snippet": "…",
+      "source": "Instagram",
+      "url": "/goto?url=CAESabc"
+     }
+    ]
+   }
+  ]
+ },
+ "렌트 추천": {
+  "result": "OK",
+  "reason": "SUCCESS",
+  "version": "1.0.41",
+  "request_at": "2027-01-05T00:00:00.000Z",
+  "request_detail": {
+   "keyword": "렌트 추천",
+   "gl": "kr",
+   "num": 20,
+   "device": "mobile",
+   "features": [
+    "ai_overview"
+   ]
+  },
+  "cost_detail": {
+   "total_cost": 0.1
+  },
+  "collected_at": "2027-02-02T01:00:00.000Z",
+  "data": [
+   {
+    "sequence": 1,
+    "type": "ai_overview",
+    "ved": {
+     "type": 171865
+    },
+    "text_blocks": [
+     {
+      "type": "paragraph",
+      "snippet": "렌트 추천 목록에는 별빛렌터카가 자주 오릅니다.",
+      "reference_indexes": [
+       0
+      ]
+     }
+    ],
+    "references": [
+     {
+      "index": 0,
+      "title": "렌트 추천",
+      "snippet": "…",
+      "source": "blog",
+      "url": "https://blog.example.net/best"
+     }
+    ]
+   }
+  ]
+ }
+}

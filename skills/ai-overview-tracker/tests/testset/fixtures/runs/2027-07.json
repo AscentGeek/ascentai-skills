@@ -1,0 +1,50 @@
+{
+ "장기렌트 비교": {
+  "result": "FAILED",
+  "reason": "Internal Server Error"
+ },
+ "전기차 렌트": {
+  "result": "FAILED",
+  "reason": "Internal Server Error"
+ },
+ "법인 렌트": {
+  "result": "FAILED",
+  "reason": "Internal Server Error"
+ },
+ "렌트 견적": {
+  "result": "FAILED",
+  "reason": "Internal Server Error"
+ },
+ "중고차 렌트": {
+  "result": "FAILED",
+  "reason": "Internal Server Error"
+ },
+ "신차 렌트": {
+  "result": "FAILED",
+  "reason": "Internal Server Error"
+ },
+ "렌트 후기": {
+  "result": "FAILED",
+  "reason": "Internal Server Error"
+ },
+ "렌트 보험": {
+  "result": "FAILED",
+  "reason": "Internal Server Error"
+ },
+ "렌트 가격": {
+  "result": "FAILED",
+  "reason": "Internal Server Error"
+ },
+ "단기 렌트": {
+  "result": "FAILED",
+  "reason": "Internal Server Error"
+ },
+ "렌트 서울": {
+  "result": "FAILED",
+  "reason": "Internal Server Error"
+ },
+ "렌트 추천": {
+  "result": "FAILED",
+  "reason": "Internal Server Error"
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "schema": "aio-metrics/v1",
+ "skill": "lm-ai-overview-tracker",
+ "sources": {
+  "ai_overview": "ListeningMind MCP ai_overview · items with keyword, volume, collected_at, data(text_blocks, references) · AIO keywords only",
+  "serp": "ListeningMind MCP serp features=[ai_overview] · last stored mobile screen · collected_at in the response body"
+ },
+ "metrics": {
+  "mention": {"of": "brand × keyword", "rule": "a counted term (name + active aliases) in the joined AIO body (snippet, list, bold, emphasis, recursive) after NFKC, spaces and case ignored; 2-3 letter Latin terms whole-word", "label": "actual_data"},
+  "emph": {"of": "brand × keyword", "rule": "the same test on bold + emphasis phrases only", "label": "actual_data"},
+  "title": {"of": "brand × keyword", "rule": "the same test on the joined reference titles · null without a references key", "label": "actual_data"},
+  "cite": {"of": "brand × keyword", "rule": "any references[].url host equals an approved domain or is a dot-separated subdomain of it · null without a references key", "label": "actual_data"},
+  "body_link": {"of": "brand × keyword", "rule": "the same host test on text_blocks snippet_links", "label": "actual_data"},
+  "cite_any": {"of": "brand × keyword", "rule": "cite or body_link", "label": "actual_data"},
+  "rate_first_diagnosis": {"rule": "n / AIO returned (ai_overview) · citation and title: n / AIO with a references key · zero denominator → not_computable"},
+  "aio_rate_valid": {"rule": "aio_present / (aio_present + snapshot_no_aio) · serp only · no_snapshot and error left out and counted"},
+  "mention_valid": {"rule": "mentioned keywords / valid screens (a screen without an AIO counts as not mentioned) · serp only"},
+  "volume_weighted": {"rule": "Σ(volume × flag) / Σ volume over the same set, keywords with a volume only (count left out written) · Σ = 0 → not_computable · a search-demand reference, not reach"},
+  "mention_share": {"rule": "brand mentioned keywords / Σ over registered brands (one per brand × keyword) · Σ = 0 → not_computable · among registered brands, not market share"},
+  "domain_rank": {"rule": "keywords citing the display host (one per keyword) · www./m. merged for display, raw hosts kept · google_shopping_card · google_maps_card (no url, source Google) · unknown (no url, or a redirect with no host)"},
+  "freshness": {"rule": "this run's collected_at vs the keyword's previous valid observation (latest snapshot with aio_present / snapshot_no_aio): later refreshed · equal same · earlier regressed"},
+  "changes": {"rule": "refreshed pairs only · aio_appeared/disappeared on both-valid pairs · mention/citation gained/lost on both-aio_present pairs (citation also needs both references keys) · observed when it changes, confirmed when the next refreshed observation keeps it · reverted when it goes back"},
+  "same_set_rates": {"rule": "owner mention / citation / volume-weighted mention on refreshed pairs with an AIO on both sides · shown only with comparable ≥ 10 and ≥ 50% of registered", "assumption": ["10", "0.50"]},
+  "alerts": {"rule": "review: owned URL cited on a core keyword (top 20% by registered volume) lost · act: owner mention/citation lost confirmed, or same-set volume-weighted mention −10%p or more with the sample filled, or a new competitor mention confirmed where the owner is mentioned · collection_check: not refreshed in two completed runs in a row · never from a dictionary change", "assumption": ["0.20", "-0.10", "2 runs"]},
+  "stale_warning": {"rule": "more than 30% of AIO screens older than 90 days at the run date", "assumption": ["90 days", "0.30"]},
+  "credits": {"rule": "sum of cost_detail.total_cost of the calls made · ai_overview 2 per call · serp 0.1 per keyword (measured 2026-12-28)", "assumption": ["2", "0.1"]}
+ }
+}
