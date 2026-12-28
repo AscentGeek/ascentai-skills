@@ -1,0 +1,24 @@
+{
+ "schema": "aio-trigger-evals/v1",
+ "note": "Virtual sentences (made-up brands 별빛렌터카 · 달빛렌터카 · Starlight Bakery, general category words). should_trigger: this skill · should_not_trigger: a neighbouring skill or a ListeningMind feature this skill only points to. Plan v2 3·10-2(A19).",
+ "should_trigger": [
+  {"q": "우리 브랜드 별빛렌터카가 장기렌트 구글 AI 개요에 얼마나 나와?"},
+  {"q": "장기렌트 AI 답변에 별빛렌터카 사이트가 인용되는지 매달 체크해줘"},
+  {"q": "선크림 AI 개요 인용 도메인 순위 뽑아줘"},
+  {"q": "지난달보다 AI 노출 늘었어? 등록해 둔 렌트 키워드 이번 달 점검해줘"},
+  {"q": "GEO 월간 리포트 갱신해줘 — 별빛렌터카 AI 개요 월간 점검"},
+  {"q": "AIO에서 별빛렌터카랑 달빛렌터카 언급 비교해줘"},
+  {"q": "葉酸サプリのAI Overviewで、うちのブランドが引用されているか確認して"},
+  {"q": "Is Starlight Bakery cited in Google AI Overviews for korean bakery?"},
+  {"q": "ChatGPT에서 우리 브랜드 나와? 별빛렌터카 장기렌트 기준으로", "note": "runs on Google AI Overviews and says so in the first sentence (A19)"}
+ ],
+ "should_not_trigger": [
+  {"q": "이 키워드들 검색량 뽑아줘: 장기렌트, 전기차 렌트, 법인 렌트", "route": "lm-search-volume-tracker"},
+  {"q": "AI 에이전트가 우리 사이트에서 예약까지 할 수 있는지 진단해줘", "route": "AOO diagnosis (pointed to, not run)"},
+  {"q": "GEO용 콘텐츠 기술서 써줘", "route": "content writing (not this skill)"},
+  {"q": "CEP별로 AI 답변 전략 만들어줘", "route": "AI Optimizer (pointed to, not run)"},
+  {"q": "네이버 AI 브리핑 광고 집행 방법 알려줘", "route": "none (ad operations)"},
+  {"q": "장기렌트 요즘 이슈 뭐야?", "route": "lm-trend-issue-report"},
+  {"q": "장기렌트를 검색하는 사람들은 앞뒤로 뭘 검색해?", "route": "lm-search-context"}
+ ]
+}
