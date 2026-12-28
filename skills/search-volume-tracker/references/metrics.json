@@ -1,0 +1,456 @@
+{
+ "schema": "lm-metrics/v1",
+ "skill": "lm-search-volume-tracker",
+ "metrics": [
+  {
+   "id": "vol_month",
+   "name": "월 검색량",
+   "kind": "원값",
+   "source": "keyword_info → data[].monthly_volume[].total",
+   "formula": "응답 값 그대로 (한국은 구글 + 네이버 합, nv_code:1 달은 결측)",
+   "unit": "건",
+   "facts": [
+    "total"
+   ]
+  },
+  {
+   "id": "vol_month_engine",
+   "name": "엔진별 월 검색량",
+   "kind": "원값",
+   "source": "keyword_info → data[].monthly_volume[].gg · nv",
+   "formula": "응답 값 그대로 · 엔진 열이 없는 시장은 빈칸",
+   "unit": "건",
+   "facts": [
+    "gg",
+    "nv"
+   ]
+  },
+  {
+   "id": "vol_12m",
+   "name": "최근 12개월 합",
+   "kind": "집계",
+   "source": "keyword_info → data[].monthly_volume[].total",
+   "formula": "기준월로 끝나는 12개월 월 검색량 합 · 결측 달이 있으면 빈칸",
+   "unit": "건",
+   "facts": [
+    "vol_12m"
+   ]
+  },
+  {
+   "id": "vol_12m_engine",
+   "name": "최근 12개월 합(구글·네이버)",
+   "kind": "집계",
+   "source": "keyword_info → data[].monthly_volume[].gg · nv",
+   "formula": "기준월로 끝나는 12개월 엔진별 합 · 그 엔진 값이 빠진 달이 있으면 빈칸",
+   "unit": "건",
+   "facts": [
+    "vol_12m_gg",
+    "vol_12m_nv"
+   ]
+  },
+  {
+   "id": "sum_3m",
+   "name": "최근 3개월 합",
+   "kind": "집계",
+   "source": "keyword_info → data[].monthly_volume[].total",
+   "formula": "기준월로 끝나는 3개월 합 · 결측 달이 있으면 빈칸(부분합을 내지 않음)",
+   "unit": "건",
+   "facts": [
+    "sum_3m"
+   ]
+  },
+  {
+   "id": "sum_3m_prev_year",
+   "name": "전년 같은 3개월 합",
+   "kind": "집계",
+   "source": "keyword_info → data[].monthly_volume[].total",
+   "formula": "기준월 12개월 전으로 끝나는 3개월 합 · 결측 달이 있으면 빈칸",
+   "unit": "건",
+   "facts": [
+    "sum_3m_prev_year"
+   ]
+  },
+  {
+   "id": "sum_3m_ex_last",
+   "name": "마지막 달 제외 3개월 합",
+   "kind": "집계",
+   "source": "keyword_info → data[].monthly_volume[].total",
+   "formula": "기준월의 전달로 끝나는 3개월 합 (+ 전년 같은 3개월) · 결측 달이 있으면 빈칸",
+   "unit": "건",
+   "facts": [
+    "sum_3m_ex_last",
+    "sum_3m_ex_last_prev_year"
+   ]
+  },
+  {
+   "id": "avg_window",
+   "name": "월 평균(12·6·3개월)",
+   "kind": "파생",
+   "inputs": [
+    "vol_12m",
+    "sum_6m",
+    "sum_3m",
+    "sum_3m_ex_last"
+   ],
+   "formula": "같은 창 합 ÷ 개월 수(12·6·3), 소수 첫째 자리 · 합이 빈칸이면 빈칸",
+   "unit": "건",
+   "facts": [
+    "avg_12m",
+    "avg_6m",
+    "avg_3m",
+    "avg_3m_ex_last",
+    "avg_12m_gg",
+    "avg_12m_nv"
+   ]
+  },
+  {
+   "id": "sum_6m",
+   "name": "최근 6개월 합",
+   "kind": "집계",
+   "source": "keyword_info → data[].monthly_volume[].total",
+   "formula": "기준월로 끝나는 6개월 합 · 결측 달이 있으면 빈칸",
+   "unit": "건",
+   "facts": [
+    "sum_6m"
+   ]
+  },
+  {
+   "id": "sum_engine_window",
+   "name": "엔진별 6·3개월 합",
+   "kind": "집계",
+   "source": "keyword_info → data[].monthly_volume[].gg · nv",
+   "formula": "기준월로 끝나는 6·3개월의 구글·네이버 합 · 그 엔진 값이 빠진 달이 있으면 빈칸 · 엔진 열이 없는 시장은 빈칸",
+   "unit": "건",
+   "facts": [
+    "sum_6m_gg",
+    "sum_6m_nv",
+    "sum_3m_gg",
+    "sum_3m_nv",
+    "custom_sum_gg",
+    "custom_sum_nv"
+   ]
+  },
+  {
+   "id": "yoy_3m_engine",
+   "name": "엔진별 3개월 전년 대비",
+   "kind": "파생",
+   "inputs": [
+    "sum_engine_window",
+    "gate"
+   ],
+   "formula": "마지막 달 제외 3개월 엔진 합 ÷ 전년 같은 3개월 엔진 합 − 1 · 전년 합 < 3,000이면 빈칸(status_gg/nv=gate) · 결측이면 na",
+   "unit": "%",
+   "facts": [
+    "yoy_3m_gg",
+    "yoy_3m_nv",
+    "status_gg",
+    "status_nv"
+   ]
+  },
+  {
+   "id": "valid_months",
+   "name": "유효 개월 수",
+   "kind": "집계",
+   "source": "keyword_info → data[].monthly_volume[].total",
+   "formula": "창(12개월·48개월) 안에서 total 값이 있는 달 수",
+   "unit": "개월",
+   "facts": [
+    "valid_months_12m",
+    "valid_months_48m"
+   ]
+  },
+  {
+   "id": "peak_month_48m",
+   "name": "48개월 정점 월",
+   "kind": "판정",
+   "inputs": [
+    "vol_month"
+   ],
+   "formula": "기준월로 끝나는 48개월 중 월 검색량이 가장 큰 달(동률은 모두, | 로 구분)",
+   "unit": "월",
+   "facts": [
+    "peak_month_48m"
+   ]
+  },
+  {
+   "id": "season",
+   "name": "해마다 정점·반복",
+   "kind": "판정",
+   "inputs": [
+    "vol_month"
+   ],
+   "formula": "기준월로 끝나는 12개월 창 4개(올해~3년 전)마다 정점 달(창에 결측 있으면 «결측») → 가장 자주 정점인 달(MM) · 반복 수/유효 창 수 · 모두 같으면 매년 반복, (유효−1) 이상이고 2 이상이면 대체로 반복, 그 아래 반복 없음, 유효 창 3개 미만이면 판단 불가",
+   "unit": "갈래",
+   "threshold": "[가정] 창 4개 중 같은 달 수",
+   "facts": [
+    "season_peak_month",
+    "season_peak_by_year",
+    "season_repeat",
+    "season_pattern"
+   ]
+  },
+  {
+   "id": "custom_window",
+   "name": "지정 기간 합·평균·전년 대비",
+   "kind": "파생",
+   "inputs": [
+    "vol_month",
+    "gate"
+   ],
+   "formula": "--from~--to 달의 합 · ÷ 개월 수 · 전년 같은 달 합 · 합 ÷ 전년 합 − 1(전년 합 < 3,000 × 개월 ÷ 3이면 빈칸) · 결측 달이 있으면 빈칸 · 기준월 이후 달이 있으면 custom_status=미반영",
+   "unit": "건 · %",
+   "facts": [
+    "custom_sum",
+    "custom_avg",
+    "custom_sum_prev_year",
+    "custom_yoy",
+    "custom_status",
+    "custom_months"
+   ]
+  },
+  {
+   "id": "gate",
+   "name": "기저 게이트",
+   "kind": "기준값",
+   "formula": "전년 3개월 합 3,000 미만이면 증감 생략 (6·12개월 창은 3,000 × 창 길이 ÷ 3)",
+   "unit": "건",
+   "threshold": 3000,
+   "facts": []
+  },
+  {
+   "id": "yoy_3m",
+   "name": "최근 3개월 전년 대비(마지막 달 제외, 기본)",
+   "kind": "파생",
+   "inputs": [
+    "sum_3m_ex_last",
+    "gate"
+   ],
+   "formula": "마지막 달 제외 3개월 합 ÷ 전년 같은 3개월 합 − 1 · 소수 넷째 자리 반올림 · 결측이면 na, 기저 미달이면 gate",
+   "unit": "배율(0.1 = 10%)",
+   "facts": [
+    "yoy_3m"
+   ]
+  },
+  {
+   "id": "yoy_3m_incl_last",
+   "name": "최근 3개월 전년 대비(마지막 달 포함, 참고)",
+   "kind": "파생",
+   "inputs": [
+    "sum_3m",
+    "sum_3m_prev_year",
+    "gate"
+   ],
+   "formula": "최근 3개월 합 ÷ 전년 같은 3개월 합 − 1",
+   "unit": "배율",
+   "facts": [
+    "yoy_3m_incl_last"
+   ]
+  },
+  {
+   "id": "yoy_long",
+   "name": "6·12개월 전년 대비(마지막 달 제외)",
+   "kind": "파생",
+   "inputs": [
+    "vol_month",
+    "gate"
+   ],
+   "formula": "기준월의 전달로 끝나는 6·12개월 합 ÷ 전년 같은 창 합 − 1",
+   "unit": "배율",
+   "facts": [
+    "yoy_6m",
+    "yoy_12m"
+   ]
+  },
+  {
+   "id": "status",
+   "name": "비교 상태",
+   "kind": "판정",
+   "inputs": [
+    "yoy_3m",
+    "gate"
+   ],
+   "formula": "창에 결측 있음 → na · 전년 합 < 게이트 → gate · 그 밖 ok",
+   "unit": "갈래",
+   "threshold": "3000",
+   "facts": [
+    "status",
+    "status_incl_last"
+   ]
+  },
+  {
+   "id": "peak_month_12m",
+   "name": "12개월 정점 월",
+   "kind": "판정",
+   "inputs": [
+    "vol_month"
+   ],
+   "formula": "기준월로 끝나는 12개월 중 월 검색량이 가장 큰 달 (같으면 이른 달)",
+   "unit": "월",
+   "facts": [
+    "peak_month_12m"
+   ]
+  },
+  {
+   "id": "last_month_flag",
+   "name": "마지막 달 미완결 의심",
+   "kind": "판정",
+   "inputs": [
+    "vol_month"
+   ],
+   "formula": "① 기준월 전월 대비 < 0 이고 (올해 전월 대비 − 전년 같은 구간 전월 대비) < −30%p, 또는 ② (기준월 ÷ 전년 동월) ÷ (전달 ÷ 전년 전달) < 0.7",
+   "unit": "갈래",
+   "threshold": "30%p · 0.7",
+   "facts": [
+    "last_month_flag"
+   ]
+  },
+  {
+   "id": "group_range",
+   "name": "묶음 하한·상한",
+   "kind": "집계",
+   "source": "keyword_info → data[].monthly_volume[].total",
+   "inputs": [
+    "vol_12m"
+   ],
+   "formula": "같은 대상 묶음: 하한 = 구성원 12개월 합의 최댓값, 상한 = 합 · 서로 다른 검색 묶음: 하한 = 상한 = 합 · 같은 시계열 중복과 미반환은 빼고",
+   "unit": "건",
+   "facts": [
+    "group_low",
+    "group_high",
+    "vol_12m_low",
+    "vol_12m_high"
+   ]
+  },
+  {
+   "id": "dup_of",
+   "name": "같은 검색 중복",
+   "kind": "판정",
+   "inputs": [
+    "vol_month"
+   ],
+   "formula": "48개월 시계열이 완전히 같은 행 (series_dedup.dedup_map) — 대표는 요청한 키워드 우선",
+   "unit": "갈래",
+   "facts": [
+    "dup_of",
+    "rep_keyword"
+   ]
+  },
+  {
+   "id": "demography",
+   "name": "성·연령 비중",
+   "kind": "원값",
+   "source": "keyword_info(all) → data[].demography.*_ratio",
+   "formula": "응답 값 그대로",
+   "unit": "%",
+   "facts": [
+    "demo_*"
+   ]
+  },
+  {
+   "id": "api_volume_total",
+   "name": "응답 12개월 합(대조용)",
+   "kind": "원값",
+   "source": "keyword_info → data[].ads_metrics.volume_total",
+   "formula": "응답 값 그대로 · 표 판정에는 쓰지 않음",
+   "unit": "건",
+   "facts": [
+    "api_volume_total"
+   ]
+  },
+  {
+   "id": "delta_vol_12m",
+   "name": "지난번 대비 12개월 합 증감",
+   "kind": "파생",
+   "inputs": [
+    "vol_12m"
+   ],
+   "formula": "이번 vol_12m − 지난 스냅샷 vol_12m · 비율 = 이번 ÷ 지난 − 1",
+   "unit": "건",
+   "facts": [
+    "delta_vol_12m",
+    "delta_pct_vol_12m"
+   ]
+  },
+  {
+   "id": "th_change",
+   "name": "정기 모드 변화·급등 기준",
+   "kind": "기준값",
+   "formula": "12개월 합 변화율 ±10% · 3개월 전년 대비 변화 ±20%p · 급등 3개월 전년 대비 +50% — 실측 1,000개 한 달 변화 분포의 80~90분위 근처 [가정] · settings_*.csv로 바꿈",
+   "unit": "% · %p",
+   "threshold": "0.10 · 0.20 · 0.50",
+   "facts": [
+    "thresholds"
+   ]
+  },
+  {
+   "id": "surge",
+   "name": "새 급등",
+   "kind": "판정",
+   "inputs": [
+    "yoy_3m",
+    "th_change"
+   ],
+   "formula": "이번 yoy_3m ≥ 급등 기준이고 지난번은 미만·빈칸 → 새 급등 · 둘 다 이상 → 급등 지속 · 새로 등록은 제외",
+   "unit": "갈래",
+   "facts": [
+    "surge"
+   ]
+  },
+  {
+   "id": "unreturned_streak",
+   "name": "연속 미반환 횟수",
+   "kind": "집계",
+   "source": "snapshot_*.csv → match_status",
+   "formula": "이번 표부터 기준월별 최신 스냅샷을 거슬러 match_status=미반환이 이어진 횟수 · 2 이상이면 direction=미반환 지속",
+   "unit": "회",
+   "facts": [
+    "unreturned_streak"
+   ]
+  },
+  {
+   "id": "direction",
+   "name": "지난번 대비 방향",
+   "kind": "판정",
+   "inputs": [
+    "delta_vol_12m",
+    "yoy_3m",
+    "th_change"
+   ],
+   "formula": "반환 여부 변화는 새로 생김·사라짐·미반환 지속(연속 2회 이상)·새로 등록. 둘 다 반환이면: 12개월 합 변화율 ≥ +th_vol_12m 또는 3개월 전년 대비 변화 ≥ +th_yoy_3m → 늘어남 · ≤ − → 줄어듦 · 둘 다 → 엇갈림 · 그 아래 → 변화 작음 · 증감 0 → 변화 없음",
+   "unit": "갈래",
+   "facts": [
+    "direction"
+   ],
+   "threshold": "±10% · ±20%p (settings로 바꿈)"
+  },
+  {
+   "id": "verdict",
+   "name": "주장 판정",
+   "kind": "판정",
+   "inputs": [
+    "vol_12m",
+    "avg_window",
+    "sum_3m",
+    "yoy_3m",
+    "custom_window"
+   ],
+   "formula": "주장마다 기간·시장·엔진·단위 고정(누락·불일치 → 확인 불가). 검색량: |실측 − 주장| ÷ 주장 ≤ 10% → 맞음, 주장 0이면 실측 0일 때만 맞음(차이는 절대값). 비율: 방향 같음 그리고 |차이| ≤ 5%p(고정) → 맞음, 주장 보합이면 |실측| ≤ 5%p. 값 없음(결측 창·기저 부족·미반환)·후보 여러 개·판매 지표 → 확인 불가",
+   "unit": "갈래",
+   "threshold": "10% · 5%p",
+   "facts": [
+    "verdict"
+   ]
+  },
+  {
+   "id": "credits",
+   "name": "호출 크레딧",
+   "kind": "집계",
+   "source": "keyword_info → cost_detail.total_cost",
+   "formula": "부분 응답 cost_detail.total_cost 합 · 견적 = 2 × ⌈키워드 수 ÷ 1,000⌉",
+   "unit": "크레딧",
+   "facts": [
+    "total_cost"
+   ]
+  }
+ ]
+}

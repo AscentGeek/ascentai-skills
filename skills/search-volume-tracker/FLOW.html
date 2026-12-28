@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>lm-search-volume-tracker · 분석 흐름도</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  /* 브랜드 최소 토큰 (brand-tokens.css) */
+  --accent:#7F18FF; --hl:#FF247A; --accent-bg:#EDE6FF; --hl-bg:#FFF0F6;
+  /* 흐름도 의미색 (flow-diagram-prompt) */
+  --bg:#FFFFFF; --ink:#1A2230; --body:#2F3A48; --muted:#6B7685;
+  --line:#DDE2E9; --rule:#1F3A5F; --soft:#F4F6F9;
+  --navy:#1F3A5F; --navy-bg:#EAF0F7;
+  --code:#2F6F5E; --code-bg:#E8F2EE;
+  --ai:#8A5A1C;   --ai-bg:#F6EEE2;
+  --f-display:"IBM Plex Sans KR","Noto Sans KR",system-ui,sans-serif;
+  --f-body:"Noto Sans KR",system-ui,-apple-system,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font:15px/1.7 var(--f-body);-webkit-font-smoothing:antialiased}
+.page{max-width:860px;margin:0 auto;padding:44px 24px 72px}
+.brand{height:4px;background:linear-gradient(90deg,var(--accent),var(--hl));margin:0 0 22px;border-radius:2px}
+h1{font:700 27px/1.3 var(--f-display);color:var(--ink);margin:0 0 6px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 24px;font-size:14.5px}
+h2{font:700 18px/1.4 var(--f-display);color:var(--ink);margin:42px 0 14px;padding-bottom:8px;border-bottom:2px solid var(--rule)}
+h2 .n,h3 .n{font:600 13px/1 var(--f-mono);color:var(--accent);margin-right:9px}
+h3{font:600 15px/1.4 var(--f-display);color:var(--ink);margin:24px 0 9px}
+p{margin:0 0 12px}
+.meta{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+.meta div{background:var(--bg);padding:11px 13px}
+.meta dt{font:600 10.5px/1 var(--f-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin:0 0 5px}
+.meta dd{margin:0;font-size:13.5px;color:var(--ink);font-weight:500}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin:14px 0 18px;padding:11px 14px;background:var(--soft);border:1px solid var(--line);font-size:13px}
+.legend span{display:flex;align-items:center;gap:7px}
+.sw{width:13px;height:13px;border-radius:3px;flex:none}
+.sw.d{background:var(--navy-bg);border:2px solid var(--navy)}
+.sw.c{background:var(--code-bg);border:2px solid var(--code)}
+.sw.a{background:var(--ai-bg);border:2px solid var(--ai)}
+.mode{font:600 12.5px/1 var(--f-mono);color:var(--accent);margin:18px 0 6px}
+.lane{display:grid;grid-template-columns:86px 1fr;border:1px solid var(--line);border-bottom:0}
+.lane:last-of-type{border-bottom:1px solid var(--line)}
+.lane .st{background:var(--soft);border-right:1px solid var(--line);padding:12px 11px;font:600 12px/1.4 var(--f-mono);color:var(--muted)}
+.lane .bd{padding:12px 15px}
+.lane .bd b{display:block;color:var(--ink);font-size:14.5px;margin-bottom:3px}
+.lane .bd .d{font-size:13.5px}
+.blk{display:inline-block;padding:3px 9px;border-radius:4px;font-size:12.5px;font-weight:600;margin:3px 5px 3px 0;border:1.5px solid}
+.blk.d{background:var(--navy-bg);border-color:var(--navy);color:var(--navy)}
+.blk.c{background:var(--code-bg);border-color:var(--code);color:var(--code)}
+.blk.a{background:var(--ai-bg);border-color:var(--ai);color:var(--ai)}
+.loop{margin:10px 0 0;padding:9px 13px;background:var(--hl-bg);border-left:3px solid var(--hl);font-size:13px}
+.loop b{color:var(--hl)}
+table{width:100%;border-collapse:collapse;margin:12px 0 4px;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600;color:var(--ink);font-size:12.5px}
+code{font:500 12.5px var(--f-mono);background:var(--soft);padding:1px 5px;border-radius:3px;color:var(--rule)}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+.wrap{overflow-x:auto}
+@media (max-width:620px){.meta{grid-template-columns:repeat(2,1fr)}.lane{grid-template-columns:62px 1fr}}
+</style>
+</head>
+<body><div class="page">
+<div class="brand"></div>
+<h1>lm-search-volume-tracker · 검색량 표·정기 갱신</h1>
+<p class="sub">키워드 목록을 받아 출처 라벨이 붙은 월별 검색량 표(CSV·xlsx)를 내고, 등록한 목록은 다시 뽑아 지난번 대비 변화를 붙이며, 장표 속 수치를 검색 데이터와 대조한다.</p>
+<dl class="meta">
+  <div><dt>버전</dt><dd>1.0.0 (시범판 v0.2.0 승계)</dd></div>
+  <div><dt>데이터 출처</dt><dd>ListeningMind MCP · keyword_info</dd></div>
+  <div><dt>산출물</dt><dd>표 + CSV·xlsx · 변화 표 · 판정 표</dd></div>
+  <div><dt>작성일</dt><dd>2026-12-28</dd></div>
+</dl>
+
+<h2><span class="n">1</span>파이프라인 구조</h2>
+<div class="legend">
+  <span><i class="sw d"></i>데이터 수집 — MCP 도구 호출</span>
+  <span><i class="sw c"></i>코드 처리 — 스크립트가 계산·집계·파일 작성</span>
+  <span><i class="sw a"></i>LLM 판단 — 입력 확인·주장 추출·요약</span>
+</div>
+
+<div class="mode">한 번 모드 — 목록 → 표</div>
+<div class="lane"><div class="st">0 입력</div><div class="bd"><b>입력 확인 · 견적</b><span class="blk a">목록·시장·기간을 한 번에 묻기</span><span class="blk c">목록 정리·1,000개 분할·견적</span><span class="blk a">"진행할까요?" 확인</span><div class="d">목록이 없거나 개인정보가 있으면 호출 전에 멈춘다. 키워드는 늘리지 않는다.</div></div></div>
+<div class="lane"><div class="st">1 조회</div><div class="bd"><b>배치마다 한 번씩</b><span class="blk c">캐시 확인</span><span class="blk d">keyword_info (download_url)</span><span class="blk c">내려받기 + sha256 대조 · 캐시 저장</span><div class="d">호출마다 is_skills · skill_desc · user_query. 동시 호출 없음.</div></div></div>
+<div class="lane"><div class="st">2 매칭</div><div class="bd"><b>요청 ↔ 응답 맞추기</b><span class="blk c">띄어쓰기 표기 매칭</span><span class="blk c">미반환 · 추가 반환 · 완전 중복</span><div class="d">미반환은 0이 아니다. 비슷한 표기는 후보로만 적고 합치지 않는다.</div></div></div>
+<div class="lane"><div class="st">3 계산</div><div class="bd"><b>점검·계산</b><span class="blk c">기준월·지연</span><span class="blk c">12·6·3개월 합·평균</span><span class="blk c">전년 대비 (마지막 달 제외)</span><span class="blk c">기저 게이트</span><span class="blk c">결측 → 계산 불가</span><span class="blk c">계절 정점</span></div></div>
+<div class="lane"><div class="st">4 출력</div><div class="bd"><b>표 + 파일 · 대화 요약</b><span class="blk c">table.csv · monthly.csv · table.xlsx</span><span class="blk a">질문 모양에 맞는 열 상위 10행 · 라벨</span>
+<div class="loop"><b>되돌아감</b> · 같은 대화의 후속 질문(열·기간·엔진만 바뀜)은 다시 조회하지 않고 3단계만 다시 돈다.</div></div></div>
+
+<div class="mode">정기 모드 — 지난번 결과 파일 → 변화 표</div>
+<div class="lane"><div class="st">R1 가져오기</div><div class="bd"><b>저장 위치에서 최신 파일</b><span class="blk a">드라이브·로컬 폴더에서 최신 목록·설정·스냅샷·실행 기록 가져오기</span><span class="blk c">현재 상태·이어할 단계</span></div></div>
+<div class="lane"><div class="st">R2 확인</div><div class="bd"><b>기준월 확인</b><span class="blk d">keyword_info 1개</span><span class="blk c">새 달인가?</span><div class="d">새 달이 아니면 실행 기록 한 줄만 남기고 끝(2 Lima).</div></div></div>
+<div class="lane"><div class="st">R3 갱신</div><div class="bd"><b>새 달이면 전체 조회 → 비교</b><span class="blk c">등록 설정으로 요청 재구성</span><span class="blk d">keyword_info 전체</span><span class="blk c">1~3단계</span><span class="blk c">지난번 대비 · 임계값 · 새 급등 · 연속 미반환</span></div></div>
+<div class="lane"><div class="st">R4 저장</div><div class="bd"><b>새 파일만 올리기 · 요약</b><span class="blk c">스냅샷 · 변화 표 · 실행 기록 (새 이름)</span><span class="blk a">3~5줄 요약</span>
+<div class="loop"><b>실패하면</b> · 스냅샷을 만들지 않고 실패 단계를 기록 → 다음 실행이 그 단계부터 이어 간다.</div></div></div>
+
+<div class="mode">검증 모드 — 장표 → 판정 표</div>
+<div class="lane"><div class="st">V1 주장</div><div class="bd"><b>수치 주장 추출</b><span class="blk a">주장마다 기간·시장·엔진·단위 고정</span><span class="blk a">목록을 보여 주고 확인</span></div></div>
+<div class="lane"><div class="st">V2 대조</div><div class="bd"><b>조회·판정</b><span class="blk d">keyword_info</span><span class="blk c">한 번 모드 0~3단계</span><span class="blk c">맞음 · 다름 · 확인 불가</span><span class="blk a">주장마다 판정·근거 숫자·기간 한 줄</span></div></div>
+
+<h2><span class="n">2</span>단계 상세 — 판단이 들어가는 곳</h2>
+<h3><span class="n">2.1</span>입력 확인 (LLM)</h3>
+<p>받는 것: 사용자 발화·첨부 목록. 내는 것: 정리된 요청과 견적. 목록·시장·검증 주장의 조건(기간·시장·엔진·단위)이 비면 <b>추측하지 않고 묻고 멈춘다</b>. 규칙은 스킬 문서가 정하고, 열 판단(키워드 열·그룹 열)은 코드가 한다.</p>
+<h3><span class="n">2.2</span>점검·계산 (코드)</h3>
+<p>받는 것: 합친 응답과 요청. 내는 것: 키워드당 한 행의 표. 모든 숫자는 스크립트가 정해진 산술식으로 낸다 — LLM은 숫자를 만들지 않는다. 같은 입력이면 같은 파일(sha256 동일)이다.</p>
+<h3><span class="n">2.3</span>지난번 대비 판정 (코드)</h3>
+<p>받는 것: 최신 스냅샷과 이번 표. 내는 것: 키워드마다 늘어남·줄어듦·변화 작음·새로 생김·사라짐·미반환 지속·비교 불가. 임계값은 등록 설정 파일에 남아 다음 실행도 같은 기준을 쓴다.</p>
+<h3><span class="n">2.4</span>주장 추출과 요약 (LLM)</h3>
+<p>장표 문장을 주장 목록으로 옮기고, 결과 표를 질문 모양에 맞춰 요약한다. 원인("뉴스 때문")은 말하지 않고, 데이터가 받치지 않는 결론을 쓰지 않는다.</p>
+
+<h2><span class="n">3</span>판정 기준</h2>
+<div class="wrap"><table>
+<thead><tr><th>항목</th><th>규칙</th><th>어기면</th></tr></thead>
+<tbody>
+<tr><td>기준월</td><td>모든 행이 가진 마지막 달 · 표 머리에 <code>기준월 / 조회일 / 지연</code></td><td>머리 없는 표는 내지 않는다</td></tr>
+<tr><td>전년 대비</td><td>마지막 달 뺀 최근 3개월 대 전년 같은 3개월 · 전년 합 3,000 미만이면 비움</td><td>«기저 부족»으로 표시</td></tr>
+<tr><td>결측 달</td><td>0으로 더하지 않는다 · 창에 하나라도 있으면 합·평균·비율 모두 비움</td><td>«계산 불가» + 사유</td></tr>
+<tr><td>미반환</td><td>0이 아니라 «미반환» · 두 번 연속이면 «미반환 지속»</td><td>표기 확인 권고</td></tr>
+<tr><td>표기 변형</td><td>같은 시계열은 한 번만 · 같은 대상 묶음은 하한(최댓값)·상한(합)</td><td>[추정] 라벨</td></tr>
+<tr><td>정기 변화</td><td>12개월 합 ±10% 또는 3개월 전년 대비 ±20%p 이상만 늘어남·줄어듦</td><td>«변화 작음»</td></tr>
+<tr><td>검증</td><td>검색량 ±10% · 비율은 같은 방향 + 5%p 이내 · 기간·시장·엔진·단위가 다르면 확인 불가</td><td>판매·순위 주장은 «확인 불가»</td></tr>
+<tr><td>파일</td><td>저장 위치에는 새 파일만 · 덮어쓰기·이름 바꾸기·삭제 없음</td><td>정기 실행을 멈춘다</td></tr>
+<tr><td>호출</td><td>캐시 먼저 · 다운로드 sha256 일치 · 개인정보가 있으면 호출 전에 멈춤</td><td>저장·진행하지 않는다</td></tr>
+</tbody></table></div>
+<p class="note">라벨: [실제 데이터] 응답 값과 그 산술 · [추정] 중복·변형 범위 · [가정] 게이트·임계값·허용 오차 · [데이터 공백] 미반환·결측·엔진 없음.</p>
+</div></body>
+</html>

@@ -1,0 +1,7 @@
+keyword,ref_month,vol_12m,vol_12m_missing_months,vol_12m_gg,vol_12m_nv,sum_3m,sum_3m_prev_year,yoy_3m_incl_last,status_incl_last,sum_3m_ex_last,sum_3m_ex_last_prev_year,yoy_3m,status,peak_month_12m,missing_months_total,api_volume_total
+umbrella,2026-11,1694500,0,,,335500,335500,0.0,ok,410000,410000,0.0,ok,2026-05,0,1694500
+umbrella case,2026-11,3790,0,,,1260,3000,-0.58,ok,1260,3000,-0.58,ok,2026-09,0,3790
+umbrella stand,2026-11,360,0,,,70,70,,gate,90,90,,gate,2026-04,0,360
+folding umbrella,2026-11,24400,0,,,8200,11600,-0.2931,ok,8700,11600,-0.25,ok,2026-08,0,24400
+compact umbrella,2026-11,24400,0,,,8200,11600,-0.2931,ok,8700,11600,-0.25,ok,2026-08,0,24400
+travel umbrella,2026-11,24400,0,,,8200,11600,-0.2931,ok,8700,11600,-0.25,ok,2026-08,0,24400

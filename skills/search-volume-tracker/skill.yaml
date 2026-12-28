@@ -1,0 +1,17 @@
+name: search-volume-tracker
+version: "1.0.0"
+slug: search-volume-tracker
+# 검색량 표·정기 갱신 · keyword_info 하나만 부른다 (사내 시범판 check-search-numbers v0.2.0 승계)
+mcp_tools: [keyword_info]
+vendor_chart: false
+report_langs: [kr, jp, us]
+# 공용 렌더러(_core)를 쓰지 않는다.
+#
+# 산출물이 리포트가 아니라 표(CSV·xlsx)와 대화 요약이다. 스크립트는 표준 라이브러리만 쓰고
+# 엑셀도 zipfile 로 직접 쓴다(scripts/xlsx_lite.py). 라벨 JSON 이 없다 — 답은 사용자의 언어로 쓴다.
+#
+# 빌드가 싣지 않는 폴더:
+#   tests/  기능 시험(selftest*.py)과 가상의 고정 테스트셋(make_fixtures.py) · 배포물에는 싣지 않는다
+#   kr/     한국어판 문서(SKILL.md · references/*.md) · tests/build_kr.sh 가 dist zip 에서 문서만 바꿔
+#           dist/lm-search-volume-tracker-kr.zip 을 만든다 (owner 확인용 · 배포 매니페스트에는 올리지 않는다)
+standalone: true

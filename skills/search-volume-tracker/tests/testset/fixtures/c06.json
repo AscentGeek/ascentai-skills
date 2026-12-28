@@ -1,0 +1,1253 @@
+{
+ "_설명": "",
+ "result": "OK",
+ "reason": "SUCCESS",
+ "source": "synthetic",
+ "version": "synthetic",
+ "request_at": "2026-12-23T00:00:00Z",
+ "request_detail": {
+  "keywords": [
+   "umbrella case",
+   "umbrella stand",
+   "compact umbrella",
+   "umbrella"
+  ],
+  "gl": "us",
+  "data_type": "ads_info"
+ },
+ "cost_detail": {
+  "total_cost": 2
+ },
+ "data": [
+  {
+   "keyword": "umbrella",
+   "ads_metrics": {
+    "volume_total": 1694500,
+    "volume_avg": 111833,
+    "volume_trend": 0.0,
+    "cpc": 0.5,
+    "competition": "MEDIUM",
+    "competition_index": 50
+   },
+   "monthly_volume": [
+    {
+     "month": "2022-12",
+     "total": 60500
+    },
+    {
+     "month": "2023-01",
+     "total": 74000
+    },
+    {
+     "month": "2023-02",
+     "total": 90500
+    },
+    {
+     "month": "2023-03",
+     "total": 110000
+    },
+    {
+     "month": "2023-04",
+     "total": 135000
+    },
+    {
+     "month": "2023-05",
+     "total": 135000
+    },
+    {
+     "month": "2023-06",
+     "total": 165000
+    },
+    {
+     "month": "2023-07",
+     "total": 135000
+    },
+    {
+     "month": "2023-08",
+     "total": 135000
+    },
+    {
+     "month": "2023-09",
+     "total": 110000
+    },
+    {
+     "month": "2023-10",
+     "total": 90500
+    },
+    {
+     "month": "2023-11",
+     "total": 74000
+    },
+    {
+     "month": "2023-12",
+     "total": 74000
+    },
+    {
+     "month": "2024-01",
+     "total": 74000
+    },
+    {
+     "month": "2024-02",
+     "total": 90500
+    },
+    {
+     "month": "2024-03",
+     "total": 110000
+    },
+    {
+     "month": "2024-04",
+     "total": 135000
+    },
+    {
+     "month": "2024-05",
+     "total": 165000
+    },
+    {
+     "month": "2024-06",
+     "total": 165000
+    },
+    {
+     "month": "2024-07",
+     "total": 165000
+    },
+    {
+     "month": "2024-08",
+     "total": 135000
+    },
+    {
+     "month": "2024-09",
+     "total": 110000
+    },
+    {
+     "month": "2024-10",
+     "total": 90500
+    },
+    {
+     "month": "2024-11",
+     "total": 74000
+    },
+    {
+     "month": "2024-12",
+     "total": 74000
+    },
+    {
+     "month": "2025-01",
+     "total": 90500
+    },
+    {
+     "month": "2025-02",
+     "total": 110000
+    },
+    {
+     "month": "2025-03",
+     "total": 135000
+    },
+    {
+     "month": "2025-04",
+     "total": 165000
+    },
+    {
+     "month": "2025-05",
+     "total": 165000
+    },
+    {
+     "month": "2025-06",
+     "total": 201000
+    },
+    {
+     "month": "2025-07",
+     "total": 165000
+    },
+    {
+     "month": "2025-08",
+     "total": 165000
+    },
+    {
+     "month": "2025-09",
+     "total": 135000
+    },
+    {
+     "month": "2025-10",
+     "total": 110000
+    },
+    {
+     "month": "2025-11",
+     "total": 90500
+    },
+    {
+     "month": "2025-12",
+     "total": 90500
+    },
+    {
+     "month": "2026-01",
+     "total": 90500
+    },
+    {
+     "month": "2026-02",
+     "total": 110000
+    },
+    {
+     "month": "2026-03",
+     "total": 135000
+    },
+    {
+     "month": "2026-04",
+     "total": 165000
+    },
+    {
+     "month": "2026-05",
+     "total": 201000
+    },
+    {
+     "month": "2026-06",
+     "total": 201000
+    },
+    {
+     "month": "2026-07",
+     "total": 201000
+    },
+    {
+     "month": "2026-08",
+     "total": 165000
+    },
+    {
+     "month": "2026-09",
+     "total": 135000
+    },
+    {
+     "month": "2026-10",
+     "total": 110000
+    },
+    {
+     "month": "2026-11",
+     "total": 90500
+    }
+   ]
+  },
+  {
+   "keyword": "umbrella case",
+   "ads_metrics": {
+    "volume_total": 3790,
+    "volume_avg": 420,
+    "volume_trend": 0.0,
+    "cpc": 0.5,
+    "competition": "MEDIUM",
+    "competition_index": 50
+   },
+   "monthly_volume": [
+    {
+     "month": "2022-12",
+     "total": 5400
+    },
+    {
+     "month": "2023-01",
+     "total": 3600
+    },
+    {
+     "month": "2023-02",
+     "total": 3600
+    },
+    {
+     "month": "2023-03",
+     "total": 2900
+    },
+    {
+     "month": "2023-04",
+     "total": 3600
+    },
+    {
+     "month": "2023-05",
+     "total": 3600
+    },
+    {
+     "month": "2023-06",
+     "total": 5400
+    },
+    {
+     "month": "2023-07",
+     "total": 5400
+    },
+    {
+     "month": "2023-08",
+     "total": 6600
+    },
+    {
+     "month": "2023-09",
+     "total": 6600
+    },
+    {
+     "month": "2023-10",
+     "total": 6600
+    },
+    {
+     "month": "2023-11",
+     "total": 5400
+    },
+    {
+     "month": "2023-12",
+     "total": 1900
+    },
+    {
+     "month": "2024-01",
+     "total": 1600
+    },
+    {
+     "month": "2024-02",
+     "total": 1300
+    },
+    {
+     "month": "2024-03",
+     "total": 1300
+    },
+    {
+     "month": "2024-04",
+     "total": 1300
+    },
+    {
+     "month": "2024-05",
+     "total": 1600
+    },
+    {
+     "month": "2024-06",
+     "total": 1900
+    },
+    {
+     "month": "2024-07",
+     "total": 2400
+    },
+    {
+     "month": "2024-08",
+     "total": 2900
+    },
+    {
+     "month": "2024-09",
+     "total": 2900
+    },
+    {
+     "month": "2024-10",
+     "total": 2900
+    },
+    {
+     "month": "2024-11",
+     "total": 2400
+    },
+    {
+     "month": "2024-12",
+     "total": 720
+    },
+    {
+     "month": "2025-01",
+     "total": 590
+    },
+    {
+     "month": "2025-02",
+     "total": 480
+    },
+    {
+     "month": "2025-03",
+     "total": 480
+    },
+    {
+     "month": "2025-04",
+     "total": 480
+    },
+    {
+     "month": "2025-05",
+     "total": 590
+    },
+    {
+     "month": "2025-06",
+     "total": 720
+    },
+    {
+     "month": "2025-07",
+     "total": 1000
+    },
+    {
+     "month": "2025-08",
+     "total": 1000
+    },
+    {
+     "month": "2025-09",
+     "total": 1000
+    },
+    {
+     "month": "2025-10",
+     "total": 1000
+    },
+    {
+     "month": "2025-11",
+     "total": 1000
+    },
+    {
+     "month": "2025-12",
+     "total": 320
+    },
+    {
+     "month": "2026-01",
+     "total": 260
+    },
+    {
+     "month": "2026-02",
+     "total": 210
+    },
+    {
+     "month": "2026-03",
+     "total": 170
+    },
+    {
+     "month": "2026-04",
+     "total": 210
+    },
+    {
+     "month": "2026-05",
+     "total": 260
+    },
+    {
+     "month": "2026-06",
+     "total": 320
+    },
+    {
+     "month": "2026-07",
+     "total": 390
+    },
+    {
+     "month": "2026-08",
+     "total": 390
+    },
+    {
+     "month": "2026-09",
+     "total": 480
+    },
+    {
+     "month": "2026-10",
+     "total": 390
+    },
+    {
+     "month": "2026-11",
+     "total": 390
+    }
+   ]
+  },
+  {
+   "keyword": "umbrella stand",
+   "ads_metrics": {
+    "volume_total": 360,
+    "volume_avg": 23,
+    "volume_trend": 0.0,
+    "cpc": 0.5,
+    "competition": "MEDIUM",
+    "competition_index": 50
+   },
+   "monthly_volume": [
+    {
+     "month": "2022-12",
+     "total": 20
+    },
+    {
+     "month": "2023-01",
+     "total": 20
+    },
+    {
+     "month": "2023-02",
+     "total": 20
+    },
+    {
+     "month": "2023-03",
+     "total": 30
+    },
+    {
+     "month": "2023-04",
+     "total": 40
+    },
+    {
+     "month": "2023-05",
+     "total": 40
+    },
+    {
+     "month": "2023-06",
+     "total": 40
+    },
+    {
+     "month": "2023-07",
+     "total": 40
+    },
+    {
+     "month": "2023-08",
+     "total": 40
+    },
+    {
+     "month": "2023-09",
+     "total": 30
+    },
+    {
+     "month": "2023-10",
+     "total": 20
+    },
+    {
+     "month": "2023-11",
+     "total": 20
+    },
+    {
+     "month": "2023-12",
+     "total": 20
+    },
+    {
+     "month": "2024-01",
+     "total": 20
+    },
+    {
+     "month": "2024-02",
+     "total": 20
+    },
+    {
+     "month": "2024-03",
+     "total": 30
+    },
+    {
+     "month": "2024-04",
+     "total": 40
+    },
+    {
+     "month": "2024-05",
+     "total": 40
+    },
+    {
+     "month": "2024-06",
+     "total": 40
+    },
+    {
+     "month": "2024-07",
+     "total": 40
+    },
+    {
+     "month": "2024-08",
+     "total": 40
+    },
+    {
+     "month": "2024-09",
+     "total": 30
+    },
+    {
+     "month": "2024-10",
+     "total": 20
+    },
+    {
+     "month": "2024-11",
+     "total": 20
+    },
+    {
+     "month": "2024-12",
+     "total": 20
+    },
+    {
+     "month": "2025-01",
+     "total": 20
+    },
+    {
+     "month": "2025-02",
+     "total": 20
+    },
+    {
+     "month": "2025-03",
+     "total": 30
+    },
+    {
+     "month": "2025-04",
+     "total": 40
+    },
+    {
+     "month": "2025-05",
+     "total": 40
+    },
+    {
+     "month": "2025-06",
+     "total": 40
+    },
+    {
+     "month": "2025-07",
+     "total": 40
+    },
+    {
+     "month": "2025-08",
+     "total": 40
+    },
+    {
+     "month": "2025-09",
+     "total": 30
+    },
+    {
+     "month": "2025-10",
+     "total": 20
+    },
+    {
+     "month": "2025-11",
+     "total": 20
+    },
+    {
+     "month": "2025-12",
+     "total": 20
+    },
+    {
+     "month": "2026-01",
+     "total": 20
+    },
+    {
+     "month": "2026-02",
+     "total": 20
+    },
+    {
+     "month": "2026-03",
+     "total": 30
+    },
+    {
+     "month": "2026-04",
+     "total": 40
+    },
+    {
+     "month": "2026-05",
+     "total": 40
+    },
+    {
+     "month": "2026-06",
+     "total": 40
+    },
+    {
+     "month": "2026-07",
+     "total": 40
+    },
+    {
+     "month": "2026-08",
+     "total": 40
+    },
+    {
+     "month": "2026-09",
+     "total": 30
+    },
+    {
+     "month": "2026-10",
+     "total": 20
+    },
+    {
+     "month": "2026-11",
+     "total": 20
+    }
+   ]
+  },
+  {
+   "keyword": "folding umbrella",
+   "ads_metrics": {
+    "volume_total": 24400,
+    "volume_avg": 2733,
+    "volume_trend": 0.0,
+    "cpc": 0.5,
+    "competition": "MEDIUM",
+    "competition_index": 50
+   },
+   "monthly_volume": [
+    {
+     "month": "2022-12",
+     "total": 5400
+    },
+    {
+     "month": "2023-01",
+     "total": 4400
+    },
+    {
+     "month": "2023-02",
+     "total": 3600
+    },
+    {
+     "month": "2023-03",
+     "total": 3600
+    },
+    {
+     "month": "2023-04",
+     "total": 3600
+    },
+    {
+     "month": "2023-05",
+     "total": 4400
+    },
+    {
+     "month": "2023-06",
+     "total": 5400
+    },
+    {
+     "month": "2023-07",
+     "total": 6600
+    },
+    {
+     "month": "2023-08",
+     "total": 8100
+    },
+    {
+     "month": "2023-09",
+     "total": 8100
+    },
+    {
+     "month": "2023-10",
+     "total": 8100
+    },
+    {
+     "month": "2023-11",
+     "total": 6600
+    },
+    {
+     "month": "2023-12",
+     "total": 4400
+    },
+    {
+     "month": "2024-01",
+     "total": 3600
+    },
+    {
+     "month": "2024-02",
+     "total": 2900
+    },
+    {
+     "month": "2024-03",
+     "total": 2400
+    },
+    {
+     "month": "2024-04",
+     "total": 2900
+    },
+    {
+     "month": "2024-05",
+     "total": 3600
+    },
+    {
+     "month": "2024-06",
+     "total": 4400
+    },
+    {
+     "month": "2024-07",
+     "total": 5400
+    },
+    {
+     "month": "2024-08",
+     "total": 5400
+    },
+    {
+     "month": "2024-09",
+     "total": 5400
+    },
+    {
+     "month": "2024-10",
+     "total": 5400
+    },
+    {
+     "month": "2024-11",
+     "total": 5400
+    },
+    {
+     "month": "2024-12",
+     "total": 2900
+    },
+    {
+     "month": "2025-01",
+     "total": 2400
+    },
+    {
+     "month": "2025-02",
+     "total": 1900
+    },
+    {
+     "month": "2025-03",
+     "total": 1900
+    },
+    {
+     "month": "2025-04",
+     "total": 1900
+    },
+    {
+     "month": "2025-05",
+     "total": 2400
+    },
+    {
+     "month": "2025-06",
+     "total": 2900
+    },
+    {
+     "month": "2025-07",
+     "total": 3600
+    },
+    {
+     "month": "2025-08",
+     "total": 3600
+    },
+    {
+     "month": "2025-09",
+     "total": 4400
+    },
+    {
+     "month": "2025-10",
+     "total": 3600
+    },
+    {
+     "month": "2025-11",
+     "total": 3600
+    },
+    {
+     "month": "2025-12",
+     "total": 1900
+    },
+    {
+     "month": "2026-01",
+     "total": 1600
+    },
+    {
+     "month": "2026-02",
+     "total": 1300
+    },
+    {
+     "month": "2026-03",
+     "total": 1300
+    },
+    {
+     "month": "2026-04",
+     "total": 1300
+    },
+    {
+     "month": "2026-05",
+     "total": 1600
+    },
+    {
+     "month": "2026-06",
+     "total": 1900
+    },
+    {
+     "month": "2026-07",
+     "total": 2400
+    },
+    {
+     "month": "2026-08",
+     "total": 2900
+    },
+    {
+     "month": "2026-09",
+     "total": 2900
+    },
+    {
+     "month": "2026-10",
+     "total": 2900
+    },
+    {
+     "month": "2026-11",
+     "total": 2400
+    }
+   ]
+  },
+  {
+   "keyword": "compact umbrella",
+   "ads_metrics": {
+    "volume_total": 24400,
+    "volume_avg": 2733,
+    "volume_trend": 0.0,
+    "cpc": 0.5,
+    "competition": "MEDIUM",
+    "competition_index": 50
+   },
+   "monthly_volume": [
+    {
+     "month": "2022-12",
+     "total": 5400
+    },
+    {
+     "month": "2023-01",
+     "total": 4400
+    },
+    {
+     "month": "2023-02",
+     "total": 3600
+    },
+    {
+     "month": "2023-03",
+     "total": 3600
+    },
+    {
+     "month": "2023-04",
+     "total": 3600
+    },
+    {
+     "month": "2023-05",
+     "total": 4400
+    },
+    {
+     "month": "2023-06",
+     "total": 5400
+    },
+    {
+     "month": "2023-07",
+     "total": 6600
+    },
+    {
+     "month": "2023-08",
+     "total": 8100
+    },
+    {
+     "month": "2023-09",
+     "total": 8100
+    },
+    {
+     "month": "2023-10",
+     "total": 8100
+    },
+    {
+     "month": "2023-11",
+     "total": 6600
+    },
+    {
+     "month": "2023-12",
+     "total": 4400
+    },
+    {
+     "month": "2024-01",
+     "total": 3600
+    },
+    {
+     "month": "2024-02",
+     "total": 2900
+    },
+    {
+     "month": "2024-03",
+     "total": 2400
+    },
+    {
+     "month": "2024-04",
+     "total": 2900
+    },
+    {
+     "month": "2024-05",
+     "total": 3600
+    },
+    {
+     "month": "2024-06",
+     "total": 4400
+    },
+    {
+     "month": "2024-07",
+     "total": 5400
+    },
+    {
+     "month": "2024-08",
+     "total": 5400
+    },
+    {
+     "month": "2024-09",
+     "total": 5400
+    },
+    {
+     "month": "2024-10",
+     "total": 5400
+    },
+    {
+     "month": "2024-11",
+     "total": 5400
+    },
+    {
+     "month": "2024-12",
+     "total": 2900
+    },
+    {
+     "month": "2025-01",
+     "total": 2400
+    },
+    {
+     "month": "2025-02",
+     "total": 1900
+    },
+    {
+     "month": "2025-03",
+     "total": 1900
+    },
+    {
+     "month": "2025-04",
+     "total": 1900
+    },
+    {
+     "month": "2025-05",
+     "total": 2400
+    },
+    {
+     "month": "2025-06",
+     "total": 2900
+    },
+    {
+     "month": "2025-07",
+     "total": 3600
+    },
+    {
+     "month": "2025-08",
+     "total": 3600
+    },
+    {
+     "month": "2025-09",
+     "total": 4400
+    },
+    {
+     "month": "2025-10",
+     "total": 3600
+    },
+    {
+     "month": "2025-11",
+     "total": 3600
+    },
+    {
+     "month": "2025-12",
+     "total": 1900
+    },
+    {
+     "month": "2026-01",
+     "total": 1600
+    },
+    {
+     "month": "2026-02",
+     "total": 1300
+    },
+    {
+     "month": "2026-03",
+     "total": 1300
+    },
+    {
+     "month": "2026-04",
+     "total": 1300
+    },
+    {
+     "month": "2026-05",
+     "total": 1600
+    },
+    {
+     "month": "2026-06",
+     "total": 1900
+    },
+    {
+     "month": "2026-07",
+     "total": 2400
+    },
+    {
+     "month": "2026-08",
+     "total": 2900
+    },
+    {
+     "month": "2026-09",
+     "total": 2900
+    },
+    {
+     "month": "2026-10",
+     "total": 2900
+    },
+    {
+     "month": "2026-11",
+     "total": 2400
+    }
+   ]
+  },
+  {
+   "keyword": "travel umbrella",
+   "ads_metrics": {
+    "volume_total": 24400,
+    "volume_avg": 2733,
+    "volume_trend": 0.0,
+    "cpc": 0.5,
+    "competition": "MEDIUM",
+    "competition_index": 50
+   },
+   "monthly_volume": [
+    {
+     "month": "2022-12",
+     "total": 5400
+    },
+    {
+     "month": "2023-01",
+     "total": 4400
+    },
+    {
+     "month": "2023-02",
+     "total": 3600
+    },
+    {
+     "month": "2023-03",
+     "total": 3600
+    },
+    {
+     "month": "2023-04",
+     "total": 3600
+    },
+    {
+     "month": "2023-05",
+     "total": 4400
+    },
+    {
+     "month": "2023-06",
+     "total": 5400
+    },
+    {
+     "month": "2023-07",
+     "total": 6600
+    },
+    {
+     "month": "2023-08",
+     "total": 8100
+    },
+    {
+     "month": "2023-09",
+     "total": 8100
+    },
+    {
+     "month": "2023-10",
+     "total": 8100
+    },
+    {
+     "month": "2023-11",
+     "total": 6600
+    },
+    {
+     "month": "2023-12",
+     "total": 4400
+    },
+    {
+     "month": "2024-01",
+     "total": 3600
+    },
+    {
+     "month": "2024-02",
+     "total": 2900
+    },
+    {
+     "month": "2024-03",
+     "total": 2400
+    },
+    {
+     "month": "2024-04",
+     "total": 2900
+    },
+    {
+     "month": "2024-05",
+     "total": 3600
+    },
+    {
+     "month": "2024-06",
+     "total": 4400
+    },
+    {
+     "month": "2024-07",
+     "total": 5400
+    },
+    {
+     "month": "2024-08",
+     "total": 5400
+    },
+    {
+     "month": "2024-09",
+     "total": 5400
+    },
+    {
+     "month": "2024-10",
+     "total": 5400
+    },
+    {
+     "month": "2024-11",
+     "total": 5400
+    },
+    {
+     "month": "2024-12",
+     "total": 2900
+    },
+    {
+     "month": "2025-01",
+     "total": 2400
+    },
+    {
+     "month": "2025-02",
+     "total": 1900
+    },
+    {
+     "month": "2025-03",
+     "total": 1900
+    },
+    {
+     "month": "2025-04",
+     "total": 1900
+    },
+    {
+     "month": "2025-05",
+     "total": 2400
+    },
+    {
+     "month": "2025-06",
+     "total": 2900
+    },
+    {
+     "month": "2025-07",
+     "total": 3600
+    },
+    {
+     "month": "2025-08",
+     "total": 3600
+    },
+    {
+     "month": "2025-09",
+     "total": 4400
+    },
+    {
+     "month": "2025-10",
+     "total": 3600
+    },
+    {
+     "month": "2025-11",
+     "total": 3600
+    },
+    {
+     "month": "2025-12",
+     "total": 1900
+    },
+    {
+     "month": "2026-01",
+     "total": 1600
+    },
+    {
+     "month": "2026-02",
+     "total": 1300
+    },
+    {
+     "month": "2026-03",
+     "total": 1300
+    },
+    {
+     "month": "2026-04",
+     "total": 1300
+    },
+    {
+     "month": "2026-05",
+     "total": 1600
+    },
+    {
+     "month": "2026-06",
+     "total": 1900
+    },
+    {
+     "month": "2026-07",
+     "total": 2400
+    },
+    {
+     "month": "2026-08",
+     "total": 2900
+    },
+    {
+     "month": "2026-09",
+     "total": 2900
+    },
+    {
+     "month": "2026-10",
+     "total": 2900
+    },
+    {
+     "month": "2026-11",
+     "total": 2400
+    }
+   ]
+  }
+ ]
+}
