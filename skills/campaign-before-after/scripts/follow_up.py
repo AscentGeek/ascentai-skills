@@ -138,6 +138,15 @@ def probe_keyword(plan):
     return kws[0]["keyword"] if kws else ""
 
 
+CLOSING = {
+    "ko": "후 구간 3개월 중 {n}개월만 차서 결론이 더 바뀔 수 있어요. 새 달이 들어올 때마다 이 표를 다시 계산하고 3/3이 되면 스스로 끝나는 월 1회 예약을 만들어 드릴까요?",
+    "en": "Only {n} of the 3 post months are in, so this may still move. Want a monthly scheduled run that redoes this table as each month arrives and stops by itself at 3/3?",
+    "ja": "事後3か月のうち{n}か月分しかないため、結論はまだ変わる可能性があります。新しい月が入るたびにこの表を再計算し、3/3で自動的に終わる月1回の予約を作成しましょうか？",
+}
+HEADER_MARK = {"ko": "잠정 ({n}/3개월)", "en": "provisional ({n}/3 months)", "ja": "暫定（{n}/3か月）"}
+REPLY_FILES = ["table.xlsx", "before_after.csv", "monthly.csv", "issues.csv", "spikes.csv", "month_check.csv", "candidates.csv"]
+
+
 def uploads(paths):
     print("upload: " + " · ".join(p.name for p in paths))
 
@@ -174,8 +183,18 @@ def cmd_init(a):
     shutil.copyfile(out / "before_after.csv", t)
     lg = write_log(store, a, "init", state["status"], "", ref, n, a.calls, a.credits, name=a.name)
     print(f"campaign '{a.name}' · base_month {state['base_month']} · ref_month {ref} · post {n}/{POST_WINDOW} · status {state['status']}")
+    # What the reply must carry — printed here so the reply does not depend on the model remembering STEP 5.
+    files = [out.resolve() / f for f in REPLY_FILES if (out / f).exists()] + [p.resolve()]
+    print("reply_files: " + " | ".join(str(f) for f in files))
     if state["status"] == "tracking":
-        print(f"provisional_{n}of3 — offer follow-up tracking at the end of the reply (one question)")
+        mark = HEADER_MARK[a.lang].format(n=n)
+        line = CLOSING[a.lang].format(n=n)
+        print(f"table_header_mark: {mark}")
+        print(f"closing_line: {line}")
+        (store / "closing_line.txt").write_text(line + "\n", encoding="utf-8")
+        print("→ put table_header_mark in the core table's header, and closing_line as the very last line of the reply, verbatim")
+    else:
+        print("closing_line: (none — post window complete, no offer)")
     uploads([p, t, lg])
     return 0
 
@@ -355,16 +374,32 @@ def cmd_log(a):
     return 0
 
 
+CLOUD_OUTPUTS = "/mnt/user-data/outputs"   # claude.ai and similar cloud hosts: the folder the user can download from
+
+
+def cmd_workdir(a):
+    """Print a new work folder: under $WORKDIR if set, else the cloud host's outputs folder if writable, else the current folder."""
+    import os
+    base = os.environ.get("WORKDIR") or (CLOUD_OUTPUTS if os.path.isdir(CLOUD_OUTPUTS) and os.access(CLOUD_OUTPUTS, os.W_OK) else os.getcwd())
+    w = pathlib.Path(base) / "cba_work" / (a.stamp or dt.datetime.now().strftime("%Y%m%d-%H%M"))
+    w.mkdir(parents=True, exist_ok=True)
+    print(w.resolve())
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--store", required=True, help="the folder that holds campaign.json (work folder, local or fetched Drive files)")
     common.add_argument("--now", help="YYYY-MM-DD HH:MM (default: now) · tests pass a fixed time")
+    w = sub.add_parser("workdir")
+    w.add_argument("--stamp", help="YYYYMMDD-HHMM (default: now)")
     p = sub.add_parser("init", parents=[common])
     p.add_argument("--plan", required=True)
     p.add_argument("--outdir", default="out")
     p.add_argument("--name", required=True)
+    p.add_argument("--lang", choices=("ko", "en", "ja"), default="ko", help="the user's language (closing_line · table_header_mark)")
     p.add_argument("--calls", type=int, default=0)
     p.add_argument("--credits", type=int, default=0)
     p = sub.add_parser("status", parents=[common])
@@ -389,7 +424,7 @@ def main():
     p.add_argument("--calls", type=int, default=0)
     p.add_argument("--credits", type=int, default=0)
     a = ap.parse_args()
-    return {"init": cmd_init, "status": cmd_status, "probe-params": cmd_probe_params, "probe": cmd_probe,
+    return {"workdir": cmd_workdir, "init": cmd_init, "status": cmd_status, "probe-params": cmd_probe_params, "probe": cmd_probe,
             "plan": cmd_plan, "update": cmd_update, "log": cmd_log}[a.cmd](a)
 
 

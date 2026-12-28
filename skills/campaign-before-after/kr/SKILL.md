@@ -112,12 +112,14 @@ limit 30·100. 그래서 **Lima ≈ 2 × (1 + trend_finder 쪽 수)** = 2(오래
 | `references/metrics.json` | 모든 숫자의 출처와 계산식 | 열 읽기 |
 | `references/data-contract.md` | keyword_info·trend_finder 동작, 함정, 라벨, 한계 | 전 단계 |
 
-**작업 폴더**: 모든 명령은 `{SKILL_DIR}/scripts/` 를 가리키고, 입력·출력은 사용자의 현재 작업 폴더 안 `./cba_work/<YYYYMMDD-HHMM>/` 에 둔다 —
-질문마다 새로. **시스템 임시 폴더나 세션 스크래치패드에 두지 않는다**: 사용자가 `table.xlsx` 와 CSV를 가져가야 하는데 그 폴더는 지워진다.
-마지막 답에 폴더의 **전체 경로**를 적는다.
+**작업 폴더**: 모든 명령은 `{SKILL_DIR}/scripts/` 를 가리키고, 입력·출력은 `cba_work/<YYYYMMDD-HHMM>/`(질문마다 새로)에 둔다 — 사용자가
+내려받을 수 있는 폴더 아래: **`$WORKDIR` 가 있으면 거기, 없으면 클라우드 호스트(claude.ai)의 outputs 폴더가 있으면 거기, 그것도 없으면 사용자의
+현재 작업 폴더** — `follow_up.py workdir` 가 골라 전체 경로를 찍는다.
+**시스템 임시 폴더나 세션 스크래치패드에 두지 않는다**: 사용자가 `table.xlsx` 와 CSV를 가져가야 하는데 그 폴더는 지워진다.
+마지막 답에 모든 파일을 **전체 경로**로 적는다(`init` 이 찍어 준다).
 
 ```bash
-WORK="$PWD/cba_work/$(date +%Y%m%d-%H%M)"; mkdir -p "$WORK" && cd "$WORK" && pwd
+WORK="$(python3 {SKILL_DIR}/scripts/follow_up.py workdir)" && cd "$WORK" && pwd
 ```
 
 ## 실행
@@ -184,17 +186,6 @@ python3 {SKILL_DIR}/scripts/before_after.py merged.json --plan plan.json --queri
   `month_check.csv` 를 함께 쓰고, 그 달을 STEP 4에 `--month` 로 넘긴다.
 - `empty_data` — 월별 값이 하나도 오지 않았다: 그렇다고 말하고 멈춘다. 표도 숫자 추정도 만들지 않는다.
 
-`proceed` 이면(`user_confirmed` 로 다시 돌린 뒤도) **STEP 4 를 마친 뒤**(호출 수·비용이 이 답 전체를 담도록) 캠페인 상태를 작업 폴더에
-저장한다 — 후속 추적이 읽는 파일이다:
-
-```bash
-python3 {SKILL_DIR}/scripts/follow_up.py init --store "$WORK" --plan plan.json --outdir out --name "<브랜드> <사건> <시작월>" \
-    --calls <이 답에서 부른 횟수> --credits <cost_detail 합>
-```
-
-`campaign.json`(이름 · 사건 시작월과 근거 · 키워드와 역할 · 카테고리 · 후 구간 길이 3 · 마지막 데이터 기준월 · 채워진 후 구간 개월 수 ·
-상태 `tracking`/`complete` · 키워드별 결론), `before_after_<기준월>.csv`, `run_log_<시각>.csv` 를 쓴다.
-
 ### STEP 4 · 사건 시작월 전후 이슈 (MCP `trend_finder`) — 날짜순, 최대 3쪽
 
 ```bash
@@ -226,6 +217,22 @@ python3 {SKILL_DIR}/scripts/issue_filter.py filter tf_1.json [tf_2.json tf_3.jso
 범위 밖(365일보다 오래됐거나 2025-05-26 이전): 부르지 않고 "그 달은 이슈를 조회할 수 없음"(`issues_not_available`)으로 적는다.
 `partial_window` → 앞부분 몇 주가 빠졌다고 적는다.
 
+### STEP 4.5 · 캠페인 저장 — 필수, 건너뛰지 않는다
+
+`proceed` 이면 언제나(`user_confirmed` 로 다시 돌린 뒤도) **답을 쓰기 전에** 돌린다 — 답이 이 명령이 찍는 줄에 기댄다:
+
+```bash
+python3 {SKILL_DIR}/scripts/follow_up.py init --store "$WORK" --plan plan.json --outdir out --name "<브랜드> <사건> <시작월>" \
+    --lang <ko|en|ja — 사용자 언어> --calls <이 답에서 부른 횟수> --credits <cost_detail 합>
+```
+
+`campaign.json`(이름 · 사건 시작월과 근거 · 키워드와 역할 · 카테고리 · 후 구간 길이 3 · 마지막 데이터 기준월 · 채워진 후 구간 개월 수 ·
+상태 `tracking`/`complete` · 키워드별 결론), `before_after_<기준월>.csv`, `run_log_<시각>.csv` 를 쓰고 다음을 찍는다:
+
+- `reply_files:` — 답에 적을 전체 경로들(7번).
+- `table_header_mark:` — 예: `잠정 (1/3개월)` · 후 구간이 덜 찼을 때만.
+- `closing_line:` — 사용자 언어의 후속 추적 제안 · 후 구간이 덜 찼을 때만(3/3이면 `(none …)`).
+
 ### STEP 5 · 답
 
 1. 머리줄: `데이터 기준월 2026-11 / 조회일 2026-12-28 / 지연 1개월 · 출처 ListeningMind keyword_info [실제 데이터]`.
@@ -240,11 +247,14 @@ python3 {SKILL_DIR}/scripts/issue_filter.py filter tf_1.json [tf_2.json tf_3.jso
    (`mention_only` · `partial_match` · `unrelated`). 브랜드명이 사람·다른 대상과 겹치면(같은 달 `mention_only` 가 많으면) 브랜드 단독
    검색에 다른 검색이 섞였을 수 있다고 말하고 '브랜드+카테고리' 행을 보라고 한다.
 6. 한계 한두 줄(월 단위 데이터, 구글 기반 이슈 인덱스는 네이버 중심 사건을 놓칠 수 있음, 미국·일본은 반올림 단계값).
-7. 파일 **전체 경로**: `out/table.xlsx`, `out/before_after.csv`, `out/monthly.csv`, `out/issues.csv` (만들었으면 `spikes.csv`,
-   `month_check.csv`, `candidates.csv`), `campaign.json`.
-8. **후 구간이 덜 찼을 때만**(`provisional_1of3` · `provisional_2of3`): 핵심 표 머리에 `잠정 (n/3개월)` 을 적고, 답의 맨 마지막 한 줄에서
-   후속 추적을 제안한다 — 예: "후 구간 3개월 중 n개월만 차서 결론이 더 바뀔 수 있어요. 새 달이 들어올 때마다 이 표를 다시 계산하고
-   3/3이 되면 스스로 끝나는 월 1회 예약을 만들어 드릴까요?" 다 끝난 답 끝의 제안이지 답이 기다리는 질문이 아니다. 3/3이면 제안하지 않는다.
+7. 파일: `reply_files:` 줄의 경로를 모두 **전체 경로로**(`table.xlsx` 같은 이름만 쓰지 않는다), `campaign.json` 포함.
+8. **`init` 이 `closing_line:` 을 찍었으면**(후 구간이 덜 참): 핵심 표의 제목 자체에 `table_header_mark` 를 단다(예: `## 핵심 표 · 잠정 (1/3개월)`
+   — 본문 문장으로만 쓰지 않는다). 그리고 **답의 마지막 줄은 `closing_line` 문장을 그대로 복사한 것**이다. 고쳐 쓰지 않고,
+   "12월 데이터가 나오는 1월 말쯤 다시 비교해 보세요"·"그때 다시 보면" 같은 문장으로 대신하지 않는다 — 사용자에게 손으로 다시 하라는 말이
+   되는데, 그 일을 대신 해 주는 것이 후속 추적이다. 다 끝난 답 끝의 제안이지 답이 기다리는 질문이 아니다. `closing_line: (none …)` 이면 제안하지 않는다.
+
+**보내기 전 확인**(`proceed` 답마다 다섯 가지): ① 머리줄(기준월·조회일·지연·출처) ② 잠정이면 핵심 표 제목의 `table_header_mark`
+③ `reply_files` 의 전체 경로 ④ 그 안의 `campaign.json` ⑤ 잠정이면 마지막 줄 = `closing_line` 그대로. 잠정인 답을 "나중에 다시 보라"는 문장으로 끝내지 않는다.
 
 같은 대화의 후속 질문(다른 사건 시작월, 네이버만, 열 추가)은 **다시 조회하지 않는다** — 이미 있는 `merged.json` 으로 STEP 3만 다시 돌린다.
 새 키워드나 다른 시장일 때만 다시 받는다.
@@ -429,4 +439,5 @@ MCP 도구는 `skill_desc` 를 받는다 — **어느 스킬·버전**이 불렀
 - 결측 달을 0으로 더하지 않는다. `volume_trend` 를 쓰지 않는다.
 - 인덱스가 못 보는 달에 trend_finder 를 부르지 않는다.
 - 산출물을 임시 폴더나 스크래치패드에 쓰지 않는다.
+- 잠정인 답을 "다음 달 데이터가 나오면 다시 비교하세요" 같은 문장으로 끝내지 않는다 — 마지막 줄은 `closing_line` 이다.
 - 짧은 예약 지시문을 등록하지 않는다. 3/3을 넘겨 후속 추적을 이어가지 않는다. 후속 추적 폴더의 파일을 고치거나 지우지 않는다.

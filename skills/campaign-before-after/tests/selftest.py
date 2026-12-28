@@ -303,6 +303,20 @@ def follow_up_cases(ts: pathlib.Path, work: pathlib.Path):
                 r = run("follow_up.py", "init", "--store", store, "--plan", planf, "--outdir", sd / "out", "--name", c["id"],
                         "--calls", 2, "--credits", 4, "--now", now)
                 ok("upload: campaign.json" in r.stdout, f"{c['id']}: init must list campaign.json to upload")
+                # the reply's closing line comes from the script, not from the model (owner test 2026-12-28: the offer was dropped)
+                lines = dict(l.split(": ", 1) for l in r.stdout.splitlines() if l.startswith(("closing_line:", "table_header_mark:", "reply_files:")))
+                n_post = int(summ["post_status"][12]) if summ["post_status"].startswith("provisional_") else 3
+                if n_post < 3:
+                    want = ("후 구간 3개월 중 {n}개월만 차서 결론이 더 바뀔 수 있어요. 새 달이 들어올 때마다 이 표를 다시 계산하고 "
+                            "3/3이 되면 스스로 끝나는 월 1회 예약을 만들어 드릴까요?").format(n=n_post)
+                    ok(lines.get("closing_line") == want, f"{c['id']}: closing_line {lines.get('closing_line')!r}")
+                    ok(lines.get("table_header_mark") == f"잠정 ({n_post}/3개월)", f"{c['id']}: table_header_mark {lines.get('table_header_mark')!r}")
+                    ok((store / "closing_line.txt").read_text(encoding="utf-8").strip() == want, f"{c['id']}: closing_line.txt")
+                else:
+                    ok(lines.get("closing_line", "").startswith("(none"), f"{c['id']}: no offer at 3/3, got {lines.get('closing_line')!r}")
+                rf = (lines.get("reply_files") or "").split(" | ")
+                ok(all(pathlib.Path(x).is_absolute() and pathlib.Path(x).exists() for x in rf) and any(x.endswith("campaign.json") for x in rf),
+                   f"{c['id']}: reply_files must be existing full paths incl. campaign.json: {rf}")
             else:
                 r = run("follow_up.py", "update", "--store", store, "--outdir", sd / "out", "--calls", 3, "--credits", 6, "--now", now)
             state = json.loads(sorted(store.glob("campaign*.json"), key=lambda p: (len(p.name), p.name))[-1].read_text(encoding="utf-8"))
@@ -371,6 +385,23 @@ def misc(work):
         codes.append(subprocess.run([sys.executable, str(SCRIPTS / "tf_cache.py"), *map(str, args)], capture_output=True,
                                     text=True, env=env).returncode)
     ok(codes == [2, 0, 0] and (d / "tfo.json").read_bytes() == pg.read_bytes(), f"tf_cache miss/store/hit {codes}")
+    # closing_line in English (V07 provisional 2/3) and none at 3/3 (V01) — init on the outputs the cases left in the work folder
+    for cid, lang, want in (("V07", "en", "Only 2 of the 3 post months are in, so this may still move. Want a monthly scheduled run "
+                                           "that redoes this table as each month arrives and stops by itself at 3/3?"),
+                            ("V01", "ko", None)):
+        cd = work / cid
+        st = d / f"store_{cid}"
+        r = run("follow_up.py", "init", "--store", st, "--plan", cd / "plan.json", "--outdir", cd / "out", "--name", cid,
+                "--lang", lang, "--now", "2026-12-28 09:00")
+        got = next((l.split(": ", 1)[1] for l in r.stdout.splitlines() if l.startswith("closing_line:")), None)
+        ok(got == want if want else (got or "").startswith("(none"), f"{cid}: closing_line ({lang}) {got!r}")
+        if want:
+            ok("table_header_mark: provisional (2/3 months)" in r.stdout, f"{cid}: English table_header_mark")
+    # work folder: $WORKDIR wins (cloud hosts without it fall back to their outputs folder, else the current folder)
+    r = subprocess.run([sys.executable, str(SCRIPTS / "follow_up.py"), "workdir", "--stamp", "20261228-0900"], capture_output=True,
+                       text=True, env=dict(ENV, WORKDIR=str(d / "wd")))
+    ok(r.stdout.strip() == str((d / "wd" / "cba_work" / "20261228-0900").resolve()) and (d / "wd" / "cba_work" / "20261228-0900").is_dir(),
+       f"workdir under $WORKDIR: {r.stdout.strip()!r}")
     empty = d / "empty.json"
     empty.write_text(json.dumps({"data": [{"keyword": "없는말", "monthly_volume": []}]}), encoding="utf-8")
     r = run("before_after.py", empty, "--plan", d / "p.json", "--outdir", d / "eout", expect=(4,))

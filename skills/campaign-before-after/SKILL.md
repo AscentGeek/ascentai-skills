@@ -122,12 +122,13 @@ about 12–16 Lima in total for a monthly schedule.
 | `references/metrics.json` | Source and arithmetic of every number | reading columns |
 | `references/data-contract.md` | keyword_info and trend_finder behaviour, traps, labels, limits | all steps |
 
-**Work folder**: every command points at `{SKILL_DIR}/scripts/`; inputs and outputs live in `./cba_work/<YYYYMMDD-HHMM>/` made
-in the user's current working directory — a new one per question. **Never use a system temp folder or a session scratchpad**:
-the user keeps `table.xlsx` and the CSVs, and those folders are cleared. Give the folder's **full path** in the last reply.
+**Work folder**: every command points at `{SKILL_DIR}/scripts/`; inputs and outputs live in `cba_work/<YYYYMMDD-HHMM>/` — a new one
+per question — under the folder the user can download from: **`$WORKDIR` if set, else the cloud host's outputs folder when it
+exists (claude.ai), else the user's current working directory** — `follow_up.py workdir` picks it and prints the full path. **Never use a system temp folder or a session scratchpad**: the user keeps
+`table.xlsx` and the CSVs, and those folders are cleared. The last reply lists every file with its **full path** (`init` prints them).
 
 ```bash
-WORK="$PWD/cba_work/$(date +%Y%m%d-%H%M)"; mkdir -p "$WORK" && cd "$WORK" && pwd
+WORK="$(python3 {SKILL_DIR}/scripts/follow_up.py workdir)" && cd "$WORK" && pwd
 ```
 
 ## Execution
@@ -200,17 +201,6 @@ Read the `decision:` line:
   with `--month`.
 - `empty_data` — nothing came back with monthly values: say so and stop. Make no table and no estimate of the numbers.
 
-On `proceed` (also after a `user_confirmed` rerun), **once STEP 4 is done** (so calls and credits cover the whole answer), save the
-campaign state in the work folder — this is what follow-up tracking reads:
-
-```bash
-python3 {SKILL_DIR}/scripts/follow_up.py init --store "$WORK" --plan plan.json --outdir out --name "<brand> <event> <base month>" \
-    --calls <calls made for this answer> --credits <sum of cost_detail>
-```
-
-It writes `campaign.json` (name · base month and basis · keywords and roles · categories · post window 3 · last ref month · post months
-filled · status `tracking` / `complete` · conclusion per keyword), `before_after_<ref month>.csv` and a `run_log_<time>.csv`.
-
 ### STEP 4 · Issues around the month (MCP `trend_finder`) — date order, up to 3 pages
 
 ```bash
@@ -244,6 +234,22 @@ python3 {SKILL_DIR}/scripts/issue_filter.py filter tf_1.json [tf_2.json tf_3.jso
 Out of range (older than 365 days or before 2025-05-26): do not call; write "issues cannot be looked up for that month"
 (`issues_not_available`). `partial_window` → say the first weeks are missing.
 
+### STEP 4.5 · Save the campaign — required, never skipped
+
+On every `proceed` (also after a `user_confirmed` rerun) run this **before writing the reply** — the reply depends on what it prints:
+
+```bash
+python3 {SKILL_DIR}/scripts/follow_up.py init --store "$WORK" --plan plan.json --outdir out --name "<brand> <event> <base month>" \
+    --lang <ko|en|ja — the user's language> --calls <calls made for this answer> --credits <sum of cost_detail>
+```
+
+It writes `campaign.json` (name · base month and basis · keywords and roles · categories · post window 3 · last ref month · post months
+filled · status `tracking` / `complete` · conclusion per keyword), `before_after_<ref month>.csv` and a `run_log_<time>.csv`, and prints:
+
+- `reply_files:` — the full paths to list in the reply (item 7).
+- `table_header_mark:` — e.g. `provisional (1/3 months)` · only while the post window is not full.
+- `closing_line:` — the follow-up offer, in the user's language · only while the post window is not full (`(none …)` at 3/3).
+
 ### STEP 5 · Reply
 
 1. Header: `Ref month 2026-11 / queried 2026-12-28 / lag 1 month · source ListeningMind keyword_info [actual data]`
@@ -264,12 +270,16 @@ Out of range (older than 365 days or before 2025-05-26): do not call; write "iss
    also a person or another thing (many `mention_only` in the same month), say the brand alone may mix other searches and point
    to the brand+category row.
 6. Limits in one or two lines (monthly data; Google-based issue index may miss Naver-only events; US/JP are rounded steps).
-7. Files with **full paths**: `out/table.xlsx`, `out/before_after.csv`, `out/monthly.csv`, `out/issues.csv` (and `spikes.csv`,
-   `month_check.csv`, `candidates.csv` when made) and `campaign.json`.
-8. **Only when the post window is not full** (`provisional_1of3` · `provisional_2of3`): the core-table header says
-   `provisional (n/3 months)`, and the very last line offers follow-up tracking in one sentence — e.g. "Only n of the 3 post months are
-   in, so this may still move. Want a monthly scheduled run that redoes this table as each month arrives and stops at 3/3?"
-   It is an offer at the end of a complete answer, not a question the answer waits on. At 3/3 there is no offer.
+7. Files: every path on the `reply_files:` line, **as full paths** (not bare names like `table.xlsx`), `campaign.json` included.
+8. **When `init` printed a `closing_line:`** (post window not full): the core table's own heading carries `table_header_mark`
+   (e.g. `## Core table · provisional (1/3 months)` — not only a sentence in the text), and the **last line of the reply is the
+   `closing_line` text, copied verbatim**. Do not reword it, do not replace it with "check again when next month's data is out" or
+   "compare again in January" — that tells the user to redo it by hand, which is exactly what follow-up tracking does for them.
+   It is an offer at the end of a complete answer, not a question the answer waits on. `closing_line: (none …)` → no offer.
+
+**Before sending, check** (all five, every `proceed` reply): ① the header line (ref month · queried · lag · source) ② the
+`table_header_mark` in the core-table heading when provisional ③ full paths from `reply_files` ④ `campaign.json` among them
+⑤ the last line = `closing_line` verbatim when provisional. Never end a provisional answer with a "look again later" sentence.
 
 Follow-up questions in the same conversation (another base month, Naver only, add a column) **do not fetch again** — rerun
 STEP 3 on the `merged.json` you already have. Fetch again only for new keywords or another market.
@@ -468,5 +478,6 @@ and retry the same call once; report any other failure reason as the tool gave i
 - Do not add a missing month as 0; do not use `volume_trend`.
 - Do not call trend_finder for a month the index cannot see.
 - Do not write outputs to a temp folder or a scratchpad.
+- Do not end a provisional answer with "compare again when next month's data is out" — its last line is `closing_line`.
 - Do not register a short schedule prompt; do not keep a follow-up running past 3/3; do not edit or delete a file in the
   follow-up folder.
