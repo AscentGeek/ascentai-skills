@@ -30,9 +30,11 @@
 
 ### 코드
 
-- 새로 쓴 것: `plan_queries.py`(조회 목록·역할·견적·이슈 창) · `before_after.py`(전후·계절 플래그·기준월 후보·급변 달·한 달 점검·xlsx) ·
+- 새로 쓴 것: `tf_cache.py`(위) · `plan_queries.py`(조회 목록·역할·견적·이슈 창) · `before_after.py`(전후·계절 플래그·기준월 후보·급변 달·한 달 점검·xlsx) ·
   `issue_filter.py`(이슈 쪽 매개변수·관련성 필터).
 - 복사한 것: lm-search-volume-tracker 1.0.0 의 `fetch_download.py` · `merge_responses.py`(출력 문구만 영문 코드로) · `series_dedup.py` · `xlsx_lite.py`.
-  `mcp_cache.py` 는 스킬 제안 키트 원본 그대로.
-- 시험: `tests/selftest.py` · 가상 사례 9건(`tests/testset`, 가상 브랜드·가상 사건, 기대값은 독립 구현 `oracle.py`) ·
+  `mcp_cache.py` 는 스킬 제안 키트 원본 그대로. 키트 파일은 도구 이름 다섯 개(intent_finder · keyword_info · cluster_finder ·
+  path_finder · serp)만 받아 trend_finder 를 캐시하지 못한다 → 고치지 않고 `tf_cache.py` 가 그 함수를 그대로 불러 trend_finder 만 더한다
+  (같은 캐시 폴더·키 규칙). 3개국 예시 실행에서 드러났다.
+- 시험: `tests/selftest.py` · 가상 사례 10건(`tests/testset`, 가상 브랜드·가상 사건, 기대값은 독립 구현 `oracle.py`) ·
   `--testset <폴더>` 로 같은 구조의 다른 테스트셋도 돈다. 실제 요청·고객 브랜드가 든 테스트셋은 저장소에 두지 않는다.

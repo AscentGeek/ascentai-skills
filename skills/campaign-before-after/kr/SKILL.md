@@ -90,7 +90,8 @@ limit 30·100. 그래서 **Lima ≈ 2 × (1 + trend_finder 쪽 수)** = 2(오래
 | 파일 | 하는 일 | 쓰는 곳 |
 |---|---|---|
 | `scripts/plan_queries.py` | 역할 붙은 조회 목록, keyword_info 캐시 키 `params_kw.json`, 이슈 창, 견적 | STEP 1 |
-| `scripts/mcp_cache.py` | 대화창 단위 응답 캐시 (호출 전 lookup, 호출 후 store) | STEP 2 · 4 |
+| `scripts/mcp_cache.py` | 대화창 단위 응답 캐시 (호출 전 lookup, 호출 후 store) — 키트 파일 그대로 | STEP 2 |
+| `scripts/tf_cache.py` | trend_finder 쪽용 같은 캐시 (`mcp_cache.py` 를 그대로 불러 씀 · 키트 파일은 도구 다섯 개만 받음) | STEP 4 |
 | `scripts/fetch_download.py` | `download_url` 파일을 받아 sha256·크기 대조 | STEP 2 · 4 |
 | `scripts/merge_responses.py` | 내려받은 배열과 meta(비용)를 `merged.json` 하나로 | STEP 2 |
 | `scripts/before_after.py` | 매칭 · 전후 · 계절 플래그 · 사건 시작월 후보 · 급변 달 · 한 달 점검 · xlsx | STEP 3 |
@@ -174,8 +175,9 @@ python3 {SKILL_DIR}/scripts/issue_filter.py page --plan plan.json -o params_tf_1
 ```
 
 `--month <YYYY-MM>` 로 달을 바꾼다(조합어로 정한 사건 시작월·급변 달). 쪽마다 같은 세 단계:
-`mcp_cache.py lookup trend_finder --params-file params_tf_N.json --out tf_N.json` → 미적중이면 호출 →
-저장 → `mcp_cache.py store trend_finder --params-file params_tf_N.json --file tf_N.json --expect <item_count>`.
+`python3 {SKILL_DIR}/scripts/tf_cache.py lookup --params-file params_tf_N.json --out tf_N.json` → 미적중이면 호출 →
+저장 → `python3 {SKILL_DIR}/scripts/tf_cache.py store --params-file params_tf_N.json --file tf_N.json --expect <item_count>`
+(`tf_cache.py` 는 trend_finder 용 `mcp_cache.py` 다 — 키트 파일은 도구 이름 다섯 개만 받고, 고치지 않고 둔다).
 
 ```json
 {"keyword": "<params_tf_N.json 의 시드>", "gl": "<gl>", "period_days": <params_tf_N.json 값>, "limit": 100,
@@ -262,6 +264,7 @@ echo "SKILL_DIR=$SKILL_DIR"
 
 ```bash
 # ① 호출 전 · 적중 = exit 0 (파일이 이미 있음, 호출 생략) · 미적중 = exit 2
+#    keyword_info: mcp_cache.py lookup keyword_info …   ·   trend_finder: tf_cache.py lookup …
 python3 {SKILL_DIR}/scripts/mcp_cache.py lookup <tool> --params-file <params>.json --out <file>.json
 # ② 미적중이면 · 도구 호출(download_url), fetch_download.py 로 저장(sha256 대조)
 # ③ 저장 후 · 다음 lookup 이 찾도록 캐시에 넣는다

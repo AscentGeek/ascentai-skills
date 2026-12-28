@@ -235,6 +235,20 @@ def misc(work):
     dense2.write_text(json.dumps([{"keyword": f"y{i}", "recorded_at": f"2026-08-0{5 + i % 2} 20:00:00"} for i in range(100)]), encoding="utf-8")
     r = run("issue_filter.py", "page", "--plan", d / "p.json", "--after", dense2, "-o", d / "tf2b.json", expect=(10,))
     ok(r.returncode == 10, "a dense day already past the next window month must stop paging (no one-day pages)")
+    # trend_finder cache: the kit mcp_cache.py stays unchanged; tf_cache.py adds the tool name
+    env = dict(ENV, HOME=str(d), LIMA_SESSION_ID="selftest")
+    for k in ("CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_REMOTE_SESSION_ID"):
+        env.pop(k, None)
+    pg = TESTS / "testset" / "fixtures" / "v04_tf_page2.json"
+    (d / "tfp.json").write_text(json.dumps({"keyword": "하늘사이다", "gl": "kr", "period_days": 10, "limit": 100,
+                                            "sort": "date", "order": "asc"}), encoding="utf-8")
+    codes = []
+    for args in (["lookup", "--params-file", d / "tfp.json", "--out", d / "tfo.json"],
+                 ["store", "--params-file", d / "tfp.json", "--file", pg, "--expect", "3"],
+                 ["lookup", "--params-file", d / "tfp.json", "--out", d / "tfo.json"]):
+        codes.append(subprocess.run([sys.executable, str(SCRIPTS / "tf_cache.py"), *map(str, args)], capture_output=True,
+                                    text=True, env=env).returncode)
+    ok(codes == [2, 0, 0] and (d / "tfo.json").read_bytes() == pg.read_bytes(), f"tf_cache miss/store/hit {codes}")
     empty = d / "empty.json"
     empty.write_text(json.dumps({"data": [{"keyword": "없는말", "monthly_volume": []}]}), encoding="utf-8")
     r = run("before_after.py", empty, "--plan", d / "p.json", "--outdir", d / "eout", expect=(4,))

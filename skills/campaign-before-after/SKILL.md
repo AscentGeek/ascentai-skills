@@ -97,7 +97,8 @@ Read the first response's `cost_detail.total_cost`; if it differs from the estim
 | File | What it does | Used in |
 |---|---|---|
 | `scripts/plan_queries.py` | Query list with roles, the keyword_info cache key `params_kw.json`, issue window, estimate | STEP 1 |
-| `scripts/mcp_cache.py` | Per-conversation response cache (lookup before a call, store after) | STEP 2 · 4 |
+| `scripts/mcp_cache.py` | Per-conversation response cache (lookup before a call, store after) — the kit file, unchanged | STEP 2 |
+| `scripts/tf_cache.py` | The same cache for trend_finder pages (reuses `mcp_cache.py`; the kit file lists only five tools) | STEP 4 |
 | `scripts/fetch_download.py` | Downloads the `download_url` file and checks sha256 and size | STEP 2 · 4 |
 | `scripts/merge_responses.py` | Puts the download (bare array) and its meta (cost) into one `merged.json` | STEP 2 |
 | `scripts/before_after.py` | Matching · before/after · seasonal flags · base candidates · spikes · one-month check · xlsx | STEP 3 |
@@ -185,8 +186,9 @@ python3 {SKILL_DIR}/scripts/issue_filter.py page --plan plan.json -o params_tf_1
 ```
 
 `--month <YYYY-MM>` overrides the month (a combo-dated base or a spike month). For each page, the same three steps:
-`mcp_cache.py lookup trend_finder --params-file params_tf_N.json --out tf_N.json` → on a miss call the tool →
-save → `mcp_cache.py store trend_finder --params-file params_tf_N.json --file tf_N.json --expect <item_count>`.
+`python3 {SKILL_DIR}/scripts/tf_cache.py lookup --params-file params_tf_N.json --out tf_N.json` → on a miss call the tool →
+save → `python3 {SKILL_DIR}/scripts/tf_cache.py store --params-file params_tf_N.json --file tf_N.json --expect <item_count>`
+(`tf_cache.py` is `mcp_cache.py` for trend_finder — the kit file accepts only its five tool names and is kept unchanged).
 
 ```json
 {"keyword": "<seed from params_tf_N.json>", "gl": "<gl>", "period_days": <from params_tf_N.json>, "limit": 100,
@@ -281,6 +283,7 @@ If it comes back empty, use the directory this SKILL.md sits in. Never hardcode 
 
 ```bash
 # ① before the call · hit = exit 0 (the file is already there, skip the call) · miss = exit 2
+#    keyword_info: mcp_cache.py lookup keyword_info …   ·   trend_finder: tf_cache.py lookup …
 python3 {SKILL_DIR}/scripts/mcp_cache.py lookup <tool> --params-file <params>.json --out <file>.json
 # ② on a miss · call the tool (download_url), save the file with fetch_download.py (sha256 checked)
 # ③ after saving · put it in the cache so the next lookup finds it
