@@ -1,0 +1,5 @@
+keyword,ref_month,base_month,pre_sum,pre_months,pre_missing,post_sum,post_months,post_missing,pre_avg,post_avg,lift,lift_status,post_yoy,yoy_status,excess_vs_category_pp,excess_yoy_vs_category_pp,first_seen
+하늘사이다,2026-11,2026-05,90000,3,0,176399,3,0,30000.0,58799.7,0.96,ok,0.4,ok,76.0,40.0,
+하늘사이다 모델,2026-11,2026-05,100,3,0,8300,3,0,33.3,2766.7,,gate,,na,,,2026-03
+하늘사이다 광고,2026-11,2026-05,2700,3,0,2700,3,0,900.0,900.0,,gate,,gate,,,
+사이다,2026-11,2026-05,360000,3,0,432000,3,0,120000.0,144000.0,0.2,ok,0.0,ok,,,

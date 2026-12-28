@@ -1,0 +1,5 @@
+keyword,ref_month,base_month,pre_sum,pre_months,pre_missing,post_sum,post_months,post_missing,pre_avg,post_avg,lift,lift_status,post_yoy,yoy_status,excess_vs_category_pp,excess_yoy_vs_category_pp,first_seen
+moonpeak,2026-11,2026-04,222000,3,0,291000,3,0,74000.0,97000.0,0.3108,ok,0.4923,ok,31.1,49.2,
+moon peak,2026-11,2026-04,222000,3,0,291000,3,0,74000.0,97000.0,0.3108,ok,0.4923,ok,31.1,49.2,
+moonpeak skincare,2026-11,2026-04,222000,3,0,291000,3,0,74000.0,97000.0,0.3108,ok,0.4923,ok,31.1,49.2,
+toner pads,2026-11,2026-04,495000,3,0,495000,3,0,165000.0,165000.0,0.0,ok,0.0,ok,,,

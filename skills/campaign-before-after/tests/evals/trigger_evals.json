@@ -1,0 +1,24 @@
+{
+ "schema": "cba-trigger-evals/v1",
+ "note": "Virtual sentences only (invented brands). should_trigger: this skill · should_not_trigger: a neighbouring skill.",
+ "should_trigger": [
+  {"q": "하늘사이다 새 광고 모델 기용 전후로 검색량 비교해줘"},
+  {"q": "가상세무 7~8월 버스 광고 효과 있었는지 캠페인 기간 브랜드 검색량 확인해줘"},
+  {"q": "달빛크림 재출시 전후 검색 추이 보여줘"},
+  {"q": "하늘사이다 검색량이 8월에 갑자기 뛰었는데 그때 무슨 일이 있었어?"},
+  {"q": "숲속면도 콜라보 효과 있었어? 경쟁사랑 같이 비교해줘"},
+  {"q": "moonpeak hired a new ambassador in April — did search go up before vs after?"},
+  {"q": "Did our collab campaign in May lift brand searches? Compare before and after."},
+  {"q": "月光クリームのキャンペーン前後で検索数はどう変わった？"},
+  {"q": "하늘사이다 최근 급증했는데 어떤 이슈랑 시기가 맞아?"},
+  {"q": "6월 신제품 출시 전후로 브랜드랑 제품 검색량이 어떻게 달라졌는지 봐줘"}
+ ],
+ "should_not_trigger": [
+  {"q": "이 키워드들 월별 검색량 표로 뽑아줘", "belongs_to": "lm-search-volume-tracker"},
+  {"q": "2026년 1~8월과 작년 같은 기간 검색량을 비교해줘", "belongs_to": "lm-search-volume-tracker (no event)"},
+  {"q": "달빛크림 검색량이 왜 줄었는지 원인 분석해줘", "belongs_to": "lm-search-demand-report"},
+  {"q": "요즘 하늘사이다 주변에 무슨 이슈 있어?", "belongs_to": "lm-trend-issue-report (no event)"},
+  {"q": "사이다 검색 여정 경로 맵 만들어줘", "belongs_to": "lm-pathfinder-report"},
+  {"q": "수분크림 시즌 리포트 써줘 언제 검색이 오르는지", "belongs_to": "lm-season-trend-report"}
+ ]
+}

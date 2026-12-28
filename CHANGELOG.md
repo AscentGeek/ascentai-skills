@@ -5,6 +5,20 @@
 
 ---
 
+## `lm-campaign-before-after` 추가 · 2026-12-28
+
+**신규 스킬 추가**다. 기존 스킬의 버전은 건드리지 않았다.
+
+| 스킬 | 산출물 | 버전 | 쓰는 MCP 도구 |
+|---|---|---|---|
+| `lm-campaign-before-after` | 캠페인 전후 비교 (사건 전후 검색량 표·CSV·xlsx · 같은 시기 이슈 후보 · 날짜 없으면 조합어로 기준월 추정 · 급변 점검) | 1.0.0 | `keyword_info` + `trend_finder` |
+
+**`standalone: true`** 스킬이고 산출물은 리포트가 아니라 표 파일이다. 출력 값은 영문 코드값이다.
+trend_finder 는 날짜 오름차순으로 기준월 한 달 전부터 부른다(2026-12-28 직접 호출로 정함 · 스킬 CHANGELOG).
+시험 자산(`tests/`)은 zip 에 싣지 않으며 가상의 고정 사례만 둔다. 자가진단 기록은 `eval/campaign-before-after/`.
+
+---
+
 ## `lm-search-volume-tracker` 추가 · 2026-12-28
 
 **신규 스킬 추가**다. 기존 스킬의 버전은 건드리지 않았다.

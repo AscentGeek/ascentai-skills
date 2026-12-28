@@ -41,6 +41,7 @@ ListeningMind **SaaS 고객용** 리포트 스킬. 데이터는 **ListeningMind 
 | `lm-search-cluster` | 검색 클러스터 분석 (클러스터 맵을 페이지 안에서 골라 보는 대화형) | 1.0.0 | `cluster_finder` + `keyword_info` + `serp` |
 | `lm-search-keyword-dataset` | 검색 키워드 데이터셋 (카테고리 전수 수집·분류 엑셀) | 1.0.0 | `intent_finder` + `keyword_info` |
 | `lm-search-volume-tracker` | 검색량 표·정기 갱신 (키워드 목록 → 월별 표·CSV·xlsx · 지난번 대비 · 장표 수치 대조) | 1.0.0 | `keyword_info` |
+| `lm-campaign-before-after` | 캠페인 전후 비교 (사건 전후 검색량 표 · 같은 시기 이슈 후보 · 날짜 추정 · 급변 점검) | 1.0.0 | `keyword_info` + `trend_finder` |
 
 ### 광고 제작 3종
 

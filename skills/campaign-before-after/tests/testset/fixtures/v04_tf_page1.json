@@ -1,0 +1,1971 @@
+[
+ {
+  "keyword": "여름 축제 0",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 0",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-01/129"
+  ],
+  "recorded_at": "2026-07-01 20:00:00",
+  "index_date": "2026-07-01"
+ },
+ {
+  "keyword": "여름 축제 28",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 28",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-01/187"
+  ],
+  "recorded_at": "2026-07-01 20:00:00",
+  "index_date": "2026-07-01"
+ },
+ {
+  "keyword": "여름 축제 56",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 56",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-01/188"
+  ],
+  "recorded_at": "2026-07-01 20:00:00",
+  "index_date": "2026-07-01"
+ },
+ {
+  "keyword": "여름 축제 1",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 1",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-02/130"
+  ],
+  "recorded_at": "2026-07-02 20:00:00",
+  "index_date": "2026-07-02"
+ },
+ {
+  "keyword": "여름 축제 29",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 29",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-02/188"
+  ],
+  "recorded_at": "2026-07-02 20:00:00",
+  "index_date": "2026-07-02"
+ },
+ {
+  "keyword": "여름 축제 57",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 57",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-02/189"
+  ],
+  "recorded_at": "2026-07-02 20:00:00",
+  "index_date": "2026-07-02"
+ },
+ {
+  "keyword": "여름 축제 2",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 2",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-03/131"
+  ],
+  "recorded_at": "2026-07-03 20:00:00",
+  "index_date": "2026-07-03"
+ },
+ {
+  "keyword": "여름 축제 30",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 30",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-03/180"
+  ],
+  "recorded_at": "2026-07-03 20:00:00",
+  "index_date": "2026-07-03"
+ },
+ {
+  "keyword": "여름 축제 58",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 58",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-03/190"
+  ],
+  "recorded_at": "2026-07-03 20:00:00",
+  "index_date": "2026-07-03"
+ },
+ {
+  "keyword": "여름 축제 3",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 3",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-04/132"
+  ],
+  "recorded_at": "2026-07-04 20:00:00",
+  "index_date": "2026-07-04"
+ },
+ {
+  "keyword": "여름 축제 31",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 31",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-04/181"
+  ],
+  "recorded_at": "2026-07-04 20:00:00",
+  "index_date": "2026-07-04"
+ },
+ {
+  "keyword": "여름 축제 59",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 59",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-04/191"
+  ],
+  "recorded_at": "2026-07-04 20:00:00",
+  "index_date": "2026-07-04"
+ },
+ {
+  "keyword": "여름 축제 4",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 4",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-05/133"
+  ],
+  "recorded_at": "2026-07-05 20:00:00",
+  "index_date": "2026-07-05"
+ },
+ {
+  "keyword": "여름 축제 32",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 32",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-05/182"
+  ],
+  "recorded_at": "2026-07-05 20:00:00",
+  "index_date": "2026-07-05"
+ },
+ {
+  "keyword": "여름 축제 5",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 5",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-06/134"
+  ],
+  "recorded_at": "2026-07-06 20:00:00",
+  "index_date": "2026-07-06"
+ },
+ {
+  "keyword": "여름 축제 33",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 33",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-06/183"
+  ],
+  "recorded_at": "2026-07-06 20:00:00",
+  "index_date": "2026-07-06"
+ },
+ {
+  "keyword": "여름 축제 6",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 6",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-07/135"
+  ],
+  "recorded_at": "2026-07-07 20:00:00",
+  "index_date": "2026-07-07"
+ },
+ {
+  "keyword": "여름 축제 34",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 34",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-07/184"
+  ],
+  "recorded_at": "2026-07-07 20:00:00",
+  "index_date": "2026-07-07"
+ },
+ {
+  "keyword": "여름 축제 7",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 7",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-08/136"
+  ],
+  "recorded_at": "2026-07-08 20:00:00",
+  "index_date": "2026-07-08"
+ },
+ {
+  "keyword": "여름 축제 35",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 35",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-08/185"
+  ],
+  "recorded_at": "2026-07-08 20:00:00",
+  "index_date": "2026-07-08"
+ },
+ {
+  "keyword": "여름 축제 8",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 8",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-09/137"
+  ],
+  "recorded_at": "2026-07-09 20:00:00",
+  "index_date": "2026-07-09"
+ },
+ {
+  "keyword": "여름 축제 36",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 36",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-09/186"
+  ],
+  "recorded_at": "2026-07-09 20:00:00",
+  "index_date": "2026-07-09"
+ },
+ {
+  "keyword": "여름 축제 9",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 9",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-10/138"
+  ],
+  "recorded_at": "2026-07-10 20:00:00",
+  "index_date": "2026-07-10"
+ },
+ {
+  "keyword": "여름 축제 37",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 37",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-10/187"
+  ],
+  "recorded_at": "2026-07-10 20:00:00",
+  "index_date": "2026-07-10"
+ },
+ {
+  "keyword": "여름 축제 10",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 10",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-11/178"
+  ],
+  "recorded_at": "2026-07-11 20:00:00",
+  "index_date": "2026-07-11"
+ },
+ {
+  "keyword": "여름 축제 38",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 38",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-11/188"
+  ],
+  "recorded_at": "2026-07-11 20:00:00",
+  "index_date": "2026-07-11"
+ },
+ {
+  "keyword": "여름 축제 11",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 11",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-12/179"
+  ],
+  "recorded_at": "2026-07-12 20:00:00",
+  "index_date": "2026-07-12"
+ },
+ {
+  "keyword": "여름 축제 39",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 39",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-12/189"
+  ],
+  "recorded_at": "2026-07-12 20:00:00",
+  "index_date": "2026-07-12"
+ },
+ {
+  "keyword": "여름 축제 12",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 12",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-13/180"
+  ],
+  "recorded_at": "2026-07-13 20:00:00",
+  "index_date": "2026-07-13"
+ },
+ {
+  "keyword": "여름 축제 40",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 40",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-13/181"
+  ],
+  "recorded_at": "2026-07-13 20:00:00",
+  "index_date": "2026-07-13"
+ },
+ {
+  "keyword": "여름 축제 13",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 13",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-14/181"
+  ],
+  "recorded_at": "2026-07-14 20:00:00",
+  "index_date": "2026-07-14"
+ },
+ {
+  "keyword": "여름 축제 41",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 41",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-14/182"
+  ],
+  "recorded_at": "2026-07-14 20:00:00",
+  "index_date": "2026-07-14"
+ },
+ {
+  "keyword": "여름 축제 14",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 14",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-15/182"
+  ],
+  "recorded_at": "2026-07-15 20:00:00",
+  "index_date": "2026-07-15"
+ },
+ {
+  "keyword": "여름 축제 42",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 42",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-15/183"
+  ],
+  "recorded_at": "2026-07-15 20:00:00",
+  "index_date": "2026-07-15"
+ },
+ {
+  "keyword": "여름 축제 15",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 15",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-16/183"
+  ],
+  "recorded_at": "2026-07-16 20:00:00",
+  "index_date": "2026-07-16"
+ },
+ {
+  "keyword": "여름 축제 43",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 43",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-16/184"
+  ],
+  "recorded_at": "2026-07-16 20:00:00",
+  "index_date": "2026-07-16"
+ },
+ {
+  "keyword": "여름 축제 16",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 16",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-17/184"
+  ],
+  "recorded_at": "2026-07-17 20:00:00",
+  "index_date": "2026-07-17"
+ },
+ {
+  "keyword": "여름 축제 44",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 44",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-17/185"
+  ],
+  "recorded_at": "2026-07-17 20:00:00",
+  "index_date": "2026-07-17"
+ },
+ {
+  "keyword": "여름 축제 17",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 17",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-18/185"
+  ],
+  "recorded_at": "2026-07-18 20:00:00",
+  "index_date": "2026-07-18"
+ },
+ {
+  "keyword": "여름 축제 45",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 45",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-18/186"
+  ],
+  "recorded_at": "2026-07-18 20:00:00",
+  "index_date": "2026-07-18"
+ },
+ {
+  "keyword": "여름 축제 18",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 18",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-19/186"
+  ],
+  "recorded_at": "2026-07-19 20:00:00",
+  "index_date": "2026-07-19"
+ },
+ {
+  "keyword": "여름 축제 46",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 46",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-19/187"
+  ],
+  "recorded_at": "2026-07-19 20:00:00",
+  "index_date": "2026-07-19"
+ },
+ {
+  "keyword": "여름 축제 19",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 19",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-20/187"
+  ],
+  "recorded_at": "2026-07-20 20:00:00",
+  "index_date": "2026-07-20"
+ },
+ {
+  "keyword": "여름 축제 47",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 47",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-20/188"
+  ],
+  "recorded_at": "2026-07-20 20:00:00",
+  "index_date": "2026-07-20"
+ },
+ {
+  "keyword": "여름 축제 20",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 20",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-21/179"
+  ],
+  "recorded_at": "2026-07-21 20:00:00",
+  "index_date": "2026-07-21"
+ },
+ {
+  "keyword": "여름 축제 48",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 48",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-21/189"
+  ],
+  "recorded_at": "2026-07-21 20:00:00",
+  "index_date": "2026-07-21"
+ },
+ {
+  "keyword": "여름 축제 21",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 21",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-22/180"
+  ],
+  "recorded_at": "2026-07-22 20:00:00",
+  "index_date": "2026-07-22"
+ },
+ {
+  "keyword": "여름 축제 49",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 49",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-22/190"
+  ],
+  "recorded_at": "2026-07-22 20:00:00",
+  "index_date": "2026-07-22"
+ },
+ {
+  "keyword": "여름 축제 22",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 22",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-23/181"
+  ],
+  "recorded_at": "2026-07-23 20:00:00",
+  "index_date": "2026-07-23"
+ },
+ {
+  "keyword": "여름 축제 50",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 50",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-23/182"
+  ],
+  "recorded_at": "2026-07-23 20:00:00",
+  "index_date": "2026-07-23"
+ },
+ {
+  "keyword": "여름 축제 23",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 23",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-24/182"
+  ],
+  "recorded_at": "2026-07-24 20:00:00",
+  "index_date": "2026-07-24"
+ },
+ {
+  "keyword": "여름 축제 51",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 51",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-24/183"
+  ],
+  "recorded_at": "2026-07-24 20:00:00",
+  "index_date": "2026-07-24"
+ },
+ {
+  "keyword": "여름 축제 24",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 24",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-25/183"
+  ],
+  "recorded_at": "2026-07-25 20:00:00",
+  "index_date": "2026-07-25"
+ },
+ {
+  "keyword": "여름 축제 52",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 52",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-25/184"
+  ],
+  "recorded_at": "2026-07-25 20:00:00",
+  "index_date": "2026-07-25"
+ },
+ {
+  "keyword": "여름 축제 25",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 25",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-26/184"
+  ],
+  "recorded_at": "2026-07-26 20:00:00",
+  "index_date": "2026-07-26"
+ },
+ {
+  "keyword": "여름 축제 53",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 53",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-26/185"
+  ],
+  "recorded_at": "2026-07-26 20:00:00",
+  "index_date": "2026-07-26"
+ },
+ {
+  "keyword": "여름 축제 26",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 26",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-27/185"
+  ],
+  "recorded_at": "2026-07-27 20:00:00",
+  "index_date": "2026-07-27"
+ },
+ {
+  "keyword": "여름 축제 54",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 54",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-27/186"
+  ],
+  "recorded_at": "2026-07-27 20:00:00",
+  "index_date": "2026-07-27"
+ },
+ {
+  "keyword": "여름 축제 27",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 27",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-28/186"
+  ],
+  "recorded_at": "2026-07-28 20:00:00",
+  "index_date": "2026-07-28"
+ },
+ {
+  "keyword": "여름 축제 55",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "여름 축제 55",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "여름 축제가 열린다."
+  ],
+  "key_phrase": [
+   "여름 축제",
+   "사이다"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-28/187"
+  ],
+  "recorded_at": "2026-07-28 20:00:00",
+  "index_date": "2026-07-28"
+ },
+ {
+  "keyword": "하늘사이다 광고 모델",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "하늘사이다 광고 모델",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "하늘사이다가 새 광고 모델을 공개했다."
+  ],
+  "key_phrase": [
+   "하늘사이다",
+   "광고",
+   "모델"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-07-30/869"
+  ],
+  "recorded_at": "2026-07-30 20:00:00",
+  "index_date": "2026-07-30"
+ },
+ {
+  "keyword": "하늘사이다 콜라보",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "하늘사이다 콜라보",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "편의점과 하늘사이다가 콜라보 제품을 낸다."
+  ],
+  "key_phrase": [
+   "하늘사이다",
+   "편의점",
+   "콜라보"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-03/976"
+  ],
+  "recorded_at": "2026-08-03 20:00:00",
+  "index_date": "2026-08-03"
+ },
+ {
+  "keyword": "하늘 사이다 노래",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "하늘 사이다 노래",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "하늘이라는 가수의 사이다 노래가 화제다."
+  ],
+  "key_phrase": [
+   "하늘",
+   "사이다",
+   "노래"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-05/12"
+  ],
+  "recorded_at": "2026-08-05 20:00:00",
+  "index_date": "2026-08-05"
+ },
+ {
+  "keyword": "하늘사이다님 브이로그",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "하늘사이다님 브이로그",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "유튜버 하늘사이다님의 여행 브이로그."
+  ],
+  "key_phrase": [
+   "하늘사이다님",
+   "브이로그"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-06/776"
+  ],
+  "recorded_at": "2026-08-06 20:00:00",
+  "index_date": "2026-08-06"
+ },
+ {
+  "keyword": "드라마 하늘",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "드라마 하늘",
+  "category": "인물 > 배우",
+  "freshness": 0.5,
+  "summary": [
+   "드라마 속 하늘사이다 장면이 회자된다."
+  ],
+  "key_phrase": [
+   "드라마",
+   "하늘사이다",
+   "명장면"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-07/200"
+  ],
+  "recorded_at": "2026-08-07 20:00:00",
+  "index_date": "2026-08-07"
+ },
+ {
+  "keyword": "사이다 썰 0",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 0",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-08/324"
+  ],
+  "recorded_at": "2026-08-08 20:00:00",
+  "index_date": "2026-08-08"
+ },
+ {
+  "keyword": "사이다 썰 20",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 20",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-08/374"
+  ],
+  "recorded_at": "2026-08-08 20:00:00",
+  "index_date": "2026-08-08"
+ },
+ {
+  "keyword": "사이다 썰 1",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 1",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-09/325"
+  ],
+  "recorded_at": "2026-08-09 20:00:00",
+  "index_date": "2026-08-09"
+ },
+ {
+  "keyword": "사이다 썰 21",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 21",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-09/375"
+  ],
+  "recorded_at": "2026-08-09 20:00:00",
+  "index_date": "2026-08-09"
+ },
+ {
+  "keyword": "사이다 썰 2",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 2",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-10/326"
+  ],
+  "recorded_at": "2026-08-10 20:00:00",
+  "index_date": "2026-08-10"
+ },
+ {
+  "keyword": "사이다 썰 22",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 22",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-10/376"
+  ],
+  "recorded_at": "2026-08-10 20:00:00",
+  "index_date": "2026-08-10"
+ },
+ {
+  "keyword": "사이다 썰 3",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 3",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-11/327"
+  ],
+  "recorded_at": "2026-08-11 20:00:00",
+  "index_date": "2026-08-11"
+ },
+ {
+  "keyword": "사이다 썰 23",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 23",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-11/377"
+  ],
+  "recorded_at": "2026-08-11 20:00:00",
+  "index_date": "2026-08-11"
+ },
+ {
+  "keyword": "사이다 썰 4",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 4",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-12/328"
+  ],
+  "recorded_at": "2026-08-12 20:00:00",
+  "index_date": "2026-08-12"
+ },
+ {
+  "keyword": "사이다 썰 24",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 24",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-12/378"
+  ],
+  "recorded_at": "2026-08-12 20:00:00",
+  "index_date": "2026-08-12"
+ },
+ {
+  "keyword": "사이다 썰 5",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 5",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-13/329"
+  ],
+  "recorded_at": "2026-08-13 20:00:00",
+  "index_date": "2026-08-13"
+ },
+ {
+  "keyword": "사이다 썰 25",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 25",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-13/379"
+  ],
+  "recorded_at": "2026-08-13 20:00:00",
+  "index_date": "2026-08-13"
+ },
+ {
+  "keyword": "사이다 썰 6",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 6",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-14/330"
+  ],
+  "recorded_at": "2026-08-14 20:00:00",
+  "index_date": "2026-08-14"
+ },
+ {
+  "keyword": "사이다 썰 26",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 26",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-14/380"
+  ],
+  "recorded_at": "2026-08-14 20:00:00",
+  "index_date": "2026-08-14"
+ },
+ {
+  "keyword": "사이다 썰 7",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 7",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-15/331"
+  ],
+  "recorded_at": "2026-08-15 20:00:00",
+  "index_date": "2026-08-15"
+ },
+ {
+  "keyword": "사이다 썰 27",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 27",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-15/381"
+  ],
+  "recorded_at": "2026-08-15 20:00:00",
+  "index_date": "2026-08-15"
+ },
+ {
+  "keyword": "사이다 썰 8",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 8",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-16/332"
+  ],
+  "recorded_at": "2026-08-16 20:00:00",
+  "index_date": "2026-08-16"
+ },
+ {
+  "keyword": "사이다 썰 28",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 28",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-16/382"
+  ],
+  "recorded_at": "2026-08-16 20:00:00",
+  "index_date": "2026-08-16"
+ },
+ {
+  "keyword": "사이다 썰 9",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 9",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-17/333"
+  ],
+  "recorded_at": "2026-08-17 20:00:00",
+  "index_date": "2026-08-17"
+ },
+ {
+  "keyword": "사이다 썰 29",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 29",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-17/383"
+  ],
+  "recorded_at": "2026-08-17 20:00:00",
+  "index_date": "2026-08-17"
+ },
+ {
+  "keyword": "사이다 썰 10",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 10",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-18/373"
+  ],
+  "recorded_at": "2026-08-18 20:00:00",
+  "index_date": "2026-08-18"
+ },
+ {
+  "keyword": "사이다 썰 30",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 30",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-18/375"
+  ],
+  "recorded_at": "2026-08-18 20:00:00",
+  "index_date": "2026-08-18"
+ },
+ {
+  "keyword": "사이다 썰 11",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 11",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-19/374"
+  ],
+  "recorded_at": "2026-08-19 20:00:00",
+  "index_date": "2026-08-19"
+ },
+ {
+  "keyword": "사이다 썰 31",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 31",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-19/376"
+  ],
+  "recorded_at": "2026-08-19 20:00:00",
+  "index_date": "2026-08-19"
+ },
+ {
+  "keyword": "사이다 썰 12",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 12",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-20/375"
+  ],
+  "recorded_at": "2026-08-20 20:00:00",
+  "index_date": "2026-08-20"
+ },
+ {
+  "keyword": "사이다 썰 32",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 32",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-20/377"
+  ],
+  "recorded_at": "2026-08-20 20:00:00",
+  "index_date": "2026-08-20"
+ },
+ {
+  "keyword": "사이다 썰 13",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 13",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-21/376"
+  ],
+  "recorded_at": "2026-08-21 20:00:00",
+  "index_date": "2026-08-21"
+ },
+ {
+  "keyword": "사이다 썰 33",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 33",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-21/378"
+  ],
+  "recorded_at": "2026-08-21 20:00:00",
+  "index_date": "2026-08-21"
+ },
+ {
+  "keyword": "사이다 썰 14",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 14",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-22/377"
+  ],
+  "recorded_at": "2026-08-22 20:00:00",
+  "index_date": "2026-08-22"
+ },
+ {
+  "keyword": "사이다 썰 34",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 34",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-22/379"
+  ],
+  "recorded_at": "2026-08-22 20:00:00",
+  "index_date": "2026-08-22"
+ },
+ {
+  "keyword": "사이다 썰 15",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 15",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-23/378"
+  ],
+  "recorded_at": "2026-08-23 20:00:00",
+  "index_date": "2026-08-23"
+ },
+ {
+  "keyword": "사이다 썰 16",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 16",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-24/379"
+  ],
+  "recorded_at": "2026-08-24 20:00:00",
+  "index_date": "2026-08-24"
+ },
+ {
+  "keyword": "사이다 썰 17",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 17",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-25/380"
+  ],
+  "recorded_at": "2026-08-25 20:00:00",
+  "index_date": "2026-08-25"
+ },
+ {
+  "keyword": "사이다 썰 18",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 18",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-26/381"
+  ],
+  "recorded_at": "2026-08-26 20:00:00",
+  "index_date": "2026-08-26"
+ },
+ {
+  "keyword": "사이다 썰 19",
+  "issue_score": 10.0,
+  "content_type": "news",
+  "topic": "사이다 썰 19",
+  "category": null,
+  "freshness": 0.5,
+  "summary": [
+   "사이다 썰 모음."
+  ],
+  "key_phrase": [
+   "사이다 썰"
+  ],
+  "source_links": [
+   "https://news.example.com/2026-08-27/382"
+  ],
+  "recorded_at": "2026-08-27 20:00:00",
+  "index_date": "2026-08-27"
+ }
+]
