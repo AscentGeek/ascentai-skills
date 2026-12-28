@@ -232,7 +232,7 @@ def misc(work):
     ok(p1["period_days"] == 181 and p2["period_days"] == 150 and "dense_day" in r.stdout,
        f"dense day: page 2 must start 2026-08-01 (period_days 150), got {p2['period_days']}")
     dense2 = d / "dense2.json"
-    dense2.write_text(json.dumps([{"keyword": f"y{i}", "recorded_at": "2026-08-05 20:00:00"} for i in range(100)]), encoding="utf-8")
+    dense2.write_text(json.dumps([{"keyword": f"y{i}", "recorded_at": f"2026-08-0{5 + i % 2} 20:00:00"} for i in range(100)]), encoding="utf-8")
     r = run("issue_filter.py", "page", "--plan", d / "p.json", "--after", dense2, "-o", d / "tf2b.json", expect=(10,))
     ok(r.returncode == 10, "a dense day already past the next window month must stop paging (no one-day pages)")
     empty = d / "empty.json"

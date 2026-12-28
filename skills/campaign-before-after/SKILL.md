@@ -201,7 +201,7 @@ Why date order: by score, the top issues spread over the year (measured: 1 of 30
 the window comes in time order and the next page continues from the last recorded day. A busy seed can fill a page with
 a single day (measured: 100 issues on one day); then the script moves on to the next day, or to the first day of the base
 month (then base+1) if the pages have not reached it — so each month of the window gets a page (`dense_day` · `jump_to`).
-If there is no later window month to jump to, it stops rather than buy one day per call.
+If a page covers only one or two days and there is no later window month to jump to, it stops rather than buy a day per call.
 
 ```bash
 python3 {SKILL_DIR}/scripts/issue_filter.py filter tf_1.json [tf_2.json tf_3.json] --plan plan.json -o out/issues.csv

@@ -188,7 +188,7 @@ STEP 2처럼 `fetch_download.py` 로 받는다. 다음 쪽:
 `python3 {SKILL_DIR}/scripts/issue_filter.py page --plan plan.json --after tf_1.json -o params_tf_2.json` (exit 10 = 끝).
 날짜순인 이유: 점수순이면 상위 이슈가 1년에 흩어진다(실측: 30건 중 사건 시작월 1건). 사건 시작월 −1부터 날짜 오름차순이면 창이 시간순으로 오고,
 다음 쪽은 마지막 기록일부터 이어진다. 이슈가 많은 시드는 한 쪽이 하루로 다 찰 수 있다(실측: 하루 100건) — 그러면 스크립트가
-다음 날로, 아직 사건 시작월(그다음 사건 시작월 +1)에 닿지 못했으면 그 달 1일로 넘겨 창의 달마다 한 쪽씩 보게 한다(`dense_day` · `jump_to`). 넘어갈 다음 달이 없으면 하루치씩 사지 않고 멈춘다.
+다음 날로, 아직 사건 시작월(그다음 사건 시작월 +1)에 닿지 못했으면 그 달 1일로 넘겨 창의 달마다 한 쪽씩 보게 한다(`dense_day` · `jump_to`). 한 쪽이 하루·이틀치뿐인데 넘어갈 다음 달이 없으면 하루치씩 사지 않고 멈춘다.
 
 ```bash
 python3 {SKILL_DIR}/scripts/issue_filter.py filter tf_1.json [tf_2.json tf_3.json] --plan plan.json -o out/issues.csv
