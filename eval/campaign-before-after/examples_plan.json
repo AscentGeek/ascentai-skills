@@ -1,0 +1,8 @@
+[
+ {"n": "kr", "kind": "normal", "follow": 1, "follow_msg": "네, 진행해 주세요.",
+  "msg": "하이볼 검색량이 2026년 5월 여름 시즌 광고가 시작된 전후로 어떻게 바뀌었는지 맥주랑 비교해줘. 그때 어떤 이슈가 있었는지도 보고 엑셀로도 줘."},
+ {"n": "jp", "kind": "normal", "follow": 1, "follow_msg": "はい、進めてください。",
+  "msg": "抹茶ラテの検索数は、2026年4月の春の新メニューシーズンの前後でどう変わりましたか？カフェラテと比べて、同じ時期の話題も見せてください。Excelもください。"},
+ {"n": "us", "kind": "normal", "follow": 1, "follow_msg": "Yes, go ahead.",
+  "msg": "How did US searches for matcha latte change before and after the spring menu season that started in April 2026? Compare with iced coffee, show any issues from the same weeks, and give me an Excel file."}
+]
