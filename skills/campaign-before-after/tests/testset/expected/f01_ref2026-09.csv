@@ -1,0 +1,4 @@
+keyword,ref_month,base_month,pre_sum,pre_months,pre_missing,post_sum,post_months,post_missing,pre_avg,post_avg,lift,lift_status,post_yoy,yoy_status,excess_vs_category_pp,excess_yoy_vs_category_pp,first_seen
+별빛라면,2026-09,2026-09,68045,3,0,68178,1,0,22681.7,68178.0,2.0059,ok,2.0354,ok,200.6,203.5,
+별빛라면 광고,2026-09,2026-09,1200,3,0,7400,1,0,400.0,7400.0,,gate,,gate,,,
+라면,2026-09,2026-09,900000,3,0,300000,1,0,300000.0,300000.0,0.0,ok,0.0,ok,,,

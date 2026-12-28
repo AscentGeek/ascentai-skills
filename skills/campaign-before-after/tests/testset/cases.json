@@ -63,6 +63,17 @@
    "fixture": "fixtures/v09_us.json", "expected": ["expected/v09_base2026-04.csv", "expected/v09_detect.csv"],
    "checks": {"decision": "proceed",
               "rows": [{"keyword": "moonpeak skincare", "match_status": "extra_return", "dup_of": "moonpeak"},
-                       {"keyword": "moonpeak ambassador", "match_status": "unreturned"}]}}
+                       {"keyword": "moonpeak ambassador", "match_status": "unreturned"}]}},
+  {"id": "F01", "mode": "follow_up", "title": "follow-up tracking · post window fills 1/3 → 2/3 → 3/3, lift settles, stops by itself",
+   "msg": "별빛라면 9월 TV 광고 전후 검색량 비교해줘. 라면 시장이랑도.",
+   "plan": ["--brand", "별빛라면", "--event", "광고", "--category", "라면", "--base", "2026-09"],
+   "steps": [
+    {"fixture": "fixtures/f01_ref2026-09.json", "expected": "expected/f01_ref2026-09.csv", "post_status": "provisional_1of3", "status": "tracking"},
+    {"fixture": "fixtures/f01_ref2026-10.json", "expected": "expected/f01_ref2026-10.csv", "post_status": "provisional_2of3", "status": "tracking",
+     "issue_period_days": 89, "change": {"별빛라면": "big_change"}},
+    {"fixture": "fixtures/f01_ref2026-11.json", "expected": "expected/f01_ref2026-11.csv", "post_status": "complete", "status": "complete",
+     "change": {"별빛라면": "big_change"}}]},
+  {"id": "F02", "mode": "follow_up", "title": "follow-up tracking · no new month → probe only, no full query, state unchanged",
+   "steps": [{"probe": "fixtures/f02_probe_ref2026-10.json"}]}
  ]
 }

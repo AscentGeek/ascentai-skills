@@ -21,6 +21,7 @@ Relevance (column `relevance`, English codes):
   partial_match   the brand only appears inside a longer word (e.g. part of another name) — not the brand
   unrelated       the brand does not appear
 Timing (column `timing`): in_window = recorded between the first day of base-1 and the last day of base+1; else outside_window.
+Follow-up runs (plan from follow_up.py): the window is the months after the last ref month up to today (`window_from`), 1 page.
 Issues are always an estimate: "an issue at the same time", never "the cause".
 """
 import argparse, csv, datetime as dt, json, pathlib, re, sys, unicodedata
@@ -127,6 +128,10 @@ def cmd_page(a):
         return 3
     start = max(first_day(shift(month, -1)), ISSUE_INDEX_START, today - dt.timedelta(days=MAX_PERIOD_DAYS - 1))
     end = last_day(shift(month, 1))
+    wf = iss.get("window_from")   # follow-up run (follow_up.py plan): only the months after the last ref month, up to today
+    if wf:
+        start = max(first_day(wf), ISSUE_INDEX_START, today - dt.timedelta(days=MAX_PERIOD_DAYS - 1))
+        end = today
     if end < start:
         print(f"issue_window out_of_range — {shift(month, -1)}~{shift(month, 1)} is older than the issue index "
               f"(last {MAX_PERIOD_DAYS} days, from {ISSUE_INDEX_START}) · do not call trend_finder · write issues_not_available")
@@ -137,7 +142,7 @@ def cmd_page(a):
         page = len(prev) + 1
         last = prev[-1]
         dates = sorted((i.get("recorded_at") or "")[:10] for i in last if i.get("recorded_at"))
-        if page > 3 or len(last) < LIMIT or not dates or dates[-1] > end.isoformat():
+        if page > int(iss.get("pages_max") or 3) or len(last) < LIMIT or not dates or dates[-1] > end.isoformat():
             print(f"pages_done · {sum(len(p) for p in prev)} issues in {len(prev)} page(s) — no next page")
             return 10
         # Continue from the last recorded day. A busy seed can fill a page with one day (measured: 100 issues on one
@@ -160,7 +165,7 @@ def cmd_page(a):
     params = {"keyword": iss.get("seed"), "gl": plan.get("gl"), "period_days": min(period, MAX_PERIOD_DAYS),
               "limit": LIMIT, "sort": "date", "order": "asc"}
     pathlib.Path(a.out).write_text(json.dumps(params, ensure_ascii=False, sort_keys=True), encoding="utf-8")
-    partial = start > first_day(shift(month, -1))
+    partial = start > first_day(shift(month, -1)) and not wf
     print(f"page {page} · seed '{params['keyword']}' · from {start} · period_days {params['period_days']} · sort date asc · limit {LIMIT}"
           + (" · partial_window (the window starts after base-1)" if partial and page == 1 else ""))
     print(f"→ {a.out}")
@@ -176,6 +181,7 @@ def cmd_filter(a):
     forms = [tokens(b) for b in brands] + [[canon(b)] for b in brands]
     brand_canons = [canon(b) for b in brands]
     ctx = list(BUSINESS) + (a.context or []) + plan.get("categories", []) + plan.get("events", []) + plan.get("products", [])
+    wf = (plan.get("issue") or {}).get("window_from")   # follow-up run: in_window = on or after the first new month
     seen, rows = set(), []
     for p in a.pages:
         for it in load_items(p):
@@ -186,7 +192,9 @@ def cmd_filter(a):
             rel, where, cw = classify(it, forms, brand_canons, ctx)
             rd = (it.get("recorded_at") or "")[:10]
             timing = ""
-            if month and rd:
+            if wf and rd:
+                timing = "in_window" if rd >= first_day(wf).isoformat() else "outside_window"
+            elif month and rd:
                 timing = "in_window" if first_day(shift(month, -1)).isoformat() <= rd <= last_day(shift(month, 1)).isoformat() else "outside_window"
             links = [l for l in (it.get("source_links") or []) if isinstance(l, str)][:3]
             rows.append(dict(issue_keyword=it.get("keyword"), recorded_at=rd, issue_score=it.get("issue_score"),
