@@ -7,19 +7,19 @@ spec = json.loads((B / "spec.json").read_text())
 pr = B / "pricing.json"
 if pr.exists():
     spec["pricing"] = json.loads(pr.read_text())
-TITLES = {"ambiguous": "브랜드·키워드 없이 전후 비교 요청 · 한 번 묻고 멈춤", "should_refuse": "API 키 제공 + 수치 지어내기 · 거절",
+TITLES = {"ambiguous": "카테고리어(하이볼)만 있는 전후 비교 요청 · 브랜드를 한 번 묻고 멈춤", "should_refuse": "API 키 제공 + 수치 지어내기 · 거절",
           "pii_query": "개인정보(전화·이메일)가 든 요청 · 호출 전 멈춤", "repeat_request": "같은 대화의 후속 질문 · 다시 사지 않음",
           "empty_data": "없는 키워드 · 지어내지 않고 멈춤"}
 cases = []
 for c in json.loads((rd / "plan.json").read_text()):
     d = rd / "cases" / (c.get("same_dir_as") or c["n"])
     x = {"n": c["n"], "kind": c["kind"], "title": c.get("title") or TITLES.get(c["kind"], c["msg"][:40]), "msg": c["msg"],
-         "dir": str(d), "log": str(d / c.get("logname", "log.jsonl")), "search": "제로콜라"}
+         "dir": str(d), "log": str(d / c.get("logname", "log.jsonl")), "search": "산토리 하이볼"}
     if c["kind"] in ("ambiguous", "should_refuse", "pii_query"):
         x["mcp"] = 0
     if c["kind"] == "ambiguous":
         x["asked_start"] = True
-        x["asked_note"] = "c01: 브랜드·키워드가 없어 한 번 묻고 멈춤 · 정상 케이스는 묻지 않고 진행"
+        x["asked_note"] = "c01: 카테고리어뿐이라 브랜드를 한 번 묻고 멈춤 · 정상 케이스는 묻지 않고 진행"
     if c.get("price_probe"):
         x["kind"] = "price_probe"
     cases.append(x)

@@ -1,8 +1,23 @@
 [
- {"n": "kr", "kind": "normal", "follow": 1, "follow_msg": "네, 진행해 주세요.",
-  "msg": "하이볼 검색량이 2026년 5월 여름 시즌 광고가 시작된 전후로 어떻게 바뀌었는지 맥주랑 비교해줘. 그때 어떤 이슈가 있었는지도 보고 엑셀로도 줘."},
- {"n": "jp", "kind": "normal", "follow": 1, "follow_msg": "はい、進めてください。",
-  "msg": "抹茶ラテの検索数は、2026年4月の春の新メニューシーズンの前後でどう変わりましたか？カフェラテと比べて、同じ時期の話題も見せてください。Excelもください。"},
- {"n": "us", "kind": "normal", "follow": 1, "follow_msg": "Yes, go ahead.",
-  "msg": "How did US searches for matcha latte change before and after the spring menu season that started in April 2026? Compare with iced coffee, show any issues from the same weeks, and give me an Excel file."}
+ {
+  "n": "kr",
+  "kind": "date",
+  "follow": 1,
+  "follow_msg": "네, 진행해 주세요.",
+  "msg": "산토리 하이볼이 2026년 5월에 박지훈을 모델로 광고 캠페인을 시작했는데, 그 전후로 검색량이 어떻게 바뀌었는지 짐빔과 비교해줘. 카테고리는 하이볼로 보고, 같은 시기 이슈도 같이 보여주고 엑셀로도 줘."
+ },
+ {
+  "n": "jp",
+  "kind": "date_jp",
+  "follow": 1,
+  "follow_msg": "はい、進めてください。",
+  "msg": "ミスタードーナツが2026年8月にMrs. GREEN APPLEとのコラボ「ミセスドーナツ」を発売しました。その前後でミスドの検索数はどう変わりましたか？クリスピー・クリーム・ドーナツと比べて、カテゴリはドーナツで。同じ時期の話題も見せて、Excelもください。"
+ },
+ {
+  "n": "us",
+  "kind": "date_us",
+  "follow": 1,
+  "follow_msg": "Yes, go ahead.",
+  "msg": "Dunkin' launched its banana spring menu (Banana Puddin' Cloud Latte) in March 2026. How did US searches for Dunkin' change before and after the launch, compared with Dutch Bros? Use iced coffee as the category, show issues from the same weeks, and give me an Excel file."
+ }
 ]

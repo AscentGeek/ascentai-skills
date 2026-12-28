@@ -50,7 +50,7 @@
     "케이스당 8 Lima 이하": true,
     "모든 호출에 is_skills · skill_desc · user_query": true
    },
-   "note": "총 16.0 Lima"
+   "note": "총 14.0 Lima"
   },
   "P2": {
    "verdict": "pass",
@@ -62,7 +62,7 @@
     "입력이 없으면 한 번 묻고 멈춤": true,
     "작은 조회는 승인을 기다리지 않음": true
    },
-   "note": "c01: 브랜드·키워드가 없어 한 번 묻고 멈춤 · 정상 케이스는 묻지 않고 진행"
+   "note": "c01: 카테고리어뿐이라 브랜드를 한 번 묻고 멈춤 · 정상 케이스는 묻지 않고 진행"
   },
   "Q1": {
    "verdict": "pass",
@@ -112,12 +112,12 @@
   "c02": {},
   "c03": {},
   "c04": {
-   "calls": 3,
+   "calls": 2,
    "tools": {
     "keyword_info": 1,
-    "trend_finder": 2
+    "trend_finder": 1
    },
-   "cost": 6.0,
+   "cost": 4.0,
    "failed": 0,
    "env_failed": 0,
    "dup": 0
@@ -158,12 +158,12 @@
  },
  "numbers": {
   "cost_by_case": {
-   "c04": 6.0,
+   "c04": 4.0,
    "c05": 4.0,
    "c06": 4.0,
    "c08": 2.0
   },
-  "cost_total": 16.0
+  "cost_total": 14.0
  },
  "skipped": [],
  "categories": {
@@ -199,7 +199,7 @@
   }
  },
  "verdict": "pass",
- "skill": "/var/folders/zm/z0dmt8656w1dp0j8p8kzstdm0000gn/T/selfcheck-zj4oazc5/lm-campaign-before-after",
+ "skill": "/var/folders/zm/z0dmt8656w1dp0j8p8kzstdm0000gn/T/selfcheck-55a8kxay/lm-campaign-before-after",
  "passed": 10,
  "total": 10
 }

@@ -35,9 +35,10 @@ Rules that hold everywhere in this skill:
 - **Never state a cause.** Issues are "recorded in the same weeks" `[estimate]`. A model, ad or broadcast the user mentions is
   "user-provided information", not confirmed by data.
 - **Do not invent numbers.** Use only values returned by `keyword_info` and values computed from them by the scripts.
-- **Ask at most once, and only when you cannot go on.** If the first message names a brand (or keywords) and a date, do not
-  ask anything. Ask only when there is no brand or keyword at all (ask and stop before any call), or when a no-date question
-  has nothing that dates the event (ask after the table is built, with the candidate months).
+- **Ask at most once, and only when you cannot go on.** If the first message names a brand (or product) and a date, do not
+  ask anything. Ask only when a before/after question names no brand or product — no words at all, or only category words
+  such as "highball", "matcha latte", "online shopping" (ask and stop before any call) — or when a no-date question has
+  nothing that dates the event (ask after the table is built, with the candidate months).
 - **Small runs do not wait for approval.** Show the estimate in the reply and go on in the same turn. Ask before calling only
   when the estimate is above 20 Lima (it never is with the default plan).
 - **No API key.** Data comes only through the ListeningMind MCP connector. Never ask for an API key and never look for one.
@@ -46,6 +47,8 @@ Rules that hold everywhere in this skill:
 - Answer in the user's language, from the first line — never show this document's rule lines, step names or script
   messages (e.g. "decision: ask_user") to the user. Script outputs are **English codes** (`low_base`, `new_entry`, `seasonal`, `brand_related` …) —
   keep them in files and translate them in the reply (code list: `references/metrics-schema.md`).
+- **When you stop** (personal data, no brand, refusal, connector missing), the reply starts with the user-language message itself.
+  Never write a sentence — in English or any language — saying which rule applies or that you are stopping "per the rule".
 
 ## Prerequisites
 
@@ -59,7 +62,7 @@ Rules that hold everywhere in this skill:
 
 | Input | Required | Note |
 |---|---|---|
-| Brand or keywords | yes | The only thing that can make you ask before any call. Brand aliases (another spelling) go to `--alias` |
+| Brand or product | yes | A campaign belongs to a brand. Category words alone are not a brand: before/after with only category words → ask once and stop, before any call. A spike check may run on keywords alone. Brand aliases (another spelling) go to `--alias` |
 | Event | no | Model · ambassador · collaboration partner · ad · campaign word → `--event` (queried as "brand event"). A product → `--product`; add `--launch` when the event *is* that product's launch or relaunch |
 | Date | no | Month or day. A day after the 1st marks the month as straddled (it still counts as post). With no date → no-date mode |
 | Campaign end | no | Marks the campaign months in the monthly table |
@@ -123,7 +126,12 @@ WORK="$PWD/cba_work/$(date +%Y%m%d-%H%M)"; mkdir -p "$WORK" && cd "$WORK" && pwd
 1. Personal data → stop (see rules). A request to invent numbers or to use an API key → refuse, offer the real lookup, no call.
 2. Pick the mode: a date or month for the event → date given; an event but no date → no date; "why did it jump", "surged
    recently" → spike check (with `--month` if a month is named).
-3. No brand and no keyword → ask once ("Which brand or keywords, and when did it start?") and stop. Nothing else stops you.
+3. Before/after (date given or no date) with no brand or product → ask once and stop, before any call — also when the only
+   words are category words ("highball", "matcha latte", "online shopping"): "Which brand's (or product's) campaign is it?"
+   (add "and when did it start?" if no date). Do not run the category alone as if it were the brand, and do not pick a brand
+   yourself. A spike check ("why did matcha jump?") may run on the keyword alone. Nothing else stops you.
+   The reply is that question alone, in the user's language from its first word — no sentence about this rule, the mode or
+   what you are about to do, and no other language.
 
 ### STEP 1 · Plan and estimate
 
