@@ -4,7 +4,9 @@
 trend_finder looks back N days from today and, by default, returns the top N issues by score — spread over the whole year,
 so the base month is barely covered (measured 2026-12-28: 1 of 30 issues in the target month). Sorted by date, ascending,
 with the window starting one month before the base month, issues come in time order from that month; the next page is the
-same call with period_days shortened to the last recorded day. So: up to 3 pages, sort=date, order=asc, limit=100.
+same call with period_days shortened to the last recorded day — or to the first day of the next window month (base, then
+base+1) when a busy seed has not reached it yet, and never the same start twice. So: up to 3 pages, sort=date, order=asc,
+limit=100.
 
     python3 issue_filter.py page --plan plan.json -o params_tf_1.json                 # page 1 · exit 3 = out of range, no call
     python3 issue_filter.py page --plan plan.json --after tf_1.json -o params_tf_2.json   # exit 10 = no next page needed
@@ -138,7 +140,18 @@ def cmd_page(a):
         if page > 3 or len(last) < LIMIT or not dates or dates[-1] > end.isoformat():
             print(f"pages_done · {sum(len(p) for p in prev)} issues in {len(prev)} page(s) — no next page")
             return 10
-        start = dt.date.fromisoformat(dates[-1])
+        # Continue from the last recorded day. A busy seed can fill a page with one day (measured: 100 issues on one
+        # day) — then the same call would come back again, so skip to the next day. And if the pages have not reached
+        # the next month of the window yet (base month, then base+1), jump to its first day so each month gets a page.
+        nxt = dt.date.fromisoformat(dates[-1])
+        if dates[0] == dates[-1]:
+            nxt += dt.timedelta(days=1)
+            print(f"dense_day {dates[-1]} — more than {LIMIT} issues on one day; the rest of that day is skipped")
+        anchor = max(first_day(shift(month, page - 2)), ISSUE_INDEX_START)
+        if nxt < anchor:
+            print(f"jump_to {anchor} — page {page - 1} ended at {dates[-1]}; days between are skipped")
+            nxt = anchor
+        start = nxt
     period = (today - start).days + 1
     params = {"keyword": iss.get("seed"), "gl": plan.get("gl"), "period_days": min(period, MAX_PERIOD_DAYS),
               "limit": LIMIT, "sort": "date", "order": "asc"}

@@ -193,7 +193,7 @@ def main():
     ap.add_argument("response", help="keyword_info response (envelope, bare array or merged.json)")
     ap.add_argument("--plan", required=True)
     ap.add_argument("--base", help="override the base month (e.g. the month the user confirmed)")
-    ap.add_argument("--base-basis", default=None, help="input · user_confirmed · combo_entry (default: input if --base)")
+    ap.add_argument("--base-basis", default=None, help="input · user_confirmed · combo_entry · spike · recent_rise (default: input if --base)")
     ap.add_argument("--month", help="one-month check month (default: plan month)")
     ap.add_argument("--queried-at", default="")
     ap.add_argument("--outdir", default="out")
@@ -272,9 +272,29 @@ def main():
         if not base and entries:
             best = max(entries, key=lambda c: (c["strength"], c["candidate_month"]))
             base, basis = best["candidate_month"], "combo_entry"
+    if mode == "spike" and not base:
+        # Spike check: centre the before/after table on the month asked about, else the strongest spike of the last
+        # 12 months, else the recent month that rose most against its previous 3 months. The table is always made.
+        subj = [r["keyword"] for r in order if role_of[r["keyword"]] in ("brand", "keyword", "combo", "product")] or \
+               [r["keyword"] for r in order]
+        if plan.get("month") and plan["month"] <= ref:
+            base, basis = plan["month"], "input"
+        else:
+            hits = [(h["ratio"], h["spike_month"]) for kw in subj for h in spikes(S[kw], ref) if h["spike_month"] >= shift(ref, -11)]
+            if hits:
+                base, basis = max(hits)[1], "spike"
+            else:
+                rises = []
+                for kw in subj[:1]:
+                    for m in months_range(shift(ref, -11), ref):
+                        mc = month_check(S[kw], m)
+                        if mc["vs_prev3"] != "":
+                            rises.append((mc["vs_prev3"], m))
+                if rises:
+                    base, basis = max(rises)[1], "recent_rise"
     if mode == "no_base" and not base:
         decision = "ask_user"
-    elif mode == "spike" and not base:
+    elif mode == "spike":
         decision = "spike_check"
     else:
         decision = "proceed"
@@ -372,7 +392,7 @@ def main():
                                 recent_12m="yes" if h["spike_month"] >= shift(ref, -11) else "no", label="actual_data"))
     write_csv(out / "spikes.csv", ["keyword", "role", "ref_month", "spike_month", "value", "median_prev12", "ratio", "next_value",
                                    "next_ratio", "pattern", "recent_12m", "label"], sp_rows)
-    M = a.month or plan.get("month")
+    M = a.month or plan.get("month") or (base if mode == "spike" else None)
     mc_rows = []
     if M:
         for r in order:

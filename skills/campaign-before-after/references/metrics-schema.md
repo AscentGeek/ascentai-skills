@@ -11,7 +11,7 @@ language (Korean and Japanese readings below). Arithmetic of each number: `refer
 | `role` | `brand` · `combo` (brand + event) · `product` (brand + product) · `brand_category` · `category` · `competitor` · `keyword` · `extra_return` |
 | `match_status` | `returned` · `spelling_match` (same keyword with other spacing) · `extra_return` (not requested) · `unreturned` |
 | `gl` · `ref_month` · `queried_at` | market · last month every row has · query date |
-| `base_month` · `base_basis` | B · `input` (given) · `combo_entry` (dated by a combo's first appearance) · `user_confirmed` |
+| `base_month` · `base_basis` | B · `input` (given) · `combo_entry` (dated by a combo's first appearance) · `user_confirmed` · `spike` · `recent_rise` (spike check) |
 | `pre_from`–`pre_to` · `post_from`–`post_to` | B-3…B-1 · B…B+2 (never past `ref_month`) |
 | `pre_sum` · `pre_months` · `pre_missing` · `pre_avg` | pre window sum, months with a value, missing months, average |
 | `post_sum` · `post_months` · `post_missing` · `post_avg` | same for the post window |
@@ -52,7 +52,7 @@ language (Korean and Japanese readings below). Arithmetic of each number: `refer
 | `category_shift` | 카테고리 자체가 ±30% 넘게 움직임 | カテゴリ自体が±30%超変動 |
 | `own_last_year_shift` | 작년 같은 시기에도 ±30% 넘게 움직임 (계절) | 前年同時期も±30%超変動（季節） |
 | `complete` · `provisional_2of3` | 후 구간 완성 · 잠정 (2/3개월) | 確定 · 暫定（2/3か月） |
-| `input` · `combo_entry` · `user_confirmed` | 입력한 날짜 · 조합어 첫 등장으로 추정 · 사용자 확인 | 入力 · 組合せ語の初出から推定 · ユーザー確認 |
+| `input` · `combo_entry` · `user_confirmed` · `spike` · `recent_rise` | 입력한 날짜 · 조합어 첫 등장으로 추정 · 사용자 확인 · 최근 급변 달 · 최근 가장 많이 오른 달 | 入力 · 組合せ語の初出から推定 · ユーザー確認 · 直近の急変月 · 直近で最も伸びた月 |
 | `returned` · `spelling_match` · `extra_return` · `unreturned` | 반환 · 표기 일치 · 추가 반환 · 미반환 | 返却 · 表記一致 · 追加返却 · 未返却 |
 | `one_month_spike` · `sustained` | 한 달 급등 후 복귀 · 이어짐 | 単月の急増 · 継続 |
 | `brand_related` | 브랜드 관련 (같은 시기 이슈, 원인 아님) | ブランド関連（同時期の話題、原因ではない） |

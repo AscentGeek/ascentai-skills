@@ -222,6 +222,15 @@ def misc(work):
     ok(p["estimate"]["lima"] == [4, 8], f"estimate lima {p['estimate']['lima']} ≠ [4, 8]")
     ok(json.loads((d / "params_kw.json").read_text(encoding="utf-8")) == {"data_type": "ads_info", "gl": "kr", "keywords": ["하늘사이다"]},
        "params_kw.json must hold keywords · gl · data_type only")
+    # a busy seed: 100 issues on one day → page 2 must not repeat page 1; it jumps to the base month's first day
+    dense = d / "dense.json"
+    dense.write_text(json.dumps([{"keyword": f"x{i}", "recorded_at": "2026-07-01 20:00:00"} for i in range(100)]), encoding="utf-8")
+    run("issue_filter.py", "page", "--plan", d / "p.json", "-o", d / "tf1.json")
+    r = run("issue_filter.py", "page", "--plan", d / "p.json", "--after", dense, "-o", d / "tf2.json")
+    p1 = json.loads((d / "tf1.json").read_text(encoding="utf-8"))
+    p2 = json.loads((d / "tf2.json").read_text(encoding="utf-8"))
+    ok(p1["period_days"] == 181 and p2["period_days"] == 150 and "dense_day" in r.stdout,
+       f"dense day: page 2 must start 2026-08-01 (period_days 150), got {p2['period_days']}")
     empty = d / "empty.json"
     empty.write_text(json.dumps({"data": [{"keyword": "없는말", "monthly_volume": []}]}), encoding="utf-8")
     r = run("before_after.py", empty, "--plan", d / "p.json", "--outdir", d / "eout", expect=(4,))

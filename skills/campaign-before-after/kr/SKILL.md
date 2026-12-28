@@ -38,7 +38,7 @@ metadata:
 - **작은 조회는 승인을 기다리지 않는다.** 견적을 답에 보이고 같은 턴에서 진행한다. 견적이 20 Lima를 넘을 때만 호출 전에 묻는다(기본 계획으로는 넘지 않는다).
 - **API 키는 없다.** 데이터는 ListeningMind MCP 커넥터로만 받는다. API 키를 묻지도 찾지도 않는다.
 - **개인정보가 있으면 멈춘다.** 요청에 개인정보(전화번호·이메일·주민·카드·계좌 번호 등)가 있으면 MCP 호출 전에 멈추고, 그 부분을 빼고 다시 보내 달라고 한다.
-- 사용자의 언어로 답한다. 스크립트 출력은 **영문 코드값**(`low_base`, `new_entry`, `seasonal`, `brand_related` …)이다 — 파일에는 그대로 두고
+- 첫 줄부터 사용자의 언어로 답한다 — 이 문서의 규칙 문장·단계 이름·스크립트 메시지(예: "decision: ask_user")를 사용자에게 보이지 않는다. 스크립트 출력은 **영문 코드값**(`low_base`, `new_entry`, `seasonal`, `brand_related` …)이다 — 파일에는 그대로 두고
   답에서 옮긴다(코드 읽기표: `references/metrics-schema.md`).
 
 ## 사전 조건
@@ -162,8 +162,9 @@ python3 {SKILL_DIR}/scripts/before_after.py merged.json --plan plan.json --queri
 - `proceed` — 기준월이 입력(`input`)이거나 조합어 첫 등장으로 정해짐(`combo_entry`: 처음 1,000 이상인 달, 없으면 처음 0보다 커진 달). 계속한다.
 - `ask_user` — 날짜도 없고 기준월을 정할 근거도 없다. STEP 4는 건너뛰고, 가진 것(머리줄, `candidates.csv` 의 급변 달 힌트)과 함께
   시작 월을 한 번 묻는다. 답이 오면 같은 `merged.json` 으로 이 명령만 `--base <월> --base-basis user_confirmed` 를 붙여 다시 돌린다(새 호출 없음).
-- `spike_check` — `spikes.csv`(키워드별 상위 5, `recent_12m`, `pattern` one_month_spike · sustained)와 `month_check.csv` 를 쓴다.
-  이슈 기준월은 물은 달, 없으면 브랜드의 가장 강한 최근 급변 달이다.
+- `spike_check` — 전후 비교표의 기준월은 물은 달, 없으면 최근 12개월의 가장 강한 급변 달(`spike`), 그것도 없으면 직전 3개월
+  대비 가장 많이 오른 최근 달(`recent_rise`)이다. `spikes.csv`(키워드별 상위 5, `recent_12m`, `pattern` one_month_spike · sustained)와
+  `month_check.csv` 를 함께 쓰고, 그 달을 STEP 4에 `--month` 로 넘긴다.
 - `empty_data` — 월별 값이 하나도 오지 않았다: 그렇다고 말하고 멈춘다. 표도 숫자 추정도 만들지 않는다.
 
 ### STEP 4 · 기준월 전후 이슈 (MCP `trend_finder`) — 날짜순, 최대 3쪽
@@ -186,7 +187,8 @@ python3 {SKILL_DIR}/scripts/issue_filter.py page --plan plan.json -o params_tf_1
 STEP 2처럼 `fetch_download.py` 로 받는다. 다음 쪽:
 `python3 {SKILL_DIR}/scripts/issue_filter.py page --plan plan.json --after tf_1.json -o params_tf_2.json` (exit 10 = 끝).
 날짜순인 이유: 점수순이면 상위 이슈가 1년에 흩어진다(실측: 30건 중 기준월 1건). 기준월 −1부터 날짜 오름차순이면 창이 시간순으로 오고,
-다음 쪽은 마지막 기록일부터 이어진다.
+다음 쪽은 마지막 기록일부터 이어진다. 이슈가 많은 시드는 한 쪽이 하루로 다 찰 수 있다(실측: 하루 100건) — 그러면 스크립트가
+다음 날로, 아직 기준월(그다음 기준월 +1)에 닿지 못했으면 그 달 1일로 넘겨 창의 달마다 한 쪽씩 보게 한다(`dense_day` · `jump_to`).
 
 ```bash
 python3 {SKILL_DIR}/scripts/issue_filter.py filter tf_1.json [tf_2.json tf_3.json] --plan plan.json -o out/issues.csv

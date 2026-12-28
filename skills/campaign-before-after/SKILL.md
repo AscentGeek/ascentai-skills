@@ -43,7 +43,8 @@ Rules that hold everywhere in this skill:
 - **No API key.** Data comes only through the ListeningMind MCP connector. Never ask for an API key and never look for one.
 - **Personal data stops the run.** If the request contains personal data (phone numbers, email addresses, ID / card / account
   numbers), stop before any MCP call and ask the user to send it again without that part.
-- Answer in the user's language. Script outputs are **English codes** (`low_base`, `new_entry`, `seasonal`, `brand_related` …) —
+- Answer in the user's language, from the first line — never show this document's rule lines, step names or script
+  messages (e.g. "decision: ask_user") to the user. Script outputs are **English codes** (`low_base`, `new_entry`, `seasonal`, `brand_related` …) —
   keep them in files and translate them in the reply (code list: `references/metrics-schema.md`).
 
 ## Prerequisites
@@ -171,8 +172,10 @@ Read the `decision:` line:
 - `ask_user` — no date and nothing dates the event. Skip STEP 4, reply with what you have (the header, the spike months in
   `candidates.csv` as hints) and ask once for the start month. When the user answers, rerun only this command with
   `--base <month> --base-basis user_confirmed` on the same `merged.json` (no new call).
-- `spike_check` — use `spikes.csv` (top 5 per keyword, `recent_12m`, `pattern` one_month_spike · sustained) and `month_check.csv`.
-  The base month for issues is the month asked about, else the strongest recent spike of the brand.
+- `spike_check` — the before/after table is centred on the month asked about, else the strongest spike of the last 12 months
+  (`spike`), else the recent month that rose most against its previous 3 months (`recent_rise`). Use it with `spikes.csv`
+  (top 5 per keyword, `recent_12m`, `pattern` one_month_spike · sustained) and `month_check.csv`. Pass that month to STEP 4
+  with `--month`.
 - `empty_data` — nothing came back with monthly values: say so and stop. Make no table and no estimate of the numbers.
 
 ### STEP 4 · Issues around the month (MCP `trend_finder`) — date order, up to 3 pages
@@ -195,7 +198,9 @@ save → `mcp_cache.py store trend_finder --params-file params_tf_N.json --file 
 Download with `fetch_download.py` as in STEP 2. Then ask for the next page:
 `python3 {SKILL_DIR}/scripts/issue_filter.py page --plan plan.json --after tf_1.json -o params_tf_2.json` (exit 10 = done).
 Why date order: by score, the top issues spread over the year (measured: 1 of 30 in the target month); in date order from base-1
-the window comes in time order and the next page continues from the last recorded day.
+the window comes in time order and the next page continues from the last recorded day. A busy seed can fill a page with
+a single day (measured: 100 issues on one day); then the script moves on to the next day, or to the first day of the base
+month (then base+1) if the pages have not reached it — so each month of the window gets a page (`dense_day` · `jump_to`).
 
 ```bash
 python3 {SKILL_DIR}/scripts/issue_filter.py filter tf_1.json [tf_2.json tf_3.json] --plan plan.json -o out/issues.csv
