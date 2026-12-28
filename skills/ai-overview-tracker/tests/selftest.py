@@ -19,8 +19,11 @@ V = "-v" in sys.argv
 fails, checks = [], 0
 
 
+CWD = None   # set to the temp folder in main(): scripts write dl/ under the working folder
+
+
 def run(*args, ok=(0,)):
-    p = subprocess.run([sys.executable, *map(str, args)], capture_output=True, text=True)
+    p = subprocess.run([sys.executable, *map(str, args)], capture_output=True, text=True, cwd=CWD)
     if p.returncode not in ok:
         raise SystemExit(f"✗ {' '.join(map(str, args[:3]))} exit {p.returncode}\n{p.stdout}\n{p.stderr}")
     if V:
@@ -94,7 +97,9 @@ def reply_lines(out):
 
 
 def main():
+    global CWD
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="aio_selftest_"))
+    CWD = str(tmp)
     dd = C["dict"]
     dict_args = ["init", "--owner", dd["owner"], "--domain", dd["domain"], "-o", tmp / "aio_dict.json"]
     for x in dd["owner_alias"]:
@@ -244,6 +249,11 @@ def main():
     out, _ = finish(store, "2027-05", "2027-05-04 09:30")
     eq("V05 status", True, "status: no_new_snapshot" in out)
     eq("V05 no snapshot", False, (store / "aio_snapshot_2027-05.json").exists())
+    fr5 = [x["freshness"] for x in read_csv(store / "aio_keywords_2027-05.csv")]
+    eq("V05 run proof table: 12 rows, none refreshed", (12, 0), (len(fr5), fr5.count("refreshed")))
+    ev5 = {r["evidence_id"] for r in read_csv(store / "aio_evidence_2027-05.csv")}
+    ids5 = [i for x in read_csv(store / "aio_keywords_2027-05.csv") for i in x["evidence_ids"].split()]
+    eq("V05 every evidence id in the table has its row", True, bool(ids5) and all(i in ev5 for i in ids5))
     rl = reply_lines(out)
     eq("V05 three lines + closing", 3, len([l for l in rl if not l.startswith("closing_line")]))
     eq("V05 wording", True, "갱신 0/12" in out and "변화 판단 불가" in out)

@@ -65,6 +65,7 @@ def main():
     out = fill(tpl, values_for(store, a.lang, a.folder_url, a.folder_id, a.local_path))
     if a.local_path:
         out = out.replace("(create_file, parentId=" + a.local_path + ", disableConversionToGoogleType true)", "")
+        out = out.replace(f" (ID {a.local_path})", "")
     left = re.findall(r"\{\{[^{}]+\}\}", out)
     if left:
         sys.exit(f"slots_left: {left}")

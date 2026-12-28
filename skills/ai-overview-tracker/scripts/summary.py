@@ -264,7 +264,7 @@ def monthly_lines(s, lang):
         lines.append(t["mon_owner"].format(owner=o, mn=m["n"], md=m["d"], mr=pct(m["rate"], lang), mvn=mv.get("n"), mvd=mv.get("d"),
                                            mvr=pct(mv.get("rate"), lang), cn=c.get("n", "-"), cd=c.get("d", "-"),
                                            cr=pct(c.get("rate"), lang) if "rate" in c else t["na"],
-                                           an=ar.get("n"), ad=ar.get("d"), ar=pct(ar.get("rate"), lang)))
+                                           an=ar.get("n"), ad=ar.get("d"), ar=pct(ar.get("rate"), lang)) + " · " + share_text(s, lang))
     stale = r["same"] + r["regressed"] + r["no_snapshot"] + r["error"]
     al = alert_text(r.get("alerts") or [], lang)
     if al:
