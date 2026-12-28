@@ -11,7 +11,9 @@
   {"q": "Did Dunkin's spring menu launch lift brand searches? Compare before and after."},
   {"q": "ミスタードーナツのMrs. GREEN APPLEコラボ「ミセスドーナツ」発売前後で検索数はどう変わった？"},
   {"q": "ミスドの検索数が8月に急に伸びたけど、その頃どんな話題があった？"},
-  {"q": "변우석 기용한 조니워커 블루 캠페인 효과 있었는지 검색량으로 확인해줘"}
+  {"q": "변우석 기용한 조니워커 블루 캠페인 효과 있었는지 검색량으로 확인해줘"},
+  {"q": "짐빔 하이볼 파인애플 출시 전후 비교, 후 구간 3개월이 다 찰 때까지 매달 이어서 다시 계산해줘 (후속 추적 예약)"},
+  {"q": "Set up a monthly follow-up for the Dunkin' spring menu before/after until all three post months are in."}
  ],
  "should_not_trigger": [
   {"q": "산토리, 짐빔, 조니워커 최근 12개월 월별 검색량을 표로 뽑아줘", "belongs_to": "lm-search-volume-tracker"},
@@ -19,6 +21,7 @@
   {"q": "조니워커 검색량이 요즘 왜 줄었는지 원인을 분석해줘", "belongs_to": "lm-search-demand-report"},
   {"q": "요즘 산토리 주변에 무슨 이슈 있어?", "belongs_to": "lm-trend-issue-report (no event)"},
   {"q": "하이볼 검색 여정 경로 맵 만들어줘", "belongs_to": "lm-pathfinder-report"},
-  {"q": "위스키 시즌 리포트 써줘 언제 검색이 오르는지", "belongs_to": "lm-season-trend-report"}
+  {"q": "위스키 시즌 리포트 써줘 언제 검색이 오르는지", "belongs_to": "lm-season-trend-report"},
+  {"q": "이 키워드 30개 검색량 표를 매달 갱신해서 지난달이랑 비교해줘", "belongs_to": "lm-search-volume-tracker (open-ended list update)"}
  ]
 }

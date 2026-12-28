@@ -14,6 +14,9 @@ What it checks
   5. output values are English codes (no Hangul outside keyword/summary columns)
   6. same input → same bytes (csv and xlsx)
   7. fixtures carry no data-API host or source field (repository pre-commit blocks the host string)
+  8. follow-up tracking (F cases): 1/3 → 2/3 → 3/3 with the numbers of each step equal to the oracle, the conclusion change
+     per keyword, the issue window of a regular run (new months only), a new state file per run (none edited), stop at 3/3;
+     no new month → one probe call, no state, one run_log line
 """
 import argparse, csv, hashlib, json, os, pathlib, re, shutil, subprocess, sys
 
@@ -139,7 +142,7 @@ def run_cases(ts: pathlib.Path, work: pathlib.Path, virtual: bool):
         d = work / c["id"]
         shutil.rmtree(d, ignore_errors=True)
         d.mkdir(parents=True)
-        if "plan" not in c:
+        if "plan" not in c or c.get("mode") == "follow_up":
             continue
         print(f"▶ {c['id']} · {c.get('title', '')}")
         pq = run("plan_queries.py", *c["plan"], "--today", today, "-o", d / "plan.json")
@@ -210,6 +213,125 @@ def run_cases(ts: pathlib.Path, work: pathlib.Path, virtual: bool):
     return total
 
 
+ROLE_KO = {"브랜드": "--brand", "조합어": "--event", "카테고리": "--category", "경쟁": "--competitor", "제품": "--product"}
+
+
+def plan_args(ts, c):
+    """A follow-up case's plan: its own `plan`, or (local test sets) the keywords of an older campaign file."""
+    if c.get("plan"):
+        return list(c["plan"])
+    inp = c.get("input") or {}
+    camp = json.loads((ts / inp["campaign_file"].split(" ")[0]).read_text(encoding="utf-8"))
+    args = []
+    for k in camp.get("keywords", []):
+        args += [ROLE_KO.get(k["role"], k["role"] if k["role"].startswith("--") else "--keyword"), k["keyword"]]
+    for cat in camp.get("category") or []:
+        args += ["--category", cat]
+    return args + ["--base", inp.get("base") or camp["base_month"], "--gl", inp.get("gl") or camp.get("gl", "kr")]
+
+
+def store_files(store):
+    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in store.iterdir()}
+
+
+def follow_up_cases(ts: pathlib.Path, work: pathlib.Path):
+    """F cases: init on the first fixture, update on each later one (numbers vs expected), stop at 3/3; a probe-only case
+    reuses the previous case's state at the same ref month and must make no state, no table, one run_log line."""
+    spec = json.loads((ts / "cases.json").read_text(encoding="utf-8"))
+    today = spec.get("today", "2026-12-28")
+    total, states = 0, {}
+    for c in spec["cases"]:
+        if c.get("mode") != "follow_up":
+            continue
+        print(f"▶ {c['id']} · {c.get('title', '')}")
+        d = work / c["id"]
+        shutil.rmtree(d, ignore_errors=True)
+        store = d / "store"
+        store.mkdir(parents=True)
+        steps = c.get("steps", [])
+        if steps and ("probe" in steps[0] or "expected" not in steps[0]):
+            st = steps[0]
+            probe = ts / (st.get("probe") or st["fixture"])
+            pm = json.loads(probe.read_text(encoding="utf-8"))
+            rows = pm if isinstance(pm, list) else pm.get("data", [])
+            ref = max(r["month"][:7] for x in rows for r in x.get("monthly_volume", []) if r.get("total") is not None)
+            src = states.get(ref)
+            ok(src is not None, f"{c['id']}: no earlier follow-up state at ref month {ref}")
+            if not src:
+                continue
+            shutil.rmtree(store)
+            shutil.copytree(src, store)
+            before = store_files(store)
+            r = run("follow_up.py", "status", "--store", store, "--now", "2026-12-28 10:00")
+            run("follow_up.py", "probe-params", "--store", store, "-o", d / "params_probe.json")
+            pp = json.loads((d / "params_probe.json").read_text(encoding="utf-8"))
+            ok(len(pp["keywords"]) == 1, f"{c['id']}: the probe must be one keyword, got {pp['keywords']}")
+            r = run("follow_up.py", "probe", "--store", store, "--probe", probe, "--credits", 2, "--now", "2026-12-28 10:01",
+                    expect=(10,))
+            after = store_files(store)
+            new = sorted(set(after) - set(before))
+            ok(r.returncode == 10 and "no_new_month" in r.stdout, f"{c['id']}: probe must stop with no_new_month (exit 10)")
+            ok(all(after[k] == v for k, v in before.items()), f"{c['id']}: an existing file changed")
+            ok(len(new) == 1 and new[0].startswith("run_log_"), f"{c['id']}: only one new run_log file expected, got {new}")
+            if new:
+                lg = read(store / new[0])
+                ok(lg[0]["result"] == "no_new_month" and lg[0]["calls"] == "1", f"{c['id']}: run_log {lg}")
+            continue
+        args = plan_args(ts, c)
+        run("plan_queries.py", *args, "--today", today, "-o", d / "plan.json")
+        prev_ref = ""
+        for i, st in enumerate(steps):
+            sd = d / f"step{i + 1}"
+            sd.mkdir()
+            planf = d / "plan.json"
+            if i:
+                run("follow_up.py", "plan", "--store", store, "--today", today, "-o", sd / "plan.json")
+                planf = sd / "plan.json"
+                if "issue_period_days" in st:
+                    run("issue_filter.py", "page", "--plan", planf, "-o", sd / "params_tf_1.json")
+                    tf = json.loads((sd / "params_tf_1.json").read_text(encoding="utf-8"))
+                    ok(tf["period_days"] == st["issue_period_days"] and tf["sort"] == "date",
+                       f"{c['id']} step {i + 1}: issue window period_days {tf['period_days']} ≠ {st['issue_period_days']} (new months only)")
+            run("before_after.py", ts / st["fixture"], "--plan", planf, "--queried-at", today, "--outdir", sd / "out")
+            summ = json.loads((sd / "out" / "summary.json").read_text(encoding="utf-8"))
+            if "post_status" in st:
+                ok(summ["post_status"] == st["post_status"], f"{c['id']} step {i + 1}: post_status {summ['post_status']} ≠ {st['post_status']}")
+            if st.get("expected"):
+                total += compare(f"{c['id']} step {i + 1}", ts / st["expected"], sd / "out")
+            now = f"2026-12-28 1{i}:00"
+            if i == 0:
+                r = run("follow_up.py", "init", "--store", store, "--plan", planf, "--outdir", sd / "out", "--name", c["id"],
+                        "--calls", 2, "--credits", 4, "--now", now)
+                ok("upload: campaign.json" in r.stdout, f"{c['id']}: init must list campaign.json to upload")
+            else:
+                r = run("follow_up.py", "update", "--store", store, "--outdir", sd / "out", "--calls", 3, "--credits", 6, "--now", now)
+            state = json.loads(sorted(store.glob("campaign*.json"), key=lambda p: (len(p.name), p.name))[-1].read_text(encoding="utf-8"))
+            ok(state["post_months_filled"] == i + 1 + (3 - len(steps)) or "status" not in st,
+               f"{c['id']} step {i + 1}: post_months_filled {state['post_months_filled']}")
+            if "status" in st:
+                ok(state["status"] == st["status"], f"{c['id']} step {i + 1}: status {state['status']} ≠ {st['status']}")
+            if i:
+                ch = {x["keyword"]: x for x in read(store / f"changes_{summ['ref_month']}.csv")}
+                for kw, code in (st.get("change") or {}).items():
+                    ok(ch.get(kw, {}).get("change") == code, f"{c['id']} step {i + 1}: {kw} change {ch.get(kw, {}).get('change')} ≠ {code}")
+                for x in ch.values():
+                    ok(x["prev_ref_month"] == prev_ref, f"{c['id']} step {i + 1}: prev_ref_month {x['prev_ref_month']} ≠ {prev_ref}")
+                    print(f"    {x['keyword']}: lift {x['prev_lift'] or '—'} → {x['lift'] or '—'} ({x['change']})")
+            prev_ref = summ["ref_month"]
+            snap = d / f"state_{prev_ref}"
+            shutil.copytree(store, snap)
+            states[prev_ref] = snap
+            check_codes(sd / "out", c["id"])
+        if steps and state["status"] == "complete":
+            r = run("follow_up.py", "status", "--store", store, expect=(12,))
+            ok(r.returncode == 12, f"{c['id']}: a complete campaign must stop before any call (status exit 12)")
+        n_state = len(list(store.glob("campaign*.json")))
+        ok(n_state == len(steps), f"{c['id']}: {n_state} state files for {len(steps)} runs (one new file per run, none edited)")
+        logs = sorted(store.glob("run_log_*.csv"))
+        ok(len(logs) == len(steps), f"{c['id']}: {len(logs)} run_log files for {len(steps)} runs")
+    return total
+
+
 def misc(work):
     print("▶ inputs")
     d = work / "misc"
@@ -265,9 +387,11 @@ def main():
     try:
         if a.testset:
             n = run_cases(pathlib.Path(a.testset), work, virtual=False)
+            n += follow_up_cases(pathlib.Path(a.testset), work)
         else:
             static_checks()
             n = run_cases(TESTS / "testset", work, virtual=True)
+            n += follow_up_cases(TESTS / "testset", work)
             misc(work)
     finally:
         if not a.work:

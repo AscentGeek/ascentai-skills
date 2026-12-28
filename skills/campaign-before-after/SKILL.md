@@ -3,14 +3,15 @@ name: lm-campaign-before-after
 description: >-
   Compares search volume before and after a campaign, model, collab, ad or launch (ListeningMind keyword_info) and lists
   issues recorded in the same weeks (trend_finder), never as causes. With no date it dates the event from a brand+event
-  keyword, or asks once. Use for "campaign before and after", "why did it jump in August", "캠페인 전후 비교",
-  "모델 기용 전후 검색량", 「キャンペーン前後比較」. Not for why search fell (lm-search-demand-report), issues with no
-  event (lm-trend-issue-report) or plain volume tables (lm-search-volume-tracker).
+  keyword, or asks once. While post months are missing it offers follow-up tracking — a monthly schedule that stops at
+  3/3. Use for "campaign before and after", "why did it jump in August", "캠페인 전후 비교", "모델 기용 전후 검색량",
+  "캠페인 후속 추적·예약", 「キャンペーン前後比較」. Not for why search fell (lm-search-demand-report), issues with no event
+  (lm-trend-issue-report), volume tables or open-ended list updates (lm-search-volume-tracker).
 allowed-tools: Bash, Read, Write, keyword_info, trend_finder
 metadata:
   author: AscentKorea
   category: analysis
-  tags: campaign, before and after, lift, search volume, spike, issue timing
+  tags: campaign, before and after, lift, search volume, spike, issue timing, follow-up, schedule
 ---
 
 # lm-campaign-before-after — campaign before/after comparison
@@ -24,11 +25,13 @@ table with the windows marked, and the issues recorded in the same weeks as **ti
 | Date given | "the ad ran Jul–Aug", "model hired in May" | Before/after table (pre 3 months vs post 3 months, same months last year, excess vs category) + issues around the month |
 | No date | "before and after hiring the model" | The base month dated from when the brand+event keyword first appears, then the same table. If nothing dates it, **ask once** for the start month (the data is kept; no new call) |
 | Spike check | "why did it jump in August?", "it surged recently" | Spike months (value ÷ median of the previous 12 months) + a one-month check table + issues around the spike month |
+| Follow-up tracking | the post window is not full yet (`provisional (n/3 months)`) and the user accepts the offer, or "follow this campaign up every month" | A self-contained monthly scheduled prompt and how to register it per platform. Each run: no new month → stop with no query; new month → same keywords, table recomputed, the change of conclusion (e.g. +175% → +125%), issues of the new months only; at 3/3 → final report and "turn the schedule off" |
 
 **Not done here**: why search *fell* (use lm-search-demand-report), "what issues are around X lately" with no event (use
-lm-trend-issue-report), plain volume tables or regular updates of a list (use lm-search-volume-tracker), keyword expansion,
-sales or ad-spend effect, weekly or daily effects (data is monthly), follow-up tracking runs (planned for 1.1). A one-month
-check of a drop is given as a table only — no cause sentence.
+lm-trend-issue-report), plain volume tables or open-ended regular updates of a keyword list (use lm-search-volume-tracker —
+follow-up tracking here is one campaign's table and ends by itself at 3/3), keyword expansion, sales or ad-spend effect,
+weekly or daily effects (data is monthly), weekly issue monitoring. A one-month check of a drop is given as a table only — no
+cause sentence.
 
 Rules that hold everywhere in this skill:
 
@@ -39,6 +42,7 @@ Rules that hold everywhere in this skill:
   ask anything. Ask only when a before/after question names no brand or product — no words at all, or only category words
   such as "highball", "matcha latte", "online shopping" (ask and stop before any call) — or when a no-date question has
   nothing that dates the event (ask after the table is built, with the candidate months).
+  The follow-up offer is not one of these: it comes as the last line of a finished answer and nothing waits on it.
 - **Small runs do not wait for approval.** Show the estimate in the reply and go on in the same turn. Ask before calling only
   when the estimate is above 20 Lima (it never is with the default plan).
 - **No API key.** Data comes only through the ListeningMind MCP connector. Never ask for an API key and never look for one.
@@ -95,6 +99,10 @@ without `is_skills`), `trend_finder` with limit 30 and limit 100. So **Lima ≈ 
 8. Some accounts have billed `keyword_info` per keyword (5 keywords → 5); `plan_queries.py` prints that upper bound too.
 Read the first response's `cost_detail.total_cost`; if it differs from the estimate, say so in the reply.
 
+**Follow-up tracking**: each scheduled run ≈ 2 Lima (ref-month check, one keyword); a run with a new month adds keyword_info 1 call +
+trend_finder 1 page ≈ 4 more. From 1/3 to 3/3 that is two new-month runs (≈ 12) plus any runs that find no new month (2 each) —
+about 12–16 Lima in total for a monthly schedule.
+
 ## Bundled files
 
 | File | What it does | Used in |
@@ -107,6 +115,9 @@ Read the first response's `cost_detail.total_cost`; if it differs from the estim
 | `scripts/before_after.py` | Matching · before/after · seasonal flags · base candidates · spikes · one-month check · xlsx | STEP 3 |
 | `scripts/issue_filter.py` | trend_finder page parameters (date order, from base-1) and the relevance filter | STEP 4 |
 | `scripts/series_dedup.py` · `xlsx_lite.py` | Shared copies — canonical form, same-series duplicates, xlsx | STEP 3 |
+| `scripts/follow_up.py` | Follow-up tracking: `campaign.json` (init) · status · ref-month probe · plan · update (new state, change of conclusion, stop at 3/3) · failure log | STEP 3 · Follow-up |
+| `references/schedule-prompt-template.md` | The self-contained monthly scheduled prompt (fill every slot; checked by `tests/selftest_schedule.py`) | Follow-up |
+| `references/platform-schedules.md` | Where each platform's schedule runs, which skill and storage it can use, approvals (copy from lm-search-volume-tracker) | Follow-up |
 | `references/metrics-schema.md` | Every output column and every code value (with its Korean and Japanese reading) | reply |
 | `references/metrics.json` | Source and arithmetic of every number | reading columns |
 | `references/data-contract.md` | keyword_info and trend_finder behaviour, traps, labels, limits | all steps |
@@ -187,6 +198,16 @@ Read the `decision:` line:
   with `--month`.
 - `empty_data` — nothing came back with monthly values: say so and stop. Make no table and no estimate of the numbers.
 
+On `proceed` (also after a `user_confirmed` rerun) save the campaign state in the work folder — this is what follow-up tracking reads:
+
+```bash
+python3 {SKILL_DIR}/scripts/follow_up.py init --store "$WORK" --plan plan.json --outdir out --name "<brand> <event> <base month>" \
+    --calls <calls made> --credits <sum of cost_detail>
+```
+
+It writes `campaign.json` (name · base month and basis · keywords and roles · categories · post window 3 · last ref month · post months
+filled · status `tracking` / `complete` · conclusion per keyword), `before_after_<ref month>.csv` and a `run_log_<time>.csv`.
+
 ### STEP 4 · Issues around the month (MCP `trend_finder`) — date order, up to 3 pages
 
 ```bash
@@ -241,10 +262,91 @@ Out of range (older than 365 days or before 2025-05-26): do not call; write "iss
    to the brand+category row.
 6. Limits in one or two lines (monthly data; Google-based issue index may miss Naver-only events; US/JP are rounded steps).
 7. Files with **full paths**: `out/table.xlsx`, `out/before_after.csv`, `out/monthly.csv`, `out/issues.csv` (and `spikes.csv`,
-   `month_check.csv`, `candidates.csv` when made).
+   `month_check.csv`, `candidates.csv` when made) and `campaign.json`.
+8. **Only when the post window is not full** (`provisional_1of3` · `provisional_2of3`): the core-table header says
+   `provisional (n/3 months)`, and the very last line offers follow-up tracking in one sentence — e.g. "Only n of the 3 post months are
+   in, so this may still move. Want a monthly scheduled run that redoes this table as each month arrives and stops at 3/3?"
+   It is an offer at the end of a complete answer, not a question the answer waits on. At 3/3 there is no offer.
 
 Follow-up questions in the same conversation (another base month, Naver only, add a column) **do not fetch again** — rerun
 STEP 3 on the `merged.json` you already have. Fetch again only for new keywords or another market.
+
+## Follow-up tracking (a scheduled run that ends by itself)
+
+A campaign asked about right after it began has 1–2 post months, so the conclusion is provisional and moves (measured on a real
+campaign: lift +175.1% at 1/3 → +124.7% at 2/3 → +97.6% at 3/3). Follow-up tracking redoes the same table as each month arrives and
+**stops at 3/3** — unlike lm-search-volume-tracker, which keeps a keyword list up to date with no end.
+
+### ① The user accepts (a person, in chat)
+
+1. Confirm **storage** in one message: Drive folder `ListeningMind 캠페인추적/<name>/` (D, default — the only choice that runs with
+   the computer off, with a cloud schedule) or a local folder of that name (B — the computer and the app must be on at run time).
+2. Put the state there: upload (D: Drive `create_file`, `contentMimeType` `application/json` or `text/csv`,
+   `disableConversionToGoogleType: true`, `parentId` = the folder) or copy (B) the files `init` listed on its `upload:` line —
+   `campaign.json`, `before_after_<ref>.csv`, `run_log_<time>.csv`.
+3. Fill `references/schedule-prompt-template.md` from `campaign.json` and the folder (URL and ID from the uploaded file's `parentId`).
+   Write it in the user's language (the template is English; the Korean one is in the Korean edition). Show it, say its length, and
+   give the registration steps for the user's platform (below). This skill does not register the schedule by itself unless the user
+   asks and the host can create one.
+4. Say in one line each: "keep the ListeningMind and Drive connector approvals on «Always allow»" (with «Always ask» an unattended run
+   waits, pauses or fails); for local storage or a local run, "the computer and the app must be on at that time"; "monthly is enough —
+   data is monthly; a run that finds no new month costs one check".
+
+### Register the schedule — the prompt must stand on its own
+
+There is no guarantee this skill exists where the schedule runs (a ChatGPT web schedule runs in the cloud and cannot use a skill
+installed only on a Mac). So **always register the complete prompt from the template**, never a short "campaign follow-up for X".
+
+| Platform | How to register | Runs on · storage |
+|---|---|---|
+| Claude desktop · Cowork | Scheduled tasks → new task → paste the prompt → monthly. No folder = cloud (Drive D). Choosing a folder turns on «Require this computer» (local B) | cloud / this computer |
+| Claude Code desktop tab | Schedule → local task with the folder (B) · catches up one missed run in 7 days | this computer |
+| ChatGPT web | Scheduled tasks (Tasks) → paste the prompt → monthly · Drive connector (D) | cloud |
+| ChatGPT desktop (local project) | Scheduled tasks on the local project folder (B) · approval policy never → allow the connectors first | this computer |
+| Antigravity app | `/automation` in the work folder → paste the prompt → monthly · local folder (B) or Drive plugin (still this computer) | this computer |
+| Antigravity web (Remote Agents) | cloud automation · Drive `[확인 안 됨]` | cloud |
+
+Evidence, dates and the «not confirmed» items: `references/platform-schedules.md`.
+
+### ② Regular run (no person) — with the skill
+
+Fetch the folder's `campaign*.json` and every `run_log*` into a new work folder (D), or use the local folder as `--store` (B).
+
+1. `python3 {SKILL_DIR}/scripts/follow_up.py status --store <folder> --log` — exit 12 = already complete: **no call**; upload the
+   run_log it lists and say the schedule can be turned off. A failed last run is simply redone from step 2 (nothing was changed).
+2. Ref-month check, one keyword: `follow_up.py probe-params --store <folder> -o params_probe.json` → `keyword_info` with those values
+   (MCP call protocol: cache · `download_url` · `user_query` · `is_skills` · `skill_desc`) → `probe.json` →
+   `follow_up.py probe --store <folder> --probe probe.json --credits <cost>` — exit 10 = **no new month: stop here**, upload the one
+   run_log, no notice.
+3. New month: `follow_up.py plan --store <folder> --today <YYYY-MM-DD> -o plan.json` (same keywords and base month; issue window =
+   the months after the last ref month, 1 page) → STEP 2 → STEP 3 (`before_after.py merged.json --plan plan.json …`) → STEP 4 with
+   that plan (one page; `issue_filter.py filter` marks `in_window` = the new months).
+4. `follow_up.py update --store <folder> --outdir out --issues out/issues.csv --calls <n> --credits <sum>` → `campaign_<ref>.json`
+   (new state) · `before_after_<ref>.csv` · `changes_<ref>.csv` (`change`: big_change · sign_flip · small_change · now_computable ·
+   no_longer_computable · not_computable · new_row) · `issues_<ref>.csv` · run_log. Exit 11 = only the probe keyword had the new
+   month — no new state; check again next run.
+5. Upload the `upload:` files as new files. Summary in 3–5 lines: ref month and post n/3, the brand's lift and post_yoy **with the
+   change from last time** ("+175.1% → +124.7%", flagged as a changed conclusion at 20%p or more or a sign flip), brand-related issues
+   of the new months `[estimate]`, credits used and files uploaded.
+
+### ③ End
+
+At 3/3 `update` sets `complete`: give the final report (the table without "provisional", the path of lift from 1/3 to 3/3) and tell
+the user to turn the scheduled task off. Do not keep tracking months 4–6; one line may say "to see whether it held in months 4–6,
+ask again later with the same base month".
+
+### ④ Failure
+
+Any failed step (a tool error, a download that fails its sha256, an empty response): make no state or table file, run
+`follow_up.py log --store <folder> --step <step> --note "<the tool's own reason>"`, upload that run_log. `campaign*.json` stays as
+it was; the next run starts again from the ref-month check.
+
+**File rules (D and B)**: never edit, rename or delete a file once written — a Drive connector can only add files. The state is
+`campaign.json` then `campaign_<ref month>.json` (the latest ref month is current; reruns `_r2` …); one `run_log_<YYYYMMDD-HHMM>.csv`
+per command (same minute `_2`). Old files are never re-uploaded.
+
+**Testing without a schedule**: copy the first answer's `campaign.json` · `before_after_*.csv` · `run_log_*` into a folder and run ②
+once with it as `--store`, or paste the filled prompt into a new conversation with no skill.
 
 ## Output
 
@@ -363,3 +465,5 @@ and retry the same call once; report any other failure reason as the tool gave i
 - Do not add a missing month as 0; do not use `volume_trend`.
 - Do not call trend_finder for a month the index cannot see.
 - Do not write outputs to a temp folder or a scratchpad.
+- Do not register a short schedule prompt; do not keep a follow-up running past 3/3; do not edit or delete a file in the
+  follow-up folder.

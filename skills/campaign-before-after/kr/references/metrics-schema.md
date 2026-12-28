@@ -40,6 +40,10 @@
 | `issues.csv` | issue_keyword · recorded_at · issue_score · `relevance` · `matched_on` (`keyword` · `key_phrase` · `summary` · `substring`) · context_word · `timing` (`in_window` · `outside_window`) · base_month · category · summary · source_links · label (`estimate`) |
 | `summary.json` | header · ref_month · queried_at · lag_months · base_month · base_basis · base_straddle · post_status · `decision` · match_counts · candidates · cost_detail |
 
+## 후속 추적 파일
+
+`campaign.json` → `campaign_YYYY-MM.json`(규격 `cba-campaign/v1`: name · gl · base_month · base_basis · keywords · categories · probe_keyword · issue_seed · post_window 3 · last_ref_month · post_months_filled · status · issues_through · conclusion{키워드: role · lift · lift_status · post_yoy · yoy_status · pre_avg · post_avg · post_months · excess_vs_category_pp · seasonal_flag · judge_basis}) · `changes_YYYY-MM.csv`(keyword · role · prev_ref_month · ref_month · prev_post_months · post_months · prev_lift · lift · delta_lift_pp · prev_post_yoy · post_yoy · delta_post_yoy_pp · change · label) · `run_log_YYYYMMDD-HHMM.csv`(run_at · name · step · result · prev_ref_month · ref_month · post_months · calls · credits · note).
+
 ## 코드 읽기
 
 | Code | 한국어 | 日本語 |
@@ -62,3 +66,7 @@
 | `in_window` · `outside_window` | 사건 시작월 ±1개월 안 · 밖 | 基準月±1か月内 · 外 |
 | `proceed` · `ask_user` · `spike_check` · `empty_data` | 진행 · 한 번 묻기 · 급변 점검 · 빈 결과(멈춤) | 続行 · 一度だけ確認 · 急変チェック · 結果なし（停止） |
 | `actual_data` · `estimate` · `data_gap` | [실제 데이터] · [추정] · [데이터 공백] | [実データ] · [推定] · [データ欠落] |
+| `tracking` · `complete` (campaign.json `status`) | 추적 중 · 완료(후 구간 3/3, 예약을 끌 때) | 追跡中 · 完了（3/3、予約を停止） |
+| `big_change` · `sign_flip` · `small_change` | 결론 변화(20%p 이상) · 방향이 바뀜 · 작은 변화 | 結論の変化（20pt以上）· 向きが反転 · 小さな変化 |
+| `now_computable` · `no_longer_computable` · `not_computable` · `new_row` | 이번에 계산 가능해짐 · 이번엔 계산 불가 · 둘 다 계산 불가 · 새 행 | 今回算出可能に · 今回算出不可 · 両方算出不可 · 新しい行 |
+| `no_new_month` · `not_new_month` · `already_complete` · `failed` (run_log `result`; 그 밖에는 새 `status`) | 새 달 없음(조회 없이 끝) · 대표 키워드만 새 달 · 이미 완료 · 실패(상태 그대로) | 新しい月なし · 代表語のみ新月 · 完了済み · 失敗（状態はそのまま） |

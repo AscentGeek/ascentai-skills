@@ -24,9 +24,9 @@ def months(n=48, end=REF):
 MS = months()
 
 
-def row(kw, values, nv_share=0.7, missing=(), engines=True, round_us=False):
+def row(kw, values, nv_share=0.7, missing=(), engines=True, round_us=False, ms=None):
     mv = []
-    for m in MS:
+    for m in (ms or MS):
         v = values(m)
         if m in missing or v is None:
             mv.append({"month": m, "gg": 0, "nv_code": 1} if engines else {"month": m})
@@ -148,6 +148,18 @@ def main():
         row("하늘사이다", lambda m: 25000 * (3.2 if m == "2026-08" else (1.6 if m == "2026-09" else 1.0))),
         row("하늘사이다 광고", lambda m: 600 * (9 if m == "2026-08" else 1)),
     ], ["하늘사이다", "하늘사이다 광고"]))
+    # F01 · follow-up tracking: a ramen brand's TV ad starts 2026-09. The same keywords are fetched three times, as the
+    #        data grows (ref month 2026-09 → 10 → 11), so the post window fills 1/3 → 2/3 → 3/3 and the lift settles.
+    #        F02 · the probe keyword at ref month 2026-10 (no new month after the 2/3 run).
+    winter = {"12": 0.3, "01": 0.4, "02": 0.2}
+    ad = {"2026-09": 3.0, "2026-10": 2.1, "2026-11": 1.6}
+    f01 = [("별빛라면", lambda m: season(winter, 22000, 1.0)(m) * ad.get(m, 1.0) * (1.0 + 0.001 * (int(m[:4]) * 12 + int(m[5:]) - 24288))),
+           ("별빛라면 광고", lambda m: 400 + {"2026-09": 7000, "2026-10": 3200, "2026-11": 1400}.get(m, 0)),
+           ("라면", season(winter, 300000, 0.4))]
+    for ref in ("2026-09", "2026-10", "2026-11"):
+        ms = months(48, ref)
+        write(f"f01_ref{ref}.json", env([row(k, f, ms=ms) for k, f in f01], [k for k, _ in f01]))
+    write("f02_probe_ref2026-10.json", env([row(f01[0][0], f01[0][1], ms=months(48, "2026-10"))], [f01[0][0]]))
     print("fixtures written:", ", ".join(sorted(p.name for p in FX.glob("*.json"))))
 
 
