@@ -91,6 +91,15 @@ def ch_keys(rows):
     return sorted(f"{r['keyword']}|{r['change']}|{r['brand']}|{r['confidence']}" for r in rows if r["change"] != "not_refreshed")
 
 
+def summary_unclassified_line():
+    """The same fix item with no competitor domain approved must not call the top host a third party."""
+    sys.path.insert(0, str(SK))
+    import summary as SM
+    s = {"fix_items": [{"type": "competitor_only", "keyword": "k", "competitors": ["c"], "top_third_party": "example-moon.com",
+                        "top_party": "unclassified", "evidence_ids": "E001"}]}
+    return SM.fix_lines(s, "ko")[0]
+
+
 def reply_lines(out):
     ls = [l for l in out.splitlines() if l.startswith(("scope_line:", "summary_line:", "closing_line:"))]
     return ls
@@ -158,6 +167,8 @@ def main():
     eq("V01 first line is scope", True, rl[0].startswith("scope_line: 구글 AI 개요 · 한국 · 모바일 저장 화면 · 저장일 2026-08-20~2026-12-20"))
     eq("V01 last line is closing", True, rl[-1].startswith("closing_line: 다음 단계:"))
     eq("V01 next step", e["next_step"], re.search(r"next_step: (\w+)", out).group(1))
+    eq("V01 fix line says third party (competitor domain approved)", True, "인용 1위 제3자 blog.example.net" in out)
+    eq("V08 fix line says unclassified without competitor domains", True, "미분류" in summary_unclassified_line())
     eq("V01 numerator/denominator shown", True, "5/11" in out)
     eq("V01 xlsx", True, (tmp / "out" / "table.xlsx").is_file())
     for lang in ("en", "ja"):

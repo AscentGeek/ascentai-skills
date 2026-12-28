@@ -25,14 +25,14 @@ KR = {"markers": ("<!-- 틀 시작 -->", "<!-- 틀 끝 -->"), "limit": 2400, "la
                 ("이미 끝난 달", "조회 없이 끝낸다"), ("partial 건너뛰기", "partial에 결과가 있는 키워드는 건너뛴다"),
                 ("순차 호출", "한 번에 하나씩 순서대로"), ("features", 'features=["ai_overview"]'), ("건별 저장", "한 건마다 결과 한 줄"),
                 ("체크포인트", "10건마다"), ("재시도 1회", "1회 다시"), ("상태 error", "호출 실패면 error"),
-                ("상태 no_snapshot", "collected_at이 없거나 null이면 no_snapshot"), ("상태 aio_present", "aio_present"),
+                ("상태 no_snapshot", "collected_at이 없거나 null이면 no_snapshot"), ("상태 aio_present", "블록이면 aio_present"),
                 ("상태 snapshot_no_aio", "data가 비면 snapshot_no_aio"), ("신선도", "나중이면 refreshed, 같으면 same, 이르면 regressed"),
                 ("refreshed만 비교", "refreshed만 비교"), ("사라짐 아님", "사라짐이 아니다"), ("held 제외", "held 제외"), ("NFKC", "NFKC"),
                 ("하위 도메인", "점으로 구분된 하위 도메인"), ("제목 일치 아님", "제목 일치는 인용 아님"), ("references 없음", "인용은 모름"),
                 ("양쪽 aio_present", "양쪽 aio_present일 때만"), ("observed/confirmed", "confirmed"), ("최소 표본", "10개 미만이거나 등록 수의 50% 미만"),
                 ("스냅숏 파일", "aio_snapshot_{실행 ID}.json"), ("변화 파일", "aio_changes_{실행 ID}.csv"), ("추세 파일", "aio_trend_{실행 ID}.csv"),
                 ("run_log 이름", "run_log_YYYYMMDD-HHMM.csv"), ("갱신 0", "status=no_new_snapshot"), ("전부 실패", "status=failed"),
-                ("중단", "status=partial"), ("기준선 보존", "부분 결과로 기준선·스냅숏을 바꾸지 않는다"), ("범위 첫 줄", "첫 줄 \"구글 AI 개요"),
+                ("중단", "status=partial"), ("기준선 보존", "부분 결과로 기준선·스냅숏을 바꾸지 않는다"), ("범위 첫 줄", "앞에 다른 문장 없이): 첫 줄 \"구글 AI 개요"), ("다음 단계 규칙", "AI 옵티마이저 안내(50리마, 실행 안 함)"),
                 ("무갱신 문장", "실행 완료 · 갱신 0/N · 변화 판단 불가"), ("끝 줄", "마지막 줄은 다음 단계 한 줄")]}
 EN = {"markers": ("<!-- template start -->", "<!-- template end -->"), "limit": 3600, "lang": "en",
       "slots": ["name", "market", "gl", "folder URL", "folder ID", "keyword count", "estimate", "owner", "owner domains"],
@@ -51,7 +51,7 @@ EN = {"markers": ("<!-- template start -->", "<!-- template end -->"), "limit": 
                 ("최소 표본", "Under 10 comparable pairs or under 50%"), ("스냅숏 파일", "aio_snapshot_<run ID>.json"),
                 ("변화 파일", "aio_changes_<run ID>.csv"), ("추세 파일", "aio_trend_<run ID>.csv"), ("run_log 이름", "run_log_YYYYMMDD-HHMM.csv"),
                 ("갱신 0", "status=no_new_snapshot"), ("전부 실패", "status=failed"), ("중단", "status=partial"),
-                ("기준선 보존", "A partial result never changes the baseline"), ("범위 첫 줄", 'first line "Google AI Overviews'),
+                ("기준선 보존", "A partial result never changes the baseline"), ("범위 첫 줄", 'nothing before it): first line "Google AI Overviews'), ("다음 단계 규칙", "AI Optimizer (50 Lima, never run here)"),
                 ("무갱신 문장", "Run complete · refreshed 0/N · change cannot be judged"), ("끝 줄", "The last line is one next-step line")]}
 V = "-v" in sys.argv
 

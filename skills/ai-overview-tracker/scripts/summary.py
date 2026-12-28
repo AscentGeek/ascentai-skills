@@ -32,6 +32,7 @@ T = {
         "share_na": "등록 브랜드 언급 구성비: 산출 불가(등록 브랜드 언급 0)",
         "category": "카테고리 모드: 도메인 순위와 브랜드 후보만 봅니다(목록 확정 전에는 구성비를 내지 않음) · 반환된 AI 개요 {md}개",
         "fix_comp": "‘{kw}’ — {comps}만 언급, 인용 1위 제3자 {top} (근거 {ids})",
+        "fix_comp_unclassified": "‘{kw}’ — {comps}만 언급, 인용 1위 출처 {top}(경쟁사 도메인 미승인이라 미분류) (근거 {ids})",
         "fix_comp_notop": "‘{kw}’ — {comps}만 언급 (근거 {ids})",
         "fix_url": "인용을 잃은 자사 페이지 {url} — 관련 키워드 {kws}",
         "fix_none": "고칠 순서: 경쟁사만 언급되는 키워드 없음",
@@ -69,6 +70,7 @@ T = {
         "share_na": "Registered-brand mention share: not computable (no registered brand mentioned)",
         "category": "Category mode: domain ranking and brand candidates only (no share until the list is confirmed) · {md} AI Overviews returned",
         "fix_comp": "'{kw}' — only {comps} mentioned, top third-party source {top} (evidence {ids})",
+        "fix_comp_unclassified": "'{kw}' — only {comps} mentioned, top cited source {top} (unclassified: no competitor domain approved) (evidence {ids})",
         "fix_comp_notop": "'{kw}' — only {comps} mentioned (evidence {ids})",
         "fix_url": "Owned page that lost its citation: {url} — keywords {kws}",
         "fix_none": "Fix first: no keyword where only competitors are mentioned",
@@ -106,6 +108,7 @@ T = {
         "share_na": "登録ブランド言及構成比: 算出不可（登録ブランドの言及 0）",
         "category": "カテゴリモード: ドメイン順位とブランド候補のみ（リスト確定前は構成比を出さない）· 返された AI 概要 {md} 件",
         "fix_comp": "「{kw}」— {comps} のみ言及、引用1位の第三者 {top}（根拠 {ids}）",
+        "fix_comp_unclassified": "「{kw}」— {comps} のみ言及、引用1位の出典 {top}（競合ドメイン未承認のため未分類）（根拠 {ids}）",
         "fix_comp_notop": "「{kw}」— {comps} のみ言及（根拠 {ids}）",
         "fix_url": "引用を失った自社ページ {url} — 関連キーワード {kws}",
         "fix_none": "直す順番: 競合だけが言及されるキーワードなし",
@@ -181,6 +184,9 @@ def fix_lines(s, lang):
     for it in s.get("fix_items") or []:
         if it["type"] == "owned_url_lost":
             out.append(t["fix_url"].format(url=it["url"], kws=it["keywords"]))
+        elif it.get("top_third_party") and it.get("top_party") == "unclassified":
+            out.append(t["fix_comp_unclassified"].format(kw=it["keyword"], comps="·".join(it["competitors"]), top=it["top_third_party"],
+                                                         ids=it["evidence_ids"] or "-"))
         elif it.get("top_third_party"):
             out.append(t["fix_comp"].format(kw=it["keyword"], comps="·".join(it["competitors"]), top=it["top_third_party"],
                                             ids=it["evidence_ids"] or "-"))
