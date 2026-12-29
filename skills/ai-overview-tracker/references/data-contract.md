@@ -80,7 +80,7 @@ references[]    index · title · snippet · source · url · origin_url
 
 - `[actual data]` — returned bodies, references, dates, and the fixed arithmetic on them.
 - `[estimate]` — candidates and picks the scripts propose (owned-domain candidates, fix-first items).
-- `[assumption]` — thresholds and unit costs (90 days · 30% · 10 pairs · 50% · top 20% · −10%p · 2 · 0.1 · cap 50).
+- `[assumption]` — thresholds and unit costs (90 days · 30% · 2 · 0.1 · cap 50). The minimum sample (10 pairs · 50%) and the alert values (top 20% · −10%p · 2 runs in a row) are confirmed (owner approval 2026-12-29).
 - `[data gap]` — no_snapshot · error · not_returned · no_references_field · unknown hosts.
 
 ## Limits

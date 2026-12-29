@@ -25,7 +25,7 @@ Rates are compared only on the same set (refreshed pairs, both aio_present) and 
 ≥ 50% of the registered keywords; otherwise `insufficient_sample` and only per-keyword changes. Change events and
 keywords with a change are counted apart.
 
-Alerts (draft values — the owner tunes them per client · `alert`):
+Alerts (values confirmed by the owner 2026-12-29 · `alert`):
     review            an owned URL cited on a core keyword (top 20% by registered volume) lost its citation once
     act               a lost owner mention / citation confirmed (absent on two refreshed observations in a row) ·
                       owner volume-weighted mention −10%p or more on the same set with the sample filled ·
@@ -43,10 +43,10 @@ import aio_check as AC  # noqa: E402
 import domain_alias as DA  # noqa: E402
 from aio_evidence import citation_evidence  # noqa: E402
 
-MIN_PAIRS = 10           # [assumption] plan v2 6 · owner approval pending
-MIN_SHARE = 0.50         # [assumption]
-CORE_SHARE = 0.20        # [assumption] top 20% of registered volume = core keywords
-VW_DROP = -0.10          # [assumption] −10%p
+MIN_PAIRS = 10           # confirmed 2026-12-29 (owner) · plan v2 6
+MIN_SHARE = 0.50         # confirmed 2026-12-29 (owner)
+CORE_SHARE = 0.20        # confirmed 2026-12-29 (owner) · top 20% of registered volume = core keywords
+VW_DROP = -0.10          # confirmed 2026-12-29 (owner) · −10%p
 CH_COLS = ["keyword", "change", "brand", "confidence", "prev_value", "cur_value", "prev_collected_at", "cur_collected_at",
            "prev_run", "freshness", "evidence_ids", "note"]
 
