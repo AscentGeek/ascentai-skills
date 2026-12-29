@@ -70,9 +70,9 @@
       "en": "Monthly volume"
      },
      "meaning": {
-      "ko": "ai_overview 응답의 월평균 검색량(감시는 등록 때 고정)",
-      "ja": "ai_overview の月平均検索数（監視は登録時に固定）",
-      "en": "Monthly average volume from ai_overview (fixed at registration)"
+      "ko": "ai_overview 응답의 월평균 검색량(감시는 등록 때 고정). 키워드 목록 모드는 빈칸 — 이 스킬은 검색량을 내지 않는다(lm-search-volume-tracker)",
+      "ja": "ai_overview の月平均検索数（監視は登録時に固定）。キーワードリストモードは空欄 — このスキルは検索数を出さない",
+      "en": "Monthly volume from ai_overview (fixed at registration). Blank in keyword list mode — this skill never gives volumes (lm-search-volume-tracker)"
      },
      "example": "33100",
      "how": {
@@ -1344,6 +1344,53 @@
       "en": "n / d (monthly only)"
      },
      "example": ""
+    },
+    {
+     "code": "aio_list_n",
+     "label": {
+      "ko": "목록 중 AI 개요 수",
+      "ja": "リスト中 AI 概要数",
+      "en": "AI Overviews in the list"
+     },
+     "meaning": {
+      "ko": "AI 개요가 있는 등록(목록) 키워드 수(분자)",
+      "ja": "AI 概要がある登録（リスト）キーワード数（分子）",
+      "en": "Registered (listed) keywords with an AI Overview (numerator)"
+     },
+     "example": "7"
+    },
+    {
+     "code": "aio_list_d",
+     "label": {
+      "ko": "목록 키워드 수",
+      "ja": "リストのキーワード数",
+      "en": "Listed keywords"
+     },
+     "meaning": {
+      "ko": "등록(목록) 키워드 전체 — 저장 화면 없음·오류도 포함(분모)",
+      "ja": "登録（リスト）キーワード全体 — 保存画面なし・エラーも含む（分母）",
+      "en": "All registered (listed) keywords, no stored screen and errors included (denominator)"
+     },
+     "example": "10"
+    },
+    {
+     "code": "aio_list_rate",
+     "label": {
+      "ko": "목록 중 AI 개요 비율",
+      "ja": "リスト中 AI 概要率",
+      "en": "AI Overview rate of the list"
+     },
+     "meaning": {
+      "ko": "분자 / 분모 — 목록 모드 첫 진단과 월간에서 냄(시드 첫 진단에는 없음: ai_overview 는 AI 개요 있는 키워드만 돌려줌)",
+      "ja": "分子 / 分母 — リストモード初回と月次で出す",
+      "en": "n / d — keyword list mode and monthly (not on a seed first diagnosis: ai_overview returns only keywords with an AI Overview)"
+     },
+     "example": "0.7",
+     "how": {
+      "ko": "aio_shown_rate(유효 화면 중)와 달리 저장 화면 없음·오류도 분모에 넣는다",
+      "ja": "aio_shown_rate（有効画面中）と違い、保存画面なし・エラーも分母に入れる",
+      "en": "Unlike aio_shown_rate (of valid screens), no stored screen and errors stay in the denominator"
+     }
     },
     {
      "code": "mention_share",

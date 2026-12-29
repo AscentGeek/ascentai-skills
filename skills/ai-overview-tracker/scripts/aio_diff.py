@@ -251,7 +251,10 @@ def compare(store, run_id, cur_obs, d, watch_rows, completed_runs, run_month=Non
 
 
 def core_keywords(watch_rows):
+    """Top 20% by registered volume. A keyword list has no volume: then the first 20% in the user's own list order."""
     vs = sorted([w for w in watch_rows if w.get("volume")], key=lambda w: -w["volume"])
+    if not vs:
+        vs = list(watch_rows)
     n = max(1, round(len(vs) * CORE_SHARE)) if vs else 0
     return {w["keyword"] for w in vs[:n]}
 

@@ -4,7 +4,8 @@ description: >-
   Checks whether your brand is mentioned and your site cited in Google AI Overviews for chosen keywords, against
   competitors, with the sentence and source behind each call (ListeningMind ai_overview · serp), then re-checks the
   registered keywords monthly against each one's last stored screen. Use for "is our brand in Google AI Overviews",
-  "AIO cited domains", "AI 개요 매달 점검", "우리 브랜드 AI 개요에 나와?", 「AI Overviewで引用されているか」.
+  "AIO cited domains", "AI 개요 매달 점검", "우리 브랜드 AI 개요에 나와?", "이 키워드 목록 AI 개요에 나와?", 「AI Overviewで引用されているか」.
+  A keyword list (in the message, pasted, CSV or Excel) is checked keyword by keyword as given.
   Not for volume tables (lm-search-volume-tracker), one keyword's search paths (lm-search-context), recent issues
   (lm-trend-issue-report), CEP AI strategy (AI Optimizer) or site agent tasks (AOO).
 allowed-tools: Bash, Read, Write, ai_overview, serp
@@ -26,6 +27,7 @@ are re-checked each month against each keyword's previous valid stored screen.
 | First diagnosis | "is our brand in AI Overviews for {seed}?", "which domains does AIO cite for {seed}?" | Mention / citation / domain tables with numerator/denominator over the AIOs returned (diagnostic values), evidence table, 3–5 line summary, and **one confirmation screen** (owned-domain candidates, held aliases, 30 watch candidates, competitor domains) |
 | Monthly registration | the user accepts monitoring, or "check these every month" | Watch list fixed, a **serp baseline** of every registered keyword, a self-contained scheduled prompt and how to register it per platform |
 | Monthly check | "this month's AI Overview check for {name}", or the schedule | Each keyword's new stored screen vs its previous valid one: changes (observed · confirmed), refreshed / not refreshed counts, alerts, trend. A month with no new screen still gets a 3-line result |
+| Keyword list | the user gives a list of keywords (in the message, pasted, CSV, Excel): "are these keywords in AI Overviews?" | No `ai_overview` call: each listed keyword through `serp`, as given. That run is the first diagnosis **and** the baseline. Keywords without an AI Overview are results too: "AI Overview on n of the N listed". Same tables, evidence, full text and confirmation screen (its watch section is the list itself) |
 | One keyword | "show me the AIO for {keyword}" after a diagnosis | That keyword's row of the evidence table opened up (body units, cited list). Deeper context of one keyword → lm-search-context |
 
 **Not done here**: search volume numbers (lm-search-volume-tracker), one keyword's search paths and intent (lm-search-context),
@@ -71,7 +73,8 @@ Rules that hold everywhere in this skill:
 
 | Input | Required | Note |
 |---|---|---|
-| Seed | yes | A keyword or category ("장기렌트", "korean bakery"). One to three seeds. A watch list may be given instead (monthly) |
+| Seed | yes, or a list | A keyword or category ("장기렌트", "korean bakery"). One to three seeds |
+| Keyword list | or a seed | Keywords written in the message, pasted, or a CSV / TSV / Excel file (a `keyword` / `키워드` / `キーワード` column, else the first column). Up to 50 in the given order — more: the first 50 now, the rest named in the reply as a second list. No volume is shown for listed keywords (lm-search-volume-tracker gives volumes) |
 | Market | default kr | kr · jp · us — from the language if not said |
 | Owner brand | no | Name + up to 10 aliases (`--owner-alias`). Without it → category mode (domain ranking and brand candidates only; no mention share until a list is confirmed) |
 | Owner domain | no | Without it the citation columns say "domain not given" — never 0 |
@@ -109,8 +112,10 @@ Rules that hold everywhere in this skill:
 | `ai_overview` | First diagnosis: the seed's related keywords that show an AIO, with the AIO body, references and volume | 2 per call, any `limit` (30–100) |
 | `serp` (`features: ["ai_overview"]`) | Baseline and each monthly check, one keyword per call | 0.1 per keyword (also for "no stored screen") |
 
-Estimate shown before the calls: **first diagnosis 2 · baseline 0.1 × N · each month 0.1 × N** (30 keywords → 2 + 3 = 5, then 3 a
-month; 50 → 2 + 5, then 5). `keyword_info` is not called — the volume comes in the `ai_overview` response. Read each
+Estimate shown before the calls, by mode:
+- **Seed**: first diagnosis 2 · baseline 0.1 × N · each month 0.1 × N (30 keywords → 2 + 3 = 5, then 3 a month; 50 → 2 + 5, then 5).
+- **Keyword list**: 0.1 × N once — the first diagnosis is the baseline (30 → 3, 50 → 5) · then 0.1 × N a month. No `ai_overview`.
+- **List + seed**: the list as above + 2 for the seed's `ai_overview`, used only to propose new keywords not in the list. `keyword_info` is not called — the volume comes in the `ai_overview` response. Read each
 response's `cost_detail.total_cost`; the reply's actual cost is their sum (0 for cache hits).
 
 ## Bundled files
@@ -154,7 +159,10 @@ WORK="$(python3 {SKILL_DIR}/scripts/run_state.py workdir)" && cd "$WORK" && pwd
 1. Personal data → stop. A request to invent numbers or to use an API key → refuse that part, offer the real lookup, no call.
 2. Seed missing entirely (no keyword, no category, no list) → ask once: "Which keyword or category should I check?" and stop.
    Nothing else stops you — no owner brand means category mode.
-3. Mode: a registered name ("this month's check for X", the schedule) → «Monthly check». Otherwise first diagnosis.
+3. Mode: a registered name ("this month's check for X", the schedule) → «Monthly check». A list of keywords (two or more given as
+   the keywords to check, or a CSV / Excel file of keywords) → «Keyword list mode» below. A list **and** a seed ("these 20, and
+   find others around 로봇청소기") → keyword list mode for the list, then the seed's `ai_overview` (+2, said in the estimate) only to
+   propose keywords that are not in the list. Otherwise (a seed alone) the first diagnosis below — unchanged.
 
 ### STEP 1 · Parameters and estimate
 
@@ -244,6 +252,34 @@ When the user answers, apply it with `domain_alias.py apply …` (a new dictiona
 Follow-up questions in the same conversation (another owner alias, a domain, "only these 10 keywords") **do not fetch again** — rerun
 STEP 3 on the same `obs.json` (with `--watch watch.csv` on `aio_parse.py ai-overview` for a subset: keywords not returned are
 `not_returned`). Fetch again only for another seed or market.
+
+## Execution — keyword list mode
+
+The user already manages a keyword list and wants it checked as is, every month. There is no `ai_overview` call (it would
+re-pick keywords by volume and drop the ones without an AI Overview): every listed keyword goes through `serp`, and that run is
+the first diagnosis and the baseline at once.
+
+```bash
+python3 {SKILL_DIR}/scripts/aio_parse.py list-input --text "<the keywords as the user wrote them>" [--file <list.csv|.xlsx>] -o list.csv
+#   prints the estimate (serp N × 0.1) · over_cap: when more than 50 (first 50 kept, the rest in list_over_cap.csv) · exit 1 = no keyword → ask once
+python3 {SKILL_DIR}/scripts/domain_alias.py init …                       # the dictionary, as in STEP 3
+python3 {SKILL_DIR}/scripts/run_state.py register --store "$WORK/store" --name "<name>" --gl <gl> --dict aio_dict.json --list list.csv --storage C
+```
+
+Then the serp loop of «Monthly check» with run ID `baseline` (one keyword at a time, `next` → call → `save`), and
+`run_state.py finish --store "$WORK/store" --run baseline --lang <ko|en|ja> --xlsx`. Its lines are the diagnosis:
+"AI Overview on n of the N listed (n/N) · n of v with a stored screen (n/valid) · no stored screen · error", the owner's mention
+over the AI Overviews and over the list, citation, mention share, fix-first lines. The confirmation screen:
+`domain_alias.py screen --dict "$WORK/store/aio_dict.json" --obs "$WORK/store/aio_snapshot_baseline.json" --keywords "$WORK/store/aio_keywords_baseline.csv" --list-mode -o out/confirm_screen.json`
+(its watch section is the list itself). Reply as in STEP 5, files from `upload:`. Say in one line that this skill gives no search
+volume (the `volume` column stays empty) and that lm-search-volume-tracker gives it.
+
+- **List + seed**: after the list, run STEP 1–3 for the seed, then `domain_alias.py screen … --exclude list.csv` — its watch section
+  holds only keywords the list does not have ("add these?"). The list stays the watch list; nothing is added unless the user says so.
+- **Registration** from list mode does **not** run a baseline again — the diagnosis run is the baseline. Only the storage step and
+  the scheduled prompt remain (copy or upload the `$WORK/store` files). In list mode, the month of the diagnosis counts as checked:
+  a monthly check in that same month makes no call (`start` exit 12) unless the user asks (`--rerun`).
+- Core keywords for the `review` alert are the first 20% of the list (no volume to rank by).
 
 ## Monthly registration
 

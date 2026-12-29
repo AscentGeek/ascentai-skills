@@ -218,6 +218,73 @@ def cmd_params_aio(a):
     print(f"params → {a.out}")
 
 
+LIST_CAP = 50   # same cap as the watch list (run_state.MAX_KEYWORDS)
+
+
+def split_list_text(text):
+    """A keyword list written in a sentence or pasted: one per line, or separated by , ; · 、 | tab."""
+    parts = re.split(r"[\n\r\t,;·、|，]+", text or "")
+    return [p.strip().strip("\"'“”‘’").strip() for p in parts if p.strip().strip("\"'“”‘’").strip()]
+
+
+def read_list_file(path):
+    """CSV/TSV/TXT/XLSX → keywords. A column named keyword / 키워드 / キーワード is used when present, else the first column."""
+    p = pathlib.Path(path)
+    if p.suffix.lower() in (".xlsx", ".xlsm"):
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        from xlsx_lite import read_xlsx
+        rows = [[str(c or "").strip() for c in r] for r in read_xlsx(str(p))]
+    elif p.suffix.lower() in (".csv", ".tsv"):
+        with open(p, encoding="utf-8-sig") as f:
+            rows = [[c.strip() for c in r] for r in csv.reader(f, delimiter="\t" if p.suffix.lower() == ".tsv" else ",")]
+    else:
+        return split_list_text(p.read_text(encoding="utf-8-sig"))
+    rows = [r for r in rows if any(r)]
+    if not rows:
+        return []
+    head = [h.lower() for h in rows[0]]
+    col = next((i for i, h in enumerate(head) if h in ("keyword", "keywords", "키워드", "검색어", "キーワード", "query")), None)
+    body = rows[1:] if col is not None else rows
+    col = col or 0
+    return [r[col] for r in body if len(r) > col and r[col]]
+
+
+def cmd_list_input(a):
+    """Keyword list mode, step 1: the user's list → list.csv (spaces-only duplicates dropped, order kept, cap 50)."""
+    raw = []
+    for t in a.text:
+        raw += split_list_text(t)
+    for f in a.file:
+        raw += read_list_file(f)
+    out, seen, dup = [], set(), 0
+    for k in raw:
+        k = k.lower() if re.fullmatch(r"[\x00-\x7f]+", k) else k
+        if norm(k) in seen:
+            dup += 1
+            continue
+        seen.add(norm(k))
+        out.append(k)
+    if not out:
+        sys.exit("empty_list: no keyword found in the list — ask once for the keywords and stop")
+    kept, over = out[:LIST_CAP], out[LIST_CAP:]
+    with open(a.out, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["keyword"])
+        w.writerows([[k] for k in kept])
+    print(f"list: {len(kept)} keywords (duplicates dropped {dup}) → {a.out}")
+    if over:
+        ov = pathlib.Path(a.out).with_name("list_over_cap.csv")
+        with open(ov, "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["keyword"])
+            w.writerows([[k] for k in over])
+        print(f"over_cap: {len(over)} keywords after the first {LIST_CAP} are not checked now → {ov} "
+              f"(say so in the reply; they can be a second list)")
+    print(f"estimate: serp {len(kept)} × {SERP_UNIT_COST} = {len(kept) * SERP_UNIT_COST:.1f} credits · no ai_overview call · "
+          f"this run is the first diagnosis and the baseline · then each month {len(kept) * SERP_UNIT_COST:.1f}")
+    return 0
+
+
 def cmd_ai_overview(a):
     items, env = load_items(a.file)
     meta = json.loads(pathlib.Path(a.meta).read_text(encoding="utf-8")) if a.meta else {}
@@ -260,6 +327,10 @@ def main():
     s.add_argument("--gl", default="kr", choices=["kr", "jp", "us"])
     s.add_argument("--limit", type=int, default=30)
     s.add_argument("-o", "--out", required=True)
+    s = sub.add_parser("list-input")
+    s.add_argument("--text", action="append", default=[], help="keywords written in the message or pasted")
+    s.add_argument("--file", action="append", default=[], help="CSV · TSV · TXT · XLSX")
+    s.add_argument("-o", "--out", default="list.csv")
     s = sub.add_parser("ai-overview")
     s.add_argument("file")
     s.add_argument("--meta")
@@ -274,7 +345,8 @@ def main():
     s.add_argument("--file")
     s.add_argument("-o", "--out", required=True)
     a = ap.parse_args()
-    return {"params-aio": cmd_params_aio, "ai-overview": cmd_ai_overview, "serp-record": cmd_serp_record}[a.cmd](a) or 0
+    return {"params-aio": cmd_params_aio, "list-input": cmd_list_input, "ai-overview": cmd_ai_overview,
+            "serp-record": cmd_serp_record}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":

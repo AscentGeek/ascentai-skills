@@ -18,7 +18,7 @@ from xlsx_lite import write_xlsx  # noqa: E402
 
 TREND_COLS = ["run_id", "run_at", "status", "refreshed", "registered", "comparable", "collected_min", "collected_max",
               "owner_mention_n", "owner_mention_d", "owner_mention_rate", "owner_mention_valid_rate", "owner_cite_n", "owner_cite_d",
-              "owner_cite_rate", "owner_mention_vw", "aio_shown_n", "aio_shown_d", "aio_shown_rate", "mention_share", "sample",
+              "owner_cite_rate", "owner_mention_vw", "aio_shown_n", "aio_shown_d", "aio_shown_rate", "aio_list_n", "aio_list_d", "aio_list_rate", "mention_share", "sample",
               "dict_version"]
 
 
@@ -53,7 +53,8 @@ def trend_row(s, status, run_at):
             "owner_mention_valid_rate": (b.get("mention_valid") or {}).get("rate", ""),
             "owner_cite_n": c.get("n", ""), "owner_cite_d": c.get("d", ""), "owner_cite_rate": c.get("rate", ""),
             "owner_mention_vw": (b.get("mention_vw") or {}).get("rate", ""), "aio_shown_n": ar.get("n", ""), "aio_shown_d": ar.get("d", ""),
-            "aio_shown_rate": ar.get("rate", ""), "mention_share": " | ".join(f"{k}:{v}" for k, v in share.items() if v is not None),
+            "aio_shown_rate": ar.get("rate", ""), "aio_list_n": (s.get("aio_rate_list") or {}).get("n", ""),
+            "aio_list_d": (s.get("aio_rate_list") or {}).get("d", ""), "aio_list_rate": (s.get("aio_rate_list") or {}).get("rate", ""), "mention_share": " | ".join(f"{k}:{v}" for k, v in share.items() if v is not None),
             "sample": (r.get("same_set") or {}).get("sample", ""), "dict_version": s.get("dict_version", "")}
 
 

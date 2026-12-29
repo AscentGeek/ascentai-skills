@@ -1,0 +1,224 @@
+{
+ "장기렌트 비교": {
+  "result": "OK",
+  "reason": "SUCCESS",
+  "version": "1.0.41",
+  "request_at": "2027-01-05T00:00:00.000Z",
+  "request_detail": {
+   "keyword": "장기렌트 비교",
+   "gl": "kr",
+   "num": 20,
+   "device": "mobile",
+   "features": [
+    "ai_overview"
+   ]
+  },
+  "cost_detail": {
+   "total_cost": 0.1
+  },
+  "collected_at": "2026-12-20T01:00:00.000Z",
+  "data": [
+   {
+    "sequence": 1,
+    "type": "ai_overview",
+    "ved": {
+     "type": 171865
+    },
+    "text_blocks": [
+     {
+      "type": "paragraph",
+      "snippet": "장기렌트를 비교할 때는 별빛렌터카와 달빛렌터카의 월 납입금과 보증금을 함께 보세요.",
+      "reference_indexes": [
+       0,
+       1
+      ]
+     },
+     {
+      "type": "list",
+      "list": [
+       {
+        "snippet": "계약 기간: 보통 36~60개월입니다.",
+        "reference_indexes": [
+         2
+        ]
+       }
+      ]
+     }
+    ],
+    "references": [
+     {
+      "index": 0,
+      "title": "Starlight Rent long-term",
+      "snippet": "…",
+      "source": "Starlight",
+      "url": "https://www.example-starlight.com/longterm"
+     },
+     {
+      "index": 1,
+      "title": "Moon long-term",
+      "snippet": "…",
+      "source": "Moon",
+      "url": "https://example-moon.com/lt"
+     },
+     {
+      "index": 2,
+      "title": "장기렌트 고르는 법",
+      "snippet": "…",
+      "source": "blog",
+      "url": "https://blog.example.net/a1"
+     }
+    ]
+   }
+  ]
+ },
+ "전기차 렌트": {
+  "result": "OK",
+  "reason": "SUCCESS",
+  "version": "1.0.41",
+  "request_at": "2027-01-05T00:00:00.000Z",
+  "request_detail": {
+   "keyword": "전기차 렌트",
+   "gl": "kr",
+   "num": 20,
+   "device": "mobile",
+   "features": [
+    "ai_overview"
+   ]
+  },
+  "cost_detail": {
+   "total_cost": 0.1
+  },
+  "collected_at": "2026-12-18T01:00:00.000Z",
+  "data": [
+   {
+    "sequence": 1,
+    "type": "ai_overview",
+    "ved": {
+     "type": 171865
+    },
+    "text_blocks": [
+     {
+      "type": "paragraph",
+      "snippet": "전기차 렌트는 달빛렌터카의 충전 혜택이 자주 언급됩니다.",
+      "reference_indexes": [
+       0
+      ]
+     }
+    ],
+    "references": [
+     {
+      "index": 0,
+      "title": "전기차 렌트 후기",
+      "snippet": "…",
+      "source": "blog",
+      "url": "https://m.blog.example.net/ev"
+     },
+     {
+      "index": 1,
+      "title": "EV 렌트 리뷰",
+      "snippet": "…",
+      "source": "review",
+      "url": "https://review.example.org/ev"
+     }
+    ]
+   }
+  ]
+ },
+ "렌트 보험": {
+  "result": "OK",
+  "reason": "SUCCESS",
+  "version": "1.0.41",
+  "request_at": "2027-01-05T00:00:00.000Z",
+  "request_detail": {
+   "keyword": "렌트 보험",
+   "gl": "kr",
+   "num": 20,
+   "device": "mobile",
+   "features": [
+    "ai_overview"
+   ]
+  },
+  "cost_detail": {
+   "total_cost": 0.1
+  },
+  "collected_at": "2026-12-04T01:00:00.000Z",
+  "data": []
+ },
+ "신차 렌트": {
+  "result": "OK",
+  "reason": "SUCCESS",
+  "version": "1.0.41",
+  "request_at": "2027-01-05T00:00:00.000Z",
+  "request_detail": {
+   "keyword": "신차 렌트",
+   "gl": "kr",
+   "num": 20,
+   "device": "mobile",
+   "features": [
+    "ai_overview"
+   ]
+  },
+  "cost_detail": {
+   "total_cost": 0.1
+  },
+  "data": []
+ },
+ "렌트 후기": {
+  "result": "FAILED",
+  "reason": "Internal Server Error"
+ },
+ "렌트 가격": {
+  "result": "OK",
+  "reason": "SUCCESS",
+  "version": "1.0.41",
+  "request_at": "2027-01-05T00:00:00.000Z",
+  "request_detail": {
+   "keyword": "렌트 가격",
+   "gl": "kr",
+   "num": 20,
+   "device": "mobile",
+   "features": [
+    "ai_overview"
+   ]
+  },
+  "cost_detail": {
+   "total_cost": 0.1
+  },
+  "collected_at": "2026-12-02T01:00:00.000Z",
+  "data": [
+   {
+    "sequence": 1,
+    "type": "ai_overview",
+    "ved": {
+     "type": 171865
+    },
+    "text_blocks": [
+     {
+      "type": "paragraph",
+      "snippet": "렌트 가격은 별빛렌터카와 달빛렌터카의 공식 가격표를 보세요.",
+      "reference_indexes": [
+       0,
+       1
+      ]
+     }
+    ],
+    "references": [
+     {
+      "index": 0,
+      "title": "Moon price",
+      "snippet": "…",
+      "source": "Moon",
+      "url": "https://example-moon.com/price"
+     },
+     {
+      "index": 1,
+      "title": "Starlight price",
+      "snippet": "…",
+      "source": "Starlight",
+      "url": "https://example-starlight.com/price"
+     }
+    ]
+   }
+  ]
+ }
+}

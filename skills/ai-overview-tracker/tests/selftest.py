@@ -347,6 +347,65 @@ def main():
     eq("V08 vw", ze["vw_status"], sz["by_brand"][O]["mention_vw"]["status"])
     eq("V08 share", ze["share_status"], sz["mention_share_status"])
 
+    # ── V10 keyword list mode (no ai_overview · the serp baseline is the first diagnosis)
+    lt = tmp / "list"
+    lt.mkdir()
+    out, _ = run(SK / "aio_parse.py", "list-input", "--text", "장기렌트 비교, 전기차 렌트\n렌트 보험 · 신차 렌트", "--text", "장기 렌트 비교 | 렌트 후기",
+                 "-o", lt / "list_a.csv")
+    eq("V10 list from text: separators split, space-variant duplicate dropped", ["장기렌트 비교", "전기차 렌트", "렌트 보험", "신차 렌트", "렌트 후기"],
+       [r["keyword"] for r in read_csv(lt / "list_a.csv")])
+    eq("V10 list estimate is serp only", True, "no ai_overview call" in out and "0.5 credits" in out)
+    (lt / "in.csv").write_text("번호,키워드\n1,렌트 가격\n2,Running Shoes\n", encoding="utf-8")
+    sys.path.insert(0, str(SK))
+    from xlsx_lite import write_xlsx
+    write_xlsx(str(lt / "in.xlsx"), [("s", [["keyword"], ["단기 렌트"], ["렌트 가격"]])])
+    run(SK / "aio_parse.py", "list-input", "--file", lt / "in.csv", "--file", lt / "in.xlsx", "-o", lt / "list_b.csv")
+    eq("V10 list from CSV (키워드 column) and xlsx, English lower-cased, duplicate dropped", ["렌트 가격", "running shoes", "단기 렌트"],
+       [r["keyword"] for r in read_csv(lt / "list_b.csv")])
+    out, _ = run(SK / "aio_parse.py", "list-input", "--text", ", ".join(f"키워드{i}" for i in range(55)), "-o", lt / "list_c.csv")
+    eq("V10 cap 50: first 50 kept, the rest listed apart", (50, 5), (len(read_csv(lt / "list_c.csv")), len(read_csv(lt / "list_over_cap.csv"))))
+    eq("V10 cap 50 said", True, "over_cap: 5" in out)
+    _, rc = run(SK / "aio_parse.py", "list-input", "--text", " , ", "-o", lt / "list_d.csv", ok=(1,))
+    eq("V10 empty list stops", 1, rc)
+    lst = json.loads((FX / "list" / "baseline.json").read_text(encoding="utf-8"))
+    (lt / "list.csv").write_text("keyword\n" + "".join(k + "\n" for k in lst), encoding="utf-8")
+    ls = lt / "store"
+    out, _ = run(SK / "run_state.py", "register", "--store", ls, "--name", "렌트 목록", "--gl", "kr", "--dict", tmp / "aio_dict.json",
+                 "--list", lt / "list.csv", "--storage", "C", "--today", "2026-12-29")
+    eq("V10 register: list order kept, no volume", ([*lst], [""] * 6), ([r["keyword"] for r in read_csv(ls / "watchlist.csv")],
+                                                                     [r["volume"] for r in read_csv(ls / "watchlist.csv")]))
+    eq("V10 register estimate: first diagnosis = baseline, 0.6", True, "keyword list mode" in out and "0.6 credits" in out and "no ai_overview" in out)
+    eq("V10 watch mode", "list", json.loads((ls / "aio_watch.json").read_text(encoding="utf-8"))["mode"])
+    feed(ls, "baseline", "2026-12-29 12:00", src="list")
+    out, _ = finish(ls, "baseline", "2026-12-29 12:30")
+    sl = summary_of(ls, "baseline")
+    eq("V10 list rate n/N (all listed, no_snapshot and error included)", [3, 6], nd(sl["aio_rate_list"]))
+    eq("V10 valid-screen rate n/valid", [3, 4], nd(sl["aio_rate_valid"]))
+    eq("V10 owner mention over AIOs", [2, 3], nd(sl["by_brand"][O]["mention"]))
+    eq("V10 list diagnosis line", True, "목록 6개 중 AI 개요 있음 3개" in out and "저장 화면 있는 4개 중 3개" in out and "목록 6개 중 2" in out)
+    eq("V10 no 'baseline saved' line", False, "기준선 저장 완료" in out)
+    eq("V10 volume blank in the keyword table", True, all(x["volume"] == "" for x in read_csv(ls / "aio_keywords_baseline.csv")))
+    tr = read_csv(ls / "aio_trend_baseline.csv")[-1]
+    eq("V10 trend list columns", ("3", "6"), (tr["aio_list_n"], tr["aio_list_d"]))
+    eq("V10 full text for every listed keyword", 6, len(read_csv(ls / "aio_fulltext_baseline.csv")))
+    out, rc = run(SK / "run_state.py", "start", "--store", ls, "--today", "2026-12-30", ok=(12,))
+    eq("V10 same month after the list diagnosis: no second call", 12, rc)
+    out, _ = run(SK / "run_state.py", "start", "--store", ls, "--today", "2027-01-05")
+    eq("V10 next month runs", True, "run_id: 2027-01" in out)
+    run(SK / "domain_alias.py", "screen", "--dict", ls / "aio_dict.json", "--obs", ls / "aio_snapshot_baseline.json", "--keywords",
+        ls / "aio_keywords_baseline.csv", "--list-mode", "-o", lt / "screen.json")
+    sc = json.loads((lt / "screen.json").read_text(encoding="utf-8"))
+    eq("V10 screen: the watch section is the user's list, in order", ([*lst], "user_list"),
+       ([c["keyword"] for c in sc["watch_candidates"]], sc["watch_source"]))
+    run(SK / "domain_alias.py", "screen", "--dict", tmp / "aio_dict.json", "--obs", tmp / "obs.json", "--keywords", tmp / "out" / "aio_keywords.csv",
+        "--exclude", lt / "list.csv", "-o", lt / "screen_seed.json")
+    ss_ = json.loads((lt / "screen_seed.json").read_text(encoding="utf-8"))
+    eq("V10 seed + list: seed proposes only keywords not in the list", (False, "seed_new_keywords"),
+       (any(c["keyword"] in lst for c in ss_["watch_candidates"]), ss_["watch_source"]))
+    import aio_diff as ADF
+    eq("V10 core keywords without volume = first 20% of the list", {"a", "b"},
+       ADF.core_keywords([{"keyword": k, "volume": None} for k in "abcdefghij"]))
+
     # ── V09 serp states
     sys.path.insert(0, str(SK))
     import aio_parse as AP

@@ -163,6 +163,7 @@ def summarize(records, d, mode, run_date):
     s["collected_this_month"] = sum(1 for r in aio if (r["collected_at"] or "")[:7] == run_date[:7])
     if mode == "monitor":
         s["aio_rate_valid"] = ratio(len(aio), len(valid))
+        s["aio_rate_list"] = ratio(len(aio), len(records))   # of every registered / listed keyword (no_snapshot · error count as not shown)
     per = {}
     for n in names:
         b = {"mention": ratio(sum(r["flags"][f"mention:{n}"] for r in aio), len(aio)),
