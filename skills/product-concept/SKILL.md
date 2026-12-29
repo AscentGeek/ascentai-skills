@@ -190,7 +190,7 @@ The MCP tools accept `skill_desc` — it tells the platform **which skill and ve
 Send this object **as is** (a JSON object, not a string), next to `"is_skills": true`, on every call:
 
 ```json
-"skill_desc": {"name": "lm-product-concept", "version": "__SKILL_VERSION__"}
+"skill_desc": {"name": "__SKILL_NAME__", "version": "__SKILL_VERSION__"}
 ```
 
 > It is not attached automatically and is not part of the cache key — do not put it in

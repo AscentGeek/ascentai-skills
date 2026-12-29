@@ -5,6 +5,25 @@
 
 ---
 
+## 통합 스킬 4종 · `lm-global-market-report` 추가 · 2026-12-29
+
+**신규 스킬 추가**다. 기존 스킬의 버전은 건드리지 않았다. `dist/PUBLISHED.json` 에 1.0.0 으로 등록했다. **배포 승인이 난 뒤에 merge 한다.**
+
+| 스킬 | 산출물 | 버전 | 쓰는 MCP 도구 |
+|---|---|---|---|
+| `lm-search-flow` | 검색 흐름 확인 | 1.0.0 | `path_finder` + `keyword_info` + `serp` |
+| `lm-cep-analysis` | CEP 분석 | 1.0.0 | `cluster_finder` + `intent_finder` + `keyword_info` + `serp` |
+| `lm-brand-growth` | 브랜드 성장 전략 | 1.0.0 | `intent_finder` + `cluster_finder` + `path_finder` + `keyword_info` + `ai_overview` |
+| `lm-product-opportunity` | 제품 기회 발굴 | 1.0.0 | `cluster_finder` + `intent_finder` + `keyword_info` + `path_finder` + `ai_overview` |
+| `lm-global-market-report` | 국가별 검색 비교 | 1.0.0 | `intent_finder` + `keyword_info` |
+
+- **빌드** · `skill.yaml` 의 `bundles` 에 적은 기존 스킬을 `borrowed/<스킬>/` 에 통째로 싣는다. 함께 쓰는 도구는 `_core/bundle/pagekit.py` 다.
+- **`product-concept`** · 문서에 직접 적혀 있던 `skill_desc` 이름을 `__SKILL_NAME__` 으로 바꿨다. 단독 zip 에는 전과 같은 이름이 들어간다.
+- **`search-demand-report`** · 렌더러를 함수로 나눴다. `lm-brand-growth` 가 시장 흐름 화면을 가져다 쓴다.
+- 예시는 `examples/` 에 스킬마다 3개(kr · jp · us)다.
+
+---
+
 ## `lm-ai-overview-tracker` 추가 · 2026-12-29
 
 **신규 스킬 추가**다. 기존 스킬의 버전은 건드리지 않았다.

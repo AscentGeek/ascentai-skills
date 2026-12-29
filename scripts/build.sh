@@ -48,6 +48,75 @@ build_one() {
   local stage; stage="$(mktemp -d)"
   local d="$stage/$skill_name"
 
+  # ── 형제 스킬을 통째로 품는 스킬 (bundles) ───────────────────────
+  #
+  #   기존 스킬 여럿을 묶어 한 페이지로 답하는 통합 스킬이 쓴다 (search-flow ·
+  #   cep-analysis). 그런 스킬은 형제 스킬을 **그 스킬의 zip
+  #   과 같은 배치 그대로** borrowed/<스킬>/ 아래에 싣는다 — 절차 문서가 부르는 경로
+  #   ({SKILL_DIR}/_shared/render/… · $SKILL_DIR/scripts/…)가 SKILL_DIR 만 바꾸면
+  #   그대로 맞는다. borrows 와 다른 점 · borrows 는 코드만 한 폴더에 섞어 넣어
+  #   render_report.py 처럼 이름이 같은 파일을 둘 이상 못 싣는다.
+  #
+  #   형제의 SKILL.md 는 GUIDE.md 로 이름을 바꾸고 frontmatter 를 뗀다 — zip 안에
+  #   SKILL.md 가 둘이면 호스트가 스킬을 둘로 읽는다. 플레이스홀더에는 **품는 스킬**의
+  #   이름·버전이 박힌다 (사용량이 들어온 스킬 이름으로 잡히게).
+  #   형제 스킬은 고치지 않는다 · 그 스킬의 zip 도 달라지지 않는다.
+  local bundles; bundles="$(sed -n 's/^bundles: *\[\(.*\)\]/\1/p' "$sdir/skill.yaml" | tr -d ' ' | tr ',' ' ')"
+  if [[ -n "$bundles" ]]; then
+    mkdir -p "$d/borrowed"
+    cp "$CORE/LICENSE.txt"             "$d/LICENSE.txt"
+    cp "$sdir/SKILL.md"                "$d/SKILL.md"
+    if compgen -G "$sdir/references/*.md" >/dev/null; then
+      mkdir -p "$d/references"; cp "$sdir"/references/*.md "$d/references/"
+    fi
+    # 품는 스킬의 고유 코드 · 기존 페이지에 얹을 것만 만든다 (있을 때만)
+    if compgen -G "$sdir/scripts/*.py" >/dev/null; then
+      mkdir -p "$d/scripts"; cp "$sdir"/scripts/*.py "$d/scripts/"
+    fi
+    # 품는 스킬들이 함께 쓰는 도구 (요약 상자 · 답의 숫자 채우기 · 비용 합계) · 복제하지 않고 _core 에서 싣는다
+    mkdir -p "$d/scripts"; cp "$CORE/bundle/pagekit.py" "$d/scripts/pagekit.py"
+    if compgen -G "$sdir/labels/*.json" >/dev/null; then
+      mkdir -p "$d/labels"; cp "$sdir"/labels/*.json "$d/labels/"
+      local brl
+      for brl in $REPORT_LANGS; do
+        ls "$d/labels/"*."$brl".json >/dev/null 2>&1 \
+          || { echo "  ✗ $name · $brl 라벨 없음" >&2; rm -rf "$stage"; return 1; }
+      done
+    fi
+    local bn bd f
+    for bn in $bundles; do
+      [[ -f "$SRC/$bn/skill.yaml" ]] || { echo "  ✗ $name · bundles 대상 없음: $bn" >&2; rm -rf "$stage"; return 1; }
+      bd="$d/borrowed/$bn"
+      STAGE_ONLY_TO="$bd" build_one "$bn" || { rm -rf "$stage"; return 1; }
+      # 첫 줄에 버전을 남긴다 · 형제 스크립트 중에 제 SKILL.md 에서 버전을 읽는 것이 있다
+      # (context-comparison 의 call_log.py). 실린 사본에서만 읽는 파일 이름을 GUIDE.md 로 바꾼다.
+      { echo "version: \"$version\""; echo
+        echo "> **Bundled copy inside $skill_name.** This guide is followed only for the steps $skill_name's own"
+        echo "> SKILL.md and references/workflow.md point to. **Where this guide differs from them, they win** —"
+        echo "> what to ask the user, when to state cost and wait, how a response is saved, what to do when a call fails."
+        echo "> \`SKILL_DIR\` in this guide means this folder (\`borrowed/$bn\`); do not run the \"Discover SKILL_DIR\""
+        echo "> snippet below — it looks for a separately installed skill."
+        echo
+        awk 'NR==1 && /^---$/ {fm=1; next} fm && /^---$/ {fm=0; next} !fm {print}' "$bd/SKILL.md"; } > "$bd/GUIDE.md"
+      rm -f "$bd/SKILL.md" "$bd/LICENSE.txt"
+      # 무엇을 어느 버전에서 실었고 빌드가 어디를 바꿨는지 남긴다 (원본과 대조할 수 있게)
+      { echo "lm-$bn  원본 버전 $(sed -n 's/^version: *//p' "$SRC/$bn/skill.yaml" | tr -d '"'"'"'"')"
+        echo "  · SKILL.md → GUIDE.md (frontmatter 를 떼고 첫 줄에 이 스킬의 버전을 적음 · 그 아래 \"묶인 사본 · 다르면 묶은 스킬의 문서가 우선\" 안내 6줄을 넣음)"
+        echo "  · LICENSE.txt 는 뺌 (이 스킬의 것 하나만 싣는다)"
+        echo "  · skill_desc 의 이름 · 버전은 $skill_name $version 으로 적음 (호출을 부른 스킬 기준)"
+        echo "  · 스크립트가 읽는 \"SKILL.md\" 를 \"GUIDE.md\" 로 바꿈"
+        echo "  · 그 밖의 파일은 원본 빌드와 같다"; echo; } >> "$d/borrowed/BUNDLED.txt"
+      while IFS= read -r f; do
+        sed -e 's/"SKILL\.md"/"GUIDE.md"/g' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+      done < <(grep -l '"SKILL\.md"' "$bd"/scripts/*.py 2>/dev/null)
+      while IFS= read -r f; do
+        sed -e "s/__SKILL_NAME__/$skill_name/g" -e "s/__SKILL_VERSION__/$version/g" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+      done < <(grep -rl "__SKILL_NAME__\|__SKILL_VERSION__" "$bd" 2>/dev/null)
+    done
+    build_finish "$d" "$stage" "$name" "$skill_name" "$version"
+    return $?
+  fi
+
   # ── standalone 스킬 · 공용 렌더러를 쓰지 않는다 ──────────────────
   #
   #   산출물이 정적 리포트가 아닌 스킬이 있다 (대화형 경로 맵 등). 그런 스킬은
@@ -179,6 +248,11 @@ build_one() {
 # standalone 여부와 무관하게 같은 규약을 적용한다.
 build_finish() {
   local d="$1" stage="$2" name="$3" skill_name="$4" version="$5"
+  # 다른 스킬에 통째로 실릴 때 (bundles) · 조립한 폴더만 넘기고 끝낸다.
+  # 이름·버전은 품는 스킬이 박으므로 여기서는 플레이스홀더를 건드리지 않는다.
+  if [[ -n "${STAGE_ONLY_TO:-}" ]]; then
+    mv "$d" "$STAGE_ONLY_TO"; rm -rf "$stage"; return 0
+  fi
   # ── frontmatter 주입 · version · service_type · locale ──
   #   admin 은 SKILL.md 의 metadata.version 을 읽어 카탈로그에 기록한다.
   #   버전의 출처는 skill.yaml 하나로 두고 빌드가 여기에 박는다 —

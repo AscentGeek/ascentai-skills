@@ -1,0 +1,25 @@
+{
+ "page.eyebrow": "Brand growth strategy",
+ "summary": "Brand growth strategy summary",
+ "evidence": "See evidence",
+ "tab.sum": "Summary",
+ "tab.market": "Market",
+ "tab.comp": "Competition",
+ "tab.act": "Action",
+ "tab.ref": "Reference",
+ "limits": [
+  "The answers are read from two analyses — market, competition and the plan from searches that contain a brand name; the comparison with the market from head terms compared with each other.",
+  "The two sources cover different keyword sets, so their totals are not compared with each other."
+ ],
+ "q1.title": "Is it the whole market, or only us?",
+ "q2.title": "Which demand is growing?",
+ "q3.title": "Which demand is shrinking?",
+ "q4.title": "Who are the rival brands and what share do they hold?",
+ "q5.title": "Each rival's strengths and how to respond",
+ "q6.title": "Defend and expand: priorities and action plan",
+ "flow": "Our trend against the market",
+ "verdict.same": "in line with the comparison brands",
+ "verdict.weak": "weaker than the comparison brands",
+ "verdict.strong": "stronger than the comparison brands",
+ "verdict.hold": "not judged (too few comparison brands)"
+}

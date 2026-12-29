@@ -1,0 +1,16 @@
+name: cep-analysis
+version: "1.0.0"
+slug: cep-analysis
+mcp_tools: [cluster_finder, intent_finder, keyword_info, serp]
+vendor_chart: false
+# 리포트를 쓸 수 있는 언어 · 실행 시 --lang 으로 고른다
+report_langs: [kr, jp, us]
+# 기존 스킬 셋을 묶은 통합 스킬이다 · 「새로운 고객을 찾고 싶다 · 소비자를 이해하고 싶다」는 질문 묶음에 답한다.
+#
+# 화면을 새로 만들지 않는다. 형제 스킬 셋을 통째로 품고(bundles), 스킬마다 필요한 단계만 돌린다.
+# 빌드가 borrowed/<스킬>/ 에 그 스킬의 zip 과 같은 배치로 싣는다 · 형제 스킬은 고치지 않는다.
+#   search-cluster         페이지 본체 · 상황 맵(클러스터 맵) · 페이지 안 분석
+#   clusterfinder-report   상황별 수요 · 집계와 클러스터 분석 단계만 (같은 클러스터 · 검색량 파일을 쓴다)
+#   queryfinder-report     검색 목적별 수요 · 고를 때 보는 기준 · 수집 · 집계 · 분석 단계만
+# 고유 코드는 scripts/cep.py 한 파일이다 (검색량 파일 합치기 · 답 자료 · 답 얹기 · 세 섹션 그리기 · 기존 요약 가리기 · 마케팅 할 일은 근거 절 다음에 보인다).
+bundles: [search-cluster, clusterfinder-report, queryfinder-report]

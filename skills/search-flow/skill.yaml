@@ -1,0 +1,16 @@
+name: search-flow
+version: "1.0.0"
+slug: search-flow
+mcp_tools: [path_finder, keyword_info, serp]
+vendor_chart: false
+# 리포트를 쓸 수 있는 언어 · 실행 시 --lang 으로 고른다
+report_langs: [kr, jp, us]
+# 기존 스킬 셋을 묶은 통합 스킬이다 · 「검색 경로를 알고 싶다」는 질문 묶음에 답한다.
+#
+# 화면을 새로 만들지 않는다. 형제 스킬 셋을 통째로 품고(bundles), 데이터는 한 번만 받아 나눠 쓴다.
+# 빌드가 borrowed/<스킬>/ 에 그 스킬의 zip 과 같은 배치로 싣는다 · 형제 스킬은 고치지 않는다.
+#   context-comparison   페이지 본체 · 과거와 현재 두 맵 · 비슷한 점 · 다른 점
+#   pathfinder-report    검색 여정 블록 · 흐름도 · 주요 경로 5개 · 갈림 지점
+#   search-context       앞뒤 연결 계산(sc.py plan) · 그 맵은 비교 페이지의 「현재」 맵과 같다
+# 고유 코드는 scripts/flow.py 한 파일이다 (브랜드에 닿는 길 세기 · 답 얹기 · 검색 여정 넣기 · 기존 요약 가리기 · 마케팅 할 일은 그대로 보인다).
+bundles: [search-context, context-comparison, pathfinder-report]

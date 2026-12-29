@@ -1,0 +1,16 @@
+name: product-opportunity
+version: "1.0.0"
+slug: product-opportunity
+mcp_tools: [cluster_finder, intent_finder, keyword_info, path_finder, ai_overview]
+vendor_chart: false
+# 리포트를 쓸 수 있는 언어 · 실행 시 --lang 으로 고른다
+report_langs: [kr, jp, us]
+# 기존 스킬 둘을 묶은 통합 스킬이다 · 「신제품을 기획하고 싶다」는 질문 묶음에 답한다.
+#
+# 처음에 흐름을 하나 고른다 — 제품이 아직 없으면 컨셉 찾기, 제품이 있으면 포지셔닝 찾기.
+# 고른 뒤에는 그 스킬의 절차 · 계산 · 화면을 그대로 쓴다. 두 흐름을 이어 돌리지 않는다.
+# 형제 스킬 둘을 통째로 품는다(bundles) · 빌드가 borrowed/<스킬>/ 에 그 스킬의 zip 과 같은 배치로 싣는다.
+#   product-concept       컨셉 찾기 · 상황별 검색 수요 → 사용자가 1~3개 고름 → 컨셉 보드
+#   product-positioning   포지셔닝 찾기 · 제품 특징이 답할 수 있는 고민 → 포지셔닝 리포트
+# 고유 코드는 없다 · 새로 쓰는 것은 흐름을 고르는 문서(SKILL.md · references/workflow.md)뿐이다.
+bundles: [product-concept, product-positioning]
