@@ -43,6 +43,18 @@ ListeningMind **SaaS 고객용** 리포트 스킬. 데이터는 **ListeningMind 
 | `lm-search-volume-tracker` | 검색량 표·정기 갱신 (키워드 목록 → 월별 표·CSV·xlsx · 지난번 대비 · 장표 수치 대조) | 1.0.0 | `keyword_info` |
 | `lm-campaign-before-after` | 캠페인 전후 비교 (사건 전후 검색량 표 · 같은 시기 이슈 후보 · 날짜 추정 · 급변 점검) | 1.0.0 | `keyword_info` + `trend_finder` |
 | `lm-ai-overview-tracker` | 구글 AI 개요 월간 점검 (자사 언급·인용·경쟁사·인용 도메인 · 근거 표 · AI 개요 전문 · 매달 직전 저장 화면과 비교) | 1.0.0 | `ai_overview` + `serp` |
+| `lm-global-market-report` | 국가별 검색 비교 (한 제품·카테고리의 한국·일본·미국 구글 검색 비교) | 1.0.0 | `intent_finder` + `keyword_info` |
+
+### 통합 스킬 4종
+
+기존 스킬을 통째로 품어(`skill.yaml` 의 `bundles`) 한 페이지로 답한다. 기존 스킬은 그대로 두고 따로도 쓸 수 있다.
+
+| 스킬 | 산출물 | 버전 | 묶은 스킬 |
+|---|---|---|---|
+| `lm-search-flow` | 검색 흐름 확인 (앞뒤 검색 · 브랜드로 이어지는 길 · 과거와 비교) | 1.0.0 | `search-context` + `context-comparison` + `pathfinder-report` |
+| `lm-cep-analysis` | CEP 분석 (상황 · 상황별 수요 · 검색 목적 · 고르는 기준과 고민) | 1.0.0 | `search-cluster` + `clusterfinder-report` + `queryfinder-report` |
+| `lm-brand-growth` | 브랜드 성장 전략 (시장 흐름 · 경쟁 구도 · 전략과 실행 계획) | 1.0.0 | `brand-strategy` + `search-demand-report` |
+| `lm-product-opportunity` | 제품 기회 발굴 (컨셉 찾기 또는 포지셔닝 찾기 중 하나) | 1.0.0 | `product-concept` + `product-positioning` |
 
 ### 광고 제작 3종
 
