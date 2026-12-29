@@ -76,7 +76,7 @@
   "pricing": {
    "skill": "lm-ai-overview-tracker v1.0.0",
    "market": "한국 (kr) · 일본·미국도 같은 단가",
-   "lead": "구글 AI 개요 월간 점검을 한 번 돌릴 때 드는 크레딧입니다. 첫 진단은 ai_overview 1회, 기준선과 매달 점검은 감시 키워드마다 serp 1회를 부릅니다.",
+   "lead": "구글 AI 개요 월간 점검을 한 번 돌릴 때 드는 크레딧입니다. 시드로 시작하면 첫 진단은 ai_overview 1회, 기준선과 매달 점검은 감시 키워드마다 serp 1회를 부릅니다. 키워드 목록으로 시작하면 ai_overview 없이 목록 키워드마다 serp 1회 — 그 실행이 첫 진단 겸 기준선입니다.",
    "collect_tool": "ai_overview",
    "volume_tool": "serp",
    "volume_batch": 1,
@@ -102,6 +102,25 @@
      "collect_calls": 1,
      "measured": true,
      "note": "등록 직후 한 번입니다."
+    },
+    {
+     "name": "키워드 목록 10개 (첫 진단 = 기준선 · 실측)",
+     "keywords": 10,
+     "collect_calls": 0,
+     "measured": true,
+     "note": "ai_overview 를 부르지 않습니다 · 2026-12-29 로봇청소기 10개 1.0."
+    },
+    {
+     "name": "키워드 목록 30개 (첫 진단 = 기준선)",
+     "keywords": 30,
+     "collect_calls": 0,
+     "note": "등록해도 기준선을 다시 돌지 않습니다 · 이후 매달 30개 3."
+    },
+    {
+     "name": "키워드 목록 30개 + 시드 새 키워드 제안",
+     "keywords": 30,
+     "collect_calls": 1,
+     "note": "시드 ai_overview(+2)는 목록에 없는 새 키워드 제안에만 씁니다."
     },
     {
      "name": "매달 점검 10개 (평가 c05 · c06)",
