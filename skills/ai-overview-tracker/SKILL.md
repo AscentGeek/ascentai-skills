@@ -378,7 +378,7 @@ code: `references/metrics-schema.md`. Produce the files themselves; do not stop 
 |---|---|
 | `[actual data]` (`actual_data`) | AIO bodies, references and stored dates returned by the tools, and the fixed arithmetic on them |
 | `[estimate]` (`estimate`) | Owned-domain candidates, held aliases, the "fix first" pick, the stale warning |
-| `[assumption]` | Minimum sample 10 / 50%, core keywords top 20%, −10%p, 90 days, unit costs, the 50-keyword cap |
+| `[assumption]` | 90 days, unit costs, the 50-keyword cap. (Minimum sample 10 pairs / 50%, core keywords top 20%, −10%p and 2 runs in a row are confirmed — owner approval 2026-12-29) |
 | `[data gap]` (`data_gap`) | `no_snapshot`, `error`, `not_returned`, `no_references_field`, `unknown` hosts |
 
 Interpretation sentences carry `[해석]` / `[interpretation]`.

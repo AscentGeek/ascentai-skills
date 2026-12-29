@@ -356,7 +356,7 @@ note · dict_version. `aio_evidence.csv` · `aio_owned_urls.csv` · `aio_domains
 |---|---|
 | `[실제 데이터]` (`actual_data`) | 도구가 준 AIO 본문·참조·저장일과 그 고정 계산 |
 | `[추정]` (`estimate`) | 자사 도메인 후보, 보류 별칭, 고칠 순서 선택, 오래된 화면 경고 |
-| `[가정]` | 최소 표본 10·50%, 핵심 키워드 상위 20%, −10%p, 90일, 단가, 50개 상한 |
+| `[가정]` | 90일, 단가, 50개 상한. (최소 표본 10쌍·50%, 핵심 키워드 상위 20%, −10%p, 2회 연속은 확정 — 2026-12-29 owner 승인) |
 | `[데이터 공백]` (`data_gap`) | `no_snapshot`, `error`, `not_returned`, `no_references_field`, `unknown` 호스트 |
 
 해석 문장에는 `[해석]`을 붙인다.
