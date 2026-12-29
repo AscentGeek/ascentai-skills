@@ -28,6 +28,11 @@
     "lm-search-cluster": "1.0.0",
     "lm-search-volume-tracker": "1.0.0",
     "lm-campaign-before-after": "1.0.0",
-    "lm-ai-overview-tracker": "1.0.0"
+    "lm-ai-overview-tracker": "1.0.0",
+    "lm-search-flow": "1.0.0",
+    "lm-cep-analysis": "1.0.0",
+    "lm-brand-growth": "1.0.0",
+    "lm-product-opportunity": "1.0.0",
+    "lm-global-market-report": "1.0.0"
   }
 }
