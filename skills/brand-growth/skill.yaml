@@ -1,0 +1,15 @@
+name: brand-growth
+version: "1.0.0"
+slug: brand-growth
+mcp_tools: [intent_finder, cluster_finder, path_finder, keyword_info, ai_overview]
+vendor_chart: false
+# 리포트를 쓸 수 있는 언어 · 실행 시 --lang 으로 고른다
+report_langs: [kr, jp, us]
+# 기존 스킬 둘을 묶은 통합 스킬이다 · 「브랜드 성장하고 싶다 · 경쟁사를 분석하고 싶다」는 질문 묶음에 답한다.
+#
+# 형제의 화면을 다시 그리지 않는다. 형제 스킬 둘을 통째로 품고(bundles), 스킬마다 필요한 단계만 돌린다.
+# 빌드가 borrowed/<스킬>/ 에 그 스킬의 zip 과 같은 배치로 싣는다 · 형제 스킬은 고치지 않는다.
+#   brand-strategy          페이지 본체 · 시장 · 브랜드 몫 · 위치 판정 · 전략과 실행 계획 · 키워드 상세 · 질문하기
+#   search-demand-report    시장 흐름 비교 · 계산 단계까지만 (글은 쓰지 않는다 · 화면은 조립할 때 그 스킬의 렌더러로 그린다)
+# 고유 코드는 scripts/growth.py 한 파일이다 (답 자료 · 답 얹기 · 「시장 흐름 비교」 절 넣기 · 기존 요약 가리기 · 페이지 검사).
+bundles: [brand-strategy, search-demand-report]
