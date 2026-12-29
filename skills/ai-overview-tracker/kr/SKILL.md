@@ -114,6 +114,8 @@ AI 옵티마이저·AOO는 프로젝트·회당 50리마라 이 스킬이 실행
 | `scripts/domain_alias.py` | `init`(사전 v1) · `screen`(확인 화면 1회) · `apply`(새 사전 버전 + 이력) | 3~4 |
 | `scripts/aio_check.py` | 플래그, 분자/분모 비율, 도메인 순위, 근거 ID, xlsx | 3 |
 | `scripts/aio_evidence.py` | 근거 행, 자사 URL 시트, 근거 ID를 붙인 '고칠 순서' | 3 · 월간 |
+| `scripts/columns.json` · `scripts/columns.py` | 열 이름·뜻의 한 원천: xlsx 머리글(ko · ja · en), «열 설명» 시트, `references/metrics-schema.md` 열 절 | 3 · 월간 |
+| `scripts/aio_fulltext.py` | 키워드별 AI 개요 전문(자르지 않음)과 참조 목록: `aio_fulltext.csv` · `aio_references.csv` · `aio_fulltext.html` · xlsx 시트 | 3 · 월간 |
 | `scripts/summary.py` | `scope_line` · `summary_line` · `closing_line`(다음 단계는 규칙으로 선택) | 5 |
 | `scripts/run_state.py` | `workdir` · `register` · `start` · `next` · `save` · `finish` · `log` · `status` — 실행 ID, partial 저장·재개, run_log | 등록 · 월간 |
 | `scripts/aio_diff.py` | 신선도, 유효 쌍, 최소 표본, 관측/확정, 사전 재계산, 경보 | 월간(`finish`가 부름) |
@@ -185,7 +187,7 @@ exit 4 / `empty_data`(AIO가 하나도 안 옴): 한 줄로 알리고 멈춘다 
 python3 {SKILL_DIR}/scripts/domain_alias.py init --owner "<자사>" --owner-alias "<별칭>" … --domain <자사 도메인> \
     --competitor "<이름>=<별칭1>,<별칭2>" … [--competitor-domain "<이름>=<도메인>"] --generic "<시드>" -o aio_dict.json
 #   자사 없음 → --no-owner(카테고리 모드) · 회사 사전 파일 → client_dict.py import <파일> -o client_dict.json 후 그 이름들을 넘긴다
-python3 {SKILL_DIR}/scripts/aio_check.py diagnose obs.json --dict aio_dict.json --outdir out --run-date <오늘> --xlsx
+python3 {SKILL_DIR}/scripts/aio_check.py diagnose obs.json --dict aio_dict.json --outdir out --run-date <오늘> --xlsx --lang <ko|en|ja>
 python3 {SKILL_DIR}/scripts/domain_alias.py screen --dict aio_dict.json --obs obs.json --keywords out/aio_keywords.csv -o out/confirm_screen.json
 python3 {SKILL_DIR}/scripts/summary.py first --summary out/summary.json --lang <ko|en|ja> [--site-task]
 ```
@@ -216,8 +218,9 @@ python3 {SKILL_DIR}/scripts/summary.py first --summary out/summary.json --lang <
 5. 있으면 메모: 띄어쓰기 변형 병합(D3), 참조 필드 미제공 수(D6), 보류 별칭(D5), "인용이 언급보다 높음"(D11), 경쟁사 도메인 미승인이면
    "경쟁사 인용 판정 보류".
 6. 확인 화면(STEP 4).
-7. 파일 **전체 경로**: `out/aio_keywords.csv`, `out/aio_evidence.csv`, `out/aio_owned_urls.csv`, `out/aio_domains.csv`, `out/summary.json`,
-   `out/table.xlsx`, `out/confirm_screen.json`, `aio_dict.json`.
+7. 파일 **전체 경로**: `out/aio_keywords.csv`, `out/aio_evidence.csv`, `out/aio_owned_urls.csv`, `out/aio_domains.csv`,
+   `out/aio_fulltext.csv`, `out/aio_references.csv`, `out/aio_fulltext.html`(키워드별 AI 개요 전문과 참조 — 전문이 있다고 한 줄로 알리고 답에 붙여 넣지 않는다),
+   `out/summary.json`, `out/table.xlsx`(머리글은 사용자 언어, 마지막 «열 설명» 시트에 모든 열·코드 뜻 — 한 줄로 알린다), `out/confirm_screen.json`, `aio_dict.json`.
 8. **마지막 줄: `closing_line` 그대로**(`summary.py`가 고른 다음 단계). 바꿔 쓰지 않는다.
 
 **보내기 전 확인**(여섯 가지): ① 첫 줄 = `scope_line` ② 모든 비율에 n/d ③ "지금 보이는/현재 노출" 표현 없음 ④ 확인 화면은 기본값이 있는
@@ -314,8 +317,9 @@ python3 {SKILL_DIR}/scripts/run_state.py finish --store store --run <run_id> --l
 `finish`가 모두 정하고 `scope_line` · `summary_line` · `closing_line`과 `upload:`를 찍는다:
 
 - `ok` — `aio_snapshot_<run>.json`(원문 보존), `aio_changes_<run>.csv`, `aio_keywords_<run>.csv`, `aio_evidence_<run>.csv`, `aio_owned_urls_<run>.csv`,
-  `aio_domains_<run>.csv`, `aio_summary_<run>.json`, `aio_trend_<run>.csv`, `table_<run>.xlsx`, run_log.
-- `no_new_snapshot` — 갱신 없음: 스냅숏 없음, 기준선·최신 스냅숏 그대로, run_log + 추세 1행 + `aio_keywords_<run>.csv`·`aio_evidence_<run>.csv`(키워드별 상태·신선도·저장일과 그 근거 — 실행 증빙), **3줄**("실행 완료 · 갱신 0/30 · 변화 판단 불가" ·
+  `aio_domains_<run>.csv`, `aio_fulltext_<run>.csv` · `aio_references_<run>.csv` · `aio_fulltext_<run>.html`(그 달 키워드별 AI 개요 전문),
+  `aio_summary_<run>.json`, `aio_trend_<run>.csv`, `table_<run>.xlsx`, run_log.
+- `no_new_snapshot` — 갱신 없음: 스냅숏 없음, 기준선·최신 스냅숏 그대로, run_log + 추세 1행 + `aio_keywords_<run>.csv`·`aio_evidence_<run>.csv`·`aio_fulltext_<run>.*`(키워드별 상태·신선도·저장일과 그 근거 — 실행 증빙), **3줄**("실행 완료 · 갱신 0/30 · 변화 판단 불가" ·
   마지막 저장일 범위 · 다음 확인).
 - `partial` — 남은 키워드 있음: run_log `status=partial`과 남은 수, 나머지는 그대로.
 - `failed` — 전부 실패: 도구 사유와 함께 바로 알린다.
@@ -340,7 +344,10 @@ finish·log마다 `run_log_<YYYYMMDD-HHMM>.csv` 하나(같은 분이면 `_2`).
 
 `aio_keywords.csv` — 키워드당 한 행(규격 `aio-keywords/v1`): keyword · variants · query · volume · collected_at · state · freshness ·
 `mention:<브랜드>` · `emph:<브랜드>` · `title:<브랜드>` · `cite:<브랜드>` · `body_link:<브랜드>` · `cite_any:<브랜드>` · top_domains · evidence_ids ·
-note · dict_version. `aio_evidence.csv` · `aio_owned_urls.csv` · `aio_domains.csv` · `summary.json` · `table.xlsx`(첫 시트 = 한 장 요약) · 월간
+note · dict_version. `aio_evidence.csv` · `aio_owned_urls.csv` · `aio_domains.csv` · `summary.json` · `aio_fulltext.csv`(keyword · query · collected_at · state · **body = AI 개요 전문, 자르지 않음** · n_references · references) ·
+`aio_references.csv`(참조 한 행씩: title · source · url · host · party · snippet) · `aio_fulltext.html`(키워드를 고르면 전문·참조) ·
+`table.xlsx`(첫 시트 = 한 장 요약, «AI 개요 전문(표)» · «AI 개요 참조» 시트, 머리글은 `--lang` 언어, 마지막 «열 설명» 시트 = 열마다 이름·뜻·값 예시·세는 방법과
+코드값 뜻 — `references/metrics-schema.md` 와 같은 내용) · 월간
 `aio_changes_<run>.csv` · `aio_trend_<run>.csv` · `run_log_*.csv`. 모든 열과 코드: `references/metrics-schema.md`. 계획만 말하고 멈추지 말고 파일을 만든다.
 
 ## 4-라벨

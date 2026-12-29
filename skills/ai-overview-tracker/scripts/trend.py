@@ -57,26 +57,40 @@ def trend_row(s, status, run_at):
             "sample": (r.get("same_set") or {}).get("sample", ""), "dict_version": s.get("dict_version", "")}
 
 
-def one_page(s, trend_rows, evidence, lines=None):
+OP = {"ko": ["구글 AI 개요 월간 점검 · 한 장 요약", "핵심 지표", "값", "비율", "자사 언급(AI 개요 중)", "자사 인용(참조)", "AI 개요 있음(유효 화면 중)",
+              "등록 브랜드 언급 구성비", "최근 실행(최대 6회)", "실행 ID", "실행 상태", "갱신/등록", "자사 언급률", "자사 인용률", "AI 개요 노출률",
+              "경보", "근거 예시", "근거 ID", "키워드", "브랜드", "종류", "앞뒤 문장", "URL", "담당 · 조치(작성)"],
+      "ja": ["Google AI 概要 月次チェック · 1枚まとめ", "主要指標", "値", "比率", "自社言及（AI 概要中）", "自社引用（参照）", "AI 概要あり（有効画面中）",
+              "登録ブランド言及構成比", "最近の実行（最大6回）", "実行 ID", "実行状態", "更新/登録", "自社言及率", "自社引用率", "AI 概要表示率",
+              "アラート", "根拠の例", "根拠 ID", "キーワード", "ブランド", "種類", "前後の文", "URL", "担当・対応（記入）"],
+      "en": ["Google AI Overview monthly check · one page", "Key number", "Value", "Rate", "Owner mention (AIO)", "Owner citation (references)",
+              "AIO shown (valid screens)", "Registered-brand mention share", "Last runs (up to 6)", "Run ID", "Status", "Refreshed/registered",
+              "Owner mention", "Owner citation", "AIO shown", "Alerts", "Evidence examples", "Evidence ID", "Keyword", "Brand", "Kind", "Context",
+              "URL", "Owner / action (fill in)"]}
+
+
+def one_page(s, trend_rows, evidence, lines=None, lang="ko"):
+    import columns as CL
+    w = OP[CL.lg(lang)]
     o = s.get("owner") or "-"
     b = (s.get("by_brand") or {}).get(o, {})
 
     def nd(x):
         return f"{x.get('n')}/{x.get('d')}" if x and "n" in x else x.get("status", "") if x else ""
-    rows = [["Google AI Overview monthly check · one page"], [lines[0] if lines else ""], [],
-            ["key number", "value", "rate"],
-            ["owner mention (AIO)", nd(b.get("mention", {})), (b.get("mention") or {}).get("rate")],
-            ["owner citation (references)", nd(b.get("cite", {})), (b.get("cite") or {}).get("rate")],
-            ["AIO shown (valid screens)", nd(s.get("aio_rate_valid", {})), (s.get("aio_rate_valid") or {}).get("rate")],
-            ["registered-brand mention share", " | ".join(f"{k}:{v}" for k, v in (s.get("mention_share") or {}).items()), ""],
-            [], ["last runs (up to 6)"], ["run_id", "status", "refreshed/registered", "owner mention", "owner citation", "AIO shown"]]
+    rows = [[w[0]], [lines[0] if lines else ""], [],
+            [w[1], w[2], w[3]],
+            [w[4], nd(b.get("mention", {})), (b.get("mention") or {}).get("rate")],
+            [w[5], nd(b.get("cite", {})), (b.get("cite") or {}).get("rate")],
+            [w[6], nd(s.get("aio_rate_valid", {})), (s.get("aio_rate_valid") or {}).get("rate")],
+            [w[7], " | ".join(f"{k}:{v}" for k, v in (s.get("mention_share") or {}).items()), ""],
+            [], [w[8]], [w[9], w[10], w[11], w[12], w[13], w[14]]]
     for t in trend_rows[-6:]:
         rows.append([t["run_id"], t["status"], f"{t['refreshed']}/{t['registered']}", t["owner_mention_rate"], t["owner_cite_rate"],
                      t["aio_shown_rate"]])
-    rows += [[], ["alerts"]]
+    rows += [[], [w[15]]]
     for a in (s.get("result") or {}).get("alerts") or []:
         rows.append([a["alert"], a["reason"], a.get("keyword", ""), a.get("url", "")])
-    rows += [[], ["evidence examples"], ["evidence_id", "keyword", "brand", "kind", "context", "url", "owner / action (fill in)"]]
+    rows += [[], [w[16]], [w[17], w[18], w[19], w[20], w[21], w[22], w[23]]]
     for e in evidence[:2]:
         rows.append([e["evidence_id"], e["keyword"], e["brand"], e["kind"], e["context"], e["url"], ""])
     for ln in (lines or [])[1:]:
@@ -88,9 +102,12 @@ def table_rows(cols, rows):
     return [cols] + [[r.get(c, "") for c in cols] for r in rows]
 
 
-def write_first_xlsx(path, s, kw_rows, kw_cols, evidence, urls, domains, trend_rows=None, changes=None, lines=None):
+def write_first_xlsx(path, s, kw_rows, kw_cols, evidence, urls, domains, trend_rows=None, changes=None, lines=None, extra=(), lang="ko"):
+    """xlsx for people: headers and sheet names in the user's language (columns.json), a «column guide» sheet last.
+    The CSV files keep the code names; the guide maps each code to its name and meaning."""
     from aio_evidence import EV_COLS, URL_COLS
-    sheets = [("one page", one_page(s, trend_rows or [], evidence, lines)),
+    import columns as CL
+    sheets = [("one page", one_page(s, trend_rows or [], evidence, lines, lang)),
               ("keywords", table_rows(kw_cols, kw_rows)), ("evidence", table_rows(EV_COLS, evidence)),
               ("owned urls", table_rows(URL_COLS, urls)), ("domains", table_rows(["domain", "raw_hosts", "n_keywords", "party"], domains))]
     if changes is not None:
@@ -98,7 +115,15 @@ def write_first_xlsx(path, s, kw_rows, kw_cols, evidence, urls, domains, trend_r
         sheets.append(("changes", table_rows(CH_COLS, changes)))
     if trend_rows:
         sheets.append(("trend", table_rows(TREND_COLS, trend_rows)))
-    write_xlsx(str(path), sheets)
+    sheets += list(extra)   # «AIO full text» · «AIO references» (aio_fulltext.xlsx_sheets)
+    out = []
+    for name, rows in sheets:
+        f = CL.SHEETS.get(name)
+        if f and rows:
+            rows = [CL.header(f, rows[0], lang)] + rows[1:]
+        out.append((CL.sheet_name(name, lang), rows))
+    out.append((CL.COL["sheet_name"][CL.lg(lang)], CL.guide_rows(lang)))
+    write_xlsx(str(path), out)
 
 
 def main():

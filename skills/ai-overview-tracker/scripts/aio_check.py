@@ -100,6 +100,22 @@ def record(o, d):
     return rec
 
 
+def party_fn(d):
+    """(raw host, kind) → owned · competitor · third_party · unclassified · or the card kind — the same rule as record()."""
+    owned, comp = DA.owned_domains(d), DA.competitor_domains(d)
+    any_comp = any(comp.values())
+
+    def f(raw, kind):
+        if kind != "site":
+            return kind
+        if owned and domain_match(raw, owned):
+            return "owned"
+        if any(domain_match(raw, v) for v in comp.values() if v):
+            return "competitor"
+        return "third_party" if any_comp else "unclassified"
+    return f
+
+
 def owner_name(d):
     b = next((b for b in d["brands"] if b["party"] in ("owned", "none")), None)
     return b["name"] if b and b["party"] == "owned" else None
@@ -296,6 +312,7 @@ def main():
     s.add_argument("--outdir", default="out")
     s.add_argument("--run-date", default=dt.date.today().isoformat())
     s.add_argument("--xlsx", action="store_true")
+    s.add_argument("--lang", choices=["ko", "en", "ja"], default="ko", help="language of the full-text page labels")
     a = ap.parse_args()
     ob = json.loads(pathlib.Path(a.obs).read_text(encoding="utf-8"))
     d = DA.load(a.dict)
@@ -311,16 +328,20 @@ def main():
     summ["fix_items"] = fix_items(records, ev, summ["owner"], comp_names(d))
     out = pathlib.Path(a.outdir)
     (out / "summary.json").write_text(json.dumps(summ, ensure_ascii=False, indent=1), encoding="utf-8")
+    import aio_fulltext as FT
+    import summary as SM
+    ftp, ft, refs = FT.write_all(out, obs, party_fn(d), lang=a.lang, scope=SM.scope_line(summ, a.lang))
     if a.xlsx:
         import trend
-        trend.write_first_xlsx(out / "table.xlsx", summ, rows, kw_cols(d), ev, urls, domain_rows(summ))
+        trend.write_first_xlsx(out / "table.xlsx", summ, rows, kw_cols(d), ev, urls, domain_rows(summ), extra=FT.xlsx_sheets(ft, refs), lang=a.lang)
     o = summ["owner"]
     m = summ["by_brand"].get(o, {}).get("mention", {}) if o else {}
     print(f"decision: proceed · AIO {summ['aio_present']} (returned {summ.get('returned')}, merged {summ.get('merged_space_variants')}) · "
           f"owner mention {m.get('n')}/{m.get('d')} · evidence rows {len(ev)} · dates {(summ['collected_min'] or '')[:10]}~{(summ['collected_max'] or '')[:10]}")
     if summ["stale_warning"]:
         print(f"stale_warning: {summ['stale_over_90d']}/{summ['aio_present']} snapshots older than {STALE_DAYS} days")
-    print(f"→ {out}/summary.json · aio_keywords.csv · aio_evidence.csv · aio_owned_urls.csv · aio_domains.csv")
+    print(f"→ {out}/summary.json · aio_keywords.csv · aio_evidence.csv · aio_owned_urls.csv · aio_domains.csv · "
+          f"aio_fulltext.csv · aio_references.csv · aio_fulltext.html (whole AI Overview text and references)")
     return 0
 
 

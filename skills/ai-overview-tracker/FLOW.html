@@ -68,7 +68,7 @@ ul{margin:4px 0 4px 18px}li{margin:2px 0}
  <div class="blk n"><b>② ai_overview</b>limit 30 · 2크레딧<br><small>캐시 먼저 · download_url · sha256</small></div>
  <div class="blk c"><b>③ 관측 정리</b>aio_parse.py<br><small>띄어쓰기 변형 묶기(D3)</small></div>
  <div class="blk c"><b>④ 사전</b>domain_alias.py<br><small>짧은 별칭 보류(D5) · 승인 도메인만</small></div>
- <div class="blk c"><b>⑤ 계산</b>aio_check.py<br><small>분자/분모 · 도메인 순위 · 근거 ID</small></div>
+ <div class="blk c"><b>⑤ 계산</b>aio_check.py<br><small>분자/분모 · 도메인 순위 · 근거 ID · AI 개요 전문(자르지 않음)</small></div>
  <div class="blk c"><b>⑥ 고정 문장</b>summary.py<br><small>범위 첫 줄 · 다음 단계 끝 줄</small></div>
 </div>
 <div class="loop"><b>⑦ 확인 화면 1회</b> <span class="tag ta">LLM</span> 자사 도메인 후보 · 보류 별칭 · 감시 후보 30 · 경쟁사 도메인을 한 덩어리로. 답이 없으면 기본값(확인 안 된 것은 세지 않음 · 상위 30 등록). 답이 오면 사전 새 버전 → ⑤만 다시(새 호출 없음).</div>
@@ -97,6 +97,7 @@ ul{margin:4px 0 4px 18px}li{margin:2px 0}
 <li><b>언급</b> — 이름 + 확인된 별칭이 AI 개요 본문(문단·목록·굵게·강조, 재귀)에 있음 · NFKC · 공백·대소문자 무시 · 2~3자 영문은 단어 경계.</li>
 <li><b>인용</b> — 참조 URL 호스트가 승인 도메인이거나 점으로 구분된 하위 도메인. 제목 일치는 인용이 아니다. 본문 링크는 따로 센다.</li>
 <li><b>참조 필드 없는 AI 개요</b> — 인용은 '모름', 분모에서 뺀다(D6). URL 없는 장소 카드 · 구글 리다이렉트 링크 · 쇼핑 카드는 따로(D7·D8).</li>
+<li><b>전문</b> — 키워드별 AI 개요 본문 전체와 참조 목록을 그대로(aio_fulltext.csv · aio_references.csv · aio_fulltext.html · xlsx 시트), 월간은 그 달 본문.</li>
 <li><b>근거</b> — 판정마다 행 ID(E001…) · 맞은 별칭 · 앞뒤 80자 · 참조/본문 링크/같은 화면 · 출처 제목·URL.</li>
 </ul>
 <h3>2.3 월간 비교 <span class="tag tc">코드</span></h3>

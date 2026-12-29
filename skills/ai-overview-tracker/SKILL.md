@@ -124,6 +124,8 @@ response's `cost_detail.total_cost`; the reply's actual cost is their sum (0 for
 | `scripts/domain_alias.py` | `init` (dictionary v1) · `screen` (the one confirmation screen) · `apply` (new dictionary version + history) | STEP 3–4 |
 | `scripts/aio_check.py` | Flags, rates with numerator/denominator, domain ranking, evidence ids, xlsx | STEP 3 |
 | `scripts/aio_evidence.py` | Evidence rows, owned URL sheet, "fix first" items tied to evidence ids | STEP 3 · Monthly |
+| `scripts/columns.json` · `scripts/columns.py` | The one source of column names and meanings: localized xlsx headers (ko · ja · en), the «Column guide» sheet, the column section of `references/metrics-schema.md` | STEP 3 · Monthly |
+| `scripts/aio_fulltext.py` | The whole AI Overview of every keyword (never cut) and its references: `aio_fulltext.csv` · `aio_references.csv` · `aio_fulltext.html` · xlsx sheets | STEP 3 · Monthly |
 | `scripts/summary.py` | `scope_line` · `summary_line` · `closing_line` (next step chosen by rule) | STEP 5 |
 | `scripts/run_state.py` | `workdir` · `register` · `start` · `next` · `save` · `finish` · `log` · `status` — run ID, partial save and resume, run_log | Registration · Monthly |
 | `scripts/aio_diff.py` | Freshness, valid pairs, minimum sample, observed / confirmed, dictionary recompute, alerts | Monthly (via `finish`) |
@@ -197,7 +199,7 @@ Exit 4 / `empty_data` (no AIO came back): say so in one line and stop — no tab
 python3 {SKILL_DIR}/scripts/domain_alias.py init --owner "<owner>" --owner-alias "<alias>" … --domain <owner domain> \
     --competitor "<name>=<alias1>,<alias2>" … [--competitor-domain "<name>=<domain>"] --generic "<seed>" -o aio_dict.json
 #   no owner brand → --no-owner (category mode) · a company dictionary file → client_dict.py import <file> -o client_dict.json, then pass its names
-python3 {SKILL_DIR}/scripts/aio_check.py diagnose obs.json --dict aio_dict.json --outdir out --run-date <today> --xlsx
+python3 {SKILL_DIR}/scripts/aio_check.py diagnose obs.json --dict aio_dict.json --outdir out --run-date <today> --xlsx --lang <ko|en|ja>
 python3 {SKILL_DIR}/scripts/domain_alias.py screen --dict aio_dict.json --obs obs.json --keywords out/aio_keywords.csv -o out/confirm_screen.json
 python3 {SKILL_DIR}/scripts/summary.py first --summary out/summary.json --lang <ko|en|ja> [--site-task]
 ```
@@ -231,7 +233,9 @@ When the user answers, apply it with `domain_alias.py apply …` (a new dictiona
    (D11), "competitor citation withheld" when no competitor domain is approved.
 6. The confirmation screen (STEP 4).
 7. Files with **full paths**: `out/aio_keywords.csv`, `out/aio_evidence.csv`, `out/aio_owned_urls.csv`, `out/aio_domains.csv`,
-   `out/summary.json`, `out/table.xlsx`, `out/confirm_screen.json`, `aio_dict.json`.
+   `out/aio_fulltext.csv`, `out/aio_references.csv`, `out/aio_fulltext.html` (the whole AI Overview of every keyword and its references —
+   say in one line that the full text is there; do not paste it into the reply), `out/summary.json`, `out/table.xlsx` (headers in the user's
+   language; the last sheet «Column guide» explains every column and code — point to it in one line), `out/confirm_screen.json`, `aio_dict.json`.
 8. **Last line: `closing_line` verbatim** (the next step chosen by `summary.py`). Do not reword it.
 
 **Before sending, check** (all six): ① first line = `scope_line` ② every rate has n/d ③ no "now / currently shown" wording
@@ -331,8 +335,9 @@ python3 {SKILL_DIR}/scripts/run_state.py finish --store store --run <run_id> --l
 `finish` decides everything and prints `scope_line` · `summary_line` · `closing_line` and `upload:`:
 
 - `ok` — `aio_snapshot_<run>.json` (raw bodies kept), `aio_changes_<run>.csv`, `aio_keywords_<run>.csv`, `aio_evidence_<run>.csv`,
-  `aio_owned_urls_<run>.csv`, `aio_domains_<run>.csv`, `aio_summary_<run>.json`, `aio_trend_<run>.csv`, `table_<run>.xlsx`, run_log.
-- `no_new_snapshot` — nothing refreshed: no snapshot, baseline and latest snapshot unchanged, run_log + trend row + `aio_keywords_<run>.csv` and `aio_evidence_<run>.csv` (each keyword's state, freshness, stored date and the evidence behind its flags — the proof of the run), **3 lines**
+  `aio_owned_urls_<run>.csv`, `aio_domains_<run>.csv`, `aio_fulltext_<run>.csv` · `aio_references_<run>.csv` · `aio_fulltext_<run>.html` (this
+  month's whole AI Overview per keyword), `aio_summary_<run>.json`, `aio_trend_<run>.csv`, `table_<run>.xlsx`, run_log.
+- `no_new_snapshot` — nothing refreshed: no snapshot, baseline and latest snapshot unchanged, run_log + trend row + `aio_keywords_<run>.csv`, `aio_evidence_<run>.csv` and `aio_fulltext_<run>.*` (each keyword's state, freshness, stored date and the evidence behind its flags — the proof of the run), **3 lines**
   ("run complete · refreshed 0/30 · change cannot be judged" · last stored range · next check).
 - `partial` — keywords left: run_log `status=partial` with the number left; nothing else changes.
 - `failed` — every call failed: tell the user now, with the tool's reason.
@@ -361,7 +366,10 @@ host · party), and its evidence ids. No new call. For the keyword's search cont
 `aio_keywords.csv` — one row per keyword (schema `aio-keywords/v1`): keyword · variants · query · volume · collected_at · state ·
 freshness · `mention:<brand>` · `emph:<brand>` · `title:<brand>` · `cite:<brand>` · `body_link:<brand>` · `cite_any:<brand>` ·
 top_domains · evidence_ids · note · dict_version. `aio_evidence.csv` · `aio_owned_urls.csv` · `aio_domains.csv` · `summary.json` ·
-`table.xlsx` (first sheet = one page) · monthly `aio_changes_<run>.csv` · `aio_trend_<run>.csv` · `run_log_*.csv`. Every column and
+`aio_fulltext.csv` (keyword · query · collected_at · state · **body = the whole AI Overview, never cut** · n_references · references) ·
+`aio_references.csv` (one row per reference: title · source · url · host · party · snippet) · `aio_fulltext.html` (pick a keyword → its full
+text and references) · `table.xlsx` (first sheet = one page; sheets «AIO full text» · «AIO references»; headers in the user's language from `--lang`; last sheet
+«Column guide» = every column's name · meaning · example · how it is counted, and every code value — the same text as `references/metrics-schema.md`) · monthly `aio_changes_<run>.csv` · `aio_trend_<run>.csv` · `run_log_*.csv`. Every column and
 code: `references/metrics-schema.md`. Produce the files themselves; do not stop at a plan.
 
 ## 4-Label
