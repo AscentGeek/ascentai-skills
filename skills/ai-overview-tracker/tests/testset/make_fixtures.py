@@ -170,6 +170,14 @@ def zero():
     return {"baseline": {k: serp(k, "snapshot_no_aio", DATE[k]) for k in ("K9", "K11", "K12")}}
 
 
+def list_mode():
+    """Keyword list mode (no ai_overview): six listed keywords with every serp state — 3 with an AI Overview, 1 screen without,
+    1 with no stored screen, 1 failing call."""
+    return {"baseline": {"K1": serp("K1", "aio_present", DATE["K1"]), "K3": serp("K3", "aio_present", DATE["K3"]),
+                         "K9": serp("K9", "snapshot_no_aio", DATE["K9"]), "K7": serp("K7", "no_snapshot"), "K8": serp("K8", "error"),
+                         "K10": serp("K10", "aio_present", DATE["K10"])}}
+
+
 def main():
     FX.mkdir(parents=True, exist_ok=True)
     (FX / "runs").mkdir(exist_ok=True)
@@ -179,6 +187,9 @@ def main():
         (FX / "runs" / f"{r}.json").write_text(json.dumps({KW[k]: v for k, v in by.items()}, ensure_ascii=False, indent=1), encoding="utf-8")
     for r, by in zero().items():
         (FX / "zero" / f"{r}.json").write_text(json.dumps({KW[k]: v for k, v in by.items()}, ensure_ascii=False, indent=1), encoding="utf-8")
+    (FX / "list").mkdir(exist_ok=True)
+    for r, by in list_mode().items():
+        (FX / "list" / f"{r}.json").write_text(json.dumps({KW[k]: v for k, v in by.items()}, ensure_ascii=False, indent=1), encoding="utf-8")
     with open(FX / "watch_extra.txt", "w", encoding="utf-8") as f:
         f.write(KW["K13"] + "\n")
     print(f"fixtures → {FX}")

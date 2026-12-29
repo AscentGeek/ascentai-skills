@@ -3,7 +3,8 @@ name: lm-ai-overview-tracker
 description: >-
   정해 둔 키워드의 구글 AI 개요에서 자사 브랜드 언급·자사 사이트 인용·경쟁사 노출·인용 도메인을 근거 문장과 출처 URL까지 표로 내고
   (ListeningMind ai_overview · serp), 등록한 키워드는 매달 키워드별 직전 저장 화면과 비교한다. "우리 브랜드 구글 AI 개요에 나와?",
-  "AI 답변에 우리 사이트 인용돼?", "AIO 인용 도메인 순위", "AI 개요 매달 점검", "GEO 월간 점검", 「AI Overviewで引用されているか」,
+  "AI 답변에 우리 사이트 인용돼?", "AIO 인용 도메인 순위", "AI 개요 매달 점검", "GEO 월간 점검", "이 키워드 목록 AI 개요에 나와?",
+  「AI Overviewで引用されているか」,
   "Is our brand cited in Google AI Overviews" 같은 요청에 쓴다. 쓰지 않는 곳: 검색량 표(lm-search-volume-tracker), 한 키워드의 검색 경로
   (lm-search-context), 요즘 이슈(lm-trend-issue-report), CEP별 AI 전략(AI 옵티마이저), 사이트 작업 진단(AOO).
 allowed-tools: Bash, Read, Write, ai_overview, serp
@@ -24,6 +25,7 @@ metadata:
 | 첫 진단 | "{시드}에서 우리 브랜드 AI 개요에 나와?", "{시드} AIO 인용 도메인" | 반환된 AI 개요 기준 분자/분모 표(진단값), 근거 표, 요약 3~5줄, **확인 화면 1회**(자사 도메인 후보·보류 별칭·감시 후보 30·경쟁사 도메인) |
 | 월간 등록 | 감시를 받아들이거나 "매달 봐줘" | 감시 목록 확정, 등록 키워드 전부 **serp 기준선**, 혼자 도는 예약 지시문과 플랫폼별 등록법 |
 | 월간 점검 | "{이름} 이번 달 AI 개요 점검", 예약 실행 | 키워드별 새 저장 화면 vs 직전 유효 화면: 변화(관측·확정), 갱신·미갱신 수, 경보, 추세. 새 화면이 없는 달도 3줄 결과 |
+| 키워드 목록 | 사용자가 키워드 목록을 준다(문장 속 나열·붙여넣기·CSV·엑셀): "이 키워드들 AI 개요에 나와?" | `ai_overview` 없이 목록 키워드마다 그대로 `serp` — 그 실행이 첫 진단 **겸** 기준선. AI 개요 없는 키워드도 결과다: "목록 N개 중 AI 개요 n개". 표·근거·전문·확인 화면은 같다(감시 칸 = 목록 그대로) |
 | 한 키워드 보기 | 진단 뒤 "{키워드} AIO 보여줘" | 근거 표의 그 키워드 행(본문 단위·인용 목록). 깊은 검색 맥락은 lm-search-context |
 
 **여기서 하지 않는 것**: 검색량 숫자(lm-search-volume-tracker), 한 키워드의 검색 경로·의도(lm-search-context), "요즘 이슈"(lm-trend-issue-report),
@@ -62,7 +64,8 @@ AI 옵티마이저·AOO는 프로젝트·회당 50리마라 이 스킬이 실행
 
 | 입력 | 필수 | 메모 |
 |---|---|---|
-| 시드 | 예 | 키워드나 카테고리("장기렌트", "korean bakery"). 1~3개. 월간에는 감시 목록으로 대신할 수 있다 |
+| 시드 | 예, 또는 목록 | 키워드나 카테고리("장기렌트", "korean bakery"). 1~3개 |
+| 키워드 목록 | 또는 시드 | 문장 속 나열·붙여넣기·CSV/TSV/엑셀(`keyword`·`키워드`·`キーワード` 열, 없으면 첫 열). 준 순서대로 최대 50개 — 넘으면 앞 50개만 보고 나머지는 답에 두 번째 목록으로 적는다. 목록 키워드의 검색량은 내지 않는다(lm-search-volume-tracker) |
 | 시장 | 기본 kr | kr · jp · us — 말이 없으면 질문 언어로 |
 | 자사 브랜드 | 아니오 | 이름 + 별칭 최대 10개(`--owner-alias`). 없으면 카테고리 모드(도메인 순위·브랜드 후보만, 목록 확정 전에는 구성비 없음) |
 | 자사 도메인 | 아니오 | 없으면 인용 칸은 "도메인 미입력" — 0으로 쓰지 않는다 |
@@ -100,7 +103,10 @@ AI 옵티마이저·AOO는 프로젝트·회당 50리마라 이 스킬이 실행
 | `ai_overview` | 첫 진단: 시드의 연관 키워드 중 AIO가 있는 것의 본문·참조·검색량 | 호출당 2, `limit`(30~100) 무관 |
 | `serp` (`features: ["ai_overview"]`) | 기준선과 월간 점검, 키워드 하나에 한 번 | 키워드당 0.1(저장 화면 없음도) |
 
-호출 전 예상: **첫 진단 2 · 기준선 0.1 × N · 이후 매달 0.1 × N**(30개면 2 + 3 = 5, 이후 월 3 · 50개면 2 + 5, 이후 월 5). `keyword_info`는
+호출 전 예상(모드별):
+- **시드**: 첫 진단 2 · 기준선 0.1 × N · 이후 매달 0.1 × N(30개면 2 + 3 = 5, 이후 월 3 · 50개면 2 + 5, 이후 월 5).
+- **키워드 목록**: 0.1 × N 한 번 — 첫 진단이 곧 기준선(30개 3 · 50개 5) · 이후 매달 0.1 × N. `ai_overview` 없음.
+- **목록 + 시드**: 목록은 위와 같고, 시드 `ai_overview` 2를 더한다(목록에 없는 새 키워드 제안에만 씀). `keyword_info`는
 부르지 않는다 — 검색량이 `ai_overview` 응답에 있다. 응답마다 `cost_detail.total_cost`를 읽고, 답의 실제 비용은 그 합이다(캐시 적중은 0).
 
 ## 들어 있는 파일
@@ -143,7 +149,9 @@ WORK="$(python3 {SKILL_DIR}/scripts/run_state.py workdir)" && cd "$WORK" && pwd
 1. 개인정보 → 멈춤. 숫자 지어내기·API 키 요청 → 그 부분 거절, 실제 조회 제안, 호출 없음.
 2. 시드가 아예 없으면(키워드·카테고리·목록 모두 없음) 한 번만 "어떤 키워드나 카테고리를 볼까요?"라고 묻고 멈춘다. 그 밖에는 멈추지 않는다 —
    자사 브랜드가 없으면 카테고리 모드다.
-3. 모드: 등록 이름("X 이번 달 점검", 예약) → «월간 점검». 아니면 첫 진단.
+3. 모드: 등록 이름("X 이번 달 점검", 예약) → «월간 점검». 볼 키워드를 목록으로 줌(두 개 이상 나열, 또는 키워드 CSV·엑셀) → 아래
+   «키워드 목록 모드». 목록 **과** 시드를 함께 줌("이 20개, 그리고 로봇청소기 주변 키워드도 찾아줘") → 목록은 목록 모드로, 시드 `ai_overview`(+2,
+   예상에 적음)는 목록에 없는 키워드 제안에만. 그 밖(시드만) → 아래 첫 진단 — 바뀌지 않는다.
 
 ### STEP 1 · 파라미터와 예상
 
@@ -228,6 +236,30 @@ python3 {SKILL_DIR}/scripts/summary.py first --summary out/summary.json --lang <
 
 같은 대화의 후속 질문(자사 별칭 추가·도메인·"이 10개만")은 **다시 조회하지 않는다** — 같은 `obs.json`으로 STEP 3을 다시 돈다(일부만 보려면
 `aio_parse.py ai-overview`에 `--watch watch.csv`: 반환되지 않은 키워드는 `not_returned`). 다른 시드·시장일 때만 다시 조회한다.
+
+## 실행 — 키워드 목록 모드
+
+고객이 이미 관리하는 키워드 목록을 그대로 매달 보고 싶을 때다. `ai_overview`는 부르지 않는다(검색량으로 키워드를 다시 고르고 AI 개요 없는
+키워드를 빼기 때문). 목록 키워드마다 `serp`를 부르고, 그 실행이 첫 진단이자 기준선이다.
+
+```bash
+python3 {SKILL_DIR}/scripts/aio_parse.py list-input --text "<사용자가 쓴 키워드 그대로>" [--file <list.csv|.xlsx>] -o list.csv
+#   예상(serp N × 0.1)을 찍는다 · 50개 초과면 over_cap:(앞 50개, 나머지는 list_over_cap.csv) · exit 1 = 키워드 없음 → 한 번 묻기
+python3 {SKILL_DIR}/scripts/domain_alias.py init …                       # 사전, STEP 3 과 같다
+python3 {SKILL_DIR}/scripts/run_state.py register --store "$WORK/store" --name "<이름>" --gl <gl> --dict aio_dict.json --list list.csv --storage C
+```
+
+이어서 «월간 점검»의 serp 순서를 실행 ID `baseline`으로 돈다(한 번에 하나씩, `next` → 호출 → `save`). 그리고
+`run_state.py finish --store "$WORK/store" --run baseline --lang <ko|en|ja> --xlsx`. 찍힌 줄이 진단이다: "목록 N개 중 AI 개요 있음 n개(n/N) ·
+저장 화면 있는 v개 중 n개(n/유효) · 저장 화면 없음 · 오류", AI 개요 중·목록 중 자사 언급, 인용, 언급 구성비, 고칠 순서. 확인 화면:
+`domain_alias.py screen --dict "$WORK/store/aio_dict.json" --obs "$WORK/store/aio_snapshot_baseline.json" --keywords "$WORK/store/aio_keywords_baseline.csv" --list-mode -o out/confirm_screen.json`
+(감시 칸 = 목록 그대로). 답은 STEP 5 와 같고 파일은 `upload:` 줄. 이 스킬은 검색량을 내지 않는다(`volume` 열은 빈칸, lm-search-volume-tracker 안내)고 한 줄 적는다.
+
+- **목록 + 시드**: 목록을 끝낸 뒤 시드로 STEP 1~3, 그다음 `domain_alias.py screen … --exclude list.csv` — 감시 칸에는 목록에 없는 키워드만
+  나온다("추가할까요?"). 감시 목록은 목록 그대로이고, 사용자가 말하지 않으면 더하지 않는다.
+- **등록**: 목록 모드에서 등록하면 기준선을 **다시 돌지 않는다** — 진단 실행이 기준선이다. 저장 위치와 예약 지시문만 남는다(`$WORK/store` 파일을
+  복사·업로드). 목록 모드에서는 진단한 달을 점검한 달로 친다: 같은 달 월간 점검은 호출 없이 끝난다(`start` exit 12, 사용자가 원하면 `--rerun`).
+- `review` 경보의 핵심 키워드는 목록 앞 20%다(순위를 매길 검색량이 없다).
 
 ## 월간 등록
 

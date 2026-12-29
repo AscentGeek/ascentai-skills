@@ -42,6 +42,9 @@
   "aio_rate_valid": {
    "rule": "aio_present / (aio_present + snapshot_no_aio) · serp only · no_snapshot and error left out and counted"
   },
+  "aio_rate_list": {
+   "rule": "aio_present / every registered (listed) keyword — no_snapshot and error count as not shown · keyword list mode first diagnosis and every monthly run · not on a seed first diagnosis (ai_overview returns only AIO keywords)"
+  },
   "mention_valid": {
    "rule": "mentioned keywords / valid screens (a screen without an AIO counts as not mentioned) · serp only"
   },

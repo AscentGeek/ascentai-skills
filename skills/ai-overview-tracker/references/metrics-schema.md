@@ -17,7 +17,7 @@ Reading the brand columns: mention = the name is in the text; cite = a reference
 | `keyword` | Keyword | Registered keyword (first diagnosis: the returned keyword) | 로봇청소기 |  |
 | `variants` | Space variants | Queries differing only by spaces, with their dates — counted as one row | 로봇 청소기 (2026-12-01) |  |
 | `query` | Query of the screen | The original query the stored screen belongs to | 로봇청소기 |  |
-| `volume` | Monthly volume | Monthly average volume from ai_overview (fixed at registration) | 33100 | Used only as the weight of weighted rates |
+| `volume` | Monthly volume | Monthly volume from ai_overview (fixed at registration). Blank in keyword list mode — this skill never gives volumes (lm-search-volume-tracker) | 33100 | Used only as the weight of weighted rates |
 | `collected_at` | Stored at | When the Google screen was stored (UTC) — not now | 2026-12-04T10:53:07Z |  |
 | `state` | State | State of the stored screen (see code table) | aio_present |  |
 | `freshness` | Freshness | Monthly: stored time vs the previous valid observation (code table) | refreshed | Only refreshed keywords enter the change comparison |
@@ -137,6 +137,9 @@ Reading the brand columns: mention = the name is in the text; cite = a reference
 | `aio_shown_n` | AI Overview shown | Valid screens with an AI Overview |  |  |
 | `aio_shown_d` | Valid screens | aio_present + snapshot_no_aio |  |  |
 | `aio_shown_rate` | AI Overview rate | n / d (monthly only) |  |  |
+| `aio_list_n` | AI Overviews in the list | Registered (listed) keywords with an AI Overview (numerator) | 7 |  |
+| `aio_list_d` | Listed keywords | All registered (listed) keywords, no stored screen and errors included (denominator) | 10 |  |
+| `aio_list_rate` | AI Overview rate of the list | n / d — keyword list mode and monthly (not on a seed first diagnosis: ai_overview returns only keywords with an AI Overview) | 0.7 | Unlike aio_shown_rate (of valid screens), no stored screen and errors stay in the denominator |
 | `mention_share` | Registered-brand mention share | Brand mentions / sum over registered brands — not market share |  |  |
 | `sample` | Sample | ok or insufficient_sample (<10 pairs or <50% of registered) |  |  |
 | `dict_version` | Dictionary version | Dictionary version |  |  |

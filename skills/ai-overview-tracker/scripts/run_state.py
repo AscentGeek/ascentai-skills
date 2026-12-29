@@ -128,6 +128,9 @@ def cmd_register(a):
     store.mkdir(parents=True, exist_ok=True)
     d = DA.load(a.dict)
     rows = read_csv(a.keywords) if a.keywords else []
+    mode = "list" if a.list else "seed"
+    if a.list:   # keyword list mode: the user's own list, in its order, no volume (this skill never gives volumes)
+        a.add = [r["keyword"] for r in read_csv(a.list) if r.get("keyword")] + list(a.add)
     terms = [norm(t) for _, p, ts in DA.brand_terms(d) if p != "none" for t in ts]
 
     def vol(r):
@@ -156,6 +159,9 @@ def cmd_register(a):
                         "volume": "", "volume_month": "", "added": today(a)})
     if not out:
         sys.exit("empty_watch: no keyword to register")
+    if len(out) > MAX_KEYWORDS and mode == "list":
+        print(f"over_cap: {len(out) - MAX_KEYWORDS} keywords after the first {MAX_KEYWORDS} are not registered (list order kept)")
+        out = out[:MAX_KEYWORDS]
     if len(out) > MAX_KEYWORDS:
         sys.exit(f"too_many: {len(out)} keywords > {MAX_KEYWORDS} — keep {RECOMMENDED} (recommended) and register the rest separately")
     write_csv(store / "watchlist.csv", WATCH_COLS, out)
@@ -165,12 +171,18 @@ def cmd_register(a):
     w = {"schema": WATCH_SCHEMA, "name": a.name, "gl": a.gl or (json.loads(pathlib.Path(a.obs).read_text())["gl"] if a.obs else "kr"),
          "device": "mobile", "owner": AC.owner_name(d), "dict": "aio_dict.json", "dict_version": d["version"],
          "keywords_csv": "watchlist.csv", "volume_basis": {"month": a.volume_month or today(a)[:7], "source": "ai_overview"},
-         "baseline": "aio_snapshot_baseline.json", "created": today(a), "storage": a.storage}
+         "baseline": "aio_snapshot_baseline.json", "created": today(a), "storage": a.storage, "mode": mode}
+    if mode == "list":
+        w["volume_basis"] = {"month": "", "source": "none — keyword list mode (no volume; see lm-search-volume-tracker)"}
     (store / "aio_watch.json").write_text(json.dumps(w, ensure_ascii=False, indent=1), encoding="utf-8")
     n = len(out)
     print(f"registered {n} keywords ({'recommended' if n <= RECOMMENDED else 'over the recommended 30'}) · gl {w['gl']} · dict v{d['version']}")
-    print(f"estimate: baseline now serp {n} × {SERP_UNIT_COST} = {n * SERP_UNIT_COST:.1f} credits · then each month {n * SERP_UNIT_COST:.1f} "
-          f"(retries counted apart) · first diagnosis + baseline = {2 + n * SERP_UNIT_COST:.1f}")
+    if mode == "list":
+        print(f"estimate: keyword list mode · serp {n} × {SERP_UNIT_COST} = {n * SERP_UNIT_COST:.1f} credits now — this run is the first "
+              f"diagnosis and the baseline (no ai_overview) · then each month {n * SERP_UNIT_COST:.1f} (retries counted apart)")
+    else:
+        print(f"estimate: baseline now serp {n} × {SERP_UNIT_COST} = {n * SERP_UNIT_COST:.1f} credits · then each month {n * SERP_UNIT_COST:.1f} "
+              f"(retries counted apart) · first diagnosis + baseline = {2 + n * SERP_UNIT_COST:.1f}")
     print("run_id: baseline")
     print(f"upload: {store / 'aio_watch.json'} {store / 'watchlist.csv'} {dp}")
 
@@ -227,6 +239,12 @@ def run_id_for(store, a):
     month = today(a)[:7]
     done = completed_runs(store)
     rid = month
+    w = watch(store)
+    if w.get("mode") == "list" and "baseline" in done and not a.rerun:
+        # keyword list mode: the baseline is the first diagnosis — its month counts as checked (no second call the same month)
+        base_month = next((r["run_at"][:7] for r in run_logs(store) if r.get("run_id") == "baseline" and r.get("status") == "ok"), "")
+        if base_month == month:
+            return None
     if rid in done:
         if not a.rerun:
             return None
@@ -346,7 +364,7 @@ def summary_of(store, a, rid, cur_obs, d, rows):
     for o in cur_obs:
         o["volume"] = next((w.get("volume") for w in rows if w["keyword"] == o["keyword"]), o.get("volume"))
     s = AC.summarize(records, d, "monitor", today(a))
-    s.update({"run_id": rid, "result": result, "owner": AC.owner_name(d)})
+    s.update({"run_id": rid, "result": result, "owner": AC.owner_name(d), "list_mode": watch(store).get("mode") == "list"})
     return records, changes, s
 
 
@@ -510,6 +528,7 @@ def main():
     s.add_argument("--pick", action="append", default=[])
     s.add_argument("--add", action="append", default=[])
     s.add_argument("--top", type=int, default=RECOMMENDED)
+    s.add_argument("--list", help="keyword list mode: list.csv from aio_parse.py list-input (no first-diagnosis call)")
     s.add_argument("--volume-month")
     s.add_argument("--storage", default="", help="D (Drive) · B (local folder) · C (this conversation only)")
     s = sub.add_parser("start", parents=[common])

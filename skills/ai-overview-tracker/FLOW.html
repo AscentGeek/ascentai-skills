@@ -72,6 +72,7 @@ ul{margin:4px 0 4px 18px}li{margin:2px 0}
  <div class="blk c"><b>⑥ 고정 문장</b>summary.py<br><small>범위 첫 줄 · 다음 단계 끝 줄</small></div>
 </div>
 <div class="loop"><b>⑦ 확인 화면 1회</b> <span class="tag ta">LLM</span> 자사 도메인 후보 · 보류 별칭 · 감시 후보 30 · 경쟁사 도메인을 한 덩어리로. 답이 없으면 기본값(확인 안 된 것은 세지 않음 · 상위 30 등록). 답이 오면 사전 새 버전 → ⑤만 다시(새 호출 없음).</div>
+<div class="loop"><b>키워드 목록 모드</b> <span class="tag tn">수집</span> 고객이 키워드 목록을 주면(문장 속 나열·붙여넣기·CSV·엑셀, 상한 50) ②의 <code>ai_overview</code>를 건너뛰고 ⑨처럼 목록 키워드마다 <code>serp</code>를 하나씩 부른다 — 그 실행이 첫 진단 겸 기준선. "목록 N개 중 AI 개요 n개"(AI 개요 없는 키워드도 결과) · 같은 표·근거·전문·확인 화면(감시 칸 = 목록) · 검색량 없음. 목록 + 시드면 시드 <code>ai_overview</code>(+2)는 목록에 없는 새 키워드 제안에만.</div>
 <h3>1.2 월간 등록 → 월간 점검 (매월 첫 주 · 사람 또는 예약)</h3>
 <div class="lane">
  <div class="blk c"><b>⑧ 등록</b>run_state.py register<br><small>감시 30(상한 50) · 저장 D/B/C</small></div>
@@ -126,6 +127,7 @@ ul{margin:4px 0 4px 18px}li{margin:2px 0}
 <tr><th>경우</th><th>호출</th><th>크레딧</th></tr>
 <tr><td>첫 진단</td><td>ai_overview 1</td><td>2</td></tr>
 <tr><td>첫 진단 + 기준선 30개</td><td>+ serp 30</td><td>5</td></tr>
+<tr><td>키워드 목록 30개 (첫 진단 = 기준선)</td><td>serp 30</td><td>3</td></tr>
 <tr><td>매달 30개 (새 화면 없는 달도)</td><td>serp 30</td><td>3</td></tr>
 <tr><td>매달 50개 (상한)</td><td>serp 50</td><td>5</td></tr>
 </table>

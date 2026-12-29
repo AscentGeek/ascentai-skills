@@ -42,6 +42,9 @@ T = {
         "mon_nochange": "비교 {comp}개, 변경 0개 · 미갱신 {stale}개",
         "mon_sample": "표본 부족(비교 {comp}개 < 10개 또는 등록 {reg}개의 50%) — 비율 비교 없이 키워드별 변화만",
         "mon_sameset": "같은 {n}개 기준 언급 {a}→{b} · 인용 {c}→{e}",
+        "list_aio": "목록 {N}개 중 AI 개요 있음 {a}개({ar}) · 저장 화면 있는 {v}개 중 {a}개({vr}) · 저장 화면 없음 {nos} · 오류 {err} — 목록 모드 첫 진단 겸 기준선",
+        "list_owner": "{owner} 언급 AI 개요 {md}개 중 {mn}({mr}) · 목록 {N}개 중 {mn} · 인용 {cn}/{cd}({cr})",
+        "list_owner_nodomain": "{owner} 언급 AI 개요 {md}개 중 {mn}({mr}) · 목록 {N}개 중 {mn} · 인용은 자사 도메인 미입력으로 산출 안 함",
         "baseline": "기준선 저장 완료 · {n}개 중 유효 화면 {v}개(AI 개요 있음 {a}) · 다음 달부터 이 기준선과 비교",
         "alert": "경보: {items}",
         "alert_review": "검토 — 핵심 자사 URL 인용 상실({kw})",
@@ -80,6 +83,9 @@ T = {
         "mon_nochange": "Compared {comp}, 0 changed · not refreshed {stale}",
         "mon_sample": "Sample too small (compared {comp} < 10 or under 50% of {reg} registered) — per-keyword changes only, no rate comparison",
         "mon_sameset": "Same {n} keywords: mention {a}→{b} · citation {c}→{e}",
+        "list_aio": "AI Overview on {a} of the {N} listed keywords ({ar}) · {a} of {v} with a stored screen ({vr}) · no stored screen {nos} · error {err} — keyword list mode: first diagnosis and baseline",
+        "list_owner": "{owner} mentioned in {mn} of {md} AI Overviews ({mr}) · {mn} of the {N} listed · cited {cn}/{cd} ({cr})",
+        "list_owner_nodomain": "{owner} mentioned in {mn} of {md} AI Overviews ({mr}) · {mn} of the {N} listed · citation not counted (no owner domain given)",
         "baseline": "Baseline saved · {v} valid screens of {n} (AI Overview on {a}) · from next month compared with this baseline",
         "alert": "Alerts: {items}",
         "alert_review": "review — core owned URL lost its citation ({kw})",
@@ -118,6 +124,9 @@ T = {
         "mon_nochange": "比較 {comp} 件、変化 0 件 · 未更新 {stale} 件",
         "mon_sample": "標本不足（比較 {comp} 件 < 10 件または登録 {reg} 件の50%未満）— 比率は比べずキーワード別の変化のみ",
         "mon_sameset": "同じ {n} 件で 言及 {a}→{b} · 引用 {c}→{e}",
+        "list_aio": "リスト {N} 件中 AI 概要あり {a} 件（{ar}）· 保存画面のある {v} 件中 {a} 件（{vr}）· 保存画面なし {nos} · エラー {err} — キーワードリストモード: 初回診断かつ基準線",
+        "list_owner": "{owner} 言及 AI 概要 {md} 件中 {mn}（{mr}）· リスト {N} 件中 {mn} · 引用 {cn}/{cd}（{cr}）",
+        "list_owner_nodomain": "{owner} 言及 AI 概要 {md} 件中 {mn}（{mr}）· リスト {N} 件中 {mn} · 自社ドメイン未入力のため引用は算出しない",
         "baseline": "基準線を保存 · {n} 件中 有効画面 {v} 件（AI 概要あり {a}）· 来月からこの基準線と比較",
         "alert": "アラート: {items}",
         "alert_review": "確認 — 主要な自社 URL の引用喪失（{kw}）",
@@ -259,6 +268,8 @@ def monthly_lines(s, lang):
         return [scope_line(s, lang), t["partial"].format(done=s["done"], reg=r["registered"], left=s["left"], run=s["run_id"])], \
             t["next_resume"].format(left=s["left"], run=s["run_id"], done=s["done"]), "resume"
     lines = [scope_line(s, lang)]
+    if s["run_id"] == "baseline" and s.get("list_mode"):
+        return list_lines(s, lang, lines)
     if s["run_id"] == "baseline":
         lines.append(t["baseline"].format(n=r["registered"], v=s["aio_present"] + s["snapshot_no_aio"], a=s["aio_present"]))
         closing, code = next_step(s, lang)
@@ -290,6 +301,26 @@ def monthly_lines(s, lang):
                                              c=pct(oc[0], lang), e=pct(oc[1], lang)))
     fx = fix_lines(s, lang)
     lines += fx[:1]
+    closing, code = next_step(s, lang)
+    return lines[:5], closing, code
+
+
+def list_lines(s, lang, lines):
+    """Keyword list mode: the serp baseline is the first diagnosis. Screens without an AI Overview are results too, so the
+    first rate is over the whole list (n / N), then over the keywords with a stored screen (n / valid)."""
+    t = T[lang]
+    r = s["result"]
+    al, av = s.get("aio_rate_list", {}), s.get("aio_rate_valid", {})
+    lines.append(t["list_aio"].format(N=al.get("d"), a=al.get("n"), ar=pct(al.get("rate"), lang), v=av.get("d"), vr=pct(av.get("rate"), lang),
+                                      nos=s.get("no_snapshot", 0), err=s.get("error", 0)))
+    if s.get("owner"):
+        o, b, m, c, vw = owner_parts(s, lang)
+        if c.get("status") == "domain_not_given":
+            lines.append(t["list_owner_nodomain"].format(owner=o, mn=m["n"], md=m["d"], mr=pct(m["rate"], lang), N=al.get("d")))
+        else:
+            lines.append(t["list_owner"].format(owner=o, mn=m["n"], md=m["d"], mr=pct(m["rate"], lang), N=al.get("d"), cn=c.get("n"),
+                                                cd=c.get("d"), cr=pct(c.get("rate"), lang)) + " · " + share_text(s, lang))
+    lines += fix_lines(s, lang)[:2]
     closing, code = next_step(s, lang)
     return lines[:5], closing, code
 

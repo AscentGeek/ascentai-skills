@@ -40,6 +40,17 @@ snapshot"; "collected_at: null if no stored data").
 In T7 the serp `collected_at` of all 30 keywords equalled the `ai_overview` `collected_at` of the same keywords: both read the
 same stored screens.
 
+## Rates by mode (what the denominator is)
+
+| Mode | Source | AI Overview rate | Mention / citation |
+|---|---|---|---|
+| Seed first diagnosis | `ai_overview` | **none** — it returns only keywords with an AI Overview (D2) | n / AIO returned · citation n / AIO with a references key |
+| Keyword list (first diagnosis = baseline) | `serp` per listed keyword | **n / N listed** (`aio_rate_list`: no_snapshot and error count as not shown) and **n / valid screens** (`aio_rate_valid`) | n / AIO · n / N listed · citation as above |
+| Monthly check (both modes) | `serp` per registered keyword | n / valid screens (`aio_rate_valid`) and n / registered (`aio_rate_list`) | n / AIO · n / valid screens |
+
+A keyword list has no volume (this skill never gives volumes): the volume column stays empty, volume-weighted rates are
+`not_computable`, and core keywords for the `review` alert are the first 20% of the list in its order.
+
 ## The AIO block
 
 ```

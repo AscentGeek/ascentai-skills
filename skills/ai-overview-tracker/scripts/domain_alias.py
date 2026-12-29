@@ -190,12 +190,15 @@ def read_csv(p):
         return list(csv.DictReader(f))
 
 
-def screen(d, observations, keyword_rows, top=30):
+def screen(d, observations, keyword_rows, top=30, list_mode=False, exclude=()):
     """The one confirmation screen: four sections, with the default used when the user does not answer."""
     cands = candidates(d, observations)
     owner = d["owner"]
     comp = [b["name"] for b in d["brands"] if b["party"] == "competitor"]
-    rows = [r for r in keyword_rows if r.get("state") == "aio_present"]
+    ex = {norm(k) for k in exclude}
+    rows = [r for r in keyword_rows if r.get("state") == "aio_present" and norm(r["keyword"]) not in ex]
+    if list_mode:   # keyword list mode: the watch list is the user's list, every keyword, in its order (no volume)
+        rows = [r for r in keyword_rows if norm(r["keyword"]) not in ex]
 
     def vol(r):
         try:
@@ -212,10 +215,11 @@ def screen(d, observations, keyword_rows, top=30):
             reasons.append("owner_mentioned")
         if not flag(r, f"mention:{owner}") and any(flag(r, f"mention:{c}") for c in comp):
             reasons.append("competitor_only")
-        reasons.append("volume_rank")
+        reasons.append("in_user_list" if list_mode else "volume_rank")
         why[r["keyword"]] = reasons
     # order: competitor-only and owner-mentioned first within volume order is not wanted — keep volume order, top N
-    for r in sorted(rows, key=lambda r: -vol(r))[:top]:
+    order = rows if list_mode else sorted(rows, key=lambda r: -vol(r))
+    for r in order[:top if not list_mode else 50]:
         picked.append({"keyword": r["keyword"], "volume": r.get("volume"), "variants": r.get("variants", ""),
                        "reasons": why[r["keyword"]]})
     return {
@@ -223,9 +227,11 @@ def screen(d, observations, keyword_rows, top=30):
         "owned_domain_candidates": [c for c in cands if c["party"] == "owned"],
         "held_aliases": [{"brand": b, "alias": a, "reason": r} for b, a, r in held_aliases(d)],
         "watch_candidates": picked, "watch_candidates_total": len(rows),
+        "watch_source": "user_list" if list_mode else ("seed_new_keywords" if ex else "seed_top_by_volume"),
         "competitor_domain_candidates": [c for c in cands if c["party"] == "competitor"],
         "competitor_domains_given": {k: v for k, v in competitor_domains(d).items() if v},
-        "defaults": {"unconfirmed_aliases_and_domains": "not_counted", "watch_list": f"top_{top}_by_volume"},
+        "defaults": {"unconfirmed_aliases_and_domains": "not_counted",
+                     "watch_list": "the_user_list" if list_mode else (f"list_only_seed_keywords_not_added" if ex else f"top_{top}_by_volume")},
     }
 
 
@@ -254,7 +260,8 @@ def cmd_init(a):
 def cmd_screen(a):
     d = load(a.dict)
     obs = json.loads(pathlib.Path(a.obs).read_text(encoding="utf-8"))["observations"]
-    s = screen(d, obs, read_csv(a.keywords), a.top)
+    excl = [r["keyword"] for r in read_csv(a.exclude)] if a.exclude else []
+    s = screen(d, obs, read_csv(a.keywords), a.top, a.list_mode, excl)
     pathlib.Path(a.out).write_text(json.dumps(s, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"confirm screen → {a.out} · owned-domain candidates {len(s['owned_domain_candidates'])} · held aliases "
           f"{len(s['held_aliases'])} · watch candidates {len(s['watch_candidates'])}/{s['watch_candidates_total']} · "
@@ -350,6 +357,8 @@ def main():
     s.add_argument("--obs", required=True)
     s.add_argument("--keywords", required=True)
     s.add_argument("--top", type=int, default=30)
+    s.add_argument("--list-mode", action="store_true", help="keyword list mode: the watch section is the user's list itself")
+    s.add_argument("--exclude", help="list.csv — keywords already in the user's list (seed + list: the seed only proposes new ones)")
     s.add_argument("-o", "--out", required=True)
     s = sub.add_parser("apply")
     s.add_argument("--dict", required=True)
