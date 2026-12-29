@@ -39,6 +39,7 @@ import aio_diff as AD  # noqa: E402
 import domain_alias as DA  # noqa: E402
 import summary as SM  # noqa: E402
 import trend as TR  # noqa: E402
+import aio_fulltext as FT  # noqa: E402
 from aio_evidence import write_csv, owned_urls, fix_items, EV_COLS, URL_COLS  # noqa: E402
 
 CLOUD_OUTPUTS = "/mnt/user-data/outputs"
@@ -406,9 +407,11 @@ def cmd_finish(a):
         write_csv(kp, AC.kw_cols(d, extra=("prev_collected_at", "prev_run")), kw)
         ep = free_name(store, f"aio_evidence_{rid}", ".csv")
         write_csv(ep, EV_COLS, ev)
+        nl = SM.monthly_lines(s, a.lang)
+        ftps, _, _ = FT.write_all(store, cur, AC.party_fn(d), suffix=f"_{rid}", lang=a.lang, scope=nl[0][0])
         lp = write_log(store, a, dict(logrow, note="no refreshed screen — snapshot not written"))
-        SM.emit(*SM.monthly_lines(s, a.lang))
-        print(f"upload: {lp} {tp} {kp} {ep}")
+        SM.emit(*nl)
+        print(f"upload: {lp} {tp} {kp} {ep} " + " ".join(str(x) for x in ftps))
         print("status: no_new_snapshot — baseline and latest snapshot unchanged")
         return 0
     # ok · write the snapshot and the tables
@@ -441,13 +444,15 @@ def cmd_finish(a):
         write_csv(p, c, rr)
         uploads.append(p)
     lines, closing, code = SM.monthly_lines(s, a.lang)
+    ftps, ft, refs = FT.write_all(store, cur, AC.party_fn(d), suffix=f"_{rid}", lang=a.lang, scope=lines[0])
+    uploads += ftps
     s["reply_lines"] = {"scope_line": lines[0], "summary_lines": lines[1:], "closing_line": closing, "next_step": code}
     smp = free_name(store, f"aio_summary_{rid}", ".json")
     smp.write_text(json.dumps(s, ensure_ascii=False, indent=1), encoding="utf-8")
     uploads.append(smp)
     if a.xlsx:
         xp = free_name(store, f"table_{rid}", ".xlsx")
-        TR.write_first_xlsx(xp, s, kw, cols, ev, urls, AC.domain_rows(s), trend, changes, lines)
+        TR.write_first_xlsx(xp, s, kw, cols, ev, urls, AC.domain_rows(s), trend, changes, lines, extra=FT.xlsx_sheets(ft, refs), lang=a.lang)
         uploads.append(xp)
     lp = write_log(store, a, logrow)
     uploads.append(lp)

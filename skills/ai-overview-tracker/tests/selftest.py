@@ -171,6 +171,29 @@ def main():
     eq("V08 fix line says unclassified without competitor domains", True, "미분류" in summary_unclassified_line())
     eq("V01 numerator/denominator shown", True, "5/11" in out)
     eq("V01 xlsx", True, (tmp / "out" / "table.xlsx").is_file())
+    # full AI Overview text: every snippet of every returned item is in the body, uncut; references listed one per row
+    ft = {r["keyword"]: r for r in read_csv(tmp / "out" / "aio_fulltext.csv")}
+    rf = read_csv(tmp / "out" / "aio_references.csv")
+    items = {i["keyword"]: i for i in json.loads((FX / "v01_aio.json").read_text(encoding="utf-8"))}
+
+    def snippets(bs):
+        for b in bs or []:
+            if b.get("snippet"):
+                yield b["snippet"]
+            yield from snippets(b.get("list"))
+    miss = [(k, t) for k, r in ft.items() for t in snippets(items[k]["data"]["text_blocks"]) if t not in r["body"]]
+    eq("V01 full text: every sentence uncut", [], miss)
+    eq("V01 full text rows = AIOs", 11, len(ft))
+    eq("V01 references rows", sum(len(items[k]["data"].get("references") or []) for k in ft), len(rf))
+    eq("V01 no references field written as such", "(no references field)", ft["단기 렌트"]["references"])
+    eq("V01 reference party", "competitor", next(r["party"] for r in rf if r["url"].startswith("https://example-moon.com")))
+    eq("V01 full-text page", True, "aio_present" in (tmp / "out" / "aio_fulltext.html").read_text(encoding="utf-8"))
+    import zipfile
+    wb = zipfile.ZipFile(tmp / "out" / "table.xlsx").read("xl/workbook.xml").decode()
+    eq("V01 xlsx full-text and column-guide sheets (Korean names)", True, all(x in wb for x in ("AI 개요 전문(표)", "AI 개요 참조", "열 설명")))
+    sys.path.insert(0, str(SK))
+    import columns as CL
+    eq("V01 xlsx headers in Korean", True, "언급:별빛렌터카" in zipfile.ZipFile(tmp / "out" / "table.xlsx").read("xl/worksheets/sheet2.xml").decode())
     for lang in ("en", "ja"):
         o2, _ = run(SK / "summary.py", "first", "--summary", tmp / "out" / "summary.json", "--lang", lang)
         eq(f"V01 scope {lang}", True, reply_lines(o2)[0].startswith("scope_line: Google AI Overviews" if lang == "en" else "scope_line: Google AI による概要"))
@@ -199,6 +222,10 @@ def main():
     feed(store, "2027-01", "2027-01-05 09:00")
     out, _ = finish(store, "2027-01", "2027-01-05 09:30")
     sj = summary_of(store, "2027-01")
+    ftj = {r["keyword"]: r for r in read_csv(store / "aio_fulltext_2027-01.csv")}
+    eq("V02 jan full text is this month's body", True, "대형사" in ftj["장기렌트 비교"]["body"] and ftj["장기렌트 비교"]["collected_at"].startswith("2027-01"))
+    eq("V02 jan full text keeps no_snapshot / error rows", ("no_snapshot", "error"), (ftj["신차 렌트"]["state"], ftj["렌트 후기"]["state"]))
+    eq("V02 snapshot keeps raw blocks", True, all("blocks" in o for o in json.loads((store / "aio_snapshot_2027-01.json").read_text(encoding="utf-8"))["observations"] if o["state"] == "aio_present"))
     r = sj["result"]
     for k in ("refreshed", "same", "regressed", "no_snapshot", "error", "comparable"):
         eq(f"V02 jan {k}", je[k], r[k])
@@ -260,6 +287,7 @@ def main():
     out, _ = finish(store, "2027-05", "2027-05-04 09:30")
     eq("V05 status", True, "status: no_new_snapshot" in out)
     eq("V05 no snapshot", False, (store / "aio_snapshot_2027-05.json").exists())
+    eq("V05 full text written for the quiet month", 12, len(read_csv(store / "aio_fulltext_2027-05.csv")))
     fr5 = [x["freshness"] for x in read_csv(store / "aio_keywords_2027-05.csv")]
     eq("V05 run proof table: 12 rows, none refreshed", (12, 0), (len(fr5), fr5.count("refreshed")))
     ev5 = {r["evidence_id"] for r in read_csv(store / "aio_evidence_2027-05.csv")}
@@ -330,6 +358,34 @@ def main():
           "failed": AP.serp_state({"result": "FAILED", "reason": "Internal Server Error"}, [])}
     for k, v in C["V09"]["expect"].items():
         eq(f"V09 {k}", v, st[k])
+
+    # ── every column written to a CSV is described in columns.json (the one source of the guide, the headers and metrics-schema)
+    import columns as CL
+    fmap = {"aio_keywords": "aio_keywords", "aio_evidence": "aio_evidence", "aio_owned_urls": "aio_owned_urls", "aio_domains": "aio_domains",
+            "aio_changes": "aio_changes", "aio_fulltext": "aio_fulltext", "aio_references": "aio_references", "aio_trend": "aio_trend", "run_log": "run_log", "dict_history": "dict_history"}
+    missing = set()
+    for p in list(store.glob("*.csv")) + list((tmp / "out").glob("*.csv")):
+        f = next((v for k, v in fmap.items() if p.name.startswith(k)), None)
+        if not f:
+            continue
+        with open(p, encoding="utf-8") as fh:
+            cols = next(csv.reader(fh), [])
+        missing |= {f"{f}.{c}" for c in cols if CL.entry(f, c)[0] is None}
+    eq("every output column is in columns.json", [], sorted(missing))
+    known = {v["value"] for vals in CL.COL["codes"].values() for v in vals}
+    seen = set()
+    for p in store.glob("*.csv"):
+        if p.name.startswith("dict_history"):
+            continue
+        for x in read_csv(p):
+            for c in ("state", "freshness", "party", "kind", "link_type", "change", "confidence"):
+                if x.get(c):
+                    seen.add(x[c])
+            if p.name.startswith(("run_log", "aio_trend")) and x.get("status"):
+                seen.add(x["status"])
+    eq("every code value written has its meaning in columns.json", [], sorted(seen - known))
+    for md, lang in ((ROOT / "references" / "metrics-schema.md", "en"), (ROOT / "kr" / "references" / "metrics-schema.md", "ko")):
+        eq(f"{md.parent.parent.name}/metrics-schema.md carries the generated column section ({lang})", True, CL.md(lang) in md.read_text(encoding="utf-8"))
 
     # ── output codes are English (state · freshness · change · confidence · party · alert)
     codes = set()

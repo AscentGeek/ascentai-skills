@@ -127,6 +127,7 @@ def observation(keyword, query, gl, collected_at, state, block=None, volume=None
          "units": [], "refs": [], "refs_field": False}
     if block is not None and state == "aio_present":
         o["units"], o["refs"], o["refs_field"] = body_of(block)
+        o["blocks"] = block.get("text_blocks") or []   # the AIO body as returned, kept whole for the full-text outputs
     return o
 
 
