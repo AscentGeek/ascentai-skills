@@ -968,28 +968,49 @@ SCRIPT = r"""
 """
 
 
-def render(facts, narr):
+def setup(facts, narr=None):
+    """그릴 자료와 라벨을 올린다 · sec_*() 를 부르기 전에 한 번. 다른 스킬이 절만 가져다 쓸 때도 이것부터 부른다."""
     global F, N, LB
-    F, N = facts, narr
+    F, N = facts, narr or {}
     LB = json.loads((PKG / "labels" / f"demand-shift.{facts['lang']}.json").read_text(encoding="utf-8"))
-    lang = facts.get("lang") or "kr"
+
+
+def styles(lang):
+    """리포트의 CSS 한 벌 (공통 + 이 스킬)."""
     css = inline_styles(PKG / "styles", "demand-shift", SKILL_STYLES)
     if LOCALE_FONT_OVERRIDE.get(lang):
         css += "\n" + LOCALE_FONT_OVERRIDE[lang]
+    return css
+
+
+def asset_css():
+    return (PKG / "templates" / "ds_assets.css.html").read_text(encoding="utf-8")
+
+
+def tail(facts):
+    """절이 움직이는 데 필요한 것 · 달 목록 · 스크립트 문구 · 차트 스크립트. setup() 뒤에 부른다."""
+    months = f'<script id="ds-months" type="application/json">{json.dumps({"months": facts["months"], "years": facts["years"]})}</script>'
+    # 차트 스크립트(ds_assets.js.html)의 화면 문구 · js.* 라벨만 넘긴다
+    jsl = {k[3:]: v for k, v in LB.items() if k.startswith("js.")}
+    jsl["lang"] = facts.get("lang") or "kr"
+    months += f'<script id="ds-l10n" type="application/json">{html.escape(json.dumps(jsl, ensure_ascii=False), quote=False)}</script>'
+    return months, (PKG / "templates" / "ds_assets.js.html").read_text(encoding="utf-8")
+
+
+def render(facts, narr):
+    setup(facts, narr)
+    lang = facts.get("lang") or "kr"
+    css = styles(lang)
     tpl = (PKG / "templates" / "demand-shift.html").read_text(encoding="utf-8")
     # zip 안에서 render/*.py 만 _shared/render/ 로 가므로, html 조각은 templates/ 에 둔다
-    assets = (PKG / "templates" / "ds_assets.css.html").read_text(encoding="utf-8") + (PKG / "templates" / "ds_assets.js.html").read_text(encoding="utf-8")
+    months, js = tail(facts)
+    assets = asset_css() + js
     blocks = {"{{LANG}}": HTML_LANG.get(lang, "en"), "{{FONT_HREF}}": FONT_HREF.get(lang, FONT_HREF["us"]), "{{TITLE}}": e(f'{L("report.title")} · {facts["seed"]}'),
               "{{INLINED_CSS}}": css, "{{TOOLBAR_DASH}}": e(L("toolbar.dash")),
               "{{DASH}}": build_dash(), "{{A4}}": build_a4(), "{{SCRIPT}}": SCRIPT}
     pat = re.compile("|".join(re.escape(k) for k in blocks))
     out = pat.sub(lambda m: blocks[m.group(0)], tpl)
     out = out.replace("</head>", f'<meta name="search-demand-report-version" content="{facts["version"]}">\n</head>', 1)
-    months = f'<script id="ds-months" type="application/json">{json.dumps({"months": facts["months"], "years": facts["years"]})}</script>'
-    # 차트 스크립트(ds_assets.js.html)의 화면 문구 · js.* 라벨만 넘긴다
-    jsl = {k[3:]: v for k, v in LB.items() if k.startswith("js.")}
-    jsl["lang"] = lang
-    months += f'<script id="ds-l10n" type="application/json">{html.escape(json.dumps(jsl, ensure_ascii=False), quote=False)}</script>'
     return out.replace("</body>", months + assets + "\n</body>", 1)
 
 

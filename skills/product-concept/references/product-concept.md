@@ -46,7 +46,7 @@ Call **once per seed, in order**. File names are `cluster_<i>.json` (`<i>` = 1�
 ```json
 {"keyword": "<SEED_i>", "gl": "<MARKET>", "data_type": "communities", "response_format": "download_url",
  "user_query": "<the user's message, verbatim>", "is_skills": true,
- "skill_desc": {"name": "lm-product-concept", "version": "__SKILL_VERSION__"}}
+ "skill_desc": {"name": "__SKILL_NAME__", "version": "__SKILL_VERSION__"}}
 ```
 
 `--params` for `mcp_cache.py` holds only `keyword` · `gl` · `data_type` (not `response_format` · `user_query` · `is_skills` · `skill_desc`).
@@ -103,7 +103,7 @@ python3 "$SKILL_DIR/scripts/mcp_cache.py" lookup keyword_info \
 ```
 
 On a miss, call with the file contents + `"user_query": "<verbatim>"` · `"is_skills": true` ·
-`"skill_desc": {"name": "lm-product-concept", "version": "__SKILL_VERSION__"}`, then fetch → store (same `--params-file`).
+`"skill_desc": {"name": "__SKILL_NAME__", "version": "__SKILL_VERSION__"}`, then fetch → store (same `--params-file`).
 
 ```bash
 python3 "$SKILL_DIR/scripts/concept_aggregate.py" volumes \
@@ -169,7 +169,7 @@ python3 "$SKILL_DIR/scripts/concept_aggregate.py" reps --reps "{WORKDIR}/lm_reps
 ```
 
 Call `intent_finder` **once** with the contents of `intent_params.json` + `"user_query": "<verbatim>"` · `"is_skills": true` ·
-`"skill_desc": {"name": "lm-product-concept", "version": "__SKILL_VERSION__"}` (cache: `--params-file "{WORKDIR}/intent_params.json"`) → `intent_1.json`. Then:
+`"skill_desc": {"name": "__SKILL_NAME__", "version": "__SKILL_VERSION__"}` (cache: `--params-file "{WORKDIR}/intent_params.json"`) → `intent_1.json`. Then:
 
 ```bash
 python3 "$SKILL_DIR/scripts/concept_aggregate.py" expand --workdir "{WORKDIR}" --intent "{WORKDIR}/intent_1.json" \
@@ -274,7 +274,7 @@ python3 "$SKILL_DIR/scripts/concept_aggregate.py" concepts \
 ```json
 {"keywords": ["<aio_seeds…>"], "gl": "<MARKET>", "limit": 15, "response_format": "download_url",
  "user_query": "<the user's message, verbatim>", "is_skills": true,
- "skill_desc": {"name": "lm-product-concept", "version": "__SKILL_VERSION__"}}
+ "skill_desc": {"name": "__SKILL_NAME__", "version": "__SKILL_VERSION__"}}
 ```
 
 The tool expands related queries itself, so do not look them up separately.
