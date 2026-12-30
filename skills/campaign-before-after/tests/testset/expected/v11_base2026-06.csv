@@ -1,0 +1,4 @@
+keyword,ref_month,base_month,pre_sum,pre_months,pre_missing,post_sum,post_months,post_missing,pre_avg,post_avg,lift,lift_status,post_yoy,yoy_status,prev_year_lift,prev2_year_lift,lift_vs_past_pp,post_from,event_month_value,excess_vs_category_pp,excess_yoy_vs_category_pp,first_seen
+별빛라면,2026-11,2026-06,54000,3,0,81000,3,0,18000.0,27000.0,0.5,ok,0.5,ok,0.0,0.0,50.0,2026-06,,50.0,50.0,
+라면,2026-11,2026-06,900000,3,0,900000,3,0,300000.0,300000.0,0.0,ok,0.0,ok,0.0,0.0,0.0,2026-06,,,,
+별빛 매운컵,2026-11,2026-06,0,3,0,12900,3,0,0.0,4300.0,,new,,gate,,,,2026-06,,,,2026-06

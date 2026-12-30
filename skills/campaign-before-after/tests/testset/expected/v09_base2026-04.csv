@@ -1,5 +1,5 @@
-keyword,ref_month,base_month,pre_sum,pre_months,pre_missing,post_sum,post_months,post_missing,pre_avg,post_avg,lift,lift_status,post_yoy,yoy_status,excess_vs_category_pp,excess_yoy_vs_category_pp,first_seen
-moonpeak,2026-11,2026-04,222000,3,0,291000,3,0,74000.0,97000.0,0.3108,ok,0.4923,ok,31.1,49.2,
-moon peak,2026-11,2026-04,222000,3,0,291000,3,0,74000.0,97000.0,0.3108,ok,0.4923,ok,31.1,49.2,
-moonpeak skincare,2026-11,2026-04,222000,3,0,291000,3,0,74000.0,97000.0,0.3108,ok,0.4923,ok,31.1,49.2,
-toner pads,2026-11,2026-04,495000,3,0,495000,3,0,165000.0,165000.0,0.0,ok,0.0,ok,,,
+keyword,ref_month,base_month,pre_sum,pre_months,pre_missing,post_sum,post_months,post_missing,pre_avg,post_avg,lift,lift_status,post_yoy,yoy_status,prev_year_lift,prev2_year_lift,lift_vs_past_pp,post_from,event_month_value,excess_vs_category_pp,excess_yoy_vs_category_pp,first_seen
+moonpeak,2026-11,2026-04,222000,3,0,255000,3,0,74000.0,85000.0,0.1486,ok,0.223,ok,0.1488,0.0,7.4,2026-05,110000,14.9,22.3,
+moon peak,2026-11,2026-04,222000,3,0,255000,3,0,74000.0,85000.0,0.1486,ok,0.223,ok,0.1488,0.0,7.4,2026-05,110000,14.9,22.3,
+moonpeak skincare,2026-11,2026-04,222000,3,0,255000,3,0,74000.0,85000.0,0.1486,ok,0.223,ok,0.1488,0.0,7.4,2026-05,110000,14.9,22.3,
+toner pads,2026-11,2026-04,495000,3,0,495000,3,0,165000.0,165000.0,0.0,ok,0.0,ok,0.0,0.0,0.0,2026-05,165000,,,

@@ -1,0 +1,3 @@
+keyword,ref_month,base_month,pre_sum,pre_months,pre_missing,post_sum,post_months,post_missing,pre_avg,post_avg,lift,lift_status,post_yoy,yoy_status,prev_year_lift,prev2_year_lift,lift_vs_past_pp,post_from,event_month_value,excess_vs_category_pp,excess_yoy_vs_category_pp,first_seen
+바다생수,2026-11,2026-10,264000,3,0,54000,1,0,88000.0,54000.0,-0.3864,ok,-0.1,ok,-0.3182,-0.3182,-6.8,2026-11,60000,-11.5,-10.0,
+생수,2026-11,2026-10,329600,3,0,80000,1,0,109866.7,80000.0,-0.2718,ok,0.0,ok,-0.2718,-0.2718,0.0,2026-11,80000,,,

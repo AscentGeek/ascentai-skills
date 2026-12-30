@@ -2,7 +2,8 @@
 """Merges keyword_info responses into one file (SKILL.md STEP 2, contract «response merge»).
 
 Copied from lm-search-volume-tracker 1.0.0 (scripts/merge_responses.py); printed messages are English codes here.
-This skill makes one call, so it is used to attach the meta (cost_detail) to the downloaded array.
+This skill makes one call (plus at most one retry call), so it is used to attach the meta (cost_detail) to the downloaded
+array and to put the retry part after the first one.
 
 두 형식을 모두 받는다:
   ① 전체 봉투 JSON  {"request_detail": …, "cost_detail": …, "data": [...]}   (응답 본문을 옮긴 파일)
@@ -32,7 +33,8 @@ def main():
     a = ap.parse_args()
 
     req = json.load(open(a.request, encoding="utf-8")) if a.request else {}
-    batches = req.get("batches") or []
+    # a retry (retry_variants.py) is the last part's request
+    batches = (req.get("batches") or []) + ([req["retry"]["batch"]] if (req.get("retry") or {}).get("batch") else [])
     metas = [json.load(open(m, encoding="utf-8")) for m in a.meta]
     data, kws, parts_cost, sources = [], [], [], []
     gl, dtype = set(), set()

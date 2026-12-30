@@ -12,8 +12,7 @@
   {"q": "ミスタードーナツのMrs. GREEN APPLEコラボ「ミセスドーナツ」発売前後で検索数はどう変わった？"},
   {"q": "ミスドの検索数が8月に急に伸びたけど、その頃どんな話題があった？"},
   {"q": "변우석 기용한 조니워커 블루 캠페인 효과 있었는지 검색량으로 확인해줘"},
-  {"q": "짐빔 하이볼 파인애플 출시 전후 비교, 후 구간 3개월이 다 찰 때까지 매달 이어서 다시 계산해줘 (후속 추적 예약)"},
-  {"q": "Set up a monthly follow-up for the Dunkin' spring menu before/after until all three post months are in."}
+  {"q": "짐빔 하이볼 파인애플 출시 2주 지났는데 검색량 늘었어?"}
  ],
  "should_not_trigger": [
   {"q": "산토리, 짐빔, 조니워커 최근 12개월 월별 검색량을 표로 뽑아줘", "belongs_to": "lm-search-volume-tracker"},

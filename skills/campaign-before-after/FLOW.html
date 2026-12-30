@@ -54,7 +54,7 @@ ul{margin:4px 0 4px 18px}li{margin:2px 0}
 <h1>lm-campaign-before-after · 캠페인 전후 비교</h1>
 <p class="lead">사건(모델·협업·광고·신제품·재출시)과 날짜를 받아 전후 검색량 표 한 장을 만들고, 같은 시기에 기록된 이슈를 원인이 아닌 <b>시점이 맞는 후보</b>로 붙인다.</p>
 <div class="meta">
- <div><b>버전</b>1.0.0 (AR-59)</div>
+ <div><b>버전</b>1.1.0 (AR-59 후속 · 재평가 결함 수정)</div>
  <div><b>데이터 출처</b>ListeningMind MCP · keyword_info 1회 · trend_finder 0~3쪽</div>
  <div><b>산출물</b>전후 비교표 · 월별 표 · 이슈 후보 (CSV · xlsx) + 대화 요약</div>
  <div><b>작성일</b>2026-12-28</div>
@@ -63,36 +63,39 @@ ul{margin:4px 0 4px 18px}li{margin:2px 0}
 <h2>1. 파이프라인 구조</h2>
 <div class="legend"><span><i class="n"></i>데이터 수집 (MCP 호출)</span><span><i class="c"></i>코드 처리 (스크립트 계산)</span><span><i class="a"></i>LLM 판단 (해석·문장)</span></div>
 <div class="lane">
- <div class="blk a"><b>① 요청 읽기</b>브랜드·사건·날짜·카테고리·경쟁사 추출, 모드 결정<br><small>개인정보·지어내기 요청이면 멈춤</small></div>
- <div class="blk c"><b>② 조회 계획</b>역할 붙은 키워드 목록, 이슈 창, 견적<br><small>보이기만 하고 진행</small></div>
+ <div class="blk a"><b>① 요청 읽기</b>브랜드·사건·날짜·카테고리·경쟁사 추출, 모드 결정 · 날짜 없으면 웹 검색 → 못 찾으면 한 번 묻기<br><small>개인정보·지어내기 요청이면 멈춤 · 일·주 단위·언급량은 첫 문장에서 "이 데이터에 없음"</small></div>
+ <div class="blk c"><b>② 조회 계획</b>역할 붙은 키워드 목록, 사건 시작월과 후 구간 시작, 이슈 창, 견적<br><small>사건 다음 달이 아직 없으면 호출 없이 "판단 불가"</small></div>
  <div class="blk n"><b>③ 검색량</b>keyword_info 48개월 월별<br><small>캐시 → 호출 → 저장 · sha256</small></div>
- <div class="blk c"><b>④ 전후 계산</b>lift · 전년 대비 · 초과 변화 · 계절 플래그 · 기준월 후보 · 급변 달</div>
+ <div class="blk c"><b>④ 전후 계산</b>lift · 전년 대비 · 예년 같은 구간 대비 · 초과 변화 · 계절 플래그 · 급변 달 · 고객용 표<br><small>미반환 제품 → 다른 표기로 1회 재조회 후 다시 계산</small></div>
  <div class="blk n"><b>⑤ 이슈</b>trend_finder 날짜 오름차순, 기준월 −1부터 최대 3쪽<br><small>인덱스 밖이면 부르지 않음</small></div>
  <div class="blk c"><b>⑥ 관련성 필터</b>온전한 단어 + 맥락어 · 기준월 ±1개월</div>
 </div>
 <div class="arrow">↓</div>
 <div class="lane" style="grid-template-columns:2fr 1fr">
- <div class="blk a"><b>⑦ 답 쓰기</b>머리줄(기준월·조회일·지연·출처) → 숫자로만 쓴 결론 3줄 → 핵심 표 → 같은 시기 이슈 [추정] → 한계 → 파일 전체 경로. 코드값(<code>low_base</code> 등)은 사용자 언어로 옮긴다</div>
- <div class="blk c"><b>산출물</b>before_after · monthly · spikes · month_check · issues (CSV) · table.xlsx</div>
+ <div class="blk a"><b>⑦ 답 쓰기</b>첫 줄(월 단위·1개월 지연) → 머리줄(기준월·조회일·지연·출처) → 확인된 변화 / 아직 판단 불가 / 보고서 문장 → «캠페인 전후 검색 반응» 표(내부 값 없음) → 같은 시기 이슈 [추정] → 이 데이터로 알 수 없는 것 → 파일 전체 경로 → 잠정이면 "언제 다시 물으면 확정되는지" 한 줄</div>
+ <div class="blk c"><b>산출물</b>report(고객용) · before_after · monthly · spikes · month_check · issues (CSV) · table.xlsx</div>
 </div>
-<div class="loop"><b>후속 추적 (후 구간이 덜 찼을 때)</b> — 표 머리에 '잠정 (n/3개월)'을 적고, 다 준 답의 마지막 한 줄에서 월 1회 예약을 제안한다. 받아들이면 <code>campaign.json</code>을 저장 위치(드라이브 또는 로컬 폴더)에 두고 <b>스킬 없이도 도는 예약 지시문</b>과 플랫폼별 등록 방법을 준다. 정기 실행은 3/3이 되면 스스로 끝난다(아래 2.4).</div>
-<div class="loop"><b>되돌아가는 흐름 (최대 한 번)</b> — 날짜가 없고 '브랜드+사건' 조합어로도 기준월을 정하지 못하면 ④에서 멈추고 시작 월을 한 번 묻는다. 답이 오면 <b>새 호출 없이</b> 같은 데이터로 ④부터 다시 계산한다. 같은 대화의 후속 질문(다른 기준월·네이버만)도 ④만 다시 돈다.</div>
+<div class="loop"><b>되돌아가는 흐름 (최대 한 번)</b> — 날짜가 없으면 ①에서 웹 검색으로 찾고, 못 찾으면 호출 전에 시작 날짜를 한 번 묻는다. 데이터로 날짜를 정하는 것은 답할 사람이 없을 때(예약·일괄 실행)뿐이고 표 제목에 «추정 월». 같은 대화의 후속 질문(다른 날짜·네이버만)은 <b>새 호출 없이</b> ④만 다시 돈다.</div>
 
 <h2>2. 단계 상세</h2>
 <h3>2.1 모드와 기준월 <span class="tag ta">LLM</span><span class="tag tc">코드</span></h3>
 <table>
 <tr><th>질문 모양</th><th>모드</th><th>기준월을 누가 정하나</th></tr>
-<tr><td>"7~8월 광고 효과", "5월 모델 기용"</td><td>날짜 있음</td><td>사용자 입력 (<code>input</code>) · 1일이 아니면 '걸친 달'</td></tr>
-<tr><td>"모델 기용 전후로" (날짜 없음)</td><td>날짜 없음</td><td>코드 — 조합어가 처음 1,000을 넘은 달(없으면 처음 0보다 커진 달), 최근 24개월 안 (<code>combo_entry</code> [추정]). 없으면 사용자에게 한 번 (<code>user_confirmed</code>)</td></tr>
+<tr><td>"7월 24일부터 광고", "5월 모델 기용"</td><td>날짜 있음</td><td>사용자 입력 (<code>input</code>) · 1일 시작이 아니면 사건 시작월은 따로, 후 구간은 다음 달부터</td></tr>
+<tr><td>"모델 기용 전후로" (날짜 없음)</td><td>날짜 없음</td><td>① 웹 검색(<code>web_found</code>, 페이지 링크) ② 사용자에게 한 번(<code>user_confirmed</code>) ③ 답할 사람이 없을 때만 코드 추정(조합어 첫 등장, 없으면 급변 달 · <code>combo_entry</code>/<code>spike</code> [추정] «추정 월»)</td></tr>
+<tr><td>"배너 2주 지났는데", 사건 다음 달이 아직 없음</td><td>시기상조</td><td>호출 없이 "이 데이터로 아직 판단 불가"와 언제부터 볼 수 있는지</td></tr>
 <tr><td>"8월에 왜 뛰었어", "최근 급증"</td><td>급변 점검</td><td>물은 달, 없으면 코드가 찾은 가장 강한 최근 급변 달</td></tr>
 </table>
 
 <h3>2.2 전후 계산 <span class="tag tc">코드</span></h3>
 <ul>
-<li>전 구간 B−3~B−1, 후 구간 B~B+2 (기준월을 넘지 않음 · 덜 찼으면 <code>provisional_2of3</code> 잠정)</li>
+<li>전 구간 B−3~B−1, 사건 시작월 B는 1일 시작이 아니면 따로, 후 구간 P~P+2 (P = B 또는 B+1 · 기준월을 넘지 않음 · 덜 찼으면 <code>provisional_1of3</code> 잠정)</li>
 <li>lift = 후 평균 ÷ 전 평균 − 1 · 전 3개월 합 3,000 미만 <code>low_base</code>(월평균만) · 전 0 → <code>new_entry</code> · 결측 달 → <code>na</code></li>
 <li>post_yoy = 후 구간 ÷ 1년 전 같은 달 − 1 · 초과 변화 = 키워드 − 카테고리 (%p)</li>
-<li>계절 플래그: 전 구간에 카테고리 정점 · 카테고리 ±30% 변동 · 작년 같은 시기 ±30% → 전년 대비를 앞에 둔다</li>
+<li>예년 같은 구간: 같은 전·후 구간을 1·2년 앞으로 옮긴 lift · <code>lift_vs_past_pp</code> = lift − 예년 평균 (%p)</li>
+<li>계절 플래그: 전 구간에 카테고리 정점 · 카테고리 ±30% · 1·2년 전 같은 구간 ±30% · 예년 같은 구간 평균 ±10% → 예년 같은 구간 대비를 앞에 둔다</li>
+<li>미반환 제품: 같은 대상의 다른 표기로 질문당 1회 재조회(<code>retry_match</code>)</li>
+<li>날짜가 여럿인 사건: 가장 이른 공개일이 시작, 나머지는 <code>event_mark</code> · 후 구간에 섞이면 날짜 하나의 몫을 나누지 않는다</li>
 <li>급변 달: 값 ÷ 직전 12개월 중앙값 ≥ 1.8 이고 값 ≥ 3,000 · 다음 달에 돌아왔는지(<code>one_month_spike</code>)</li>
 </ul>
 
@@ -105,18 +108,6 @@ ul{margin:4px 0 4px 18px}li{margin:2px 0}
 <tr><td>답</td><td><code>brand_related</code> + 기준월 ±1개월만, 날짜·링크와 함께 "같은 시기 기록 [추정]". 원인이라 쓰지 않는다</td><td>스킬 규칙</td></tr>
 </table>
 
-<h3>2.4 후속 추적 — 정기 실행 한 번 <span class="tag tn">데이터</span><span class="tag tc">코드</span><span class="tag ta">LLM</span></h3>
-<table>
-<tr><th>단계</th><th>규칙</th><th>비용</th></tr>
-<tr><td>상태 읽기</td><td>가장 늦은 <code>campaign_YYYY-MM.json</code>(처음엔 <code>campaign.json</code>) · 이미 <code>complete</code>면 호출 없이 "예약을 꺼 주세요"</td><td>0</td></tr>
-<tr><td>기준월 확인</td><td>대표 키워드 1개로 keyword_info · 마지막 달이 지난번과 같으면 run_log 한 줄(<code>no_new_month</code>)만 쓰고 끝</td><td>2 Lima</td></tr>
-<tr><td>새 달</td><td>같은 키워드 전체 재조회 → 같은 전후 계산 → 키워드별 지난번 → 이번 lift(20%p 이상이거나 부호가 바뀌면 «결론 변화») · 이슈는 새 달만 1쪽</td><td>+4 Lima</td></tr>
-<tr><td>저장</td><td>새 파일만: <code>campaign_R.json</code> · <code>before_after_R.csv</code> · <code>changes_R.csv</code> · <code>issues_R.csv</code> · <code>run_log_YYYYMMDD-HHMM.csv</code> (고치기·지우기·이름 바꾸기 없음)</td><td>0</td></tr>
-<tr><td>종료</td><td>후 구간 3/3 → <code>complete</code> · 최종 보고 · "이 예약 작업을 꺼 주세요" · 4~6개월째는 안내 한 줄만</td><td>—</td></tr>
-<tr><td>실패</td><td>상태 파일을 만들지 않고 run_log 에 실패 단계와 도구의 이유 · 다음 실행이 기준월 확인부터</td><td>—</td></tr>
-</table>
-<p>1/3에서 3/3까지 월 1회 예약이면 모두 약 12~16 Lima. 실제 시험: 지시문만(스킬 없음)으로 새 달 없음 2 Lima · 새 달 6 Lima, 스킬과 값 49개 일치.</p>
-
 <h2>3. 판정 기준</h2>
 <table>
 <tr><th>조건</th><th>결과</th></tr>
@@ -125,7 +116,8 @@ ul{margin:4px 0 4px 18px}li{margin:2px 0}
 <tr><td>기준월 −1 ~ +1 이 이슈 인덱스(최근 365일, 2025-05-26부터) 밖</td><td>trend_finder 호출 안 함 · "이슈 조회 불가"</td></tr>
 <tr><td>sha256·크기 불일치, 잘린 응답</td><td>파일을 쓰지 않음 · 다시 받기</td></tr>
 <tr><td>Too Many Requests</td><td>잠시 뒤 같은 호출 1회 재시도 · 병렬 호출 없음</td></tr>
-<tr><td>견적 20 Lima 초과</td><td>호출 전 확인 (기본 계획은 2~8 Lima라 묻지 않음)</td></tr>
+<tr><td>견적 20 Lima 초과</td><td>호출 전 확인 (기본 계획은 2~10 Lima라 묻지 않음)</td></tr>
+<tr><td>사건 다음 달이 아직 데이터에 없음</td><td><code>not_judgeable</code> — 호출 없이 "이 데이터로 아직 판단 불가"</td></tr>
 <tr><td>산출물</td><td>작업 폴더 <code>./cba_work/&lt;시각&gt;/</code> 에 CSV·xlsx · 마지막 답에 전체 경로</td></tr>
 </table>
 </main>

@@ -1,0 +1,319 @@
+{
+ "result": "OK",
+ "reason": "SUCCESS",
+ "version": "fixture",
+ "request_at": "2026-12-28T00:00:00.000Z",
+ "request_detail": {
+  "keywords": [
+   "별빛 매운컵",
+   "별빛라면매운컵"
+  ],
+  "gl": "kr",
+  "data_type": "ads_info"
+ },
+ "cost_detail": {
+  "total_cost": 2
+ },
+ "data": [
+  {
+   "keyword": "별빛 매운컵",
+   "ads_metrics": {
+    "competition": "LOW",
+    "competition_index": 10,
+    "cpc": 0.1,
+    "volume_total": 21900,
+    "volume_avg": 1825
+   },
+   "monthly_volume": [
+    {
+     "month": "2022-12",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2023-01",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2023-02",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2023-03",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2023-04",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2023-05",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2023-06",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2023-07",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2023-08",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2023-09",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2023-10",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2023-11",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2023-12",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2024-01",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2024-02",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2024-03",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2024-04",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2024-05",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2024-06",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2024-07",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2024-08",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2024-09",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2024-10",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2024-11",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2024-12",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2025-01",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2025-02",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2025-03",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2025-04",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2025-05",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2025-06",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2025-07",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2025-08",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2025-09",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2025-10",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2025-11",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2025-12",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2026-01",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2026-02",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2026-03",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2026-04",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2026-05",
+     "gg": 0,
+     "nv": 0,
+     "total": 0
+    },
+    {
+     "month": "2026-06",
+     "gg": 1560,
+     "nv": 3640,
+     "total": 5200
+    },
+    {
+     "month": "2026-07",
+     "gg": 1230,
+     "nv": 2870,
+     "total": 4100
+    },
+    {
+     "month": "2026-08",
+     "gg": 1080,
+     "nv": 2520,
+     "total": 3600
+    },
+    {
+     "month": "2026-09",
+     "gg": 900,
+     "nv": 2100,
+     "total": 3000
+    },
+    {
+     "month": "2026-10",
+     "gg": 900,
+     "nv": 2100,
+     "total": 3000
+    },
+    {
+     "month": "2026-11",
+     "gg": 900,
+     "nv": 2100,
+     "total": 3000
+    }
+   ]
+  }
+ ]
+}
