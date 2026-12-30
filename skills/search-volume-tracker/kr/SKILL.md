@@ -239,8 +239,11 @@ python3 {SKILL_DIR}/scripts/build_table.py merged.json --request request.json --
 
 ```bash
 python3 {SKILL_DIR}/scripts/build_table.py merged.json --request request.json --queried-at <오늘 YYYY-MM-DD> --outdir out --xlsx \
-    [--previous <지난번 table.csv · summary.json · snapshot_*.csv>] [--notes notes.json]
+    [--previous <지난번 table.csv · summary.json · snapshot_*.csv>] [--notes notes.json] [--ads]
 ```
+
+- **`--ads`**: 사용자가 CPC·광고 경쟁도·입찰가·광고비를 물으면 붙인다 — 엑셀에 «광고 지표» 시트(`ads_metrics`의 구글 광고 경쟁도·지수·CPC·상단 입찰가 범위,
+  응답에 없는 값은 빈칸)가 들어간다. 호출은 늘지 않는다. 따로 CSV 를 만들지 않는다.
 
 - **«요약» 시트(table.xlsx 첫 시트)**: 첫 실행 뒤 `notes.json`을 쓴다 — `{"answer": [사용자 질문에 대한 답 3~5줄], "implications": [시사점 2~4줄]}`.
   숫자는 `table.csv`·`summary.json`에 있는 것만 쓰고 달을 적는다. 원인은 말하지 않는다. 그다음 같은 명령을 `--notes notes.json`으로 다시 돌린다
@@ -458,12 +461,13 @@ xlsx «월별» 시트는 넓은 표(키워드 × 달, 미반영 달은 «미반
 
 `out/deck.csv`(= xlsx 둘째 시트 «장표용» · 첫 시트는 한국어 «요약») — 장표용 표: `행`(입력 행) · `키워드`(요청한 그대로) · `반환 여부`(반환 · 반환(띄어쓰기 다름) · 재조회로 찾음 ·
 미반환(0건이 아님) · 추가 반환) · `조회 표기`(값이 나온 표기, 미반환이면 시도한 표기) · `그룹`(그룹이 있을 때) · `12개월 합 (YYYY-MM~MM)` · `월평균 (12개월)` ·
-구글/네이버 12개월(한국) · `3개월 합` · `전년 같은 3개월` · `전년 대비 3개월 (… · 마지막 달 YYYY-MM 제외)` · `전년 대비 12개월 (… vs …)` · `정점 월 (12개월)` ·
+`순위 (12개월 합)` · 구글/네이버 12개월·`네이버 비중`(한국) · `전년 12개월 합` · `3개월 합` · `전년 같은 3개월` · `전년 대비 3개월 (… · 마지막 달 YYYY-MM 제외)` · `전년 대비 12개월 (… vs …)` · `정점 월 (12개월)` · `계절 반복 (4년 정점 월)` ·
 지정 기간 열(`--from/--to`) · `비고`(라벨·결측 달). **열 이름마다 그 열의 달이 적혀 있다.** 증감은 `+29.9%` 또는 빈 이유(기저 부족·계산 불가)로 적는다.
 xlsx 시트 맨 아래에 출처 줄(기준월·조회일·출처·3개월 전년 대비에서 마지막 달을 뺀 이유)이 있고, `summary.json`의 `deck_columns`·`deck_note`에도 같은 내용이 있다.
 
-`out/table.xlsx` — 사람이 읽는 판, 전부 한국어: «요약»(답·핵심 숫자·기간별 비교·시사점·데이터 기준·결측 안내·월별 추이 차트) · «장표용» ·
-«월별» · «전체 지표»(= `table.csv`) · «월별_엔진» · «매칭» · [«그룹»] · [«동기간»] · «정보» · «열 설명»(한국어 열 이름 ↔ CSV 코드 ↔ 뜻).
+`out/table.xlsx` — 사람이 읽는 판, 전부 한국어: «요약»(답 · 해석(추이·피크·구글/네이버, 스크립트 계산) · 핵심 숫자(순위·네이버 비중·계절 반복) · 기간별 비교 ·
+연도별 4개년 · 시사점 · 데이터 기준 · 결측 안내 · 48개월 추이 차트) · «장표용» · «연도별»(12개월 창 4개·해마다 증감·4년 흐름) · «월별_48개월» ·
+«월별» · «전체 지표»(= `table.csv`) · «월별_엔진» · «매칭» · [«그룹»] · [«동기간»] · [«광고 지표»(`--ads`)] · «정보» · «열 설명»(한국어 열 이름 ↔ CSV 코드 ↔ 뜻).
 영문 열 코드는 CSV와 «열 설명»에만 있다. 빈칸은 0으로 채우지 않는다 — 차트에서도 끊긴 점이다. 자세히는 `references/metrics-schema.md` «table.xlsx 시트».
 
 나머지 파일: `matching.csv`(requested, response_keyword, match_status, retry_query, possible_match, similar_to) ·

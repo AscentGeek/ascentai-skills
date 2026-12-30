@@ -258,8 +258,11 @@ python3 {SKILL_DIR}/scripts/build_table.py merged.json --request request.json --
 
 ```bash
 python3 {SKILL_DIR}/scripts/build_table.py merged.json --request request.json --queried-at <today YYYY-MM-DD> --outdir out --xlsx \
-    [--previous <earlier table.csv · summary.json · snapshot_*.csv>] [--notes notes.json]
+    [--previous <earlier table.csv · summary.json · snapshot_*.csv>] [--notes notes.json] [--ads]
 ```
+
+- **`--ads`**: when the user asks about CPC, ad competition, bids or ad cost, add `--ads` — the xlsx gets an «광고 지표» sheet
+  (Google Ads competition · index · CPC · top-of-page bid range from `ads_metrics`; values the response lacks stay blank). No extra call.
 
 - **The «요약» sheet (first sheet of table.xlsx)**: after the first run, write `notes.json` —
   `{"answer": [3–5 lines that answer the user's actual question], "implications": [2–4 lines]}` — using only numbers from
@@ -556,15 +559,17 @@ has one line («미반환»). The xlsx «월별» sheet is wide (keyword × mont
 
 `out/deck.csv` (= the xlsx «장표용» sheet, the second sheet · the first is the Korean «요약») — the deck table: `행` (input row) · `키워드` (as requested) · `반환 여부`
 (반환 · 반환(띄어쓰기 다름) · 재조회로 찾음 · 미반환(0건이 아님) · 추가 반환) · `조회 표기` (the spelling the data came under, or the
-spellings tried) · `그룹` (with groups) · `12개월 합 (YYYY-MM~MM)` · `월평균 (12개월)` · Google/Naver 12 months (Korea) · `3개월 합` ·
-`전년 같은 3개월` · `전년 대비 3개월 (… · 마지막 달 YYYY-MM 제외)` · `전년 대비 12개월 (… vs …)` · `정점 월 (12개월)` · custom-period
+spellings tried) · `그룹` (with groups) · `12개월 합 (YYYY-MM~MM)` · `순위 (12개월 합)` · `월평균 (12개월)` · Google/Naver 12 months and `네이버 비중` (Korea) · `전년 12개월 합` · `3개월 합` ·
+`전년 같은 3개월` · `전년 대비 3개월 (… · 마지막 달 YYYY-MM 제외)` · `전년 대비 12개월 (… vs …)` · `정점 월 (12개월)` · `계절 반복 (4년 정점 월)` · custom-period
 columns (with `--from/--to`) · `비고` (label and missing months). **Every header carries its months**; changes are written as
 `+29.9%` or the reason they are empty (기저 부족 · 계산 불가). The xlsx sheet ends with a source line (ref month · query date ·
 source · why the last month is left out of the 3-month change); `summary.json` `deck_columns`·`deck_note` hold the same.
 
-`out/table.xlsx` — the human edition, all in Korean: «요약» (answer · key numbers · period comparison · implications · data basis ·
-missing-data notes · monthly trend chart) · «장표용» · «월별» · «전체 지표» (= `table.csv`) · «월별_엔진» · «매칭» · [«그룹»] · [«동기간»] ·
-«정보» · «열 설명» (Korean header ↔ CSV code ↔ meaning). English column codes appear only in the CSVs and «열 설명». Blank cells are
+`out/table.xlsx` — the human edition, all in Korean: «요약» (answer · interpretation — trend, peak, Google/Naver, computed by the
+script · key numbers with rank, Naver share and season repeat · period comparison · 4-year yearly totals · implications · data basis ·
+missing-data notes · 48-month trend chart) · «장표용» · «월별» · «연도별» (four 12-month windows, change each year, 4-year direction) ·
+«월별_48개월» · «전체 지표» (= `table.csv`) · «월별_엔진» · «매칭» · [«그룹»] · [«동기간»] ·
+[«광고 지표» with `--ads`] · «정보» · «열 설명» (Korean header ↔ CSV code ↔ meaning). English column codes appear only in the CSVs and «열 설명». Blank cells are
 never filled with 0 — in the chart too (gaps). Details: `references/metrics-schema.md` «table.xlsx sheets».
 
 Other files: `matching.csv` (requested, response_keyword, match_status, retry_query, possible_match, similar_to) · `groups.csv` (group,

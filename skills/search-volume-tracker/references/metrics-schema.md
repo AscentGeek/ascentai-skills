@@ -78,9 +78,12 @@ English column codes for machines; the «열 설명» sheet maps every Korean he
 
 | Sheet | Content |
 |---|---|
-| 요약 | First sheet. Title and ref-month line · 1. answer to the question (3–5 lines; `--notes` or automatic) · 2. key numbers (top 10 by 12-month sum) · 3. period comparison (last 12 months vs the 12 before · last 3 months excl. last month vs a year earlier · custom period) · 4. implications (no causes) · 5. data basis (ref month, query date, windows, gate) · 6. missing-data notes (unreturned, missing months, unreflected months — blank is not 0) · 7. monthly trend (top 5) with a line chart; blank months are gaps |
+| 요약 | First sheet (1.1.2). Title and ref-month line · 1. answer to the question (`--notes` or automatic) · 2. interpretation 3–5 lines — 4-year trend, peak / season repeat, Google vs Naver share and change (numbers computed by the script, no causes) · 3. key numbers (rank · 12-month sum · average · Google · Naver · Naver share · peak month · season repeat) · 4. period comparison (12 months vs the 12 before · 3 months excl. last month vs a year earlier · custom period) · 5. yearly 12-month totals for 4 years with each year's change · 6. implications · 7. data basis · 8. missing-data notes · 9. 48-month trend (top 5) with a line chart; blank months are gaps |
 | 장표용 | = `deck.csv` + source footnote |
 | 월별 | keyword × month, totals (unreflected months «미반영») |
+| 연도별 | four 12-month windows ending at the ref month, change each year, 4-year direction (3년 연속 증가 · 3년 연속 감소 · 등락); a window with a missing month is blank |
+| 월별_48개월 | keyword × 48 months, totals; missing months blank |
+| 광고 지표 | only with `--ads`: Google Ads competition, index, CPC, top-of-page bid range from `ads_metrics`; absent values blank |
 | 전체 지표 | = `table.csv` with Korean headers; `status` values 정상 · 기저 부족 · 계산 불가 |
 | 월별_엔진 | = `monthly.csv` with Korean headers; engine 합계 · 구글 · 네이버 |
 | 매칭 · 그룹 · 동기간 | = `matching.csv` · `groups.csv` · `same_period.csv` with Korean headers |

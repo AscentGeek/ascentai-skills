@@ -972,7 +972,7 @@ def case_K01(tmp):
     sm = read_xlsx(x, sheet="요약")
     first = [r[0] for r in sm if r]
     need(first[0] == "검색량 요약" and sm[1][0].startswith("기준월 2026-11 / 조회일"), "제목·기준월 줄")
-    for sec in ("1. 질문에 대한 답", "2. 핵심 숫자", "3. 기간별 비교", "4. 시사점", "5. 데이터 기준", "6. 결측 안내", "7. 월별 추이"):
+    for sec in ("1. 질문에 대한 답", "2. 해석", "3. 핵심 숫자", "4. 기간별 비교", "5. 연도별", "6. 시사점", "7. 데이터 기준", "8. 결측 안내", "9. 월별 추이"):
         need(any(str(v).startswith(sec) for v in first), f"요약 절 없음: {sec}")
     i1 = next(k for k, v in enumerate(first) if v.startswith("1. ")); i2 = next(k for k, v in enumerate(first) if v.startswith("2. "))
     ans = [v for v in first[i1 + 1:i2] if v.startswith("· ")]
@@ -1010,6 +1010,57 @@ def case_K01(tmp):
     return f"시트 {len(names)}장(요약 첫 시트 · 열 설명 끝) · 요약 7절 · 답 {len(ans)}줄 · 차트 결측 빈칸 · 머리줄 한국어 · --notes"
 
 
+def case_K02(tmp):
+    """1.1.2 고객 질문 근거 컬럼 — 네이버 비중 · 연도별 12개월 합(4개년) · 순위 · 계절 반복 · «해석» 3~5줄 · --ads «광고 지표» 시트.
+    결측 달이 든 해는 빈칸, 응답에 없는 광고 값도 빈칸."""
+    from xlsx_lite import read_xlsx
+    from trend_yoy import shift, window
+    ms = months48()
+    def ser(base, step=0, hole=None):
+        out = []
+        for i, m in enumerate(ms):
+            g, n = base + step * (i // 12), (base + step * (i // 12)) * 3
+            out.append({"month": m, "gg": g, "nv_code": 1} if m == hole else {"month": m, "gg": g, "nv": n, "total": g + n})
+        return out
+    data = {"data": [{"keyword": "호떡", "monthly_volume": ser(1000, 200),
+                      "ads_metrics": {"competition": "HIGH", "competition_index": 90, "cpc": 0.55, "low_bid_micros": 200000, "high_bid_micros": 1500000}},
+                     {"keyword": "털장갑", "monthly_volume": ser(400, -50, hole="2023-03"), "ads_metrics": {"competition": "LOW"}},
+                     {"keyword": "장우산", "monthly_volume": ser(2000, 0)}], "cost_detail": {"total_cost": 2}}
+    od, t, _ = pipeline(tmp, ["털장갑", "호떡", "장우산"], data, extra_build=("--xlsx", "--ads"))
+    r = row(t, "호떡")
+    need(float(r["nv_share_12m"]) == 0.75, f"네이버 비중 {r['nv_share_12m']}")
+    ref = "2026-11"
+    s = {x["month"]: x for x in data["data"][0]["monthly_volume"]}
+    for k in (1, 2, 3):
+        e = sum(s[m]["total"] for m in window(shift(ref, 12 * k), 12))
+        need(int(r[f"vol_12m_prev{k}"]) == e, f"{k}년 전 12개월 합 {r[f'vol_12m_prev{k}']} ≠ {e}")
+    need(row(t, "털장갑")["vol_12m_prev3"] == "", "결측 달이 든 해는 빈칸(0 아님)")
+    need([row(t, k)["rank_vol_12m"] for k in ("장우산", "호떡", "털장갑")] == ["1", "2", "3"], "순위(12개월 합)")
+    need(row(t, "호떡")["rank_yoy_12m"] == "1", "순위(전년 대비)")
+    x = od / "table.xlsx"
+    names = sheet_names(x)
+    need(["연도별", "월별_48개월", "광고 지표"] == [n for n in names if n in ("연도별", "월별_48개월", "광고 지표")], f"새 시트 {names}")
+    yr = read_xlsx(x, sheet="연도별")
+    ho = next(rw for rw in yr if rw[0] == "호떡"); tg = next(rw for rw in yr if rw[0] == "털장갑")
+    need(ho[9] == "3년 연속 증가" and tg[2] == "" and "판단 불가" in tg[9], f"연도별 흐름·결측 {ho} {tg}")
+    m48 = read_xlsx(x, sheet="월별_48개월")
+    need(len(m48[0]) == 50 and m48[0][2] == "2022-12", "48개월 월별")
+    ad = read_xlsx(x, sheet="광고 지표")
+    ah = next(rw for rw in ad if rw[0] == "호떡"); at = next(rw for rw in ad if rw[0] == "털장갑")
+    need(ah[1:6] == ["HIGH", "90", "0.55", "0.2", "1.5"] and at[1] == "LOW" and at[3] == "", f"광고 지표 {ah} {at}")
+    dk = read_xlsx(x, sheet="장표용")
+    need({"순위 (12개월 합)", "네이버 비중 (12개월)", "계절 반복 (4년 정점 월)"} <= set(dk[0]) and any(h.startswith("전년 12개월 합") for h in dk[0]),
+         f"장표용 근거 컬럼 {dk[0]}")
+    sm = [rw[0] for rw in read_xlsx(x, sheet="요약") if rw]
+    i2 = sm.index(next(v for v in sm if v.startswith("2. 해석"))); i3 = sm.index(next(v for v in sm if v.startswith("3. ")))
+    lines = [v for v in sm[i2 + 1:i3] if v.startswith("· ")]
+    need(3 <= len(lines) <= 5 and any(v.startswith("· 추이: «호떡»") and "3년 연속 증가" in v for v in lines)
+         and any(v.startswith("· 구글/네이버:") and "75%" in v for v in lines) and any(v.startswith("· 피크:") for v in lines), f"해석 줄 {lines}")
+    od2, _, _ = pipeline(tmp, ["털장갑", "호떡", "장우산"], data, extra_build=("--xlsx",), name="noads")
+    need("광고 지표" not in sheet_names(od2 / "table.xlsx"), "--ads 없으면 광고 지표 시트 없음")
+    return f"네이버 비중 · 3년 전까지 12개월 합 · 순위 2종 · 연도별·48개월·광고 지표 시트 · 해석 {len(lines)}줄 · 결측 빈칸"
+
+
 NEW_CASES = [("V01", "검증 모드 차단급 — 결측 부분합·0·비율 경계·주장 조건", case_V01),
              ("P01", "입력 열 판단 — 둘째 열 그룹 오인 수정", case_P01),
              ("M01", "평균·6개월·엔진별 3개월·48개월 계절 피크 손계산", case_M01),
@@ -1021,7 +1072,8 @@ NEW_CASES = [("V01", "검증 모드 차단급 — 결측 부분합·0·비율 �
              ("L01", "장표용 표 — 입력 순서 · 반환 여부 · 열 이름에 비교 월 (재평가 2·3)", case_L01),
              ("N01", "같은 기준월 재조회 «새 데이터 없음» · 예약 없는 등록 (재평가 4)", case_N01),
              ("G01", "정기 모드 긴 형식 CSV(선택) (재평가 5)", case_G01),
-             ("K01", "한국어 엑셀 — 첫 시트 «요약»·한국어 열 이름·열 설명·월별 추이 차트 (엑셀 비교 후속)", case_K01)]
+             ("K01", "한국어 엑셀 — 첫 시트 «요약»·한국어 열 이름·열 설명·월별 추이 차트 (엑셀 비교 후속)", case_K01),
+             ("K02", "고객 질문 근거 컬럼 — 네이버 비중·연도별·순위·계절 반복·해석·광고 지표 (1.1.2)", case_K02)]
 
 
 def main():
