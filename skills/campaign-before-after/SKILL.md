@@ -122,7 +122,8 @@ A web search for the date costs no Lima.
 | `scripts/before_after.py` | Matching · before/after · past-years windows · seasonal flags · candidates · spikes · one-month check · customer table · reply lines · xlsx | STEP 3 |
 | `scripts/retry_variants.py` | Unreturned keywords only: other spellings of the same thing → one retry batch `params_r1.json` | STEP 3.5 |
 | `scripts/issue_filter.py` | trend_finder page parameters (date order, from the event month − 1) and the relevance filter | STEP 4 |
-| `scripts/series_dedup.py` · `xlsx_lite.py` | Shared copies — canonical form, same-series duplicates, xlsx | STEP 3 |
+| `scripts/xlsx_report.py` | The customer workbook `table.xlsx` in the user's language: Summary first, readable sheets, trend chart · engine-swing check | STEP 3 · 5 |
+| `scripts/series_dedup.py` · `xlsx_lite.py` | Shared copies — canonical form, same-series duplicates, xlsx (this skill's copy adds column widths and a line chart) | STEP 3 |
 | `references/metrics-schema.md` | Every output column and every code value (with its Korean and Japanese reading) | reply |
 | `references/metrics.json` | Source and arithmetic of every number | reading columns |
 | `references/data-contract.md` | keyword_info and trend_finder behaviour, traps, labels, limits, campaign reading rules | all steps |
@@ -241,7 +242,15 @@ Read the `decision:` line:
   one_month_spike · sustained) and `month_check.csv`. Pass that month to STEP 4 with `--month`.
 - `empty_data` — nothing came back with monthly values: say so and stop. Make no table and no estimate of the numbers.
 
-The script also prints the reply lines (in `--lang`) and `reply_files:` — keep them for STEP 5.
+The script also prints the reply lines (in `--lang`), `xlsx_sheets:` and `reply_files:` — keep them for STEP 5.
+
+`table.xlsx` is the customer's file, in `--lang` (Korean sheet names for `ko`): **요약** (title · data line · event date and basis ·
+the months compared · provisional / estimated marks · 3–5 conclusion lines — before/after, then after season and category, with a
+one-line reading · engine note · implications · what this data cannot tell · when it is final) · **전후 표** (= `report.csv`) ·
+**월별 추이** (month × keyword with the window, and a line chart) · **월별 원자료** (Google / Naver, missing reason, window, event mark
+in words) · 급변 달 · 한 달 점검 · 후보 달 · 키워드 매칭 · 정보. No internal values (gate, status codes, decimal ratios) are in it — the
+full table stays in `before_after.csv`. After writing the reply (STEP 5), put its «sentences usable in a report» and any implication
+you wrote into a text file, one per line, and rerun this command with `--notes notes.txt` (no new call) so the Summary sheet carries them.
 
 ### STEP 3.5 · Retry unreturned keywords with other spellings (once)
 
@@ -336,6 +345,9 @@ Split what the data shows from what it does not. In this order:
 8. **What this data cannot tell**, in one to three lines: monthly data (effects inside a month cannot be separated); search is
    interest, not sales; `multi_event_line` when other dates of the event fall in the post window (one date's share cannot be
    split); the Google-based issue index may miss Naver-only events; US/JP are rounded steps.
+   **One engine pulling the total** (Korea, `engine_note` in `before_after.csv`, e.g. `post_yoy_gg_swing`): say it next to that
+   number — "the −48.3% against last November is mostly a Google swing (Google −86.6%); Naver alone −4.4%". Never give the total's
+   change alone when this is set.
 9. Files: every path on the `reply_files:` line, **as full paths** (not bare names like `table.xlsx`).
 10. **When provisional** (`confirm_line` printed): the **last line of the reply is `confirm_line`**, copied as printed — when the
     full post window will be in and the same question gives the final numbers. Nothing else is offered.
@@ -349,12 +361,12 @@ STEP 3 on the `merged.json` you already have. Fetch again only for new keywords 
 
 ## Output
 
-`out/report.csv` — the customer table in the user's language (also the first sheet of `table.xlsx`). `out/before_after.csv` —
+`out/table.xlsx` — the customer workbook (Summary first; see STEP 3). `out/report.csv` — the customer table in the user's language (sheet «전후 표»). `out/before_after.csv` —
 one row per keyword, schema `cba-table/v1`: keyword · role · match_status · retry_query · base_month · base_basis ·
 base_estimated · event_month_value · event_in_post · pre/post windows · pre_sum · post_sum · pre_avg · post_avg · lift ·
 lift_status · post_yoy · yoy_status · excess_vs_category_pp · excess_yoy_vs_category_pp · prev_year_lift · prev2_year_lift ·
 lift_vs_past_pp · seasonal_flag · judge_basis · post_status · first_seen · entry_month · Google/Naver lift and post_yoy (Korea) ·
-dup_of · missing_reason · label. `out/monthly.csv` (window, campaign and event marks) · `out/spikes.csv` · `out/month_check.csv` ·
+engine_note · dup_of · missing_reason · label. `out/monthly.csv` (window, campaign and event marks) · `out/spikes.csv` · `out/month_check.csv` ·
 `out/candidates.csv` · `out/matching.csv` · `out/issues.csv` · `out/summary.json` · `out/table.xlsx`.
 Every column and code: `references/metrics-schema.md`. Produce the files themselves; do not stop at a plan.
 

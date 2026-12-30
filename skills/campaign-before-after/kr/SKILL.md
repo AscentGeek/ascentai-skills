@@ -111,7 +111,8 @@ limit 30·100. 그래서 **Lima ≈ 2 × (1 + 재조회 0~1 + trend_finder 쪽 �
 | `scripts/before_after.py` | 매칭 · 전후 · 예년 같은 구간 · 계절 플래그 · 후보 달 · 급변 · 한 달 점검 · 고객용 표 · 답 문장 · xlsx | STEP 3 |
 | `scripts/retry_variants.py` | 미반환 키워드만: 같은 대상의 다른 표기 → 재조회 한 묶음 `params_r1.json` | STEP 3.5 |
 | `scripts/issue_filter.py` | trend_finder 쪽 매개변수(날짜순, 사건 시작월−1부터)와 관련성 필터 | STEP 4 |
-| `scripts/series_dedup.py` · `xlsx_lite.py` | 공용 사본 — 정규형, 같은 시계열 중복, xlsx | STEP 3 |
+| `scripts/xlsx_report.py` | 사용자 언어의 고객용 엑셀 `table.xlsx`: 요약 시트가 처음, 읽히는 시트들, 추이 차트 · 한 엔진 급변 점검 | STEP 3 · 5 |
+| `scripts/series_dedup.py` · `xlsx_lite.py` | 공용 사본 — 정규형, 같은 시계열 중복, xlsx(이 스킬 사본은 열 너비·꺾은선 차트를 더함) | STEP 3 |
 | `references/metrics-schema.md` | 출력 열과 코드값 전부(한국어·일본어 읽기) | 답 |
 | `references/metrics.json` | 숫자마다 출처와 계산식 | 열 읽기 |
 | `references/data-contract.md` | keyword_info·trend_finder 동작, 함정, 라벨, 한계, 캠페인 읽기 규칙 | 모든 단계 |
@@ -224,7 +225,14 @@ python3 {SKILL_DIR}/scripts/before_after.py merged.json --plan plan.json --queri
   one_month_spike · sustained)와 `month_check.csv` 를 함께 쓴다. 그 달을 STEP 4에 `--month` 로 넘긴다.
 - `empty_data` — 월별 값이 하나도 오지 않았다: 그렇다고 말하고 멈춘다. 표도 숫자 추정도 만들지 않는다.
 
-스크립트는 답 문장(`--lang`)과 `reply_files:` 도 찍는다 — STEP 5에 쓴다.
+스크립트는 답 문장(`--lang`), `xlsx_sheets:`, `reply_files:` 도 찍는다 — STEP 5에 쓴다.
+
+`table.xlsx` 는 고객이 가져가는 파일이고 `--lang` 언어다(`ko` 면 시트 이름도 한국어): **요약**(제목 · 데이터 줄 · 사건 날짜와 근거 · 비교한 달 ·
+잠정/추정 표시 · 결론 3~5줄 — 전후, 계절·카테고리를 뺀 뒤, 한 줄 판단 · 엔진 주의 · 시사점 · 이 데이터로 알 수 없는 것 · 확정 시점) ·
+**전후 표**(= `report.csv`) · **월별 추이**(월 × 키워드와 구간, 꺾은선 차트) · **월별 원자료**(구글/네이버, 결측 사유, 구간, 사건 표시를 말로) ·
+급변 달 · 한 달 점검 · 후보 달 · 키워드 매칭 · 정보. 내부 값(gate, 상태 코드, 소수 비율)은 넣지 않는다 — 전체 표는 `before_after.csv` 에 있다.
+답(STEP 5)을 쓴 뒤 그 «보고서에 쓸 수 있는 문장»과 쓴 시사점을 한 줄에 하나씩 텍스트 파일에 넣고 `--notes notes.txt` 를 붙여 이 명령을
+다시 돌린다(새 호출 없음) — 요약 시트에 들어간다.
 
 ### STEP 3.5 · 미반환 키워드를 다른 표기로 한 번 다시 조회
 
@@ -310,6 +318,8 @@ python3 {SKILL_DIR}/scripts/issue_filter.py filter tf_1.json [tf_2.json tf_3.jso
 8. **이 데이터로 알 수 없는 것** 한두세 줄: 월 단위(한 달 안의 효과는 나눌 수 없음), 검색은 관심이지 매출이 아님, 같은 사건의 다른
    날짜가 후 구간에 있으면 `multi_event_line`(날짜 하나의 몫을 나눌 수 없음), 구글 기반 이슈 인덱스는 네이버만의 일을 놓칠 수 있음,
    미국·일본은 반올림 단계값.
+   **한 엔진이 합계를 끌 때**(한국, `before_after.csv` 의 `engine_note`, 예: `post_yoy_gg_swing`): 그 숫자 옆에 밝힌다 — "작년 11월 대비
+   −48.3%는 대부분 구글 급변(구글 −86.6%)이 끈 값이고, 네이버만 보면 −4.4%". 이 표시가 있으면 합계 변화만 쓰지 않는다.
 9. 파일: `reply_files:` 줄의 경로 전부를 **전체 경로**로(`table.xlsx` 처럼 이름만 쓰지 않는다).
 10. **잠정일 때**(`confirm_line` 이 찍힘): **답의 마지막 줄은 `confirm_line`** 을 찍힌 그대로 — 후 구간이 언제 다 차고 같은 질문으로
     확정치를 받을 수 있는지. 다른 제안은 하지 않는다.
@@ -322,11 +332,11 @@ python3 {SKILL_DIR}/scripts/issue_filter.py filter tf_1.json [tf_2.json tf_3.jso
 
 ## 출력
 
-`out/report.csv` — 사용자 언어의 고객용 표(`table.xlsx` 첫 시트). `out/before_after.csv` — 키워드마다 한 행, 스키마 `cba-table/v1`:
+`out/table.xlsx` — 고객용 엑셀(요약 시트가 처음 · STEP 3 참고). `out/report.csv` — 사용자 언어의 고객용 표(«전후 표» 시트). `out/before_after.csv` — 키워드마다 한 행, 스키마 `cba-table/v1`:
 keyword · role · match_status · retry_query · base_month · base_basis · base_estimated · event_month_value · event_in_post · 전후 구간 ·
 pre_sum · post_sum · pre_avg · post_avg · lift · lift_status · post_yoy · yoy_status · excess_vs_category_pp · excess_yoy_vs_category_pp ·
 prev_year_lift · prev2_year_lift · lift_vs_past_pp · seasonal_flag · judge_basis · post_status · first_seen · entry_month · 구글/네이버
-lift·post_yoy(한국) · dup_of · missing_reason · label. `out/monthly.csv`(구간·캠페인·사건 표시) · `out/spikes.csv` · `out/month_check.csv` ·
+lift·post_yoy(한국) · engine_note · dup_of · missing_reason · label. `out/monthly.csv`(구간·캠페인·사건 표시) · `out/spikes.csv` · `out/month_check.csv` ·
 `out/candidates.csv` · `out/matching.csv` · `out/issues.csv` · `out/summary.json` · `out/table.xlsx`.
 열과 코드 전부: `references/metrics-schema.md`. 계획에서 멈추지 말고 파일 자체를 만든다.
 

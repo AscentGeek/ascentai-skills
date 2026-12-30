@@ -29,6 +29,7 @@ language (Korean and Japanese readings below). Arithmetic of each number: `refer
 | `post_status` | `complete` · `provisional_1of3` · `provisional_2of3` · `not_started` |
 | `first_seen` · `entry_month` | first non-zero month after zeros or gaps · first month ≥ 1,000 (else `first_seen`) |
 | `lift_gg` · `lift_status_gg` · `post_yoy_gg` · `lift_nv` · `lift_status_nv` · `post_yoy_nv` | Google / Naver (Korea only) |
+| `engine_note` | `lift_gg_swing` · `post_yoy_gg_swing` · `lift_nv_swing` · `post_yoy_nv_swing` (`;`-joined): one engine's swing pulled the total — Google and Naver differ by ≥ 30%p and the total sits ≥ 15%p off the steadier engine (Korea). Say it next to the number |
 | `dup_of` | same 48-month series as this keyword — counted once |
 | `missing_reason` | `YYYY-MM:no_total` (a month without `total`) · `unreturned` |
 | `label` · `table_schema` | `actual_data` · `data_gap` · `cba-table/v1` |
@@ -37,6 +38,7 @@ language (Korean and Japanese readings below). Arithmetic of each number: `refer
 
 | File | Columns |
 |---|---|
+| `table.xlsx` | 1 Summary (요약) · 2 Before/after (= report.csv) · 3 Monthly trend + line chart · 4 Monthly data · Spike months · One-month check · Candidate months · Keyword matching · Info — sheet names and headers in `--lang`, values in words, no internal codes |
 | `report.csv` | the customer table in the user's language (`--lang`): keyword · role · pre avg · event month · post avg · change · vs same months last year · vs same windows in past years · vs category · note — whole numbers, `+12.3%`, `+4.0%p`, no codes |
 | `monthly.csv` | keyword · role · month · total · gg · nv · missing_reason · `window` (`pre` · `event` · `post` · `pre_ly` · `post_ly`) · `campaign` (`in_campaign`) · `event_mark` (`event_start_DD` · the labels of `--extra-event`) · base_month · ref_month · label |
 | `spikes.csv` | keyword · role · ref_month · spike_month · value · median_prev12 · ratio · next_value · next_ratio · `pattern` (`one_month_spike` · `sustained`) · `recent_12m` (`yes` · `no`) · label |
@@ -71,3 +73,4 @@ language (Korean and Japanese readings below). Arithmetic of each number: `refer
 | `pre` · `event` · `post` (monthly `window`) | 전 구간 · 사건 시작월(따로) · 후 구간 | 前の区間 · 開始月（別扱い）· 後の区間 |
 | `proceed` · `ask_user` · `need_date` · `not_judgeable` · `spike_check` · `empty_data` | 진행 · 한 번 묻기 · 날짜 필요 · 아직 판단 불가 · 급변 점검 · 빈 결과(멈춤) | 続行 · 一度だけ確認 · 日付が必要 · まだ判断不可 · 急変チェック · 結果なし（停止） |
 | `actual_data` · `estimate` · `data_gap` | [실제 데이터] · [추정] · [데이터 공백] | [実データ] · [推定] · [データ欠落] |
+| `post_yoy_gg_swing` · `lift_gg_swing` (`nv` 도 같음) | 구글(네이버) 급변이 합계를 끌었다 — 다른 엔진 숫자를 함께 적음 | Google（Naver）の急変が合計を引っぱった — もう一方のエンジンの数字も併記 |

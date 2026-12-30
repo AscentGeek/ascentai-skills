@@ -43,6 +43,7 @@ import argparse, csv, json, pathlib, statistics, sys
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from series_dedup import canon, collapse_identical, dedup_map  # noqa: E402
+from xlsx_report import engine_note  # noqa: E402
 
 GATE = 3000          # pre (or last-year) 3-month sum below this → low_base  [assumption, contract T4]
 SEASON_SHIFT = 0.30  # |category lift| above this → category_shift              [assumption]
@@ -59,7 +60,7 @@ BA_COLS = ["keyword", "role", "requested_as", "match_status", "retry_query", "gl
            "prev_year_lift", "prev2_year_lift", "past_windows", "lift_vs_past_pp", "seasonal_flag", "judge_basis", "post_status",
            "first_seen", "entry_month",
            "lift_gg", "lift_status_gg", "post_yoy_gg", "lift_nv", "lift_status_nv", "post_yoy_nv",
-           "dup_of", "missing_reason", "label", "table_schema"]
+           "engine_note", "dup_of", "missing_reason", "label", "table_schema"]
 SCHEMA = "cba-table/v1"
 
 
@@ -245,7 +246,10 @@ L10N = {
         "status": {"low_base": "기준이 작아 비율 대신 평균만", "new_entry": "새로 생긴 키워드", "na": "빈 달이 있어 계산 안 함",
                    "unreturned": "데이터 없음(조회했지만 돌아오지 않음)", "retry": "다른 표기로 찾음: «{q}»", "retry_none": "다른 표기로도 없음: «{q}»",
                    "seasonal": "계절 영향 — 예년 같은 구간 대비로 판단", "dup": "«{d}»와 같은 수치(한 번만 셈)",
-                   "in_post": "사건 시작월이 1일이라 후 구간에 넣음"},
+                   "in_post": "사건 시작월이 1일이라 후 구간에 넣음",
+                   "engine": "{metric}는 {drv} 급변이 끈 값(구글 {gg} · 네이버 {nv})", "metric": {"lift": "전후 변화", "post_yoy": "작년 같은 달 대비"},
+                   "eng": {"gg": "구글", "nv": "네이버"}},
+        "header": "데이터 기준월 {ref} / 조회일 {q} / 지연 {lag}개월 · 출처 ListeningMind keyword_info [실제 데이터]",
         "first_line": "검색량은 월 단위이고 약 1개월 늦게 들어옵니다(지금 마지막 달 {ref}). 일·주 단위 변화와 SNS 언급량은 이 데이터에 없습니다.",
         "confirm": "후 3개월({c}~{d})이 다 찬 확정치는 {d} 데이터가 들어오는 {e} 이후 같은 질문으로 다시 물으면 나옵니다.",
         "not_judgeable": "{m}에 시작한 사건은 이 데이터로 아직 판단할 수 없습니다. 검색량이 월 단위이고 약 1개월 늦게 들어와, 지금은 {ref}까지만 있습니다. 첫 후 달({c}) 데이터는 {e} 이후에 볼 수 있습니다.",
@@ -264,7 +268,10 @@ L10N = {
         "status": {"low_base": "small base — averages only, no ratio", "new_entry": "new keyword", "na": "a month is missing — not computed",
                    "unreturned": "no data (asked, not returned)", "retry": "found as «{q}»", "retry_none": "not found as «{q}» either",
                    "seasonal": "seasonal — judged against the same windows in past years", "dup": "same series as «{d}» (counted once)",
-                   "in_post": "event started on the 1st — counted as post"},
+                   "in_post": "event started on the 1st — counted as post",
+                   "engine": "{metric} pulled by a {drv} swing (Google {gg} · Naver {nv})", "metric": {"lift": "change", "post_yoy": "vs last year"},
+                   "eng": {"gg": "Google", "nv": "Naver"}},
+        "header": "Ref month {ref} / queried {q} / lag {lag} month(s) · source ListeningMind keyword_info [actual data]",
         "first_line": "Search volume is monthly and about one month behind (last month in the data: {ref}). Daily or weekly changes and social mentions are not in this data.",
         "confirm": "The final numbers for the full post window ({c}–{d}) come once {d} is in the data — ask the same question again after {e}.",
         "not_judgeable": "An event that started in {m} cannot be judged with this data yet. Search volume is monthly and about one month behind, so the data reaches {ref}. The first post month ({c}) can be seen after {e}.",
@@ -283,7 +290,10 @@ L10N = {
         "status": {"low_base": "基数が小さいため比率ではなく平均のみ", "new_entry": "新しく出たキーワード", "na": "欠けた月があり算出せず",
                    "unreturned": "データなし（照会したが返らず）", "retry": "別表記「{q}」で取得", "retry_none": "別表記「{q}」でもなし",
                    "seasonal": "季節要因あり — 例年の同じ区間との差で判断", "dup": "「{d}」と同じ数値（1回だけ数える）",
-                   "in_post": "1日開始のため後の区間に含めた"},
+                   "in_post": "1日開始のため後の区間に含めた",
+                   "engine": "{metric}は{drv}の急変に引っぱられた値（Google {gg}・Naver {nv}）", "metric": {"lift": "前後の変化", "post_yoy": "前年同月比"},
+                   "eng": {"gg": "Google", "nv": "Naver"}},
+        "header": "データ基準月 {ref} / 照会日 {q} / 遅れ {lag}か月 · 出典 ListeningMind keyword_info [実データ]",
         "first_line": "検索数は月単位で、約1か月遅れて入ります（最新月 {ref}）。日・週単位の変化やSNSの言及数はこのデータにありません。",
         "confirm": "後3か月（{c}〜{d}）がそろった確定値は、{d} のデータが入る {e} 以降に同じ質問をすると出ます。",
         "not_judgeable": "{m} に始まった施策は、このデータではまだ判断できません。検索数は月単位で約1か月遅れて入るため、今は {ref} までです。最初の後の月（{c}）は {e} 以降に見られます。",
@@ -321,6 +331,8 @@ def report_rows(ba_rows, lang, base, P, ref):
             notes.append(S[st])
         if r.get("seasonal_flag") and r.get("judge_basis") in ("lift_vs_past_years", "post_yoy"):
             notes.append(S["seasonal"])
+        for metric, drv, tot, gg, nv in engine_note(r):
+            notes.append(S["engine"].format(metric=S["metric"][metric], drv=S["eng"][drv], gg=pct(gg, lang), nv=pct(nv, lang)))
         avg = lambda v: "" if v in ("", None) else f"{round(float(v)):,}"
         row = [r["keyword"], L["roles"].get(r.get("role"), r.get("role", "")), avg(r.get("pre_avg")),
                avg(r.get("event_month_value")), avg(r.get("post_avg")),
@@ -370,6 +382,7 @@ def main():
     ap.add_argument("--outdir", default="out")
     ap.add_argument("--lang", choices=("ko", "en", "ja"), default="ko", help="the user's language (report sheet and reply lines)")
     ap.add_argument("--xlsx", action="store_true")
+    ap.add_argument("--notes", help="text file: the reply's report sentences and implications, one per line → the Summary sheet")
     a = ap.parse_args()
 
     plan = json.loads(pathlib.Path(a.plan).read_text(encoding="utf-8"))
@@ -580,6 +593,7 @@ def main():
                      first_seen=first_seen(S[kw], ref), entry_month=entry_month(S[kw], ref) if role in ("combo", "product", "keyword") else "",
                      dup_of=dmap.get(kw, {}).get("rep") if dmap.get(kw, {}).get("rep") != kw else "",
                      label="estimate" if estimated else "actual_data", table_schema=SCHEMA)
+            o["engine_note"] = ";".join(f"{metric}_{drv}_swing" for metric, drv, *_ in engine_note(o)) if gl == "kr" else ""
             ba_rows.append(o)
         for m in match:
             if m["match_status"] == "unreturned":
@@ -688,29 +702,14 @@ def main():
     (out / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
 
     if a.xlsx:
-        from xlsx_lite import write_xlsx
-
-        def sheet(cols, rs):
-            return [cols] + [[r.get(c, "") for c in cols] for r in rs]
-        sheets = []
-        if rep:
-            sheets.append(("report", rep))
-        sheets.append(("before_after", sheet(BA_COLS, ba_rows)))
-        mcols = ["keyword", "role", "month", "total", "gg", "nv", "missing_reason", "window", "campaign", "event_mark"]
-        sheets.append(("monthly", sheet(mcols, mon_rows)))
-        if sp_rows:
-            sheets.append(("spikes", sheet(["keyword", "role", "spike_month", "value", "median_prev12", "ratio", "next_value",
-                                            "pattern", "recent_12m"], sp_rows)))
-        if mc_rows:
-            sheets.append(("month_check", sheet(["keyword", "role", "month", "value", "vs_prev3", "prev3_avg", "vs_last_year",
-                                                 "last_year_value", "value_nv", "vs_prev3_nv", "vs_last_year_nv"], mc_rows)))
-        if cand_rows:
-            sheets.append(("candidates", sheet(["keyword", "role", "candidate_month", "basis", "first_seen", "value", "strength"], cand_rows)))
-        sheets.append(("matching", sheet(["requested", "role", "response_keyword", "match_status", "retry_query", "dup_of"], match)))
-        info = [["key", "value"]] + [[k, json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v]
-                                     for k, v in summary.items() if k not in ("candidates", "reply")]
-        sheets.append(("info", info))
-        write_xlsx(out / "table.xlsx", sheets)
+        from xlsx_report import build
+        notes = []
+        if a.notes:
+            notes = [x.strip().lstrip("-·• ").strip() for x in pathlib.Path(a.notes).read_text(encoding="utf-8").splitlines() if x.strip()]
+        summary["header_local"] = L10N[a.lang]["header"].format(ref=ref, q=q, lag=lag)
+        names = build(out / "table.xlsx", a.lang, summary, lines, ba_rows, rep, mon_rows, sp_rows, mc_rows, cand_rows, match,
+                      L10N[a.lang]["roles"], notes)
+        print("xlsx_sheets: " + " · ".join(names))
 
     print(summary["header"])
     print(f"match: " + " · ".join(f"{k} {v}" for k, v in sorted(cnt.items())))

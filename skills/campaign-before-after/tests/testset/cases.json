@@ -260,7 +260,20 @@
     "reply": {
      "table_title": "캠페인 전후 검색 반응 · 잠정 (1/3개월)",
      "confirm_line": "후 3개월(2026-11~2027-01)이 다 찬 확정치는 2027-01 데이터가 들어오는 2027-02 이후 같은 질문으로 다시 물으면 나옵니다."
-    }
+    },
+    "xlsx_sheets": [
+     "요약",
+     "전후 표",
+     "월별 추이",
+     "월별 원자료"
+    ],
+    "summary_contains": [
+     "결론",
+     "비교한 달",
+     "잠정 (1/3개월)",
+     "시사점",
+     "확정 시점"
+    ]
    }
   },
   {
@@ -464,6 +477,36 @@
      }
     ],
     "report_header_contains": "예년 같은 구간 대비 (7월~9월 → 11월, 1·2년 전)"
+   }
+  },
+  {
+   "id": "V15",
+   "title": "one engine's swing pulls the total (Google jumped last November) → engine note in the table, the Summary sheet and before_after.csv",
+   "msg": "구름생수 10월 24일 광고 전후 검색량 비교해줘.",
+   "plan": [
+    "--brand",
+    "구름생수",
+    "--event",
+    "광고",
+    "--category",
+    "생수",
+    "--base",
+    "2026-10-24"
+   ],
+   "fixture": "fixtures/v15_swing.json",
+   "checks": {
+    "decision": "proceed",
+    "rows": [
+     {
+      "keyword": "구름생수",
+      "engine_note": "post_yoy_gg_swing"
+     }
+    ],
+    "summary_contains": [
+     "엔진 주의",
+     "구글 급변",
+     "네이버만 보면"
+    ]
    }
   }
  ]

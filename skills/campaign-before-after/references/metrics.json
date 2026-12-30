@@ -198,6 +198,14 @@
    "kind": "rule",
    "source": "retry_variants.py",
    "formula": "once per question · ≤ 3 other spellings of the same thing per unreturned brand/combo/product keyword · a row found → retry_match with retry_query"
+  },
+  {
+   "id": "engine_note",
+   "name": "one engine pulls the total",
+   "kind": "rule",
+   "source": "before_after.csv lift · post_yoy and their _gg · _nv",
+   "formula": "Korea · for lift and post_yoy: |Google − Naver| ≥ 0.30 and |total − the steadier engine| ≥ 0.15 → <metric>_<engine with the larger move>_swing",
+   "assumption": "30%p · 15%p"
   }
  ]
 }

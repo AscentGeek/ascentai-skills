@@ -19,6 +19,8 @@ What it checks
   6. same input → same bytes (csv and xlsx)
   7. fixtures carry no data-API host or source field (repository pre-commit blocks the host string)
   8. the customer table (report.csv) carries no internal values: no English codes, no decimal ratios, no gate
+  9. table.xlsx: first sheet 요약 (결론 · 비교한 달 · 잠정/추정 · 시사점), Korean headers on every sheet, no internal codes,
+     a line chart on the monthly trend sheet · an engine swing that pulls the total is named (V15)
 """
 import argparse, csv, hashlib, json, os, pathlib, re, shutil, subprocess, sys
 
@@ -192,6 +194,7 @@ def run_cases(ts: pathlib.Path, work: pathlib.Path, virtual: bool):
             if summ.get("post_status", "").startswith("provisional"):
                 ok("confirm_line: " in ba_run.stdout and "table_header_mark: " in ba_run.stdout, f"{c['id']}: provisional needs confirm_line and table_header_mark")
             check_report(d / "out", c["id"])
+            check_book(d / "out", c["id"], ck)
             if ck.get("report_header_contains"):
                 with open(d / "out" / "report.csv", encoding="utf-8-sig") as f:
                     hdr = next(csv.reader(f))
@@ -250,6 +253,52 @@ def run_cases(ts: pathlib.Path, work: pathlib.Path, virtual: bool):
             b = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (d / "out2").glob("*") if p.suffix in (".csv", ".xlsx")}
             ok(all(a[k] == b.get(k) for k in a if k != "issues.csv"), f"{c['id']}: output differs on a second run")
     return total
+
+
+def read_book(path):
+    """Every sheet of an xlsx as {name: [[text, …], …]} (inline strings and numbers; the writer is xlsx_lite)."""
+    import zipfile, html
+    z = zipfile.ZipFile(path)
+    names = re.findall(r'<sheet name="([^"]+)"', z.read("xl/workbook.xml").decode())
+    book = {}
+    for i, n in enumerate(names, 1):
+        x = z.read(f"xl/worksheets/sheet{i}.xml").decode()
+        rows = []
+        for r in re.findall(r"<row[^>]*>(.*?)</row>", x, re.S):
+            rows.append([html.unescape(re.sub(r"<[^>]+>", "", c)) for c in re.findall(r"<c [^>]*>(.*?)</c>", r, re.S)])
+        book[html.unescape(n)] = rows
+    book["_charts"] = [n for n in z.namelist() if n.startswith("xl/charts/")]
+    return book
+
+
+INTERNAL = ("low_base", "new_entry", "judge_basis", "lift_status", "seasonal_flag", "brand_category", "actual_data", "provisional_",
+            "cba-table", "extra_return", "unreturned", "no_total", "spike_month", "combo_entry")
+
+
+def check_book(outdir, case_id, ck):
+    """table.xlsx is for the customer: Summary first, Korean headers, no internal codes, a trend chart."""
+    p = outdir / "table.xlsx"
+    ok(p.exists(), f"{case_id}: table.xlsx missing")
+    if not p.exists():
+        return
+    book = read_book(p)
+    names = [n for n in book if n != "_charts"]
+    ok(names[0] == "요약", f"{case_id}: first sheet must be 요약, got {names[:3]}")
+    for want in ck.get("xlsx_sheets", []):
+        ok(want in names, f"{case_id}: sheet {want} missing ({names})")
+    ok("before_after" not in names and "info" not in names, f"{case_id}: English code sheets must not be in the workbook ({names})")
+    for n in names:
+        head = " ".join(book[n][0]) if book[n] else ""
+        ok(HANGUL.search(head) is not None, f"{case_id}: sheet {n} header is not Korean: {head[:60]}")
+        body = " ".join(" ".join(r) for r in book[n])
+        for bad in INTERNAL:
+            ok(bad not in body, f"{case_id}: sheet {n} shows the internal value '{bad}'")
+    if "월별 추이" in names:
+        ok(len(book["_charts"]) == 1, f"{case_id}: the monthly trend sheet must carry one chart")
+    summ = " ".join(" ".join(r) for r in book["요약"])
+    for want in ck.get("summary_contains", []):
+        ok(want in summ, f"{case_id}: 요약 lacks «{want}»")
+    ok("결론" in summ and "비교한 달" in summ and "시사점" in summ, f"{case_id}: 요약 needs 결론 · 비교한 달 · 시사점")
 
 
 def check_report(outdir, case_id):
@@ -319,8 +368,18 @@ def misc(work):
     # reply lines in English and Japanese (V07: provisional 1/3) from the outputs the cases left in the work folder
     for lang, want in (("en", "provisional (1/3 months)"), ("ja", "暫定（1/3か月）")):
         r = run("before_after.py", TESTS / "testset" / "fixtures" / "v02_soda.json", "--plan", work / "V07" / "plan.json",
-                "--queried-at", "2026-12-28", "--outdir", d / f"v07_{lang}", "--lang", lang)
+                "--queried-at", "2026-12-28", "--outdir", d / f"v07_{lang}", "--lang", lang, "--xlsx")
         ok(f"table_header_mark: {want}" in r.stdout and "confirm_line: " in r.stdout, f"V07 {lang}: reply lines")
+        first = {"en": "Summary", "ja": "要約"}[lang]
+        bk = read_book(d / f"v07_{lang}" / "table.xlsx")
+        ok(next(iter(bk)) == first and len(bk["_charts"]) == 1, f"V07 {lang}: workbook starts with {first} and has a chart")
+    # --notes: the reply's own sentences go into the Summary sheet
+    nf = d / "notes.txt"
+    nf.write_text("- 보고서 문장 하나\n- 시사점 둘\n", encoding="utf-8")
+    run("before_after.py", TESTS / "testset" / "fixtures" / "v02_soda.json", "--plan", work / "V07" / "plan.json",
+        "--queried-at", "2026-12-28", "--outdir", d / "v07_notes", "--xlsx", "--notes", nf)
+    summ = " ".join(" ".join(r) for r in read_book(d / "v07_notes" / "table.xlsx")["요약"])
+    ok("답에서 옮긴 문장" in summ and "보고서 문장 하나" in summ and "시사점 둘" in summ, "--notes lines must appear in 요약")
     # runtime not_judgeable: a confirmed date whose first post month is past the data
     r = run("before_after.py", TESTS / "testset" / "fixtures" / "v02_soda.json", "--plan", work / "V07" / "plan.json",
             "--base", "2026-11-05", "--base-basis", "user_confirmed", "--outdir", d / "nj")

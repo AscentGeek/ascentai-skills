@@ -29,6 +29,7 @@
 | `post_status` | `complete` · `provisional_1of3` · `provisional_2of3` · `not_started` |
 | `first_seen` · `entry_month` | 0·결측 뒤 처음 0보다 커진 달 · 처음 1,000 이상인 달(없으면 `first_seen`) |
 | `lift_gg` · `lift_status_gg` · `post_yoy_gg` · `lift_nv` · `lift_status_nv` · `post_yoy_nv` | 구글 / 네이버 (한국만) |
+| `engine_note` | `lift_gg_swing` · `post_yoy_gg_swing` · `lift_nv_swing` · `post_yoy_nv_swing` (`;` 로 이음): 한 엔진의 급변이 합계를 끌었다 — 구글과 네이버가 30%p 이상 다르고 합계가 덜 움직인 엔진에서 15%p 이상 떨어져 있음(한국). 그 숫자 옆에 밝힌다 |
 | `dup_of` | 48개월 시계열이 같은 키워드 — 한 번만 센다 |
 | `missing_reason` | `YYYY-MM:no_total`(`total` 없는 달) · `unreturned` |
 | `label` · `table_schema` | `actual_data` · `data_gap` · `cba-table/v1` |
@@ -37,6 +38,7 @@
 
 | 파일 | 열 |
 |---|---|
+| `table.xlsx` | 1 요약 · 2 전후 표(= report.csv) · 3 월별 추이 + 꺾은선 차트 · 4 월별 원자료 · 급변 달 · 한 달 점검 · 후보 달 · 키워드 매칭 · 정보 — 시트 이름·머리글은 `--lang`, 값은 말로, 내부 코드 없음 |
 | `report.csv` | 사용자 언어(`--lang`)의 고객용 표: 키워드 · 역할 · 전 평균 · 사건 시작월 · 후 평균 · 전후 변화 · 작년 같은 달 대비 · 예년 같은 구간 대비 · 카테고리 대비 · 비고 — 정수, `+12.3%`, `+4.0%p`, 코드 없음 |
 | `monthly.csv` | keyword · role · month · total · gg · nv · missing_reason · `window` (`pre` · `event` · `post` · `pre_ly` · `post_ly`) · `campaign` (`in_campaign`) · `event_mark` (`event_start_DD` · `--extra-event` 라벨) · base_month · ref_month · label |
 | `spikes.csv` | keyword · role · ref_month · spike_month · value · median_prev12 · ratio · next_value · next_ratio · `pattern` (`one_month_spike` · `sustained`) · `recent_12m` (`yes` · `no`) · label |
@@ -71,3 +73,4 @@
 | `pre` · `event` · `post` (monthly `window`) | 전 구간 · 사건 시작월(따로) · 후 구간 | 前の区間 · 開始月（別扱い）· 後の区間 |
 | `proceed` · `ask_user` · `need_date` · `not_judgeable` · `spike_check` · `empty_data` | 진행 · 한 번 묻기 · 날짜 필요 · 아직 판단 불가 · 급변 점검 · 빈 결과(멈춤) | 続行 · 一度だけ確認 · 日付が必要 · まだ判断不可 · 急変チェック · 結果なし（停止） |
 | `actual_data` · `estimate` · `data_gap` | [실제 데이터] · [추정] · [데이터 공백] | [実データ] · [推定] · [データ欠落] |
+| `post_yoy_gg_swing` · `lift_gg_swing` (`nv` 도 같음) | 구글(네이버) 급변이 합계를 끌었다 — 다른 엔진 숫자를 함께 적음 | Google（Naver）の急変が合計を引っぱった — もう一方のエンジンの数字も併記 |

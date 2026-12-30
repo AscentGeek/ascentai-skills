@@ -164,6 +164,14 @@ def main():
         row("바다생수", lambda m: season(water, 60000, 1.0)(m) * (0.9 if m == "2026-11" else 1.0)),
         row("생수", season(water, 80000, 0.8)),
     ], ["바다생수", "생수"]))
+    # V15 · the same water brand, but last November's Google value jumped (a one-off swing): the total's year-on-year falls
+    #        mostly because of Google, Naver alone barely moves → the workbook and the note must say which engine pulled it
+    swing = row("구름생수", lambda m: season(water, 60000, 1.0)(m), nv_share=0.6)
+    for mv in swing["monthly_volume"]:
+        if mv["month"] == "2025-11":
+            mv["gg"] = mv["gg"] * 6
+            mv["total"] = mv["gg"] + mv["nv"]
+    write("v15_swing.json", env([swing, row("생수", season(water, 80000, 0.8))], ["구름생수", "생수"]))
     print("fixtures written:", ", ".join(sorted(p.name for p in FX.glob("*.json"))))
 
 
