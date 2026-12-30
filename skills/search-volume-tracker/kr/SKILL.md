@@ -1,9 +1,10 @@
 ---
 name: lm-search-volume-tracker
 description: >-
-  검색량 표·정기 갱신 스킬. 키워드 목록(문장 속 나열·붙여넣기·CSV·엑셀)을 받아 ListeningMind MCP keyword_info로
-  출처 라벨이 붙은 월별 검색량 표(12개월 합·월 평균·최근 3개월 전년 대비·정점 월·구글/네이버 분리)를 CSV·xlsx로 내고,
-  등록한 목록은 매달 다시 뽑아 지난번 대비 변화를 붙이며, 문서·장표 속 수치를 검색 데이터와 대조한다.
+  검색량 표·수치 확인 스킬. 키워드 목록(문장 속 나열·붙여넣기·CSV·엑셀)을 받아 ListeningMind MCP keyword_info로
+  장표에 바로 붙일 월별 검색량 표 — 입력 순서·반환 여부·기준월·출처, 12개월 합·월 평균·비교 월을 적은 전년 대비·정점 월·
+  구글/네이버 분리 — 를 CSV·xlsx로 내고, 문서·장표 속 수치를 검색 데이터와 대조한다. 부가 기능으로 등록한 목록을 다시 뽑아
+  지난번 대비 변화를 붙인다.
   "이 키워드들 검색량 뽑아줘" · "전년 대비 얼마야" · "월별로 표로 정리해줘" · "매달 갱신해줘" · "장표 수치 맞는지
   확인해줘" · "검색 볼륨은?" · "검색이 많아지는 시즌은 언제야" · "성별·연령 검색 비중은?" 같은 요청에 쓴다. 영어 —
   "search volume for these keywords", "year over year", "update this list every month", "check the numbers in this deck" —
@@ -14,23 +15,25 @@ allowed-tools: Bash, Read, Write, keyword_info
 metadata:
   author: AscentKorea
   category: output
-  tags: 검색량, 키워드 표, 정기 갱신, 전년 대비, 수치 검증, 엑셀
+  tags: 검색량, 키워드 표, 장표, 전년 대비, 수치 검증, 엑셀, 정기 갱신
 ---
 
-# lm-search-volume-tracker — 검색량 표·정기 갱신
+# lm-search-volume-tracker — 검색량 표·수치 확인
 
 > 사내 시범판 `check-search-numbers` v0.2.0(한국어)을 이어받았다. 기능·계산·검증 규칙은 같고 이름·문서 언어(배포판은 영어, 이 판은 한국어)·SaaS 호출 규약만 바뀌었다.
 > 판 번호는 빌드가 `skill.yaml`에서 frontmatter `metadata.version`에 넣는다. 변경 이력은 `CHANGELOG.md`.
 >
 > 사용자 안내: ChatGPT 등 다른 플랫폼에서 이 스킬이 불리지 않고 검색량만 바로 나오면(출처 라벨·구글/네이버 분리 열이 없으면) 요청 끝에 "검색량 표 스킬로"라고 덧붙여 달라.
 
-세 가지 모드가 있다.
+무엇에 쓰나: 제안서·보고서를 쓰는 마케터가 키워드 몇 개~수백 개를 주면 **장표에 바로 옮길 표**(같은 표를 xlsx·CSV로)를 받는다.
+기준월·출처·미반환이 표시돼 있다. 제출 전에 기존 장표와 남이 낸 숫자(다른 AI가 준 숫자 포함)를 대조한다.
+숫자는 `keyword_info`를 바로 불러도 같다 — 이 스킬이 더하는 것은 장표 모양과 표기(기준월·조회일·미반환 ≠ 0·전년 대비마다 비교한 달)다.
 
 | 모드 | 언제 | 내는 것 |
 |---|---|---|
-| 한 번 | 목록을 주고 숫자를 물을 때 | 키워드당 한 행 표 + 월별 표 + CSV·xlsx |
-| 정기 | "매달 갱신해줘"·"등록한 목록 업데이트" | 새 달이면 지난번 대비 표, 아니면 "새 달 없음"으로 끝 |
-| 검증 | 문서·장표 속 숫자가 맞는지 물을 때 | 주장별 맞음·다름·확인 불가 + 근거 숫자·기간·출처 라벨 |
+| 한 번 (대표) | 목록을 주고 숫자를 물을 때 | 장표용 표(입력 순서·반환 여부·출처·기준월) + 전체 표 + CSV·xlsx |
+| 검증 (대표) | 문서·장표 속 숫자가 맞는지 물을 때 | 주장별 맞음·다름·확인 불가 + 근거 숫자·기간·출처 라벨 |
+| 정기 (부가) | "등록한 목록 업데이트"·"매달 갱신해줘" | 새 달이면 지난번 대비 표, 아니면 첫 줄에 "새 데이터 없음"을 알리고 끝. 예약은 선택 |
 
 **하지 않는 것**: 키워드 확장(목록에 없는 말을 찾아 넣기), 리포트 작성, 주·일 단위 검색량(데이터가 월 단위),
 원인 설명("뉴스 때문", "경쟁사 때문"). 원인을 물으면 숫자만 보여 주고 "원인 판단은 이 스킬 범위 밖"이라고 적는다.
@@ -61,7 +64,7 @@ metadata:
 | 기간 | 아니오 | 기본: 월별 12개월, 비교는 최근 3개월 전년 대비(마지막 달 제외). 요청 기간이 있으면 그대로 |
 | 성·연령 | 아니오 | 물을 때만 `all`. 한국만 값이 온다 |
 | 견적 확인 | 예 | STEP 1 견적(호출 수·크레딧)을 보여 주고 "진행할까요?"로 확인받는다. 정기 실행은 등록 때 받은 확인으로 갈음 |
-| 정기 모드: 등록 이름·저장 위치·실행 주기·변화 기준 | 등록할 때 예 | «정기 모드 ① 처음 등록» |
+| 정기 모드: 등록 이름·저장 위치·변화 기준·예약 여부(주기는 예약할 때만)·긴 형식 CSV 여부 | 등록할 때 예 | «정기 모드 ① 처음 등록». 기본은 예약 없음·긴 형식 CSV 없음 |
 | 검증 모드: 주장마다 기간·시장·엔진·단위 | 예 | 문서에 없으면 묻는다. 추측해 채우지 않는다 |
 
 **한 번에 모아서** 데이터 호출 전에 묻는다. 스스로 정하지 않는다.
@@ -93,7 +96,9 @@ metadata:
 그래도 환경마다 다를 수 있으므로 **첫 응답의 `cost_detail`을 기록하고**, 견적과 다르면 다음 호출 전에 사용자에게 다시 알린다.
 정기 모드 비용은 **실행당과 월간을 나눠** 알린다(`diff_previous.py register`·`status`·`request`가 «견적» 줄로 찍는다):
 - 실행당: 새 달 없음 2(기준월 확인만) · 새 달 2 + 2 × ⌈목록 ÷ 1,000⌉
-- 월간(기본 주 1회 = 월 4회 확인, 그중 새 달 1회): 2 × 4 + 2 × ⌈목록 ÷ 1,000⌉ — 465개면 실행당 2 또는 4, 월 약 10
+- 월간(주 1회 예약 = 월 4회 확인, 그중 새 달 1회): 2 × 4 + 2 × ⌈목록 ÷ 1,000⌉ — 465개면 실행당 2 또는 4, 월 약 10
+- 예약 없음(`--no-schedule`로 등록, 사용자가 부를 때만): 월 1회 기준 2 + 2 × ⌈목록 ÷ 1,000⌉ — 465개면 약 4
+- 한 번 모드로 같은 목록을 다시 뽑으면 기준월이 그대로여도 첫 조회와 같은 값(1,000개당 2)이 든다 — 그래서 STEP 6에서 "새 데이터 없음"을 먼저 알린다
 
 ## 번들 자산
 
@@ -105,10 +110,10 @@ metadata:
 | `scripts/fetch_download.py` | `download_url` 파일 내려받기 + sha256·크기 대조 | STEP 2 |
 | `scripts/retry_variants.py` | 미반환 키워드만: 표기 후보(말·문자 경계 띄어쓰기, 같은 말의 흔한 표기) → 재조회 배치 `params_r1.json` (실행당 1회 · 키워드당 3개 이하) | STEP 3.5 |
 | `scripts/merge_responses.py` | 응답 병합(봉투 JSON·배열만 둘 다), sha256 기록, 비용 parts | STEP 3 |
-| `scripts/build_table.py` | 매칭·계산·표 조립 → `table.csv`·`monthly.csv`(세로형)·`matching.csv`·`groups.csv`·`same_period.csv`·`table.xlsx` | STEP 4~5 |
-| `scripts/diff_previous.py` | 정기 모드 등록(설정 저장)·request 재구성·기준월 확인·지난번 대비(임계값·급등·연속 미반환)·목록 변경·실행 기록(새 파일만 만든다) | 정기 모드 |
+| `scripts/build_table.py` | 매칭·계산·표 조립 → `deck.csv`(장표용)·`table.csv`·`monthly.csv`(세로형)·`matching.csv`·`groups.csv`·`same_period.csv`·`table.xlsx` · `--previous`면 기준월이 그대로일 때 «새 데이터 없음» | STEP 4~5 |
+| `scripts/diff_previous.py` | 정기 모드 등록(설정 저장 · `--no-schedule` · `--long-csv`)·request 재구성·기준월 확인·지난번 대비(임계값·급등·연속 미반환)·데이터 창고용 긴 형식 CSV(선택)·목록 변경·실행 기록(새 파일만 만든다) | 정기 모드 |
 | `scripts/verify_claims.py` | 주장 대조(기간·시장·엔진·단위 고정, 비율은 방향 + 5%p) | 검증 모드 |
-| `scripts/xlsx_lite.py` | 표준 라이브러리 xlsx 쓰기·읽기(openpyxl 불필요, 같은 입력이면 같은 파일) | STEP 5 · STEP 1 |
+| `scripts/xlsx_lite.py` | 표준 라이브러리 xlsx 쓰기·읽기(openpyxl 불필요, 같은 입력이면 같은 파일) · 열 너비·굵은 머리줄·천 단위 쉼표·꺾은선 차트(빈칸은 끊긴 점, 0이 아님) | STEP 5 · STEP 1 |
 | `scripts/check_refmonth.py` · `trend_yoy.py` · `series_dedup.py` · `metrics_check.py` | 공유 사본(`shared-asset: lm-skills/shared`) — 기준월·창 합계·결측·중복 | STEP 4 |
 | `references/metrics.json` | 표 숫자마다 구분·출처·산술식 | 출력 열 해석 |
 | `references/metrics-schema.md` | 정의서 형식 + **이 스킬의 출력 열 설명**(table·monthly·changes·verdicts) | 출력 열 해석 |
@@ -150,6 +155,9 @@ python3 {SKILL_DIR}/scripts/parse_input.py --file 시트.csv --col 검색어 --g
 - 기간: `--from 2025-01 --to 2026-09` · `--months 48` · `--same-period-years 3` · 엔진 분리 강조 `--engine-split`.
   "올해 1~8월 vs 전년 동기" = `--from 2026-01 --to 2026-08`(→ `custom_sum`·`custom_sum_prev_year`·`custom_yoy`). 여러 해 같은 달 구간은 STEP 4에 `--same-period-years 3 --same-months 01-08`.
 - 출력의 `estimate.formula`를 그대로 사용자에게 보여 준다.
+- **전에 뽑은 목록을 다시 뽑을 때**("다시 뽑아줘", "숫자 업데이트", 이 스킬로 만든 표를 주며): 지난번 결과 — 같은 목록·시장의
+  `./svt_work/*/out/table.csv`나 `summary.json`, 또는 사용자가 붙인 표 — 를 찾아 STEP 4에 `--previous`로 넘긴다.
+  기준월이 그대로면 답 첫 줄에 그렇게 알린다(STEP 6).
 
 ### STEP 2 · 조회 (MCP `keyword_info`)
 
@@ -230,9 +238,18 @@ python3 {SKILL_DIR}/scripts/build_table.py merged.json --request request.json --
 ### STEP 4 · 점검·계산 (STEP 4.5 기준월 확인 포함)
 
 ```bash
-python3 {SKILL_DIR}/scripts/build_table.py merged.json --request request.json --queried-at <오늘 YYYY-MM-DD> --outdir out --xlsx
+python3 {SKILL_DIR}/scripts/build_table.py merged.json --request request.json --queried-at <오늘 YYYY-MM-DD> --outdir out --xlsx \
+    [--previous <지난번 table.csv · summary.json · snapshot_*.csv>] [--notes notes.json] [--ads]
 ```
 
+- **`--ads`**: 사용자가 CPC·광고 경쟁도·입찰가·광고비를 물으면 붙인다 — 엑셀에 «광고 지표» 시트(`ads_metrics`의 구글 광고 경쟁도·지수·CPC·상단 입찰가 범위,
+  응답에 없는 값은 빈칸)가 들어간다. 호출은 늘지 않는다. 따로 CSV 를 만들지 않는다.
+
+- **«요약» 시트(table.xlsx 첫 시트)**: 첫 실행 뒤 `notes.json`을 쓴다 — `{"answer": [사용자 질문에 대한 답 3~5줄], "implications": [시사점 2~4줄]}`.
+  숫자는 `table.csv`·`summary.json`에 있는 것만 쓰고 달을 적는다. 원인은 말하지 않는다. 그다음 같은 명령을 `--notes notes.json`으로 다시 돌린다
+  (다시 조회하지 않는다). `--notes`가 없으면 표의 숫자로 만든 자동 문장이 들어간다. 시트는 한국어다.
+
+- **순서**: 표는 사용자가 준 목록 순서(`input_row`, 1 = 첫 줄)를 따른다. 추가 반환은 맨 뒤.
 - **기준월 확인(T1)**: 공유 사본 `check_refmonth.py`가 응답의 `monthly_volume`에서 기준월을 읽는다. 기준월은 행마다 마지막 달 중 가장 이른 달(모든 행이 가진 달, 계약 v1.6)이다.
   조회일과 다르다. 표 머리에 `기준월 / 조회일 / 지연`을 반드시 적는다(예: `기준월 2026-11 / 조회일 2026-12-23 / 지연 1개월`).
 - **마지막 달(T2)**: 월별 표는 기준월까지 다 보여 준다. 비교 지표 기본값 `yoy_3m`은 마지막 달을 뺀 3개월(기준월의 전달로 끝나는 3개월)이고, 포함한 값은 `yoy_3m_incl_last`(참고).
@@ -255,12 +272,18 @@ STEP 4 명령이 같이 만든다. 산출물은 아래 «산출물». 같은 입
 
 ### STEP 6 · 대화 출력
 
-1. 첫 줄: `기준월 2026-11 / 조회일 2026-12-23 / 지연 1개월 · 출처 ListeningMind keyword_info [실제 데이터]`
+첫 화면은 분석보다 먼저 **무엇이 돌아왔고 무엇을 기준으로 했는지**를 보인다 — 입력 행 번호·반환 여부·출처·기준월.
+숫자는 `keyword_info`를 바로 불러도 같다. 사용자가 이 스킬에서 얻는 것은 이 표기다.
+
+0. **`--previous`를 준 때만**: `summary.json`의 `new_data`가 `false`면 맨 첫 줄에 "새 데이터 없음 — 기준월이 지난번({previous_ref_month})과
+   같은 {ref}라, 아래 숫자는 지난번과 같은 달까지입니다."를 쓰고 아래로 이어 간다. `true`면 "새 달: {ref}(지난번 {previous_ref_month})".
+1. 머리줄: `기준월 2026-11 / 조회일 2026-12-23 / 지연 1개월 · 출처 ListeningMind keyword_info [실제 데이터]`
 2. 요청 N개 → 반환·미반환·추가 반환 수 한 줄. 미반환 키워드는 이름을 다 적는다(10개 넘으면 10개 + 파일 안내).
    요청 기간에 기준월 이후 달이 있으면(`summary.json`의 `unreflected_months`) "요청한 12월은 아직 미반영(기준월 11월)"을 한 줄 덧붙인다.
    STEP 3.5를 했으면 한 줄 더: 재조회로 몇 개를 어떤 표기로 찾았는지(`summary.json`의 `retry.found_as`), 재조회로도 없는 것은 무엇인지.
    표에는 키워드 옆에 찾은 표기를 적는다(`거울셀피 (조회 표기: 거울 셀피)`).
-3. 상위 10행 표 — 질문에 맞는 열을 고른다:
+3. **사용자가 준 목록 순서**(`input_row`)로 앞 10행 — 미반환 행도 그 자리에 둔다. 표는 늘 `행 · 키워드 · 반환 여부(조회 표기)`로
+   시작하고, 그 뒤 값 열은 질문에 맞게 고른다:
 
 | 질문 모양 | 보여 줄 열 |
 |---|---|
@@ -274,8 +297,12 @@ STEP 4 명령이 같이 만든다. 산출물은 아래 «산출물». 같은 입
 | 성·연령 | 키워드 · 여성/남성 % · 연령대 % · 라벨 |
 | 띄어쓰기·표기 질문 | 요청어 → 응답어 매칭표, 미반환 목록 |
 
-4. 전체는 파일로 준다: `out/table.xlsx`(시트: 요약표·월별·월별_엔진·매칭·그룹·동기간·정보 — «그룹»은 그룹 입력이나 자동 표기 변형 묶음이 있을 때만, «동기간»은 동기간 비교를 요청했을 때만)와 CSV. 고객이 준 엑셀을 채워 달라면 그 파일의 해당 열에 `table.csv` 값을 옮기고, 옮긴 칸 수와 못 옮긴 키워드(미반환)를 적는다.
-5. 끝에 한 줄: "검색량은 월 단위이고 기준월은 {ref}입니다." + 보여 준 비교 창을 실제대로("비교는 마지막 달을 뺀 3개월 기준" · "1~8월 대 전년 1~8월" 등). 관측 기간은 `period_note` 열에 있다.
+   표 아래 **장표 안내 한 줄**: "장표에는 table.xlsx «장표용» 시트(= `deck.csv`)를 쓰세요 — 입력 순서·반환 여부가 있고 열 이름마다
+   비교 기간이 적혀 있습니다. «요약»은 한국어 한 장 요약과 월별 추이 차트, «전체 지표»는 계산 열 전부(약 60열, 검토용)입니다."
+   한 가지만 물었으면(예: 12개월 합) 그 열을 짚는다 —
+   "`12개월 합 (2025-12~2026-11)`과 `비고` 열을 붙이세요".
+4. 전체는 파일로 준다: `out/table.xlsx`(시트: 요약·장표용·월별·전체 지표·월별_엔진·매칭·그룹·동기간·정보·열 설명 — «그룹»은 그룹 입력이나 자동 표기 변형 묶음이 있을 때만, «동기간»은 동기간 비교를 요청했을 때만)와 CSV. 고객이 준 엑셀을 채워 달라면 그 파일의 해당 열에 `table.csv` 값을 옮기고, 옮긴 칸 수와 못 옮긴 키워드(미반환)를 적는다.
+5. 끝에 한 줄: "검색량은 월 단위이고 기준월은 {ref}입니다." + 보여 준 비교 창을 실제대로("비교는 마지막 달을 뺀 3개월 기준 — {ref}는 덜 집계됐을 수 있어서" · "1~8월 대 전년 1~8월" 등). 관측 기간은 `period_note` 열에 있다.
    **`yoy_windows`에 없는 창으로 전년 대비를 쓰지 않는다** — 본문의 "12개월 전체 전년 대비"는 `yoy_12m`이고, 표의 12개월과 같은 기간이다.
 6. **같은 대화의 후속 질문**("월평균도", "7~9월로도", "네이버만", "열 바꿔")은 같은 목록·같은 시장이면 **다시 조회하지 않는다** — 이미 받은 `merged.json`으로 `build_table.py`만 다시 돌린다(같은 달 재구매 방지). 목록·시장·자료형(`all`)이 바뀔 때만 새로 조회한다. 같은 배치는 캐시(`mcp_cache.py lookup`)도 잡는다.
 
@@ -323,15 +350,22 @@ STEP 4 명령이 같이 만든다. 산출물은 아래 «산출물». 같은 입
 ### ① 처음 등록 (사람이 대화창에서)
 
 1. 한 번 모드로 표를 낸다.
-2. "매달 갱신해줘"를 받으면 **등록 이름 · 시장 · 저장 위치(D·B·C) · 실행 주기(기본 주 1회) · 변화 기준(기본 아래)**을 확인한다.
-3. 등록: `python3 {SKILL_DIR}/scripts/diff_previous.py register --store <작업 폴더> --name <등록 이름> --table out/table.csv --request request.json --calls <호출 수> --credits <cost_detail 합> [--th-12m 0.10 --th-yoy 0.20 --surge 0.50]`
-   → `watchlist_<시각>.csv`·`settings_<시각>.csv`(시장·자료형·그룹 종류·임계값)·`snapshot_<기준월>.csv`·`run_log_<시각>.csv`. «올릴 파일»을 저장 위치로 올린다.
+2. "매달 갱신해줘"·"이 목록 저장해 둬"를 받으면 **등록 이름 · 시장 · 저장 위치(D·B·C) · 변화 기준(기본 아래) · 예약 여부(기본 예약 없음) ·
+   긴 형식 CSV 여부(기본 없음)**를 한 번에 확인한다. 예약은 기본이 아니라 선택이다 — 대부분은 필요할 때 목록을 다시 뽑고, 실제로 주기적으로
+   다시 뽑는 고객 2곳은 숫자를 자기 시스템에 쌓는다. 예약이 없으면 사용자가 "등록한 목록 업데이트해줘"라고 할 때 사람이 있는 채로 ②를 돈다.
+3. 등록: `python3 {SKILL_DIR}/scripts/diff_previous.py register --store <작업 폴더> --name <등록 이름> --table out/table.csv --request request.json --calls <호출 수> --credits <cost_detail 합> [--no-schedule] [--long-csv] [--th-12m 0.10 --th-yoy 0.20 --surge 0.50]`
+   → `watchlist_<시각>.csv`·`settings_<시각>.csv`(시장·자료형·그룹 종류·임계값·예약·long_csv)·`snapshot_<기준월>.csv`·`run_log_<시각>.csv`. «올릴 파일»을 저장 위치로 올린다.
+   - `--no-schedule`: 예약 작업을 만들지 않는다. 견적은 실행당(월 1회 기준).
+   - `--long-csv`: 새 달마다 `long_<기준월>.csv`도 만든다 — 키워드 × 엔진 × 달 한 줄(`name, gl, ref_month, queried_at, keyword, group, engine,
+     month, value, missing_reason, label`), 빅쿼리 같은 데이터 창고에 그대로 적재하는 모양이다. 사용자가 숫자를 자기 시스템에 쌓는다고 하면
+     권한다. 나중에 바꾸려면 `settings --long-csv 1|0`.
    찍힌 «견적»(실행당·월간)을 사용자에게 그대로 보여 준다.
    **변화 기준(기본값과 근거)** `[가정]`: 지난번 대비 12개월 합 변화율 ±10% 이상, 또는 최근 3개월 전년 대비 변화 ±20%p 이상(두 번 다 기저 통과)이면 «늘어남·줄어듦», 그 아래는 «변화 작음».
    실측 1,000개(기준월 2026-11)에서 한 달 사이 12개월 합 변화율 |Δ|의 80분위 8.9%·90분위 19.6%, 3개월 전년 대비 변화의 80분위 15.8%p·90분위 27.7%p였다 — 상위 약 2할만 변화로 잡히는 값이다(임계값 없던 v0.1.x는 95%가 변화).
    «새 급등»은 최근 3개월 전년 대비가 +50% 이상을 이번에 처음 넘은 키워드. 바꾸려면 `diff_previous.py settings --store <폴더> --th-12m 0.15`(새 settings 파일).
-4. 정기 작업을 만든다 — 아래 «예약 등록».
-5. 안내: ListeningMind·드라이브 커넥터 승인을 «항상 허용»으로 바꾸도록 알린다. «항상 묻기»면 사람 없는 실행이 제대로 끝나지 않는다(Claude: 대기하거나 그 도구 없이 끝남 · ChatGPT 웹: 일시정지 · 로컬 실행: 자동 거절·실패). 데이터는 월 단위라 주 1회 실행이어도 숫자는 한 달에 한 번 바뀐다.
+4. **사용자가 예약을 원할 때만** 정기 작업을 만든다 — 아래 «예약 등록». 예약 지시문은 스킬 없이 돌기 때문에 긴 형식 CSV를 만들지 않는다.
+   둘 다 원하면 "긴 형식 CSV는 스킬이 있는 실행에서만 나온다"고 알린다.
+5. 예약이 있으면 안내: ListeningMind·드라이브 커넥터 승인을 «항상 허용»으로 바꾸도록 알린다. «항상 묻기»면 사람 없는 실행이 제대로 끝나지 않는다(Claude: 대기하거나 그 도구 없이 끝남 · ChatGPT 웹: 일시정지 · 로컬 실행: 자동 거절·실패). 데이터는 월 단위라 주 1회 실행이어도 숫자는 한 달에 한 번 바뀐다.
 
 ### 예약 등록 — 지시문은 스스로 완결되게
 
@@ -357,15 +391,16 @@ STEP 4 명령이 같이 만든다. 산출물은 아래 «산출물». 같은 입
   폴더가 없거나 snapshot이 없으면 **예약을 만들지 않고** "먼저 목록을 등록해야 한다(①)"고 안내하며, 이름이 비슷한 폴더가 있으면 알려 준다.
 - 기존 예약이 짧은 지시문이면 완결 지시문으로 바꾸라고 권한다.
 
-### ② 정기 실행 (사람 없이)
+### ② 정기 실행 (예약 실행 · 또는 사용자가 "등록한 목록 업데이트"라고 할 때)
 
 1. 저장 위치에서 «가져올 파일»을 작업 폴더로 가져온다. `python3 {SKILL_DIR}/scripts/diff_previous.py status --store <폴더>`로 현재 목록(`watchlist`)·최신 스냅샷·지난 실행 결과를 본다. `resume_from`이 «가져오기»가 아니면 지난 실행이 실패한 것이니 그 단계부터 한다.
 2. 기준월 확인: 현재 watchlist 첫 키워드 1개로 «MCP 호출 규약»대로 `keyword_info`(`ads_info`, 2크레딧)를 부르고(캐시 키: `python3 {SKILL_DIR}/scripts/cache_params.py --probe <키워드> --gl <설정의 gl> -o params_probe.json`) 응답을 `probe.json`에 저장한다.
    `python3 {SKILL_DIR}/scripts/diff_previous.py probe --store <폴더> --name <이름> --probe probe.json --credits <cost_detail>`
-   - exit 10 = 새 달 없음 → **여기서 끝낸다.** 전체 조회·스냅샷 저장·알림 없음. «올릴 파일»(`run_log_<시각>.csv` 하나)만 올린다.
+   - exit 10 = 새 달 없음 → **여기서 끝낸다.** 전체 조회·스냅샷 저장 없음. «올릴 파일»(`run_log_<시각>.csv` 하나)만 올린다.
+     사람이 부른 갱신이면 답 **첫 줄**에 "새 데이터 없음 — 기준월이 최신 스냅샷({prev})과 같은 {ref}"를 쓰고 쓴 크레딧(2)을 알린다. 예약 실행은 알림 없음.
 3. 새 달이면 `python3 {SKILL_DIR}/scripts/diff_previous.py request --store <폴더> -o request.json`으로 요청을 만든다 — 현재 watchlist와 **등록 설정의 시장·자료형·그룹 종류를 그대로** 쓴다(`parse_input.py`를 `--gl` 없이 다시 부르면 kr로 돌아가므로 쓰지 않는다). 그다음 STEP 2~4.
-4. `python3 {SKILL_DIR}/scripts/diff_previous.py diff --store <폴더> --name <이름> --table out/table.csv --calls <n> --credits <합>`
-   → `changes_<기준월>.csv`(`direction`: 늘어남·줄어듦·변화 작음·변화 없음·엇갈림·새로 생김·사라짐·새로 등록·미반환 지속·비교 불가 · `change_basis` · `surge` · `unreturned_streak`)·`snapshot_<기준월>.csv`·`run_log_<시각>.csv`.
+4. `python3 {SKILL_DIR}/scripts/diff_previous.py diff --store <폴더> --name <이름> --table out/table.csv --monthly out/monthly.csv --calls <n> --credits <합>`
+   → (긴 형식 CSV를 켰으면 `long_<기준월>.csv`)·`changes_<기준월>.csv`(`direction`: 늘어남·줄어듦·변화 작음·변화 없음·엇갈림·새로 생김·사라짐·새로 등록·미반환 지속·비교 불가 · `change_basis` · `surge` · `unreturned_streak`)·`snapshot_<기준월>.csv`·`run_log_<시각>.csv`.
    - exit 11 = 전체 표의 공통 기준월이 최신 스냅샷과 같다(기준월 확인 키워드만 한 달 앞섰던 경우). snapshot·changes를 만들지 않고 run_log «새 달 아님»만 남긴다 — 다음 주에 다시 본다.
    - **미반환 지속** = 지난번과 이번 연속 미반환(`unreturned_streak` 2 이상). 이번에 처음 빠진 것은 «사라짐»(1). 두 번 연속이면 표기 확인을 권한다(띄어쓰기·오타 후보는 `matching.csv`의 `possible_match`).
 5. «올릴 파일»을 저장 위치에 새 파일로 올리고, 요약 3~5줄을 남긴다: 기준월, 늘어남/줄어듦 수(기준 함께), 변화 큰 키워드 3개(12개월 합 증감), 새 급등, 미반환 지속.
@@ -412,7 +447,7 @@ STEP 4 명령이 같이 만든다. 산출물은 아래 «산출물». 같은 입
 | 묶음 | 열 |
 |---|---|
 | 규격(앞 20열) | `keyword` · `group` · `requested_as` · `match_status` · `canonical` · `gl` · `ref_month` · `queried_at` · `vol_12m` · `vol_12m_gg` · `vol_12m_nv` · `avg_12m` · `sum_3m` · `avg_3m` · `yoy_3m` · `status` · `peak_month_12m` · `missing_reason` · `label` · `table_schema` |
-| 매칭·중복 | `lag_months` · `rep_keyword` · `dup_of` · `possible_match` · `similar_to` · `retry_query`(STEP 3.5 재조회에서 찾은 표기 · 미반환 행은 시도한 표기) |
+| 매칭·중복 | `lag_months` · `rep_keyword` · `dup_of` · `possible_match` · `similar_to` · `retry_query`(STEP 3.5 재조회에서 찾은 표기 · 미반환 행은 시도한 표기) · `input_row`(사용자 목록의 몇 번째 줄 · 1부터 · 추가 반환은 빈칸 · 표는 이 순서) |
 | 12·6개월 | `vol_12m_missing_months` · `valid_months_12m` · `avg_12m_gg` · `avg_12m_nv` · `sum_6m` · `sum_6m_gg` · `sum_6m_nv` · `avg_6m` |
 | 3개월 | `sum_3m_gg` · `sum_3m_nv` · `sum_3m_prev_year` · `yoy_3m_incl_last` · `status_incl_last` · `sum_3m_ex_last` · `avg_3m_ex_last` · `sum_3m_ex_last_prev_year` · `yoy_3m_gg` · `status_gg` · `yoy_3m_nv` · `status_nv` |
 | 긴 창·계절 | `yoy_6m` · `yoy_12m` · `peak_month_48m` · `season_peak_month` · `season_peak_by_year` · `season_repeat` · `season_pattern` · `valid_months_48m` |
@@ -424,11 +459,22 @@ STEP 4 명령이 같이 만든다. 산출물은 아래 «산출물». 같은 입
 `engine`은 `total`(합계)·`gg`(구글)·`nv`(네이버, 한국만). 기준월 이후 요청 달은 `value` 빈칸 + `missing_reason` «미반영», 미반환 키워드는 한 줄(«미반환»).
 xlsx «월별» 시트는 넓은 표(키워드 × 달, 미반영 달은 «미반영»).
 
+`out/deck.csv`(= xlsx 둘째 시트 «장표용» · 첫 시트는 한국어 «요약») — 장표용 표: `행`(입력 행) · `키워드`(요청한 그대로) · `반환 여부`(반환 · 반환(띄어쓰기 다름) · 재조회로 찾음 ·
+미반환(0건이 아님) · 추가 반환) · `조회 표기`(값이 나온 표기, 미반환이면 시도한 표기) · `그룹`(그룹이 있을 때) · `12개월 합 (YYYY-MM~MM)` · `월평균 (12개월)` ·
+`순위 (12개월 합)` · 구글/네이버 12개월·`네이버 비중`(한국) · `전년 12개월 합` · `3개월 합` · `전년 같은 3개월` · `전년 대비 3개월 (… · 마지막 달 YYYY-MM 제외)` · `전년 대비 12개월 (… vs …)` · `정점 월 (12개월)` · `계절 반복 (4년 정점 월)` ·
+지정 기간 열(`--from/--to`) · `비고`(라벨·결측 달). **열 이름마다 그 열의 달이 적혀 있다.** 증감은 `+29.9%` 또는 빈 이유(기저 부족·계산 불가)로 적는다.
+xlsx 시트 맨 아래에 출처 줄(기준월·조회일·출처·3개월 전년 대비에서 마지막 달을 뺀 이유)이 있고, `summary.json`의 `deck_columns`·`deck_note`에도 같은 내용이 있다.
+
+`out/table.xlsx` — 사람이 읽는 판, 전부 한국어: «요약»(답 · 해석(추이·피크·구글/네이버, 스크립트 계산) · 핵심 숫자(순위·네이버 비중·계절 반복) · 기간별 비교 ·
+연도별 4개년 · 시사점 · 데이터 기준 · 결측 안내 · 48개월 추이 차트) · «장표용» · «연도별»(12개월 창 4개·해마다 증감·4년 흐름) · «월별_48개월» ·
+«월별» · «전체 지표»(= `table.csv`) · «월별_엔진» · «매칭» · [«그룹»] · [«동기간»] · [«광고 지표»(`--ads`)] · «정보» · «열 설명»(한국어 열 이름 ↔ CSV 코드 ↔ 뜻).
+영문 열 코드는 CSV와 «열 설명»에만 있다. 빈칸은 0으로 채우지 않는다 — 차트에서도 끊긴 점이다. 자세히는 `references/metrics-schema.md` «table.xlsx 시트».
+
 나머지 파일: `matching.csv`(requested, response_keyword, match_status, retry_query, possible_match, similar_to) ·
 `groups.csv`(group, group_type, members, n_rows, vol_12m_low, vol_12m_high, basis, excluded_missing, unreturned, label) · `same_period.csv`(연도별 같은 달 구간 합 `sum_YYYY`·`status_YYYY`·`yoy_last_year`) ·
-`summary.json`(표 머리·매칭 수·`unreflected_months`·`period_note`·`yoy_windows`·`retry`·`cost_detail`) · `table.xlsx`.
-정기 모드(파일 이름 규칙은 «파일 규칙»): `changes_YYYY-MM[_rN].csv`(keyword, requested, group, gl, prev_ref_month, ref_month, prev_vol_12m, vol_12m, delta_vol_12m, delta_pct_vol_12m, direction, change_basis, prev_yoy_3m, yoy_3m, delta_yoy_3m, surge, unreturned_streak, thresholds, label) · `snapshot_YYYY-MM[_rN].csv` · `watchlist_YYYYMMDD-HHMM.csv` · `settings_YYYYMMDD-HHMM.csv` · `run_log_YYYYMMDD-HHMM[_N].csv`(run_at, name, step, result, prev_ref_month, ref_month, calls, credits, note).
-파일 자체를 만들고 마지막 답에 **전체 경로**를 알려 준다(`table.xlsx`·`table.csv`, 정기 모드 `changes_*.csv`, 검증 모드 `verdicts.csv`). 계획만 세우고 끝내지 않는다.
+`summary.json`(표 머리·매칭 수·`unreflected_months`·`period_note`·`yoy_windows`·`retry`·`previous_ref_month`·`new_data`·`deck_columns`·`deck_note`·`cost_detail`) · `table.xlsx`.
+정기 모드(파일 이름 규칙은 «파일 규칙»): `changes_YYYY-MM[_rN].csv`(keyword, requested, group, gl, prev_ref_month, ref_month, prev_vol_12m, vol_12m, delta_vol_12m, delta_pct_vol_12m, direction, change_basis, prev_yoy_3m, yoy_3m, delta_yoy_3m, surge, unreturned_streak, thresholds, label) · `snapshot_YYYY-MM[_rN].csv` · (선택) `long_YYYY-MM[_rN].csv` · `watchlist_YYYYMMDD-HHMM.csv` · `settings_YYYYMMDD-HHMM.csv` · `run_log_YYYYMMDD-HHMM[_N].csv`(run_at, name, step, result, prev_ref_month, ref_month, calls, credits, note).
+파일 자체를 만들고 마지막 답에 **전체 경로**를 알려 준다(`table.xlsx`·`deck.csv`·`table.csv`, 정기 모드 `changes_*.csv`, 검증 모드 `verdicts.csv`). 계획만 세우고 끝내지 않는다.
 
 검증 모드: `verdicts.csv`(id, text, keyword, matched_keyword, metric, metric_name, gl, engine, unit, claim_period, period, claimed, observed, diff, verdict, reason, latest_value, ref_month, queried_at, label).
 

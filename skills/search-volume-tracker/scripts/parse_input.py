@@ -47,7 +47,10 @@ def read_rows(path):
     suf = p.suffix.lower()
     if suf == ".xlsx":
         from xlsx_lite import read_xlsx
-        return read_xlsx(p)
+        try:   # 이 스킬이 만든 table.xlsx 를 다시 넣으면 첫 시트(«요약»)가 아니라 «장표용»(요청 키워드 열)을 읽는다
+            return read_xlsx(p, sheet="장표용")
+        except KeyError:
+            return read_xlsx(p)
     if suf == ".json":
         o = json.loads(p.read_text(encoding="utf-8"))
         if isinstance(o, dict):

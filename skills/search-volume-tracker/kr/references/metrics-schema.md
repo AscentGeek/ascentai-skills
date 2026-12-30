@@ -76,7 +76,26 @@
 | 6 | `missing_reason` | 결측 사유 | «네이버 미제공(nv_code:1)» · «값 없음» · «미반영 — 기준월 이후» · «미반환» |
 | 7~10 | `month` · `gl` · `group` · `label` | — | 관측 달 · 시장 · 그룹 · 출처 라벨 |
 
-### `table.csv` · xlsx «요약표» — 키워드당 한 행
+### `table.xlsx` 시트 (1.1.1)
+
+엑셀은 사람이 읽는 판이다 — 시트 이름·열 이름·상태/엔진 값이 한국어다. CSV는 기계용 영문 열 코드 그대로이고, «열 설명» 시트가
+한국어 열 이름 ↔ CSV 코드 ↔ 뜻을 잇는다.
+
+| 시트 | 내용 |
+|---|---|
+| 요약 | 첫 시트(1.1.2). 제목·기준월 줄 · 1. 질문에 대한 답(`--notes` 또는 자동 문장) · 2. 해석 3~5줄 — 4년 추이·피크/계절 반복·구글 대 네이버 비중과 증감(숫자는 스크립트 계산, 원인 없음) · 3. 핵심 숫자(순위·12개월 합·월평균·구글·네이버·네이버 비중·정점 월·계절 반복) · 4. 기간별 비교(12개월 vs 그 전 12개월 · 마지막 달 뺀 3개월 vs 전년 · 지정 기간) · 5. 연도별 12개월 합 4개년과 해마다 증감 · 6. 시사점 · 7. 데이터 기준 · 8. 결측 안내 · 9. 48개월 추이(상위 5개) + 꺾은선 차트, 빈 달은 끊긴 점 |
+| 장표용 | = `deck.csv` + 출처 각주 |
+| 월별 | 키워드 × 달 합계(미반영 달은 «미반영») |
+| 연도별 | 기준월로 끝나는 12개월 창 4개 합 · 해마다 증감 · 4년 흐름(3년 연속 증가·3년 연속 감소·등락). 결측 달이 든 창은 빈칸 |
+| 월별_48개월 | 키워드 × 48개월 합계. 결측 달 빈칸 |
+| 광고 지표 | `--ads`일 때만. `ads_metrics`의 구글 광고 경쟁도·지수·CPC·상단 입찰가 범위. 없는 값은 빈칸 |
+| 전체 지표 | = `table.csv`, 한국어 열 이름 · `status` 값은 정상·기저 부족·계산 불가 |
+| 월별_엔진 | = `monthly.csv`, 한국어 열 이름 · 엔진은 합계·구글·네이버 |
+| 매칭 · 그룹 · 동기간 | = `matching.csv` · `groups.csv` · `same_period.csv`, 한국어 열 이름 |
+| 정보 | 기준월·건수·창·게이트·마지막 달을 뺀 이유·빈칸의 뜻 |
+| 열 설명 | 시트 · 한국어 열 이름 · CSV 코드 · 뜻 |
+
+### `table.csv` · xlsx «전체 지표» — 키워드당 한 행
 
 앞 20열(규격): `keyword, group, requested_as, match_status, canonical, gl, ref_month, queried_at, vol_12m, vol_12m_gg, vol_12m_nv, avg_12m, sum_3m, avg_3m, yoy_3m, status, peak_month_12m, missing_reason, label, table_schema`.
 정기 모드 snapshot과 예약 지시문 틀(`schedule-prompt-template.md`)이 같은 열·순서를 쓴다.
@@ -99,8 +118,22 @@
 | `custom_from` · `custom_to` · `custom_months` · `custom_sum` · `custom_avg` · `custom_sum_gg` · `custom_sum_nv` · `custom_sum_prev_year` · `custom_yoy` · `custom_status` | `--from` ~ `--to` | 지정 기간 합·평균·엔진별 합·전년 같은 창·전년 대비. 기준월 이후 달이 끼면 합은 빈칸, `custom_status=미반영(…)` **v0.2.0** (지정할 때만 열이 생김) |
 | `gl` · `table_schema` · `period_note` | — | 시장 · 표 규격 판(`svt-table/v2`) · 지표별 관측 기간 문장 **v0.2.0** |
 | `match_status` · `requested_as` · `canonical` · `rep_keyword` · `dup_of` · `possible_match` · `similar_to` · `retry_query` | — | 요청 일치·표기 매칭·재조회 매칭·재조회 매칭(다른 표기)·추가 반환·미반환 · 붙은 요청어 · 공백 제거 키 · 같은 시계열 대표 · 후보 · STEP 3.5 재조회에서 찾은 표기(미반환 행은 시도한 표기) |
+| `input_row` | — | 요청 목록의 몇 번째 줄(1부터) · 추가 반환은 빈칸 · 표가 이 순서로 놓인다 **1.1.0** |
 | `last_month_flag` · `missing_months_total` · `missing_reason` · `api_volume_total` · `group_low` · `group_high` · `label` | — | 마지막 달 의심 · 48개월 중 결측 달 수 · 결측·미반환 사유 · 응답 12개월 합 · 그룹 하한·상한 · 출처 라벨 |
 | `demo_*_pct` | 조회 시점 | 성·연령 비중(`all`·한국만) |
+
+### `deck.csv` · xlsx «장표용» (장표용 표, 1.1.0)
+
+`행, 키워드, 반환 여부, 조회 표기, [그룹], 12개월 합 (R−11~R), 월평균 (12개월), [구글 12개월 · 네이버 12개월], 3개월 합 (R−3~R−1),
+전년 같은 3개월, 전년 대비 3개월 (… · 마지막 달 R 제외), 전년 대비 12개월 (… vs …), 정점 월 (12개월), [지정 기간 3열], 비고`
+— 숫자는 `table.csv`와 같다(`vol_12m` · `avg_12m` · `vol_12m_gg/nv` · `sum_3m_ex_last` · `sum_3m_ex_last_prev_year` · `yoy_3m` · `yoy_12m` ·
+`peak_month_12m` · `custom_*`). 사용자 목록 순서이고 **열 이름에 실제 달이 적혀 있다.** 증감은 글자(`+29.9%`, 비면 기저 부족·계산 불가).
+xlsx 시트 맨 아래에 출처 줄 · `summary.json`의 `deck_columns`·`deck_note`.
+
+### `long_YYYY-MM.csv` (정기 모드, 선택 `--long-csv`)
+
+`name, gl, ref_month, queried_at, keyword, group, engine, month, value, missing_reason, label` — `monthly.csv` 행에 등록 이름을 붙인 것.
+키워드 × 엔진 × 달 한 줄이라 데이터 창고에 그대로 적재한다. 결측 달은 빈칸 그대로다.
 
 ### `changes_YYYY-MM.csv` (정기 모드)
 

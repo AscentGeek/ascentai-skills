@@ -71,7 +71,26 @@ Unreturned is not 0.
 | 6 | `missing_reason` | «네이버 미제공(nv_code:1)» (Naver not provided) · «값 없음» (no value) · «미반영 — 기준월 이후» (after the ref month) · «미반환» (unreturned) |
 | 7–10 | `month` · `gl` · `group` · `label` | observed month · market · group · source label |
 
-### `table.csv` · xlsx «요약표» — one row per keyword
+### `table.xlsx` sheets (1.1.1)
+
+The xlsx is the human edition: Korean sheet names, Korean column headers and Korean status/engine values. The CSVs keep the
+English column codes for machines; the «열 설명» sheet maps every Korean header back to its CSV code and meaning.
+
+| Sheet | Content |
+|---|---|
+| 요약 | First sheet (1.1.2). Title and ref-month line · 1. answer to the question (`--notes` or automatic) · 2. interpretation 3–5 lines — 4-year trend, peak / season repeat, Google vs Naver share and change (numbers computed by the script, no causes) · 3. key numbers (rank · 12-month sum · average · Google · Naver · Naver share · peak month · season repeat) · 4. period comparison (12 months vs the 12 before · 3 months excl. last month vs a year earlier · custom period) · 5. yearly 12-month totals for 4 years with each year's change · 6. implications · 7. data basis · 8. missing-data notes · 9. 48-month trend (top 5) with a line chart; blank months are gaps |
+| 장표용 | = `deck.csv` + source footnote |
+| 월별 | keyword × month, totals (unreflected months «미반영») |
+| 연도별 | four 12-month windows ending at the ref month, change each year, 4-year direction (3년 연속 증가 · 3년 연속 감소 · 등락); a window with a missing month is blank |
+| 월별_48개월 | keyword × 48 months, totals; missing months blank |
+| 광고 지표 | only with `--ads`: Google Ads competition, index, CPC, top-of-page bid range from `ads_metrics`; absent values blank |
+| 전체 지표 | = `table.csv` with Korean headers; `status` values 정상 · 기저 부족 · 계산 불가 |
+| 월별_엔진 | = `monthly.csv` with Korean headers; engine 합계 · 구글 · 네이버 |
+| 매칭 · 그룹 · 동기간 | = `matching.csv` · `groups.csv` · `same_period.csv` with Korean headers |
+| 정보 | ref month, counts, windows, gate, why the last month is left out, what blank means |
+| 열 설명 | sheet · Korean header · CSV code · meaning |
+
+### `table.csv` · xlsx «전체 지표» — one row per keyword
 
 First 20 columns (layout): `keyword, group, requested_as, match_status, canonical, gl, ref_month, queried_at, vol_12m, vol_12m_gg,
 vol_12m_nv, avg_12m, sum_3m, avg_3m, yoy_3m, status, peak_month_12m, missing_reason, label, table_schema`.
@@ -95,8 +114,22 @@ The regular-mode snapshot and the scheduled-run template (`schedule-prompt-templ
 | `custom_from` · `custom_to` · `custom_months` · `custom_sum` · `custom_avg` · `custom_sum_gg` · `custom_sum_nv` · `custom_sum_prev_year` · `custom_yoy` · `custom_status` | `--from` ~ `--to` | custom-period sum · average · per engine · same window last year · change. A month after the ref month empties the sum and sets `custom_status=미반영(…)` (columns appear only when a period is given) |
 | `gl` · `table_schema` · `period_note` | — | market · table layout edition (`svt-table/v2`) · observation period sentence per metric |
 | `match_status` · `requested_as` · `canonical` · `rep_keyword` · `dup_of` · `possible_match` · `similar_to` · `retry_query` | — | request match · spelling match · retry match (재조회 매칭 · 재조회 매칭(다른 표기)) · extra return · unreturned · requests mapped to the row · space-free key · same-series representative · candidates · spelling that found the row in the STEP 3.5 retry (unreturned rows: spellings tried) |
+| `input_row` | — | line of the request list (1 = first) · empty for extra returns · the table is in this order (1.1.0) |
 | `last_month_flag` · `missing_months_total` · `missing_reason` · `api_volume_total` · `group_low` · `group_high` · `label` | — | suspect last month · missing months in 48 · missing/unreturned cause · response 12-month total · group lower/upper bound · source label |
 | `demo_*_pct` | at query time | gender · age shares (`all` · Korea only) |
+
+### `deck.csv` · xlsx «장표용» (deck table, 1.1.0)
+
+`행, 키워드, 반환 여부, 조회 표기, [그룹], 12개월 합 (R−11~R), 월평균 (12개월), [구글 12개월 · 네이버 12개월], 3개월 합 (R−3~R−1),
+전년 같은 3개월, 전년 대비 3개월 (… · 마지막 달 R 제외), 전년 대비 12개월 (… vs …), 정점 월 (12개월), [지정 기간 3열], 비고`
+— the same numbers as `table.csv` (`vol_12m` · `avg_12m` · `vol_12m_gg/nv` · `sum_3m_ex_last` · `sum_3m_ex_last_prev_year` · `yoy_3m` ·
+`yoy_12m` · `peak_month_12m` · `custom_*`), in the user's list order, with **the actual months in each header**. Changes are text
+(`+29.9%`, or 기저 부족 · 계산 불가 when empty). The xlsx sheet ends with a source line; `summary.json` `deck_columns` · `deck_note`.
+
+### `long_YYYY-MM.csv` (regular mode, optional `--long-csv`)
+
+`name, gl, ref_month, queried_at, keyword, group, engine, month, value, missing_reason, label` — `monthly.csv` rows with the
+registration name, one line per keyword × engine × month, for loading into a data warehouse as is. Missing months stay empty.
 
 ### `changes_YYYY-MM.csv` (regular mode)
 

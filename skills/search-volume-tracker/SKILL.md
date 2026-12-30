@@ -1,12 +1,13 @@
 ---
 name: lm-search-volume-tracker
 description: >-
-  Search volume tables and regular updates from ListeningMind MCP keyword_info. Takes a keyword list
-  (typed, pasted, CSV or Excel) and returns a monthly search volume table with source labels — 12-month
-  sum, monthly average, last 3 months vs last year, peak month, Google/Naver split — as CSV and xlsx;
-  re-runs a registered list each month and adds the change since last time; checks the numbers in a
-  document or deck against search data. Use it for "search volume for these keywords", "year over year",
-  "monthly table", "update this list every month", "check the numbers in this deck", or in Korean —
+  Keyword list → deck-ready search volume table, and number check, from ListeningMind MCP keyword_info.
+  Takes a keyword list (typed, pasted, CSV or Excel) and returns, in list order, what came back and a
+  monthly table with ref month and source — 12-month sum, monthly average, change vs last year with its
+  months named, peak month, Google/Naver split — as CSV and xlsx; checks the numbers in a deck against
+  search data. Add-on: reruns a registered list and adds the change since last time. Use it for "search
+  volume for these keywords", "year over year", "monthly table", "check the numbers in this deck",
+  "update this list every month", or in Korean —
   "이 키워드들 검색량 뽑아줘", "전년 대비 얼마야", "월별로 표로 정리해줘", "매달 갱신해줘", "장표 수치 맞는지
   확인해줘", "검색 볼륨은?" — or in Japanese — 「検索ボリュームを表で」「前年比は」「毎月更新して」「資料の数値を確認して」.
   Not for search journeys, needs or CEP, ad copy, causes of a change or keyword expansion — use
@@ -19,7 +20,7 @@ metadata:
   tags: search volume, keyword table, monthly update, year over year, fact check, excel
 ---
 
-# lm-search-volume-tracker — search volume table · regular update
+# lm-search-volume-tracker — search volume table · number check
 
 > Continues the in-house pilot `check-search-numbers` v0.2.0 (Korean). Same functions, calculations and checks; only the
 > name, the document language and the SaaS call protocol changed. History: `CHANGELOG.md`.
@@ -27,13 +28,16 @@ metadata:
 > Tip for users: on another platform, if this skill is not picked and you get bare numbers (no source label, no Google/Naver
 > columns), add "with the search volume tracker" (Korean: "검색량 표 스킬로") to the end of the request.
 
-Three modes:
+What it is for: a marketer writing a proposal or report gives a few to a few hundred keywords and gets **a table to paste into a
+deck** (and the same table as xlsx·CSV), with the ref month, source and unreturned keywords marked — and checks existing decks
+and numbers from others (another AI included) before handing them in. The numbers are the same ones `keyword_info` gives; what
+this skill adds is the deck shape and the marks (ref month · query date · unreturned ≠ 0 · the months each change compares).
 
 | Mode | When | What you give back |
 |---|---|---|
-| One-off | A list of keywords and a question about the numbers | One row per keyword + a monthly table + CSV·xlsx |
-| Regular | "update this every month", "update my registered list" | If a new month came in: a table of changes since last time. If not: "no new month" and stop |
-| Verify | "are the numbers in this doc/deck right?" | Per claim: matches · differs · cannot verify, with the evidence number, period and source label |
+| One-off (main) | A list of keywords and a question about the numbers | The deck table (input order · returned or not · source · ref month) + the full table + CSV·xlsx |
+| Verify (main) | "are the numbers in this doc/deck right?" | Per claim: matches · differs · cannot verify, with the evidence number, period and source label |
+| Regular (add-on) | "update my registered list", "update this every month" | If a new month came in: a table of changes since last time. If not: "no new data" first and stop. A schedule is optional |
 
 **Not done here**: keyword expansion (adding words that are not in the list), writing a report, weekly or daily volume
 (data is monthly), explaining causes ("because of the news", "because of a competitor"). If asked for a cause, show the
@@ -69,7 +73,7 @@ Rules that hold everywhere in this skill:
 | Period | no | Default: 12-month monthly table, comparison = last 3 months vs last year (last month excluded). Follow the user's period as given ("Jan 2025–Sep 2026", "3 years", "48 months", "same period for 3 years"). A window such as "Jan–Aug vs last year", "Jul–Sep", "quarter" → `--from/--to` |
 | Gender · age | no | Only when asked → `data_type: all`. Values come for Korea only; warn that the response is bigger |
 | Estimate OK | yes | Show the STEP 1 estimate (calls · credits) and ask "Shall I go ahead?" A scheduled run (no person) uses the approval given at registration |
-| Regular mode: name · storage · cadence · change thresholds | yes, when registering | See «Regular mode ① first registration» |
+| Regular mode: name · storage · change thresholds · schedule or not (cadence only with a schedule) · long CSV or not | yes, when registering | See «Regular mode ① first registration». Default: no schedule, no long CSV |
 | Verify mode: period · market · engine · unit of each claim | yes | Never fill a missing condition by guessing — ask |
 
 Ask for all of them **at once**, before any data call. Never decide them yourself.
@@ -104,7 +108,10 @@ Environments may differ, so **record the first response's `cost_detail`** and, i
 before the next call. For regular mode give **per run and per month** (`diff_previous.py register`·`status`·`request` print
 them on «견적» lines):
 - per run: no new month 2 (ref-month check only) · new month 2 + 2 × ⌈list ÷ 1,000⌉
-- per month (default weekly = 4 checks, one of them a new month): 2 × 4 + 2 × ⌈list ÷ 1,000⌉ — 465 keywords: 2 or 4 per run, about 10 a month
+- per month with a weekly schedule (4 checks, one of them a new month): 2 × 4 + 2 × ⌈list ÷ 1,000⌉ — 465 keywords: 2 or 4 per run, about 10 a month
+- with no schedule (registered with `--no-schedule`, run when the user asks): one run a month, 2 + 2 × ⌈list ÷ 1,000⌉ — 465 keywords: about 4
+- a one-off rerun of a list already queried costs the same as the first run (2 per 1,000) even when the ref month has not moved —
+  that is why STEP 6 says "no new data" first
 
 ## Bundled files
 
@@ -116,10 +123,10 @@ them on «견적» lines):
 | `scripts/fetch_download.py` | Downloads the `download_url` file and checks sha256 and size | STEP 2 |
 | `scripts/retry_variants.py` | Unreturned keywords only: spelling candidates (spacing at word or script boundaries, the same word's common spelling) → one retry batch `params_r1.json` (once per run · ≤ 3 per keyword) | STEP 3.5 |
 | `scripts/merge_responses.py` | Merges responses (envelope JSON or bare arrays), records sha256 and cost parts | STEP 3 |
-| `scripts/build_table.py` | Matching · calculation · table assembly → `table.csv`·`monthly.csv`·`matching.csv`·`groups.csv`·`same_period.csv`·`table.xlsx` | STEP 4–5 |
-| `scripts/diff_previous.py` | Regular mode: register (save settings) · rebuild request · ref-month check · change since last time (thresholds · surge · unreturned streak) · list changes · run log (always new files) | Regular mode |
+| `scripts/build_table.py` | Matching · calculation · table assembly → `deck.csv` (deck table) · `table.csv`·`monthly.csv`·`matching.csv`·`groups.csv`·`same_period.csv`·`table.xlsx` · with `--previous`, "no new data" when the ref month has not moved | STEP 4–5 |
+| `scripts/diff_previous.py` | Regular mode: register (save settings · `--no-schedule` · `--long-csv`) · rebuild request · ref-month check · change since last time (thresholds · surge · unreturned streak) · long CSV for a data warehouse (optional) · list changes · run log (always new files) | Regular mode |
 | `scripts/verify_claims.py` | Claim check (period · market · engine · unit fixed; ratios: same direction + 5%p) | Verify mode |
-| `scripts/xlsx_lite.py` | Standard-library xlsx write and read (same input → same file) | STEP 5 · STEP 1 |
+| `scripts/xlsx_lite.py` | Standard-library xlsx write and read (same input → same file) · column widths, bold header rows, thousands separators, line charts (blank cells stay gaps, never 0) | STEP 5 · STEP 1 |
 | `scripts/check_refmonth.py` · `trend_yoy.py` · `series_dedup.py` · `metrics_check.py` | Shared copies — ref month · window sums · missing months · duplicates | STEP 4 |
 | `references/metrics.json` | Source and arithmetic of every number in the table | reading columns |
 | `references/metrics-schema.md` | Definition format + **this skill's output columns** (table · monthly · changes · verdicts) | reading columns |
@@ -154,6 +161,9 @@ python3 {SKILL_DIR}/scripts/parse_input.py --file sheet.csv --col 검색어 --gr
   "Jan–Aug this year vs last year" = `--from 2026-01 --to 2026-08` (→ `custom_sum`·`custom_sum_prev_year`·`custom_yoy`).
   The same month range over several years: STEP 4 with `--same-period-years 3 --same-months 01-08`.
 - Show the output's `estimate.formula` to the user as is, and get the go-ahead.
+- **A rerun of a list queried before** ("pull these again", "update the numbers", a table the user made with this skill): find
+  the earlier result — `./svt_work/*/out/table.csv` or `summary.json` for the same list and market, or the table the user
+  attaches — and pass it to STEP 4 as `--previous`. If the ref month has not moved, the reply says so first (STEP 6).
 
 ### STEP 2 · Fetch (MCP `keyword_info`) — one batch at a time
 
@@ -247,9 +257,20 @@ python3 {SKILL_DIR}/scripts/build_table.py merged.json --request request.json --
 ### STEP 4 · Check and compute (includes the STEP 4.5 ref-month check)
 
 ```bash
-python3 {SKILL_DIR}/scripts/build_table.py merged.json --request request.json --queried-at <today YYYY-MM-DD> --outdir out --xlsx
+python3 {SKILL_DIR}/scripts/build_table.py merged.json --request request.json --queried-at <today YYYY-MM-DD> --outdir out --xlsx \
+    [--previous <earlier table.csv · summary.json · snapshot_*.csv>] [--notes notes.json] [--ads]
 ```
 
+- **`--ads`**: when the user asks about CPC, ad competition, bids or ad cost, add `--ads` — the xlsx gets an «광고 지표» sheet
+  (Google Ads competition · index · CPC · top-of-page bid range from `ads_metrics`; values the response lacks stay blank). No extra call.
+
+- **The «요약» sheet (first sheet of table.xlsx)**: after the first run, write `notes.json` —
+  `{"answer": [3–5 lines that answer the user's actual question], "implications": [2–4 lines]}` — using only numbers from
+  `table.csv`·`summary.json` (name the months; no causes, no numbers that are not in the files), then rerun the same command with
+  `--notes notes.json` (no new fetch). Without `--notes` the sheet carries plain automatic lines built from the table. The sheet is
+  Korean (the customers' working language); write the notes in the user's language.
+
+- **Order**: the table keeps the order of the user's list (`input_row`, 1 = first line); extra returns come last.
 - **Ref month (T1)**: the shared `check_refmonth.py` reads the ref month from `monthly_volume`. The ref month is the earliest of
   the rows' last months (the month every row has, contract v1.6). It is not the query date. The table header must show
   `기준월 / 조회일 / 지연` (ref month / query date / lag), e.g. `기준월 2026-11 / 조회일 2026-12-23 / 지연 1개월`.
@@ -289,14 +310,21 @@ Done by the STEP 4 command. Outputs: see «Output». The same input gives files 
 
 ### STEP 6 · Reply in chat
 
-1. First line: `기준월 2026-11 / 조회일 2026-12-23 / 지연 1개월 · 출처 ListeningMind keyword_info [실제 데이터]`
+The first screen is about **what came back and on what basis** — input row, returned or not, source, ref month — before any
+analysis. The numbers themselves are the same as a direct `keyword_info` call; the marks are what the user pays for.
+
+0. **Only with `--previous`**: if `summary.json` `new_data` is `false`, the very first line is "No new data — the ref month is
+   still {ref}, the same as last time ({previous_ref_month}); the numbers below cover the same months." (Korean: «새 데이터 없음 —
+   기준월이 지난번과 같은 {ref}»). Then go on as below. If `true`, say "New month: {ref} (last time {previous})".
+1. Header line: `기준월 2026-11 / 조회일 2026-12-23 / 지연 1개월 · 출처 ListeningMind keyword_info [실제 데이터]`
    (in English: `Ref month 2026-11 / queried 2026-12-23 / lag 1 month · source ListeningMind keyword_info [actual data]`).
 2. Requested N → returned · unreturned · extra returned, one line. Name every unreturned keyword (more than 10: 10 + "see the file").
    If STEP 3.5 ran, add one line: how many were found by the retry and with which spelling (`summary.json` `retry.found_as`),
    and which stayed unreturned after it. In the table, write the spelling next to the keyword (`거울셀피 (조회 표기: 거울 셀피)`).
    If the requested period has months after the ref month (`summary.json` `unreflected_months`), add one line: "December is not
    reflected yet (ref month November)".
-3. Top 10 rows — pick the columns that fit the question:
+3. The first 10 rows **in the user's list order** (`input_row`), unreturned ones included. The table always starts with
+   `row · keyword · returned (spelling queried)`; then pick the value columns that fit the question:
 
 | Question | Columns |
 |---|---|
@@ -310,12 +338,16 @@ Done by the STEP 4 command. Outputs: see «Output». The same input gives files 
 | Gender · age | keyword · female/male % · age band % · label |
 | Spacing or spelling | request → response matching table, unreturned list |
 
-4. Give everything else as files: `out/table.xlsx` (sheets 요약표 · 월별 · 월별_엔진 · 매칭 · 그룹 · 동기간 · 정보 — «그룹» only
-   with group input or automatic variant groups, «동기간» only when a same-period comparison was asked) and the CSVs. If the user
+   Then **one line on what to paste**: "For a deck, use the «장표용» sheet of table.xlsx (= `deck.csv`): input order, returned or
+   not, and every column header names its months. «요약» is a one-page Korean summary with a monthly trend chart; «전체 지표» has all
+   ~60 calculated columns for checking." If the user asked about
+   one thing (e.g. the 12-month total), name those columns: "paste `12개월 합 (2025-12~2026-11)` and `비고`".
+4. Give everything else as files: `out/table.xlsx` (sheets 요약 · 장표용 · 월별 · 전체 지표 · 월별_엔진 · 매칭 · 그룹 · 동기간 · 정보 ·
+   열 설명 — «그룹» only with group input or automatic variant groups, «동기간» only when a same-period comparison was asked) and the CSVs. If the user
    asks to fill their own Excel, copy `table.csv` values into the right column of their file and say how many cells were filled
    and which keywords could not be filled (unreturned).
 5. Last line: "Search volume is monthly; the ref month is {ref}." + the comparison window actually shown ("comparison uses the 3
-   months excluding the last month" · "Jan–Aug vs Jan–Aug last year" etc.). The observation period of each value is in `period_note`.
+   months excluding the last month — {ref} may not be fully counted yet" · "Jan–Aug vs Jan–Aug last year" etc.). The observation period of each value is in `period_note`.
    **Never write a change for a window other than the one in `yoy_windows`** — a 12-month change in prose is `yoy_12m`, which
    covers exactly the 12 months in the table.
 6. **Follow-ups in the same conversation** ("monthly average too", "make it Jul–Sep", "Naver only", "change the columns") with the
@@ -377,10 +409,16 @@ latest month's `snapshot_*` (the latest `_rN` of that month) and the month befor
 ### ① First registration (a person, in chat)
 
 1. Produce the table in one-off mode.
-2. On "update this every month", confirm **name · market · storage (D·B·C) · cadence (default weekly) · change thresholds
-   (default below)** — all at once.
-3. Register: `python3 {SKILL_DIR}/scripts/diff_previous.py register --store <work folder> --name <name> --table out/table.csv --request request.json --calls <calls> --credits <sum of cost_detail> [--th-12m 0.10 --th-yoy 0.20 --surge 0.50]`
-   → `watchlist_<time>.csv`·`settings_<time>.csv` (market · data type · group kinds · thresholds)·`snapshot_<ref month>.csv`·`run_log_<time>.csv`.
+2. On "update this every month" / "keep this list", confirm **name · market · storage (D·B·C) · change thresholds (default below) ·
+   schedule or not (default: no schedule) · long CSV or not (default: no)** — all at once. A schedule is an option, not the
+   default: most users rerun a list when they need it, and the two customers who rerun on a cycle load the numbers into their own
+   systems. With no schedule the user just says "update my registered list" and ② runs with a person present.
+3. Register: `python3 {SKILL_DIR}/scripts/diff_previous.py register --store <work folder> --name <name> --table out/table.csv --request request.json --calls <calls> --credits <sum of cost_detail> [--no-schedule] [--long-csv] [--th-12m 0.10 --th-yoy 0.20 --surge 0.50]`
+   → `watchlist_<time>.csv`·`settings_<time>.csv` (market · data type · group kinds · thresholds · schedule · long_csv)·`snapshot_<ref month>.csv`·`run_log_<time>.csv`.
+   - `--no-schedule`: no scheduled task; the estimate is per run (one run a month).
+   - `--long-csv`: each new month also writes `long_<ref month>.csv` — one line per keyword × engine × month (`name, gl, ref_month,
+     queried_at, keyword, group, engine, month, value, missing_reason, label`), the shape a data warehouse (BigQuery etc.) loads as
+     is. Offer it when the user says they load the numbers into their own system. Change later with `settings --long-csv 1|0`.
    Upload the «올릴 파일» to storage. Show the printed «견적» (per run · per month) to the user as is.
    **Change thresholds (defaults and why)** `[가정]`: 12-month sum change ±10% or more, or a change of ±20%p or more in the 3-month
    change vs last year (both past the base gate) → «늘어남·줄어듦» (up · down); below that → «변화 작음» (small change).
@@ -388,8 +426,9 @@ latest month's `snapshot_*` (the latest `_rN` of that month) and the month befor
    19.6%; the change of the 3-month change had 80th 15.8%p and 90th 27.7%p — these values flag about the top 20% (v0.1.x without
    thresholds flagged 95%). «새 급등» (new surge) = the 3-month change vs last year crosses +50% for the first time. To change:
    `diff_previous.py settings --store <folder> --th-12m 0.15` (a new settings file).
-4. Create the scheduled task — «Register the schedule» below.
-5. Tell the user to set the ListeningMind and Drive connector approvals to «Always allow». With «Always ask» an unattended run does
+4. **Only if the user wants a schedule**: create the scheduled task — «Register the schedule» below. The scheduled prompt runs
+   without the skill and does not write the long CSV; if both are wanted, say that the long CSV comes only from runs with the skill.
+5. If there is a schedule, tell the user to set the ListeningMind and Drive connector approvals to «Always allow». With «Always ask» an unattended run does
    not finish properly (Claude: waits or ends without that tool · ChatGPT web: pauses · local runs: auto-denied, fails). Data is
    monthly, so even a weekly run changes numbers once a month.
 
@@ -423,7 +462,7 @@ the template is English; the Korean version is in the Korean edition of this ski
   mention similarly named folders if any.
 - If an existing schedule uses a short prompt, recommend replacing it with the complete prompt.
 
-### ② Regular run (no person)
+### ② Regular run (a scheduled run, or the user asks "update my registered list")
 
 1. Fetch «files to fetch» into the work folder. `python3 {SKILL_DIR}/scripts/diff_previous.py status --store <folder>` shows the
    current list (`watchlist`), the latest snapshot and the last run. If `resume_from` is not «가져오기» (fetch), the last run failed —
@@ -432,12 +471,14 @@ the template is English; the Korean version is in the Korean edition of this ski
    «MCP call protocol» (cache key: `python3 {SKILL_DIR}/scripts/cache_params.py --probe <keyword> --gl <settings gl> -o params_probe.json`),
    and save the response as `probe.json`.
    `python3 {SKILL_DIR}/scripts/diff_previous.py probe --store <folder> --name <name> --probe probe.json --credits <cost_detail>`
-   - exit 10 = no new month → **stop here.** No full fetch, no snapshot, no notice. Upload only the «올릴 파일» (one `run_log_<time>.csv`).
+   - exit 10 = no new month → **stop here.** No full fetch, no snapshot. Upload only the «올릴 파일» (one `run_log_<time>.csv`).
+     When a person asked for the update, the reply's **first line** is "No new data — the ref month is still {ref} (latest
+     snapshot {prev})" (Korean: «새 데이터 없음»), then the 2 credits spent. A scheduled run sends no notice.
 3. If new: `python3 {SKILL_DIR}/scripts/diff_previous.py request --store <folder> -o request.json` builds the request from the current
    watchlist and **the market, data type and group kinds in the registered settings** (do not rerun `parse_input.py` without `--gl` —
    it falls back to kr). Then STEP 2–4.
-4. `python3 {SKILL_DIR}/scripts/diff_previous.py diff --store <folder> --name <name> --table out/table.csv --calls <n> --credits <sum>`
-   → `changes_<ref month>.csv` (`direction`: 늘어남 · 줄어듦 · 변화 작음 · 변화 없음 · 엇갈림 · 새로 생김 · 사라짐 · 새로 등록 · 미반환 지속 · 비교 불가
+4. `python3 {SKILL_DIR}/scripts/diff_previous.py diff --store <folder> --name <name> --table out/table.csv --monthly out/monthly.csv --calls <n> --credits <sum>`
+   → (with long CSV on: `long_<ref month>.csv`) · `changes_<ref month>.csv` (`direction`: 늘어남 · 줄어듦 · 변화 작음 · 변화 없음 · 엇갈림 · 새로 생김 · 사라짐 · 새로 등록 · 미반환 지속 · 비교 불가
    · `change_basis` · `surge` · `unreturned_streak`) · `snapshot_<ref month>.csv` · `run_log_<time>.csv`.
    - exit 11 = the whole table's common ref month equals the latest snapshot (only the probe keyword was a month ahead). No snapshot
      or changes; run_log gets «새 달 아님» — check again next week.
@@ -503,7 +544,7 @@ Meaning and calculation of every column: `references/metrics-schema.md` «this s
 | Group | Columns |
 |---|---|
 | Layout (first 20) | `keyword` · `group` · `requested_as` · `match_status` · `canonical` · `gl` · `ref_month` · `queried_at` · `vol_12m` · `vol_12m_gg` · `vol_12m_nv` · `avg_12m` · `sum_3m` · `avg_3m` · `yoy_3m` · `status` · `peak_month_12m` · `missing_reason` · `label` · `table_schema` |
-| Matching · duplicates | `lag_months` · `rep_keyword` · `dup_of` · `possible_match` · `similar_to` · `retry_query` (spelling that found it in the STEP 3.5 retry · for unreturned rows, the spellings tried) |
+| Matching · duplicates | `lag_months` · `rep_keyword` · `dup_of` · `possible_match` · `similar_to` · `retry_query` (spelling that found it in the STEP 3.5 retry · for unreturned rows, the spellings tried) · `input_row` (line in the user's list, 1 = first · empty for extra returns; the table is in this order) |
 | 12 · 6 months | `vol_12m_missing_months` · `valid_months_12m` · `avg_12m_gg` · `avg_12m_nv` · `sum_6m` · `sum_6m_gg` · `sum_6m_nv` · `avg_6m` |
 | 3 months | `sum_3m_gg` · `sum_3m_nv` · `sum_3m_prev_year` · `yoy_3m_incl_last` · `status_incl_last` · `sum_3m_ex_last` · `avg_3m_ex_last` · `sum_3m_ex_last_prev_year` · `yoy_3m_gg` · `status_gg` · `yoy_3m_nv` · `status_nv` |
 | Long windows · season | `yoy_6m` · `yoy_12m` · `peak_month_48m` · `season_peak_month` · `season_peak_by_year` · `season_repeat` · `season_pattern` · `valid_months_48m` |
@@ -516,18 +557,33 @@ ref_month, queried_at, value, missing_reason`**, then `month, gl, group, label`.
 (Naver, Korea only). Requested months after the ref month have an empty `value` and `missing_reason` «미반영»; an unreturned keyword
 has one line («미반환»). The xlsx «월별» sheet is wide (keyword × month; unreflected months show «미반영»).
 
+`out/deck.csv` (= the xlsx «장표용» sheet, the second sheet · the first is the Korean «요약») — the deck table: `행` (input row) · `키워드` (as requested) · `반환 여부`
+(반환 · 반환(띄어쓰기 다름) · 재조회로 찾음 · 미반환(0건이 아님) · 추가 반환) · `조회 표기` (the spelling the data came under, or the
+spellings tried) · `그룹` (with groups) · `12개월 합 (YYYY-MM~MM)` · `순위 (12개월 합)` · `월평균 (12개월)` · Google/Naver 12 months and `네이버 비중` (Korea) · `전년 12개월 합` · `3개월 합` ·
+`전년 같은 3개월` · `전년 대비 3개월 (… · 마지막 달 YYYY-MM 제외)` · `전년 대비 12개월 (… vs …)` · `정점 월 (12개월)` · `계절 반복 (4년 정점 월)` · custom-period
+columns (with `--from/--to`) · `비고` (label and missing months). **Every header carries its months**; changes are written as
+`+29.9%` or the reason they are empty (기저 부족 · 계산 불가). The xlsx sheet ends with a source line (ref month · query date ·
+source · why the last month is left out of the 3-month change); `summary.json` `deck_columns`·`deck_note` hold the same.
+
+`out/table.xlsx` — the human edition, all in Korean: «요약» (answer · interpretation — trend, peak, Google/Naver, computed by the
+script · key numbers with rank, Naver share and season repeat · period comparison · 4-year yearly totals · implications · data basis ·
+missing-data notes · 48-month trend chart) · «장표용» · «월별» · «연도별» (four 12-month windows, change each year, 4-year direction) ·
+«월별_48개월» · «전체 지표» (= `table.csv`) · «월별_엔진» · «매칭» · [«그룹»] · [«동기간»] ·
+[«광고 지표» with `--ads`] · «정보» · «열 설명» (Korean header ↔ CSV code ↔ meaning). English column codes appear only in the CSVs and «열 설명». Blank cells are
+never filled with 0 — in the chart too (gaps). Details: `references/metrics-schema.md` «table.xlsx sheets».
+
 Other files: `matching.csv` (requested, response_keyword, match_status, retry_query, possible_match, similar_to) · `groups.csv` (group,
 group_type, members, n_rows, vol_12m_low, vol_12m_high, basis, excluded_missing, unreturned, label) · `same_period.csv` (per-year
 sums of the same month range `sum_YYYY`·`status_YYYY`·`yoy_last_year`) · `summary.json` (header · match counts ·
-`unreflected_months` · `period_note` · `yoy_windows` · `retry` · `cost_detail`) · `table.xlsx`.
+`unreflected_months` · `period_note` · `yoy_windows` · `retry` · `previous_ref_month` · `new_data` · `deck_columns` · `deck_note` · `cost_detail`) · `table.xlsx`.
 Regular mode (names per «file rules»): `changes_YYYY-MM[_rN].csv` (keyword, requested, group, gl, prev_ref_month, ref_month,
 prev_vol_12m, vol_12m, delta_vol_12m, delta_pct_vol_12m, direction, change_basis, prev_yoy_3m, yoy_3m, delta_yoy_3m, surge,
-unreturned_streak, thresholds, label) · `snapshot_YYYY-MM[_rN].csv` · `watchlist_YYYYMMDD-HHMM.csv` · `settings_YYYYMMDD-HHMM.csv`
+unreturned_streak, thresholds, label) · `snapshot_YYYY-MM[_rN].csv` · (optional) `long_YYYY-MM[_rN].csv` · `watchlist_YYYYMMDD-HHMM.csv` · `settings_YYYYMMDD-HHMM.csv`
 · `run_log_YYYYMMDD-HHMM[_N].csv` (run_at, name, step, result, prev_ref_month, ref_month, calls, credits, note).
 Verify mode: `verdicts.csv` (id, text, keyword, matched_keyword, metric, metric_name, gl, engine, unit, claim_period, period, claimed,
 observed, diff, verdict, reason, latest_value, ref_month, queried_at, label).
 
-Produce the files themselves and give the user their **full paths** in the last reply (`table.xlsx`·`table.csv`; regular mode `changes_*.csv`; verify mode `verdicts.csv`). Do not stop at a plan.
+Produce the files themselves and give the user their **full paths** in the last reply (`table.xlsx`·`deck.csv`·`table.csv`; regular mode `changes_*.csv`; verify mode `verdicts.csv`). Do not stop at a plan.
 
 ## 4-Label
 
