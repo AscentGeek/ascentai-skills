@@ -19,8 +19,13 @@ Definitions (references/metrics-schema.md has every column):
   written). A zero sum → not_computable. A reference on search demand, not reach.
 - Registered-brand mention share = brand's mentioned keywords / sum over registered brands (one per brand × keyword).
   Not market share. Zero sum → not_computable.
-- Domains: one count per keyword. www./m. merged for display (raw hosts kept). Google Shopping card · Google Maps place
-  card · unknown are their own rows. party: owned · competitor · third_party · unclassified (no competitor domain approved).
+- Keyword type (kw_type): `brand` when the keyword itself holds a registered brand's name or alias (held aliases included —
+  "qxr 렌트" is a brand search even though the 2-letter alias is not counted as a mention), else `generic`. Empty when no
+  brand is registered (category mode). Brand keywords inflate that brand's mention, so every rate is also given over the
+  generic keywords alone (`*_generic`) and the summary leads with them.
+- Domains: one count per keyword. www./m. merged for display (raw hosts kept). party: owned · competitor · third_party ·
+  unclassified (no competitor domain approved). Sources with no domain of their own (Google Shopping card · Google Maps place
+  card · unknown) are not ranked: they come after the ranked domains with an empty rank (`card_sources` in summary.json).
 
     python3 aio_check.py diagnose obs.json --dict aio_dict.json --outdir out --run-date 2026-12-29 [--xlsx]
 
@@ -34,7 +39,9 @@ from aio_evidence import (find_in_text, mention_evidence, citation_evidence, num
                           EV_COLS, URL_COLS)
 import domain_alias as DA  # noqa: E402
 
+GENERIC_MIN = 30        # first diagnosis · fewer generic keywords than this is said in the reply              [assumption]
 STALE_DAYS = 90          # D1 · a snapshot older than this is stale                                   [assumption]
+CARD_KINDS = ("google_shopping_card", "google_maps_card", "unknown")   # D7 · D8 · no domain of their own
 STALE_SHARE = 0.30       # D1 · warn when more than 30% of the AIO snapshots are stale                [assumption]
 
 
@@ -53,12 +60,23 @@ def matches(text_units, term):
     return False
 
 
+def keyword_type(keyword, d):
+    """('brand' | 'generic' | '', [brands named in the keyword]). Held aliases count here: in a search keyword a short brand
+    name is the brand (whole-word for 2–3 letter Latin), whereas in an AIO body it may be another word."""
+    terms = [(b["name"], [b["name"]] + [a["alias"] for a in b["aliases"]]) for b in d["brands"] if b["party"] in ("owned", "competitor")]
+    if not terms:
+        return "", []
+    hit = [n for n, ts in terms if any(find_in_text(keyword, t) for t in ts)]
+    return ("brand" if hit else "generic"), hit
+
+
 def record(o, d):
     """One keyword's flags from one observation and the dictionary."""
     rec = {k: o.get(k) for k in ("keyword", "query", "variants", "gl", "device", "volume", "collected_at", "state", "error", "tool")}
     rec["refs_field"] = bool(o.get("refs_field"))
     rec["n_refs"] = len(o.get("refs") or [])
     rec["dict_version"] = d.get("version")
+    rec["kw_type"], rec["kw_brands"] = keyword_type(o.get("keyword") or "", d)
     flags = {}
     hosts = []
     if o.get("state") == "aio_present":
@@ -164,9 +182,14 @@ def summarize(records, d, mode, run_date):
     if mode == "monitor":
         s["aio_rate_valid"] = ratio(len(aio), len(valid))
         s["aio_rate_list"] = ratio(len(aio), len(records))   # of every registered / listed keyword (no_snapshot · error count as not shown)
+    gen = [r for r in aio if r.get("kw_type") == "generic"]
+    gen_refs = [r for r in gen if r["refs_field"]]
+    s["kw_types"] = {"generic": len(gen), "brand": sum(1 for r in aio if r.get("kw_type") == "brand"),
+                     "status": "ok" if any(r.get("kw_type") for r in aio) else "no_brand_registered"}
     per = {}
     for n in names:
         b = {"mention": ratio(sum(r["flags"][f"mention:{n}"] for r in aio), len(aio)),
+             "mention_generic": ratio(sum(r["flags"][f"mention:{n}"] for r in gen), len(gen)),
              "mention_vw": weighted(aio, f"mention:{n}"),
              "emph": ratio(sum(r["flags"][f"emph:{n}"] for r in aio), len(aio)),
              "title": ratio(sum(r["flags"][f"title:{n}"] for r in with_refs), len(with_refs))}
@@ -177,6 +200,7 @@ def summarize(records, d, mode, run_date):
             b["body_link"] = ratio(sum(r["flags"][f"body_link:{n}"] for r in aio), len(aio))
             b["cite_any"] = ratio(sum(r["flags"][f"cite_any:{n}"] or 0 for r in with_refs), len(with_refs))
             b["cite_vw"] = weighted(with_refs, f"cite:{n}")
+            b["cite_generic"] = ratio(sum(r["flags"][f"cite:{n}"] for r in gen_refs), len(gen_refs))
             if mode == "monitor":
                 b["cite_valid"] = ratio(b["cite"]["n"], len([r for r in valid if r["state"] != "aio_present" or r["refs_field"]]))
         else:
@@ -196,8 +220,18 @@ def summarize(records, d, mode, run_date):
             dom[h["host"]] += 1
             raw[h["host"]].add(h["raw"])
             party[h["host"]] = h["party"]
-    s["domains"] = [{"domain": h, "raw_hosts": sorted(x for x in raw[h] if x), "n_keywords": c, "party": party[h]}
-                    for h, c in sorted(dom.items(), key=lambda x: (-x[1], x[0]))]
+    allrows = [{"domain": h, "raw_hosts": sorted(x for x in raw[h] if x), "n_keywords": c, "party": party[h]}
+               for h, c in sorted(dom.items(), key=lambda x: (-x[1], x[0]))]
+    # only real domains are ranked; cards and unknown hosts have no site to improve and are listed apart
+    s["domains"] = [x for x in allrows if x["party"] not in CARD_KINDS]
+    for i, x in enumerate(s["domains"], 1):
+        x["rank"] = i
+    s["card_sources"] = [x for x in allrows if x["party"] in CARD_KINDS]
+    gdom = collections.Counter(h["host"] for r in gen for h in {x["host"]: x for x in r["ref_hosts_ordered"]}.values()
+                               if h["party"] not in CARD_KINDS)
+    for x in s["domains"]:
+        x["n_keywords_generic"] = gdom.get(x["domain"], 0) if s["kw_types"]["status"] == "ok" else ""
+    s["competitor_domains_assumed"] = {k: v for k, v in DA.assumed_competitor_domains(d).items() if v}
     s["competitor_citation_ranking"] = "ok" if any(DA.competitor_domains(d).values()) else "withheld_no_competitor_domain"
     s["held_aliases"] = [{"brand": b, "alias": a, "reason": why} for b, a, why in DA.held_aliases(d)]
     s["credits_note"] = "sum of cost_detail.total_cost of the calls made for this answer (run_state/aio_parse print it)"
@@ -257,6 +291,7 @@ def keyword_rows(records, d, extra_cols=()):
                "variants": " | ".join(f"{v['query']} ({(v.get('collected_at') or '')[:10]})" for v in r.get("variants") or []),
                "query": r.get("query"), "volume": r.get("volume") if r.get("volume") is not None else "",
                "collected_at": r.get("collected_at") or "", "state": r["state"], "freshness": r.get("freshness", ""),
+               "kw_type": r.get("kw_type", ""),
                "top_domains": " | ".join(tops[:3]), "evidence_ids": r.get("evidence_ids", ""), "note": " ".join(notes),
                "dict_version": r.get("dict_version")}
         for n in names:
@@ -274,7 +309,7 @@ def keyword_rows(records, d, extra_cols=()):
 
 def kw_cols(d, extra=()):
     names = [n for n, p, _ in DA.brand_terms(d) if p != "none"]
-    cols = ["keyword", "variants", "query", "volume", "collected_at", "state", "freshness"]
+    cols = ["keyword", "variants", "query", "volume", "collected_at", "state", "freshness", "kw_type"]
     has_dom = set(DA.owned_domains(d) and [owner_name(d)] or []) | {k for k, v in DA.competitor_domains(d).items() if v}
     for n in names:
         cols += [f"mention:{n}", f"emph:{n}", f"title:{n}"]
@@ -283,9 +318,14 @@ def kw_cols(d, extra=()):
     return cols + ["top_domains", "evidence_ids", "note", "dict_version"] + list(extra)
 
 
+DOM_COLS = ["rank", "domain", "raw_hosts", "n_keywords", "n_keywords_generic", "party"]
+
+
 def domain_rows(summary):
-    return [{"domain": x["domain"], "raw_hosts": " | ".join(x["raw_hosts"]), "n_keywords": x["n_keywords"], "party": x["party"]}
-            for x in summary["domains"]]
+    """Ranked domains first, then the card sources (no rank) — written apart so a card never tops the ranking (D8)."""
+    return [{"rank": x.get("rank", ""), "domain": x["domain"], "raw_hosts": " | ".join(x["raw_hosts"]), "n_keywords": x["n_keywords"],
+             "n_keywords_generic": x.get("n_keywords_generic", ""), "party": x["party"]}
+            for x in summary["domains"] + summary.get("card_sources", [])]
 
 
 def run(observations, d, outdir, mode, run_date, xlsx=False, extra_sheets=()):
@@ -300,7 +340,7 @@ def run(observations, d, outdir, mode, run_date, xlsx=False, extra_sheets=()):
     write_csv(out / "aio_evidence.csv", EV_COLS, ev)
     urls = owned_urls(ev)
     write_csv(out / "aio_owned_urls.csv", URL_COLS, urls)
-    write_csv(out / "aio_domains.csv", ["domain", "raw_hosts", "n_keywords", "party"], domain_rows(s))
+    write_csv(out / "aio_domains.csv", DOM_COLS, domain_rows(s))
     return records, ev, s, rows, urls
 
 
@@ -334,11 +374,19 @@ def main():
     ftp, ft, refs = FT.write_all(out, obs, party_fn(d), lang=a.lang, scope=SM.scope_line(summ, a.lang))
     if a.xlsx:
         import trend
-        trend.write_first_xlsx(out / "table.xlsx", summ, rows, kw_cols(d), ev, urls, domain_rows(summ), extra=FT.xlsx_sheets(ft, refs), lang=a.lang)
+        fl, _, _ = SM.first_lines(summ, a.lang)
+        trend.write_first_xlsx(out / "table.xlsx", summ, rows, kw_cols(d), ev, urls, domain_rows(summ), lines=fl,
+                               extra=FT.xlsx_sheets(ft, refs), lang=a.lang)
     o = summ["owner"]
     m = summ["by_brand"].get(o, {}).get("mention", {}) if o else {}
     print(f"decision: proceed · AIO {summ['aio_present']} (returned {summ.get('returned')}, merged {summ.get('merged_space_variants')}) · "
           f"owner mention {m.get('n')}/{m.get('d')} · evidence rows {len(ev)} · dates {(summ['collected_min'] or '')[:10]}~{(summ['collected_max'] or '')[:10]}")
+    kt = summ["kw_types"]
+    if kt["status"] == "ok":
+        print(f"keyword types: generic {kt['generic']} · brand {kt['brand']} (generic rates lead the summary)")
+        if kt["generic"] < GENERIC_MIN:
+            print(f"generic_short: only {kt['generic']} generic keywords (< {GENERIC_MIN}) — say so in the reply; a wider seed set "
+                  f"(more category seeds, same 2 credits) gives more")
     if summ["stale_warning"]:
         print(f"stale_warning: {summ['stale_over_90d']}/{summ['aio_present']} snapshots older than {STALE_DAYS} days")
     print(f"→ {out}/summary.json · aio_keywords.csv · aio_evidence.csv · aio_owned_urls.csv · aio_domains.csv · "

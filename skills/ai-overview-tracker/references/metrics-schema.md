@@ -21,6 +21,7 @@ Reading the brand columns: mention = the name is in the text; cite = a reference
 | `collected_at` | Stored at | When the Google screen was stored (UTC) — not now | 2026-12-04T10:53:07Z |  |
 | `state` | State | State of the stored screen (see code table) | aio_present |  |
 | `freshness` | Freshness | Monthly: stored time vs the previous valid observation (code table) | refreshed | Only refreshed keywords enter the change comparison |
+| `kw_type` | Keyword type | brand = the keyword holds a registered brand's name or alias (held aliases included) · generic = it does not · empty = no brand registered (category mode) | generic | Brand keywords inflate their brand's mention, so the summary's lead rates count generic keywords only (*_generic) |
 | `mention:{brand}` | Mention:{brand} | 1 = the brand name or a confirmed alias is in the AI Overview body (paragraphs, lists, bold, emphasis) · 0 = not · blank = no AI Overview | 1 | NFKC, spaces and case ignored, 2–3 letter Latin as whole words, held aliases not counted. Rate = keywords with 1 / keywords with an AI Overview |
 | `emph:{brand}` | Emphasis:{brand} | 1 = the brand is inside a bold/emphasis phrase (a list heading…). Not a recommendation | 0 |  |
 | `title:{brand}` | Ref title:{brand} | 1 = the brand is in a reference card title (third-party articles, place cards) — not a citation · blank = no references field | 1 |  |
@@ -65,9 +66,11 @@ Reading the brand columns: mention = the name is in the text; cite = a reference
 
 | Column code (CSV) | Column name | Meaning | Example | How it is counted |
 |---|---|---|---|---|
-| `domain` | Domain | Display domain (www./m. merged) or card type | blog.naver.com |  |
+| `rank` | Rank | Rank by keywords citing (real domains only) · empty = a source left out of the ranking (shopping card · maps card · unknown, listed below) | 1 |  |
+| `domain` | Domain | Display domain (www./m. merged) · rows without a rank: the card type | blog.naver.com |  |
 | `raw_hosts` | Raw hosts | Hosts before merging | m.blog.naver.com \| blog.naver.com |  |
 | `n_keywords` | Keywords citing | Keywords whose references cite it (once per keyword) | 19 | Only keywords with an AI Overview |
+| `n_keywords_generic` | Generic keywords citing | Generic keywords (kw_type generic) whose references cite it | 7 | Empty when no brand is registered |
 | `party` | Party | Owned/competitor/third party/unclassified/card (code table) | third_party |  |
 
 ### aio_changes · Change table (monthly)
@@ -252,5 +255,12 @@ Reading the brand columns: mention = the name is in the text; cite = a reference
 | `no_new_snapshot` | No new stored screen — no snapshot |
 | `partial` | Stopped — resume with the same run ID |
 | `failed` | Every call failed |
+
+### kw_type
+
+| Code | Meaning |
+|---|---|
+| `generic` | Generic keyword (no registered brand name) |
+| `brand` | Brand keyword (holds a registered brand name or alias) |
 
 <!-- END GENERATED -->

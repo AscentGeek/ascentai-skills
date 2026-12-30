@@ -13,7 +13,10 @@ real responses (a pre-development probe and the T7 run of 30 serp calls) unless 
   returned 30 each.
 - Each item: `keyword` · `feature_type` "aio" · `volume` (monthly average) · `collected_at` (when the stored screen was taken) ·
   `data` (the AIO block: `text_blocks`, `references`).
-- Cost: `cost_detail.total_cost` 2 per call, whatever the `limit` (30 and 100 both 2).
+- Cost: `cost_detail.total_cost` 2 per call, whatever the `limit` (30 and 100 both 2 on 2026-12-28; 300 also 2 on 2026-12-30 —
+  10 seeds, `total_keywords` 762, `aio_count` 300, file 2.07 MB · skill-value review comparison S3 q3). The first diagnosis uses 300.
+- Items are sorted by volume, so brand searches ("달빛렌터카 장기렌트") fill the top: with one seed and `limit 30`, 20 of 30
+  were brand keywords (same comparison). Hence `kw_type` and generic-first rates (D18).
 - `response_format: download_url` → the file holds **the item array only**; `summary` and `cost_detail` are in the response body.
 - Space-only variants come back as separate items with their own screens (e.g. "모델y" / "모델 y"), same volume (D3).
 
@@ -76,22 +79,24 @@ references[]    index · title · snippet · source · url · origin_url
 | D5 | short aliases | held until confirmed; NFKC; whole-word 2–3 letter Latin |
 | D6 | no references key | out of citation denominators, counted |
 | D7 | no url / redirect | google_maps_card · unknown |
-| D8 | shopping card | google_shopping_card |
+| D8 | shopping card | google_shopping_card · with maps cards and unknown hosts, not ranked (card_sources) |
 | D9 | m. / www. | merged for display, raw kept |
 | D10 | 0% | a result, with n/d |
 | D11 | citation > mention | shown as is |
-| D12 | cost | 2 per ai_overview call · 0.1 per serp keyword |
+| D12 | cost | 2 per ai_overview call (any limit) · 0.1 per serp keyword |
 | D13 | empty serp | four states |
 | D14 | AIO volatility | observed / confirmed · minimum sample |
 | D15 | denominator trap | mention/citation changes on both-AIO pairs only |
 | D16 | dictionary change | versioned; recomputed from raw bodies or stopped; never an alert |
 | D17 | earlier date than before | regressed, not compared |
+| D18 | brand keywords | kw_type brand / generic; generic-first rates; a competitor's own name search is no fix-first item |
+| D19 | few generic keywords | limit 300 · `generic_short` under 30 |
 
 ## Labels
 
 - `[actual data]` — returned bodies, references, dates, and the fixed arithmetic on them.
-- `[estimate]` — candidates and picks the scripts propose (owned-domain candidates, fix-first items).
-- `[assumption]` — thresholds and unit costs (90 days · 30% · 2 · 0.1 · cap 50). The minimum sample (10 pairs · 50%) and the alert values (top 20% · −10%p · 2 runs in a row) are confirmed (owner approval 2026-12-29).
+- `[estimate]` — candidates and picks the scripts propose (owned-domain candidates, fix-first items), competitors' official domains counted by default.
+- `[assumption]` — thresholds and unit costs (90 days · 30% · 2 · 0.1 · cap 50 · limit 300 · 30 generic). The minimum sample (10 pairs · 50%) and the alert values (top 20% · −10%p · 2 runs in a row) are confirmed (owner approval 2026-12-29).
 - `[data gap]` — no_snapshot · error · not_returned · no_references_field · unknown hosts.
 
 ## Limits

@@ -12,7 +12,11 @@ Rules
   them on the confirmation screen. 2–3 letter Latin aliases are matched as whole words only (aio_check.py).
 - A domain counts as owned only when it is approved: the exact host or a dot-separated subdomain of it. A reference whose
   title carries the brand is never proof of ownership (third-party articles and place cards carry it too) (D4).
-- No approved competitor domain → "top competitor citation" is withheld and non-owned hosts are `unclassified`.
+- No competitor domain at all → "top competitor citation" is withheld and non-owned hosts are `unclassified`.
+- A named competitor's **official** domain (its own registrable domain, e.g. example-moon.com — never a lookalike such as
+  moon-direct.kr) is counted by default with `--competitor-domain-default` and recorded as `assumed`, so an unattended run
+  (schedule · API · no one to answer the screen) still reports competitor citations. It is listed on the confirmation screen
+  to keep or drop (`apply --drop-competitor-domain`); `--competitor-domain` (given or approved by the user) is not marked.
 
     python3 domain_alias.py init --owner 별빛렌터카 --owner-alias 별빛렌트 --domain example-rent.com \
         --competitor "달빛렌터카=달빛렌트" --competitor-domain "달빛렌터카=example-moon.com" --generic 장기렌트 -o aio_dict.json
@@ -126,6 +130,11 @@ def competitor_domains(d):
     return {b["name"]: b["domains"] for b in d["brands"] if b["party"] == "competitor"}
 
 
+def assumed_competitor_domains(d):
+    """{competitor: [official domains counted by default, not yet confirmed by the user]}"""
+    return {b["name"]: list(b.get("domains_assumed") or []) for b in d["brands"] if b["party"] == "competitor" and b.get("domains_assumed")}
+
+
 def stem_of(domain):
     labels = [x for x in re.split(r"[.\-]", domain.lower()) if x and x not in SUFFIX]
     return max(labels, key=len) if labels else ""
@@ -229,7 +238,9 @@ def screen(d, observations, keyword_rows, top=30, list_mode=False, exclude=()):
         "watch_candidates": picked, "watch_candidates_total": len(rows),
         "watch_source": "user_list" if list_mode else ("seed_new_keywords" if ex else "seed_top_by_volume"),
         "competitor_domain_candidates": [c for c in cands if c["party"] == "competitor"],
-        "competitor_domains_given": {k: v for k, v in competitor_domains(d).items() if v},
+        "competitor_domains_given": {k: g for k, v in competitor_domains(d).items()
+                                     if (g := [x for x in v if x not in assumed_competitor_domains(d).get(k, [])])},
+        "competitor_domains_assumed": assumed_competitor_domains(d),
         "defaults": {"unconfirmed_aliases_and_domains": "not_counted",
                      "watch_list": "the_user_list" if list_mode else (f"list_only_seed_keywords_not_added" if ex else f"top_{top}_by_volume")},
     }
@@ -238,9 +249,19 @@ def screen(d, observations, keyword_rows, top=30, list_mode=False, exclude=()):
 def cmd_init(a):
     comps = [parse_brand_arg(x) for x in a.competitor]
     cdom = {}
+    assumed = {}
     for x in a.competitor_domain:
         n, ds = parse_brand_arg(x)
-        cdom[n] = [y.lower().removeprefix("www.") for y in ds]
+        cdom.setdefault(n, []).extend(y.lower().removeprefix("www.") for y in ds)
+    for x in a.competitor_domain_default:
+        n, ds = parse_brand_arg(x)
+        for y in (y.lower().removeprefix("www.") for y in ds):
+            if y not in cdom.get(n, []):
+                cdom.setdefault(n, []).append(y)
+                assumed.setdefault(n, []).append(y)
+    unknown = [n for n in cdom if n not in {parse_brand_arg(c)[0] for c in a.competitor}]
+    if unknown:
+        sys.exit(f"bad_input: a competitor domain for a brand not given with --competitor: {', '.join(unknown)}")
     owner = a.owner
     if a.no_owner:
         owner = "(none)"
@@ -248,13 +269,18 @@ def cmd_init(a):
     if a.no_owner:
         d["brands"][0]["party"] = "none"
         d["category_mode"] = True
+    for b in d["brands"]:
+        if assumed.get(b["name"]):
+            b["domains_assumed"] = assumed[b["name"]]
     pathlib.Path(a.out).write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
     held = held_aliases(d)
     print(f"dict v1 · brands {len(d['brands'])} · owned domains {len(owned_domains(d))} · held aliases {len(held)} → {a.out}")
     for b, al, r in held:
         print(f"  held: {b} «{al}» ({r}) — not counted until confirmed")
     if not any(competitor_domains(d).values()):
-        print("  no competitor domain approved → competitor citation ranking withheld (unclassified)")
+        print("  no competitor domain → competitor citation ranking withheld (unclassified)")
+    for n, ds in assumed_competitor_domains(d).items():
+        print(f"  assumed: {n} official domain {', '.join(ds)} — counted by default, listed on the confirmation screen")
 
 
 def cmd_screen(a):
@@ -288,6 +314,26 @@ def cmd_apply(a):
             if y not in b["domains"]:
                 b["domains"].append(y)
                 changes.append(f"competitor_domain_added:{n}:{y}")
+    for x in a.approve_competitor_domain:   # approving an assumed official domain confirms it
+        n, ds = parse_brand_arg(x)
+        b = next((b for b in d["brands"] if b["name"] == n), None)
+        for y in ds:
+            y = y.lower().removeprefix("www.")
+            if y in (b.get("domains_assumed") or []):
+                b["domains_assumed"].remove(y)
+                changes.append(f"competitor_domain_confirmed:{n}:{y}")
+    for x in a.drop_competitor_domain:
+        n, ds = parse_brand_arg(x)
+        b = next((b for b in d["brands"] if b["name"] == n), None)
+        if not b:
+            sys.exit(f"bad_input: no brand «{n}»")
+        for y in ds:
+            y = y.lower().removeprefix("www.")
+            if y in b["domains"]:
+                b["domains"].remove(y)
+                if y in (b.get("domains_assumed") or []):
+                    b["domains_assumed"].remove(y)
+                changes.append(f"competitor_domain_removed:{n}:{y}")
     for al in a.confirm_alias:
         for b in d["brands"]:
             for e in b["aliases"]:
@@ -347,7 +393,9 @@ def main():
     s.add_argument("--owner-alias", action="append", default=[])
     s.add_argument("--domain", action="append", default=[])
     s.add_argument("--competitor", action="append", default=[], help='"NAME=alias1,alias2"')
-    s.add_argument("--competitor-domain", action="append", default=[], help='"NAME=domain1,domain2"')
+    s.add_argument("--competitor-domain", action="append", default=[], help='"NAME=domain1,domain2" (given or approved by the user)')
+    s.add_argument("--competitor-domain-default", action="append", default=[],
+                   help='"NAME=official-domain" — the competitor\'s own official domain, counted by default and marked assumed')
     s.add_argument("--generic", action="append", default=[], help="generic words (the seed, category words)")
     s.add_argument("--not-brand", action="append", default=[])
     s.add_argument("--confirm", action="append", default=[], help="aliases the user already confirmed")
@@ -364,6 +412,7 @@ def main():
     s.add_argument("--dict", required=True)
     s.add_argument("--approve-domain", action="append", default=[])
     s.add_argument("--approve-competitor-domain", action="append", default=[])
+    s.add_argument("--drop-competitor-domain", action="append", default=[], help='"NAME=domain" — stop counting it')
     s.add_argument("--confirm-alias", action="append", default=[])
     s.add_argument("--drop-alias", action="append", default=[])
     s.add_argument("--add-alias", action="append", default=[], help='"BRAND=alias1,alias2"')

@@ -20,7 +20,7 @@ serp states (checked on real responses 2026-12-28, see references/data-contract.
     collected_at + an ai_overview block in data  → aio_present
     collected_at + data []                       → snapshot_no_aio
 
-    python3 aio_parse.py params-aio --seed 장기렌트 --gl kr --limit 30 -o params_aio.json
+    python3 aio_parse.py params-aio --seed 장기렌트 --gl kr -o params_aio.json      # limit 300 by default
     python3 aio_parse.py ai-overview part_aio.json --meta meta_aio.json [--watch watchlist.csv] -o obs.json
     python3 aio_parse.py serp-record --keyword K --gl kr --envelope '<json>' [--file serp_1.json] -o rec.json
 
@@ -31,7 +31,9 @@ from urllib.parse import urlparse
 
 STATES = ("aio_present", "snapshot_no_aio", "no_snapshot", "error", "not_returned")
 VALID = ("aio_present", "snapshot_no_aio")
-AIO_UNIT_COST = 2       # ai_overview · one call, any limit (measured 2026-12-28)   [assumption]
+AIO_UNIT_COST = 2       # ai_overview · one call, any limit (measured: 30 · 100 on 2026-12-28, 300 on 2026-12-30)   [assumption]
+AIO_LIMIT = 300         # first diagnosis sample · the cost does not grow with it, so the sample is wide enough to hold
+                        # generic keywords too (a limit of 30 kept 9 generic of 30 in the 2026-12-30 comparison)
 SERP_UNIT_COST = 0.1    # serp · one keyword (measured 2026-12-28, also when there is no snapshot)
 
 
@@ -214,7 +216,7 @@ def cmd_params_aio(a):
         sys.exit("missing_input: give --seed (ask the user once, then stop)")
     p = {"keywords": seeds, "gl": a.gl, "limit": a.limit, "volume_threshold": 10}
     pathlib.Path(a.out).write_text(json.dumps(p, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"estimate: ai_overview 1 call · {AIO_UNIT_COST} credits (any limit) · keyword_info skipped (volume is in the response)")
+    print(f"estimate: ai_overview 1 call · limit {a.limit} · {AIO_UNIT_COST} credits (any limit) · keyword_info skipped (volume is in the response)")
     print(f"params → {a.out}")
 
 
@@ -325,7 +327,7 @@ def main():
     s = sub.add_parser("params-aio")
     s.add_argument("--seed", action="append", required=True)
     s.add_argument("--gl", default="kr", choices=["kr", "jp", "us"])
-    s.add_argument("--limit", type=int, default=30)
+    s.add_argument("--limit", type=int, default=AIO_LIMIT)
     s.add_argument("-o", "--out", required=True)
     s = sub.add_parser("list-input")
     s.add_argument("--text", action="append", default=[], help="keywords written in the message or pasted")

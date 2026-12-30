@@ -1,34 +1,35 @@
 ---
 name: lm-ai-overview-tracker
 description: >-
-  Checks whether your brand is mentioned and your site cited in Google AI Overviews for chosen keywords, against
-  competitors, with the sentence and source behind each call (ListeningMind ai_overview · serp), then re-checks the
-  registered keywords monthly against each one's last stored screen. Use for "is our brand in Google AI Overviews",
-  "AIO cited domains", "AI 개요 매달 점검", "우리 브랜드 AI 개요에 나와?", "이 키워드 목록 AI 개요에 나와?", 「AI Overviewで引用されているか」.
-  A keyword list (in the message, pasted, CSV or Excel) is checked keyword by keyword as given.
+  A cheap first diagnosis of Google AI Overviews: is your brand mentioned and your site cited for a category's keywords,
+  against competitors, split into generic and brand keywords, with the sentence and source behind each call
+  (ListeningMind ai_overview · serp). Use for "is our brand in Google AI Overviews", "AIO cited domains", "GEO diagnosis",
+  "우리 브랜드 AI 개요에 나와?", "AI 개요 인용 도메인", "이 키워드 목록 AI 개요에 나와?", 「AI Overviewで引用されているか」.
+  A keyword list (in the message, pasted, CSV or Excel) is checked keyword by keyword as given. A monthly re-check exists
+  only as an experimental feature, run on an explicit request.
   Not for volume tables (lm-search-volume-tracker), one keyword's search paths (lm-search-context), recent issues
   (lm-trend-issue-report), CEP AI strategy (AI Optimizer) or site agent tasks (AOO).
 allowed-tools: Bash, Read, Write, ai_overview, serp
 metadata:
   author: AscentKorea
   category: analysis
-  tags: AI Overview, AIO, GEO, brand mention, citation, cited domains, monthly check, schedule
+  tags: AI Overview, AIO, GEO, brand mention, citation, cited domains, first diagnosis
 ---
 
-# lm-ai-overview-tracker — Google AI Overview monthly check (구글 AI 개요 월간 점검)
+# lm-ai-overview-tracker — Google AI Overview first diagnosis (구글 AI 개요 첫 진단)
 
-For keywords a customer chooses, this skill reads Google's AI Overviews (AIO) from stored mobile snapshots and returns four
-things as tables: is the owner brand **mentioned**, is the owner site **cited**, how often competitors appear, and which
-domains are cited — each call tied to **the sentence and the URL that made it** (`aio_evidence.csv`). Registered keywords
-are re-checked each month against each keyword's previous valid stored screen.
+For a category or keywords a customer chooses, this skill reads Google's AI Overviews (AIO) from stored mobile snapshots and
+returns four things as tables: is the owner brand **mentioned**, is the owner site **cited**, how often competitors appear and
+are cited, and which domains are cited — each call tied to **the sentence and the URL that made it** (`aio_evidence.csv`).
+Every rate is given over **generic keywords** (no brand name in the keyword) first, brand keywords apart. It is the cheap first
+diagnosis (2 credits) before ListeningMind **AI Optimizer** / **AOO** (50 Lima each), which it points to and never runs.
 
 | Mode | When | What you give back |
 |---|---|---|
-| First diagnosis | "is our brand in AI Overviews for {seed}?", "which domains does AIO cite for {seed}?" | Mention / citation / domain tables with numerator/denominator over the AIOs returned (diagnostic values), evidence table, 3–5 line summary, and **one confirmation screen** (owned-domain candidates, held aliases, 30 watch candidates, competitor domains) |
-| Monthly registration | the user accepts monitoring, or "check these every month" | Watch list fixed, a **serp baseline** of every registered keyword, a self-contained scheduled prompt and how to register it per platform |
-| Monthly check | "this month's AI Overview check for {name}", or the schedule | Each keyword's new stored screen vs its previous valid one: changes (observed · confirmed), refreshed / not refreshed counts, alerts, trend. A month with no new screen still gets a 3-line result |
-| Keyword list | the user gives a list of keywords (in the message, pasted, CSV, Excel): "are these keywords in AI Overviews?" | No `ai_overview` call: each listed keyword through `serp`, as given. That run is the first diagnosis **and** the baseline. Keywords without an AI Overview are results too: "AI Overview on n of the N listed". Same tables, evidence, full text and confirmation screen (its watch section is the list itself) |
+| First diagnosis | "is our brand in AI Overviews for {seed}?", "which domains does AIO cite for {seed}?", "GEO diagnosis for {brand}" | Up to 300 AIO keywords (one call, 2 credits). Generic / brand keyword split, mention / citation / domain tables with numerator/denominator over the AIOs returned (diagnostic values), evidence table, short summary, and **one confirmation screen** (owned-domain candidates, held aliases, competitor domains) |
+| Keyword list | the user gives a list of keywords (in the message, pasted, CSV, Excel): "are these keywords in AI Overviews?" | No `ai_overview` call: each listed keyword through `serp`, as given. Keywords without an AI Overview are results too: "AI Overview on n of the N listed". Same tables, evidence, full text and confirmation screen |
 | One keyword | "show me the AIO for {keyword}" after a diagnosis | That keyword's row of the evidence table opened up (body units, cited list). Deeper context of one keyword → lm-search-context |
+| *Experimental: monthly* | **only** when the user explicitly asks to re-check every month / register / schedule | See «Experimental — monthly mode» at the end. Never offered, never proposed in a reply |
 
 **Not done here**: search volume numbers (lm-search-volume-tracker), one keyword's search paths and intent (lm-search-context),
 "what issues are around X lately" (lm-trend-issue-report), CEP-level AI answer strategy (ListeningMind **AI Optimizer**),
@@ -49,9 +50,12 @@ Rules that hold everywhere in this skill:
 - **Ask at most once — one confirmation screen.** If the first message names a seed (keyword or category), run. A missing
   owner brand is not a reason to ask: run in category mode (domain ranking only). The only question is the confirmation
   screen after the first diagnosis, and nothing waits on it — no answer or a partial answer → defaults (unconfirmed aliases
-  and domains are not counted, top 30 keywords by volume).
+  and owned-domain candidates are not counted; competitors' official domains given by default stay counted).
+- **Unattended runs answer in full.** A scheduled, API or non-interactive run (no one answers the screen) gives the same
+  tables, competitor citations included (official domains by default, said in the reply), and puts the confirmation screen
+  in the reply as the list of assumptions.
 - **Small runs do not wait for approval.** Show the estimate in the reply and go on in the same turn (first diagnosis 2 credits,
-  baseline 0.1 × keywords). Ask before calling only when the estimate is above 20 credits (it never is within the 50-keyword cap).
+  keyword list 0.1 × keywords). Ask before calling only when the estimate is above 20 credits (it never is within the 50-keyword cap).
 - **No API key.** Data comes only through the ListeningMind MCP connector. Never ask for an API key and never look for one.
 - **Personal data stops the run.** If the request contains personal data (phone numbers, email addresses, ID / card / account
   numbers), stop before any MCP call and ask the user to send it again without that part.
@@ -73,12 +77,12 @@ Rules that hold everywhere in this skill:
 
 | Input | Required | Note |
 |---|---|---|
-| Seed | yes, or a list | A keyword or category ("장기렌트", "korean bakery"). One to three seeds |
+| Seed | yes, or a list | A keyword or category ("장기렌트", "korean bakery"). One to three seeds, in one call. For a broad (bidding) diagnosis prefer category words over brand words — brand-named seeds return mostly brand keywords |
 | Keyword list | or a seed | Keywords written in the message, pasted, or a CSV / TSV / Excel file (a `keyword` / `키워드` / `キーワード` column, else the first column). Up to 50 in the given order — more: the first 50 now, the rest named in the reply as a second list. No volume is shown for listed keywords (lm-search-volume-tracker gives volumes) |
 | Market | default kr | kr · jp · us — from the language if not said |
 | Owner brand | no | Name + up to 10 aliases (`--owner-alias`). Without it → category mode (domain ranking and brand candidates only; no mention share until a list is confirmed) |
 | Owner domain | no | Without it the citation columns say "domain not given" — never 0 |
-| Competitors | no | Names + aliases; competitor domains only when the user gives or approves them (else `unclassified`) |
+| Competitors | no | Names + aliases. For each named competitor, its **official** domain (the brand's own site you are sure of) is counted by default with `--competitor-domain-default` — marked assumed and listed on the screen. Lookalike or reseller domains never (they stay third party). A domain you are not sure of → leave it out |
 | Site task question | no | Only if the user asks whether an AI agent can finish tasks on the site → `--site-task` (next step points to AOO) |
 
 ## Data contract and traps
@@ -94,11 +98,13 @@ Rules that hold everywhere in this skill:
 | D5 | Short aliases hit other names | ≤ 2 characters, duplicates, generic words → `held` until confirmed · NFKC · 2–3 letter Latin aliases whole-word |
 | D6 | AIO without a `references` key | `no_references_field` counted and shown · out of citation denominators · no citation change judged |
 | D7 | References with no url / Google redirect links | `google_maps_card` (source Google) · `unknown` (no url, or `/goto?url=…`) |
-| D8 | Google Shopping cards come as google.com | `google_shopping_card` row |
+| D8 | Google Shopping cards come as google.com | `google_shopping_card` · `google_maps_card` · `unknown` are **not ranked** — listed after the domain ranking with no rank (`card_sources`) |
 | D9 | `m.` / `www.` hosts | merged for display, raw hosts kept (`raw_hosts`) |
 | D10 | 0% mention is a result | written as `0/30`, with the next step |
 | D11 | Citation above mention | shown as is (cited without the name in the body) |
-| D12 | Credits | `ai_overview` 2 per call (any limit) · `serp` 0.1 per keyword, also when there is no stored screen · estimates printed, retries counted apart |
+| D12 | Credits | `ai_overview` 2 per call (any limit: 30 · 100 · 300 measured) · `serp` 0.1 per keyword, also when there is no stored screen · estimates printed, retries counted apart |
+| D18 | Brand keywords inflate their brand | `kw_type` brand / generic per keyword (held aliases count for this) · the summary leads with generic-keyword rates · a competitor's own name search is never a fix-first item |
+| D19 | Few generic keywords in the sample | limit 300 by default (same 2 credits) · fewer than 30 generic → `generic_short` said in the summary line |
 | D13 | Empty serp has two meanings | `collected_at` missing/null → `no_snapshot`; date + empty data → `snapshot_no_aio`; "disappeared" only from `snapshot_no_aio` |
 | D14 | One snapshot is noisy | `observed` vs `confirmed` (the next refreshed observation keeps it) · minimum sample 10 pairs and 50% |
 | D15 | Denominator trap | mention / citation changes only on pairs where both sides have an AIO; AIO appeared / disappeared counted apart |
@@ -109,12 +115,12 @@ Rules that hold everywhere in this skill:
 
 | Connector | Use | Cost (measured 2026-12-28) |
 |---|---|---|
-| `ai_overview` | First diagnosis: the seed's related keywords that show an AIO, with the AIO body, references and volume | 2 per call, any `limit` (30–100) |
-| `serp` (`features: ["ai_overview"]`) | Baseline and each monthly check, one keyword per call | 0.1 per keyword (also for "no stored screen") |
+| `ai_overview` | First diagnosis: the seed's related keywords that show an AIO (top 300 by volume), with the AIO body, references and volume | 2 per call, any `limit` (30 · 100 · 300 measured) |
+| `serp` (`features: ["ai_overview"]`) | Keyword list mode, one keyword per call (and the experimental monthly mode) | 0.1 per keyword (also for "no stored screen") |
 
 Estimate shown before the calls, by mode:
-- **Seed**: first diagnosis 2 · baseline 0.1 × N · each month 0.1 × N (30 keywords → 2 + 3 = 5, then 3 a month; 50 → 2 + 5, then 5).
-- **Keyword list**: 0.1 × N once — the first diagnosis is the baseline (30 → 3, 50 → 5) · then 0.1 × N a month. No `ai_overview`.
+- **Seed**: first diagnosis **2**, whatever the number of keywords returned (up to 300).
+- **Keyword list**: 0.1 × N once (10 → 1, 30 → 3, 50 → 5). No `ai_overview`.
 - **List + seed**: the list as above + 2 for the seed's `ai_overview`, used only to propose new keywords not in the list. `keyword_info` is not called — the volume comes in the `ai_overview` response. Read each
 response's `cost_detail.total_cost`; the reply's actual cost is their sum (0 for cache hits).
 
@@ -126,13 +132,13 @@ response's `cost_detail.total_cost`; the reply's actual cost is their sum (0 for
 | `scripts/mcp_cache.py` | Per-conversation response cache (the kit file, unchanged) — serp | Monthly |
 | `scripts/aio_cache.py` | The same cache for `ai_overview` (reuses `mcp_cache.py`) | STEP 2 |
 | `scripts/fetch_download.py` | Downloads the `download_url` file, checks sha256 and size | STEP 2 · Monthly |
-| `scripts/domain_alias.py` | `init` (dictionary v1) · `screen` (the one confirmation screen) · `apply` (new dictionary version + history) | STEP 3–4 |
-| `scripts/aio_check.py` | Flags, rates with numerator/denominator, domain ranking, evidence ids, xlsx | STEP 3 |
+| `scripts/domain_alias.py` | `init` (dictionary v1, competitors' official domains by default) · `screen` (the one confirmation screen) · `apply` (new dictionary version + history) | STEP 3–4 |
+| `scripts/aio_check.py` | Flags, generic / brand keyword type, rates with numerator/denominator (all and generic), domain ranking (cards apart), evidence ids, xlsx | STEP 3 |
 | `scripts/aio_evidence.py` | Evidence rows, owned URL sheet, "fix first" items tied to evidence ids | STEP 3 · Monthly |
 | `scripts/columns.json` · `scripts/columns.py` | The one source of column names and meanings: localized xlsx headers (ko · ja · en), the «Column guide» sheet, the column section of `references/metrics-schema.md` | STEP 3 · Monthly |
 | `scripts/aio_fulltext.py` | The whole AI Overview of every keyword (never cut) and its references: `aio_fulltext.csv` · `aio_references.csv` · `aio_fulltext.html` · xlsx sheets | STEP 3 · Monthly |
 | `scripts/summary.py` | `scope_line` · `summary_line` · `closing_line` (next step chosen by rule) | STEP 5 |
-| `scripts/run_state.py` | `workdir` · `register` · `start` · `next` · `save` · `finish` · `log` · `status` — run ID, partial save and resume, run_log | Registration · Monthly |
+| `scripts/run_state.py` | `workdir` · `register` · `start` · `next` · `save` · `finish` · `log` · `status` — run ID, partial save and resume, run_log | Keyword list · Monthly (experimental) |
 | `scripts/aio_diff.py` | Freshness, valid pairs, minimum sample, observed / confirmed, dictionary recompute, alerts | Monthly (via `finish`) |
 | `scripts/trend.py` | `aio_trend_<run>.csv` and the xlsx first sheet (one page, last 6 runs) | Monthly |
 | `scripts/schedule_prompt.py` | Fills the scheduled prompt from the registration and checks its length | Registration |
@@ -159,7 +165,7 @@ WORK="$(python3 {SKILL_DIR}/scripts/run_state.py workdir)" && cd "$WORK" && pwd
 1. Personal data → stop. A request to invent numbers or to use an API key → refuse that part, offer the real lookup, no call.
 2. Seed missing entirely (no keyword, no category, no list) → ask once: "Which keyword or category should I check?" and stop.
    Nothing else stops you — no owner brand means category mode.
-3. Mode: a registered name ("this month's check for X", the schedule) → «Monthly check». A list of keywords (two or more given as
+3. Mode: a registered name ("this month's check for X", the schedule) → «Experimental — monthly mode». A list of keywords (two or more given as
    the keywords to check, or a CSV / Excel file of keywords) → «Keyword list mode» below. A list **and** a seed ("these 20, and
    find others around 로봇청소기") → keyword list mode for the list, then the seed's `ai_overview` (+2, said in the estimate) only to
    propose keywords that are not in the list. Otherwise (a seed alone) the first diagnosis below — unchanged.
@@ -167,11 +173,12 @@ WORK="$(python3 {SKILL_DIR}/scripts/run_state.py workdir)" && cd "$WORK" && pwd
 ### STEP 1 · Parameters and estimate
 
 ```bash
-python3 {SKILL_DIR}/scripts/aio_parse.py params-aio --seed "<seed>" --gl <kr|jp|us> --limit 30 -o params_aio.json
+python3 {SKILL_DIR}/scripts/aio_parse.py params-aio --seed "<seed>" --gl <kr|jp|us> -o params_aio.json     # limit 300
 ```
 
-Show the printed `estimate:` line in one sentence and **go on in the same turn**. Use `--limit 100` only when the user asks for
-more keywords (same 2 credits; download_url is used anyway).
+Show the printed `estimate:` line in one sentence and **go on in the same turn**. The limit is 300 by default — the cost is the
+same 2 credits at any limit, and a narrow sample is mostly brand keywords (limit 30 left 9 generic keywords of 30 in a bidding
+diagnosis). Use a smaller `--limit` only when the user asks for fewer keywords.
 
 ### STEP 2 · Fetch (MCP `ai_overview`) — one call
 
@@ -182,7 +189,7 @@ python3 {SKILL_DIR}/scripts/aio_cache.py lookup --params-file params_aio.json --
 On a miss, call the tool with exactly the values in `params_aio.json` plus the protocol fields:
 
 ```json
-{"keywords": ["<as in params_aio.json>"], "gl": "<gl>", "limit": 30, "volume_threshold": 10,
+{"keywords": ["<as in params_aio.json>"], "gl": "<gl>", "limit": 300, "volume_threshold": 10,
  "response_format": "download_url",
  "user_query": "<the user's message, verbatim>", "is_skills": true,
  "skill_desc": {"name": "__SKILL_NAME__", "version": "__SKILL_VERSION__"}}
@@ -205,7 +212,8 @@ Exit 4 / `empty_data` (no AIO came back): say so in one line and stop — no tab
 
 ```bash
 python3 {SKILL_DIR}/scripts/domain_alias.py init --owner "<owner>" --owner-alias "<alias>" … --domain <owner domain> \
-    --competitor "<name>=<alias1>,<alias2>" … [--competitor-domain "<name>=<domain>"] --generic "<seed>" -o aio_dict.json
+    --competitor "<name>=<alias1>,<alias2>" … [--competitor-domain "<name>=<domain the user gave>"] \
+    [--competitor-domain-default "<name>=<its official domain>"] … --generic "<seed>" -o aio_dict.json
 #   no owner brand → --no-owner (category mode) · a company dictionary file → client_dict.py import <file> -o client_dict.json, then pass its names
 python3 {SKILL_DIR}/scripts/aio_check.py diagnose obs.json --dict aio_dict.json --outdir out --run-date <today> --xlsx --lang <ko|en|ja>
 python3 {SKILL_DIR}/scripts/domain_alias.py screen --dict aio_dict.json --obs obs.json --keywords out/aio_keywords.csv -o out/confirm_screen.json
@@ -214,31 +222,46 @@ python3 {SKILL_DIR}/scripts/summary.py first --summary out/summary.json --lang <
 
 Use only aliases the user gave (and, for competitors, obvious official spellings of the names the user gave). Do not add
 brands the user did not name, except in category mode where `out/aio_domains.csv` and the bold phrases are shown as candidates.
+When the request asks about competitors without naming them ("우리 브랜드와 경쟁사"), name the obvious direct competitors in
+the market and say so in the reply.
+
+**Competitor domains by default** — in every run, interactive or not: for each named competitor pass its official domain with
+`--competitor-domain-default` (the registrable domain of the brand's own site, e.g. `example-moon.com`; it also counts
+`direct.example-moon.com`). Only a domain you are sure of; never a lookalike (`moon-direct.kr`, `example-moon-oneday.kr`) — those
+stay third party and are shown as candidates. The reply says competitor citations used these assumed domains. Without any
+competitor domain the competitor citation ranking is withheld and hosts are `unclassified`.
 
 ### STEP 4 · The one confirmation screen (first diagnosis only)
 
-From `out/confirm_screen.json`, one message section with four parts — never four separate questions:
+From `out/confirm_screen.json`, one message section with three parts — never separate questions:
 
 1. Owned-domain candidates (`owned_domain_candidates`, with `reason` stem / title_match and the keywords) — "count these as yours?"
 2. Held aliases (`held_aliases`, reason short / duplicate / generic) — "count these?"
-3. Watch candidates (top 30 by volume, `reasons` owner_mentioned · competitor_only) — "register these for the monthly check?"
-4. Competitor domains (`competitor_domain_candidates` / given) — "use these for competitor citations?"
+3. Competitor domains: the ones counted by default (`competitor_domains_assumed`) — "keep or drop?" — and other candidates
+   (`competitor_domain_candidates`, lookalikes included) — "count any of these as a competitor's?"
 
-End the section with the default: "If you don't answer, I'll keep unconfirmed aliases and domains out and register the top 30."
-When the user answers, apply it with `domain_alias.py apply …` (a new dictionary version) and rerun STEP 3 on the same `obs.json`
-— no new call. Then «Monthly registration» if they accepted the watch list.
+The file also has `watch_candidates`; do not show them (the monthly mode is experimental). End the section with the default:
+"If you don't answer, unconfirmed aliases and owned-domain candidates stay out and the competitors' official domains stay in."
+When the user answers, apply it with `domain_alias.py apply …` (`--approve-domain`, `--confirm-alias`,
+`--approve-competitor-domain`, `--drop-competitor-domain` · a new dictionary version) and rerun STEP 3 on the same `obs.json`
+— no new call. In an unattended run, write the same three parts as "assumptions used" instead of questions.
 
 ### STEP 5 · Reply
 
 1. First line: `scope_line` verbatim (translate nothing in it — it is already in the user's language).
 2. The estimate and the actual cost (sum of `cost_detail.total_cost`).
-3. `summary_line`s as printed (owner mention n/d and citation n/d over the AIOs returned · registered-brand mention share ·
-   up to two "fix first" lines with evidence ids · stale warning if any). In category mode: the domain ranking line.
-4. Tables: brands (mention n/d · emphasis · citation n/d · body link · card title), top 10 domains with party (Google Shopping card ·
-   Google Maps place card · unknown on their own rows), and two or three evidence rows behind the fix-first lines
-   (keyword · brand · matched alias · context · link type · source title · URL).
+3. `summary_line`s as printed — the first is the **generic-keyword line** (every brand's mention and citation over generic
+   keywords; brand keywords apart; `generic_short` when under 30), then owner mention n/d and citation n/d over every AIO
+   returned (the volume-weighted value is marked "not the real exposure rate"), registered-brand mention share, the assumed
+   competitor domains, up to two "fix first" lines with evidence ids (generic keywords only), stale warning if any.
+4. Tables — **each table's caption line carries the stored date range** ("stored 2026-11-29~2026-12-29 · run 2026-12-30"):
+   brands over **generic keywords** (mention n/d · citation n/d) next to the same over **brand keywords** and over all; top 10
+   domains by rank with party and generic count (`n_keywords_generic`) — Google Shopping card · Google Maps place card · unknown
+   are not ranked: one line under the table ("not a domain: Google Shopping card n · …"); two or three evidence rows behind the
+   fix-first lines (keyword · brand · matched alias · context · link type · source title · URL). A volume-weighted rate is never
+   shown without "(search-demand reference, not the real exposure rate)".
 5. Notes when present: `merged_space_variants` (D3), `no_references_field` count (D6), `held_aliases` (D5), "citation above mention"
-   (D11), "competitor citation withheld" when no competitor domain is approved.
+   (D11), "competitor citation withheld" when no competitor domain is given or assumed.
 6. The confirmation screen (STEP 4).
 7. Files with **full paths**: `out/aio_keywords.csv`, `out/aio_evidence.csv`, `out/aio_owned_urls.csv`, `out/aio_domains.csv`,
    `out/aio_fulltext.csv`, `out/aio_references.csv`, `out/aio_fulltext.html` (the whole AI Overview of every keyword and its references —
@@ -247,7 +270,8 @@ When the user answers, apply it with `domain_alias.py apply …` (a new dictiona
 8. **Last line: `closing_line` verbatim** (the next step chosen by `summary.py`). Do not reword it.
 
 **Before sending, check** (all six): ① first line = `scope_line` ② every rate has n/d ③ no "now / currently shown" wording
-④ the confirmation screen is one block with defaults ⑤ full paths ⑥ last line = `closing_line`.
+④ the confirmation screen is one block with defaults (no watch list) ⑤ full paths ⑥ last line = `closing_line`
+⑦ generic and brand keywords are not mixed in one rate without saying so.
 
 Follow-up questions in the same conversation (another owner alias, a domain, "only these 10 keywords") **do not fetch again** — rerun
 STEP 3 on the same `obs.json` (with `--watch watch.csv` on `aio_parse.py ai-overview` for a subset: keywords not returned are
@@ -255,9 +279,9 @@ STEP 3 on the same `obs.json` (with `--watch watch.csv` on `aio_parse.py ai-over
 
 ## Execution — keyword list mode
 
-The user already manages a keyword list and wants it checked as is, every month. There is no `ai_overview` call (it would
-re-pick keywords by volume and drop the ones without an AI Overview): every listed keyword goes through `serp`, and that run is
-the first diagnosis and the baseline at once.
+The user already manages a keyword list and wants it checked as is. There is no `ai_overview` call (it would re-pick keywords by
+volume and drop the ones without an AI Overview): every listed keyword goes through `serp`. The run is stored like a baseline so
+that the experimental monthly mode can use it later, but the reply is a diagnosis only.
 
 ```bash
 python3 {SKILL_DIR}/scripts/aio_parse.py list-input --text "<the keywords as the user wrote them>" [--file <list.csv|.xlsx>] -o list.csv
@@ -266,27 +290,36 @@ python3 {SKILL_DIR}/scripts/domain_alias.py init …                       # the
 python3 {SKILL_DIR}/scripts/run_state.py register --store "$WORK/store" --name "<name>" --gl <gl> --dict aio_dict.json --list list.csv --storage C
 ```
 
-Then the serp loop of «Monthly check» with run ID `baseline` (one keyword at a time, `next` → call → `save`), and
+Then the serp loop of «Experimental — monthly mode · Monthly check» with run ID `baseline` (one keyword at a time, `next` → call → `save`), and
 `run_state.py finish --store "$WORK/store" --run baseline --lang <ko|en|ja> --xlsx`. Its lines are the diagnosis:
 "AI Overview on n of the N listed (n/N) · n of v with a stored screen (n/valid) · no stored screen · error", the owner's mention
 over the AI Overviews and over the list, citation, mention share, fix-first lines. The confirmation screen:
 `domain_alias.py screen --dict "$WORK/store/aio_dict.json" --obs "$WORK/store/aio_snapshot_baseline.json" --keywords "$WORK/store/aio_keywords_baseline.csv" --list-mode -o out/confirm_screen.json`
-(its watch section is the list itself). Reply as in STEP 5, files from `upload:`. Say in one line that this skill gives no search
+(its watch section is the list itself — not shown). Reply as in STEP 5, files from `upload:`. Say in one line that this skill gives no search
 volume (the `volume` column stays empty) and that lm-search-volume-tracker gives it.
 
 - **List + seed**: after the list, run STEP 1–3 for the seed, then `domain_alias.py screen … --exclude list.csv` — its watch section
   holds only keywords the list does not have ("add these?"). The list stays the watch list; nothing is added unless the user says so.
-- **Registration** from list mode does **not** run a baseline again — the diagnosis run is the baseline. Only the storage step and
+- (Experimental) **Registration** from list mode does **not** run a baseline again — the diagnosis run is the baseline. Only the storage step and
   the scheduled prompt remain (copy or upload the `$WORK/store` files). In list mode, the month of the diagnosis counts as checked:
   a monthly check in that same month makes no call (`start` exit 12) unless the user asks (`--rerun`).
-- Core keywords for the `review` alert are the first 20% of the list (no volume to rank by).
+- (Experimental) Core keywords for the `review` alert are the first 20% of the list (no volume to rank by).
 
-## Monthly registration
+## Experimental — monthly mode
+
+**Not offered.** The monthly re-check is kept as an experimental feature: its demand is not shown yet (customers who re-measure
+a list monthly are few and use their own tools) and how often the stored screens refresh is not confirmed by the data team.
+Never propose it, never put a watch list or a schedule in a first-diagnosis reply, and do not mention it in the closing line.
+Run it only when the user explicitly asks to register keywords, re-check them every month, or run "this month's check for
+{name}" — then say in one line that it is an experimental feature and that a month with no refreshed screen still costs
+0.1 × N. Costs: baseline 0.1 × N (a list-mode diagnosis is already the baseline) · each month 0.1 × N (30 → 3).
+
+### Monthly registration
 
 1. **Storage**, in one message: Drive folder `ListeningMind AI개요점검/<name>/` (D, default — the only choice that runs with the
    computer off, with a cloud schedule) · a local folder of that name (B — the computer and the app must be on) · this conversation
    only (C — no schedule; manual monthly run).
-2. Register (watch list from the confirmation answer, default top 30 · cap 50):
+2. Register (watch list: show `watch_candidates` from `out/confirm_screen.json` now and take the answer, default top 30 · cap 50):
 
 ```bash
 python3 {SKILL_DIR}/scripts/run_state.py register --store "$WORK/store" --name "<name>" --gl <gl> --dict aio_dict.json \
@@ -322,7 +355,7 @@ python3 {SKILL_DIR}/scripts/schedule_prompt.py --store "$WORK/store" --lang <ko|
 **The prompt must stand on its own** — a ChatGPT web schedule cannot use a skill installed on a Mac. Always register the full prompt
 from the template, never a short "AI Overview check for X".
 
-## Monthly check (with the skill · a person or the schedule)
+### Monthly check (with the skill · a person or the schedule)
 
 Fetch the folder's `aio_watch.json`, `watchlist.csv`, every `aio_dict*.json`, `aio_snapshot_*.json`, `run_log_*.csv`,
 `aio_trend_*.csv` and `partial_*` into a new work folder `store/` (D), or use the local folder as `--store` (B).
@@ -400,11 +433,13 @@ host · party), and its evidence ids. No new call. For the keyword's search cont
 ## Output
 
 `aio_keywords.csv` — one row per keyword (schema `aio-keywords/v1`): keyword · variants · query · volume · collected_at · state ·
-freshness · `mention:<brand>` · `emph:<brand>` · `title:<brand>` · `cite:<brand>` · `body_link:<brand>` · `cite_any:<brand>` ·
-top_domains · evidence_ids · note · dict_version. `aio_evidence.csv` · `aio_owned_urls.csv` · `aio_domains.csv` · `summary.json` ·
+freshness · kw_type (generic · brand) · `mention:<brand>` · `emph:<brand>` · `title:<brand>` · `cite:<brand>` · `body_link:<brand>` · `cite_any:<brand>` ·
+top_domains · evidence_ids · note · dict_version. `aio_evidence.csv` · `aio_owned_urls.csv` · `aio_domains.csv` (rank · domain ·
+raw_hosts · n_keywords · n_keywords_generic · party — ranked domains first, card sources after them with no rank) · `summary.json`
+(`kw_types`, `*_generic` rates, `card_sources`, `competitor_domains_assumed`) ·
 `aio_fulltext.csv` (keyword · query · collected_at · state · **body = the whole AI Overview, never cut** · n_references · references) ·
 `aio_references.csv` (one row per reference: title · source · url · host · party · snippet) · `aio_fulltext.html` (pick a keyword → its full
-text and references) · `table.xlsx` (first sheet = one page; sheets «AIO full text» · «AIO references»; headers in the user's language from `--lang`; last sheet
+text and references) · `table.xlsx` (first sheet = one page with the stored date range under the title; sheets «AIO full text» · «AIO references»; headers in the user's language from `--lang`; last sheet
 «Column guide» = every column's name · meaning · example · how it is counted, and every code value — the same text as `references/metrics-schema.md`) · monthly `aio_changes_<run>.csv` · `aio_trend_<run>.csv` · `run_log_*.csv`. Every column and
 code: `references/metrics-schema.md`. Produce the files themselves; do not stop at a plan.
 
@@ -413,8 +448,8 @@ code: `references/metrics-schema.md`. Produce the files themselves; do not stop 
 | Label (code) | In this skill |
 |---|---|
 | `[actual data]` (`actual_data`) | AIO bodies, references and stored dates returned by the tools, and the fixed arithmetic on them |
-| `[estimate]` (`estimate`) | Owned-domain candidates, held aliases, the "fix first" pick, the stale warning |
-| `[assumption]` | 90 days, unit costs, the 50-keyword cap. (Minimum sample 10 pairs / 50%, core keywords top 20%, −10%p and 2 runs in a row are confirmed — owner approval 2026-12-29) |
+| `[estimate]` (`estimate`) | Owned-domain candidates, held aliases, competitors' official domains counted by default, the "fix first" pick, the stale warning |
+| `[assumption]` | 90 days, unit costs, the 50-keyword cap, limit 300, fewer than 30 generic keywords as "short". (Minimum sample 10 pairs / 50%, core keywords top 20%, −10%p and 2 runs in a row are confirmed — owner approval 2026-12-29) |
 | `[data gap]` (`data_gap`) | `no_snapshot`, `error`, `not_returned`, `no_references_field`, `unknown` hosts |
 
 Interpretation sentences carry `[해석]` / `[interpretation]`.
@@ -520,6 +555,9 @@ save command for it** — never send the save in the same step as the call (the 
 - Do not call a single change confirmed; do not compare rates on an insufficient sample; do not chain rates of different sets.
 - Do not count a reference title as a citation, or a held alias as a mention, before the user confirms it.
 - Do not ask more than the one confirmation screen; do not wait for approval of a small run.
+- Do not offer the monthly mode or a watch list; do not rank Google Shopping / Maps cards or unknown hosts as domains.
+- Do not show a volume-weighted rate as exposure; do not lead with a rate that mixes brand keywords into generic ones.
+- Do not withhold competitor citations only because no one answered — count the official domains by default and say so.
 - Do not run AI Optimizer or AOO, and do not name an engine they are not confirmed to support.
 - Do not ask for an API key; do not write outputs to a temp folder; do not edit or delete a file in the storage folder.
 - Do not register a short schedule prompt; do not change the baseline from a partial run.

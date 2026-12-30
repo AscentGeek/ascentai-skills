@@ -36,8 +36,16 @@
    "rule": "cite or body_link",
    "label": "actual_data"
   },
+  "kw_type": {
+   "of": "keyword",
+   "rule": "brand when the keyword holds a registered brand's name or any alias (held aliases included; 2-3 letter Latin whole-word) · generic otherwise · empty when no brand is registered",
+   "label": "actual_data"
+  },
   "rate_first_diagnosis": {
    "rule": "n / AIO returned (ai_overview) · citation and title: n / AIO with a references key · zero denominator → not_computable"
+  },
+  "rate_generic": {
+   "rule": "the same rates over generic keywords only (mention_generic: n / generic AIOs · cite_generic: n / generic AIOs with a references key) · the lead line of a diagnosis · the next step compares owner and competitors on it when there is a generic AIO"
   },
   "aio_rate_valid": {
    "rule": "aio_present / (aio_present + snapshot_no_aio) · serp only · no_snapshot and error left out and counted"
@@ -49,13 +57,17 @@
    "rule": "mentioned keywords / valid screens (a screen without an AIO counts as not mentioned) · serp only"
   },
   "volume_weighted": {
-   "rule": "Σ(volume × flag) / Σ volume over the same set, keywords with a volume only (count left out written) · Σ = 0 → not_computable · a search-demand reference, not reach"
+   "rule": "Σ(volume × flag) / Σ volume over the same set, keywords with a volume only (count left out written) · Σ = 0 → not_computable · a search-demand reference, not reach — the reply says 'not the real exposure rate' next to it"
   },
   "mention_share": {
    "rule": "brand mentioned keywords / Σ over registered brands (one per brand × keyword) · Σ = 0 → not_computable · among registered brands, not market share"
   },
+  "competitor_domain_assumed": {
+   "rule": "a named competitor's own official domain counted by default (--competitor-domain-default) so unattended runs report competitor citations · listed on the confirmation screen and in summary.json competitor_domains_assumed · lookalike domains never",
+   "label": "estimate"
+  },
   "domain_rank": {
-   "rule": "keywords citing the display host (one per keyword) · www./m. merged for display, raw hosts kept · google_shopping_card · google_maps_card (no url, source Google) · unknown (no url, or a redirect with no host)"
+   "rule": "keywords citing the display host (one per keyword) · www./m. merged for display, raw hosts kept · only real domains are ranked; google_shopping_card · google_maps_card (no url, source Google) · unknown (no url, or a redirect with no host) are listed after the ranking with no rank (card_sources) · n_keywords_generic = the same count over generic keywords"
   },
   "freshness": {
    "rule": "this run's collected_at vs the keyword's previous valid observation (latest snapshot with aio_present / snapshot_no_aio): later refreshed · equal same · earlier regressed"
@@ -88,7 +100,7 @@
    ]
   },
   "credits": {
-   "rule": "sum of cost_detail.total_cost of the calls made · ai_overview 2 per call · serp 0.1 per keyword (measured 2026-12-28)",
+   "rule": "sum of cost_detail.total_cost of the calls made · ai_overview 2 per call whatever the limit (30 · 100 measured 2026-12-28, 300 on 2026-12-30) · serp 0.1 per keyword (measured 2026-12-28)",
    "assumption": [
     "2",
     "0.1"

@@ -149,7 +149,8 @@ def owned_urls(evidence, prev_urls=None):
 
 def fix_items(records, evidence, owner, competitors, lost_urls=(), top=2):
     """'What to fix first' — up to `top` items, each tied to evidence rows (codes; summary.py words them):
-    1. an owned URL that lost its citation (monthly)  2. keywords where only competitors are mentioned (highest volume first)."""
+    1. an owned URL that lost its citation (monthly)  2. generic keywords (no brand name in the keyword) where only competitors
+    are mentioned (highest volume first)."""
     items = []
     for u in list(lost_urls)[:top]:
         items.append({"type": "owned_url_lost", "url": u["url"], "keywords": u["keywords"], "evidence_ids": u.get("evidence_ids", "")})
@@ -159,6 +160,8 @@ def fix_items(records, evidence, owner, competitors, lost_urls=(), top=2):
     cand = []
     for r in records:
         if r.get("state") != "aio_present" or r["flags"].get(f"mention:{owner}"):
+            continue
+        if r.get("kw_type") == "brand":   # a competitor's own name search naming only that competitor is no gap to fix
             continue
         comps = [c for c in competitors if r["flags"].get(f"mention:{c}")]
         if not comps:

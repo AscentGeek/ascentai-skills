@@ -100,6 +100,12 @@ def summary_unclassified_line():
     return SM.fix_lines(s, "ko")[0]
 
 
+def zipfile_read(path, member):
+    import zipfile
+    raw = zipfile.ZipFile(path).read(member).decode()
+    return raw if "sharedStrings" not in member else raw
+
+
 def reply_lines(out):
     ls = [l for l in out.splitlines() if l.startswith(("scope_line:", "summary_line:", "closing_line:"))]
     return ls
@@ -138,7 +144,14 @@ def main():
     eq("V01 owner_mention_vw", e["owner_mention_vw"], b[O]["mention_vw"]["rate"])
     for n, v in e["share"].items():
         eq(f"V01 share {n}", v, s["mention_share"][n])
-    dom = {x["domain"]: x for x in s["domains"]}
+    dom = {x["domain"]: x for x in s["domains"] + s["card_sources"]}
+    cards = ("google_shopping_card", "google_maps_card", "unknown")
+    eq("V01 cards are not ranked (re-eval 3)", ([], sorted(cards)),
+       ([x["domain"] for x in s["domains"] if x["domain"] in cards], sorted(x["domain"] for x in s["card_sources"])))
+    eq("V01 ranks run 1..n over real domains", list(range(1, len(s["domains"]) + 1)), [x["rank"] for x in s["domains"]])
+    drows = read_csv(tmp / "out" / "aio_domains.csv")
+    eq("V01 aio_domains.csv: cards after the ranked rows, rank empty", True,
+       all(r["rank"] == "" for r in drows if r["domain"] in cards) and [r["domain"] for r in drows][-3:] == [x["domain"] for x in s["card_sources"]])
     for h, c in e["domains"].items():
         eq(f"V01 domain {h}", c, dom.get(h, {}).get("n_keywords"))
     for h, pty in e["domain_party"].items():
@@ -197,6 +210,58 @@ def main():
     for lang in ("en", "ja"):
         o2, _ = run(SK / "summary.py", "first", "--summary", tmp / "out" / "summary.json", "--lang", lang)
         eq(f"V01 scope {lang}", True, reply_lines(o2)[0].startswith("scope_line: Google AI Overviews" if lang == "en" else "scope_line: Google AI による概要"))
+
+    # ── V11 re-evaluation fixes (2026-12-30): brand / generic split · default competitor domains · one page header
+    eq("V11 fixture: every keyword generic (no brand name in any)", {"generic": 11, "brand": 0, "status": "ok"}, s["kw_types"])
+    eq("V11 summary leads with generic rates", True, "일반 검색어(브랜드명 없는 키워드) AI 개요 11개 기준: 별빛렌터카 언급 5/11·인용 3/10" in out)
+    eq("V11 generic short said (11 < 30)", True, "일반 검색어가 11개뿐" in out)
+    eq("V11 volume-weighted rate says it is not the exposure rate", True, "실제 노출률 아님" in out)
+    bk = tmp / "bk"
+    bk.mkdir()
+    items = json.loads((FX / "v01_aio.json").read_text(encoding="utf-8"))
+    ren = {"렌트 견적": "달빛렌터카 렌트 견적", "중고차 렌트": "별빛렌트 중고차", "렌트 가격": "qxr 렌트 가격"}
+    for it in items:
+        it["keyword"] = ren.get(it["keyword"], it["keyword"])
+    (bk / "aio.json").write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
+    run(SK / "aio_parse.py", "ai-overview", bk / "aio.json", "--gl", "kr", "-o", bk / "obs.json")
+    run(SK / "domain_alias.py", "init", "--owner", dd["owner"], "--domain", dd["domain"], "--owner-alias", "별빛렌트",
+        "--competitor", "달빛렌터카=달빛렌트", "--competitor", "QXR=qxr", "--competitor-domain-default", "달빛렌터카=example-moon.com",
+        "--generic", "렌트", "-o", bk / "dict.json")
+    run(SK / "aio_check.py", "diagnose", bk / "obs.json", "--dict", bk / "dict.json", "--outdir", bk / "out", "--run-date", "2026-12-29", "--xlsx")
+    sb_ = json.loads((bk / "out" / "summary.json").read_text(encoding="utf-8"))
+    kt = {r["keyword"]: r["kw_type"] for r in read_csv(bk / "out" / "aio_keywords.csv")}
+    eq("V11 kw_type per keyword", {"달빛렌터카 렌트 견적": "brand", "별빛렌트 중고차": "brand", "qxr 렌트 가격": "brand", "전기차 렌트": "generic"},
+       {k: kt.get(k) for k in ("달빛렌터카 렌트 견적", "별빛렌트 중고차", "qxr 렌트 가격", "전기차 렌트")})
+    eq("V11 generic / brand counts", (8, 3), (sb_["kw_types"]["generic"], sb_["kw_types"]["brand"]))
+    gm = {k: v for k, v in ((n, sb_["by_brand"][n]["mention_generic"]) for n in sb_["brands"])}
+    allm = {n: sb_["by_brand"][n]["mention"] for n in sb_["brands"]}
+    eq("V11 generic denominators = generic AIOs", {8}, {x["d"] for x in gm.values()})
+    eq("V11 generic numerators never above all-keyword ones", True, all(gm[n]["n"] <= allm[n]["n"] for n in gm))
+    eq("V11 competitor domain default counted and marked assumed", ({"달빛렌터카": ["example-moon.com"]}, "ok"),
+       (sb_["competitor_domains_assumed"], sb_["competitor_citation_ranking"]))
+    eq("V11 a competitor's own brand keyword is no fix-first item", True,
+       all(x["keyword"] not in ren.values() for x in sb_["fix_items"] if x["type"] == "competitor_only"))
+    o3, _ = run(SK / "summary.py", "first", "--summary", bk / "out" / "summary.json", "--lang", "ko")
+    eq("V11 assumed line in the reply", True, "공식 도메인 기본값" in o3 and "example-moon.com" in o3)
+    eq("V11 brand keywords said apart", True, "브랜드 검색어 3개는 따로" in o3)
+    run(SK / "domain_alias.py", "screen", "--dict", bk / "dict.json", "--obs", bk / "obs.json", "--keywords", bk / "out" / "aio_keywords.csv",
+        "-o", bk / "screen.json")
+    sc_ = json.loads((bk / "screen.json").read_text(encoding="utf-8"))
+    eq("V11 screen lists assumed domains apart from given ones", ({"달빛렌터카": ["example-moon.com"]}, {}),
+       (sc_["competitor_domains_assumed"], sc_["competitor_domains_given"]))
+    run(SK / "domain_alias.py", "apply", "--dict", bk / "dict.json", "--drop-competitor-domain", "달빛렌터카=example-moon.com",
+        "--store", bk, "--date", "2026-12-30")
+    d2 = json.loads((bk / "aio_dict_v2.json").read_text(encoding="utf-8"))
+    eq("V11 drop: no competitor domain left", [], next(b for b in d2["brands"] if b["name"] == "달빛렌터카")["domains"])
+    _, rc = run(SK / "domain_alias.py", "init", "--owner", "x", "--competitor-domain-default", "없는사=a.com", "-o", bk / "bad.json", ok=(1,))
+    eq("V11 default domain for an unnamed competitor refused", 1, rc)
+    wb1 = zipfile_read(tmp / "out" / "table.xlsx", "xl/worksheets/sheet1.xml")
+    eq("V11 one page: first-diagnosis title and stored date range at the top", True,
+       "첫 진단" in wb1 and "저장일 2026-08-20~2026-12-20" in wb1 and "실제 노출률 아님" in wb1)
+    pa = tmp / "params.json"
+    out_p, _ = run(SK / "aio_parse.py", "params-aio", "--seed", "장기렌트", "--gl", "kr", "-o", pa)
+    eq("V11 first diagnosis limit 300 at the same 2 credits", (300, True),
+       (json.loads(pa.read_text(encoding="utf-8"))["limit"], "limit 300 · 2 credits" in out_p))
 
     # ── registration + baseline (V02)
     store = tmp / "store"

@@ -129,6 +129,25 @@
      }
     },
     {
+     "code": "kw_type",
+     "label": {
+      "ko": "검색어 종류",
+      "ja": "キーワード種類",
+      "en": "Keyword type"
+     },
+     "meaning": {
+      "ko": "brand = 키워드에 등록 브랜드 이름·별칭이 들어 있음(보류 별칭 포함) · generic = 없음 · 빈칸 = 등록 브랜드 없음(카테고리 모드)",
+      "ja": "brand = キーワードに登録ブランドの名前・別名を含む（保留の別名も含む）· generic = 含まない · 空欄 = 登録ブランドなし（カテゴリモード）",
+      "en": "brand = the keyword holds a registered brand's name or alias (held aliases included) · generic = it does not · empty = no brand registered (category mode)"
+     },
+     "example": "generic",
+     "how": {
+      "ko": "브랜드 검색어는 그 브랜드 언급을 부풀리므로 요약 첫 비율은 generic 키워드만으로 셈(*_generic)",
+      "ja": "ブランドキーワードはそのブランドの言及を押し上げるため、要約の最初の比率は generic のみで数える（*_generic）",
+      "en": "Brand keywords inflate their brand's mention, so the summary's lead rates count generic keywords only (*_generic)"
+     }
+    },
+    {
      "code": "mention:{brand}",
      "label": {
       "ko": "언급:{brand}",
@@ -572,6 +591,20 @@
    },
    "columns": [
     {
+     "code": "rank",
+     "label": {
+      "ko": "순위",
+      "ja": "順位",
+      "en": "Rank"
+     },
+     "meaning": {
+      "ko": "인용 키워드 수 순위(실제 도메인만) · 빈칸 = 순위에서 뺀 출처(쇼핑 카드·지도 카드·알 수 없음, 표 아래에 따로)",
+      "ja": "引用キーワード数の順位（実在のドメインのみ）· 空欄 = 順位から外した出典（ショッピング・地図カード・不明、表の下に別記）",
+      "en": "Rank by keywords citing (real domains only) · empty = a source left out of the ranking (shopping card · maps card · unknown, listed below)"
+     },
+     "example": "1"
+    },
+    {
      "code": "domain",
      "label": {
       "ko": "도메인",
@@ -579,9 +612,9 @@
       "en": "Domain"
      },
      "meaning": {
-      "ko": "표시용 도메인(www.·m. 합침) 또는 카드 종류",
-      "ja": "表示用ドメイン（www.・m. をまとめる）またはカード種類",
-      "en": "Display domain (www./m. merged) or card type"
+      "ko": "표시용 도메인(www.·m. 합침) · 순위 없는 행은 카드 종류",
+      "ja": "表示用ドメイン（www.・m. をまとめる）· 順位のない行はカード種類",
+      "en": "Display domain (www./m. merged) · rows without a rank: the card type"
      },
      "example": "blog.naver.com"
     },
@@ -616,6 +649,25 @@
       "ko": "AI 개요 있는 키워드만 셈",
       "ja": "AI 概要ありのキーワードだけ数える",
       "en": "Only keywords with an AI Overview"
+     }
+    },
+    {
+     "code": "n_keywords_generic",
+     "label": {
+      "ko": "일반 검색어 인용 수",
+      "ja": "一般キーワードの引用数",
+      "en": "Generic keywords citing"
+     },
+     "meaning": {
+      "ko": "일반 검색어(kw_type generic) 중 이 도메인을 인용한 키워드 수",
+      "ja": "一般キーワード（kw_type generic）のうちこのドメインを引用したキーワード数",
+      "en": "Generic keywords (kw_type generic) whose references cite it"
+     },
+     "example": "7",
+     "how": {
+      "ko": "등록 브랜드가 없으면 빈칸",
+      "ja": "登録ブランドがなければ空欄",
+      "en": "Empty when no brand is registered"
      }
     },
     {
@@ -2067,6 +2119,24 @@
      "ko": "모든 호출 실패",
      "ja": "すべて失敗",
      "en": "Every call failed"
+    }
+   }
+  ],
+  "kw_type": [
+   {
+    "value": "generic",
+    "meaning": {
+     "ko": "일반 검색어(등록 브랜드 이름 없음)",
+     "ja": "一般キーワード（登録ブランド名なし）",
+     "en": "Generic keyword (no registered brand name)"
+    }
+   },
+   {
+    "value": "brand",
+    "meaning": {
+     "ko": "브랜드 검색어(등록 브랜드 이름·별칭 포함)",
+     "ja": "ブランドキーワード（登録ブランド名・別名を含む）",
+     "en": "Brand keyword (holds a registered brand name or alias)"
     }
    }
   ]

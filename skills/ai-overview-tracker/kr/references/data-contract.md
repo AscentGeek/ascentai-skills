@@ -10,7 +10,10 @@ serp 30건 T7 실행)으로 확인했다.
   `summary.aio_count` = 돌려준 항목 수. AIO가 없는 키워드는 건너뛰고 `limit`까지 AIO 있는 키워드로 채운다: serp로 AIO가 없다고 확인한 시드
   자체가 `limit 10` 응답(항목 10개)에 아예 없었다. 그래서 **이 응답으로는 AI 개요 노출률을 낼 수 없다**(D2). 시드 7개 × limit 30 모두 30개.
 - 항목: `keyword` · `feature_type` "aio" · `volume`(월평균) · `collected_at`(저장 화면 시각) · `data`(AIO 블록: `text_blocks`, `references`).
-- 비용: `cost_detail.total_cost` 호출당 2, `limit` 무관(30·100 모두 2).
+- 비용: `cost_detail.total_cost` 호출당 2, `limit` 무관(2026-12-28 30·100 모두 2 · 2026-12-30 300도 2 — 시드 10개, `total_keywords` 762,
+  `aio_count` 300, 파일 2.07MB · 스킬 가치 재평가 비교 S3 q3). 첫 진단은 300을 쓴다.
+- 항목이 검색량 순이라 브랜드 검색어("달빛렌터카 장기렌트")가 위를 채운다: 시드 1개·`limit 30`에서 30개 중 20개가 브랜드 검색어였다
+  (같은 비교). 그래서 `kw_type`과 일반 검색어 우선 비율(D18).
 - `response_format: download_url` → 파일에는 **항목 배열만** 있다. `summary`·`cost_detail`은 응답 본문에 있다.
 - 띄어쓰기만 다른 변형이 각자 화면을 가진 별도 항목으로 온다(예: "모델y" / "모델 y"), 검색량 같음(D3).
 
@@ -71,22 +74,24 @@ references[]    index · title · snippet · source · url · origin_url
 | D5 | 짧은 별칭 | 확인 전까지 보류; NFKC; 2~3자 영문 단어 경계 |
 | D6 | references 키 없음 | 인용 분모에서 제외, 수 공개 |
 | D7 | url 없음·리다이렉트 | google_maps_card · unknown |
-| D8 | 쇼핑 카드 | google_shopping_card |
+| D8 | 쇼핑 카드 | google_shopping_card · 지도 카드·알 수 없는 호스트와 함께 순위에 넣지 않음(card_sources) |
 | D9 | m.·www. | 표시만 합침, 원래 호스트 보존 |
 | D10 | 0% | 결과, n/d로 |
 | D11 | 인용 > 언급 | 그대로 |
-| D12 | 비용 | ai_overview 호출당 2 · serp 키워드당 0.1 |
+| D12 | 비용 | ai_overview 호출당 2(limit 무관) · serp 키워드당 0.1 |
 | D13 | serp 빈 응답 | 네 상태 |
 | D14 | AIO 변동 | 관측/확정 · 최소 표본 |
 | D15 | 분모 함정 | 언급·인용 변화는 양쪽 AIO 쌍만 |
 | D16 | 사전 변경 | 버전 관리; 원문으로 재계산 또는 중단; 경보 아님 |
 | D17 | 직전보다 이른 날짜 | regressed, 비교 제외 |
+| D18 | 브랜드 검색어 | kw_type brand / generic · 일반 검색어 우선 비율 · 경쟁사 자기 이름 검색어는 고칠 순서 아님 |
+| D19 | 일반 검색어 적음 | limit 300 · 30개 미만이면 `generic_short` |
 
 ## 라벨
 
 - `[실제 데이터]` — 돌려받은 본문·참조·날짜와 그 고정 계산.
-- `[추정]` — 스크립트가 제안하는 후보와 선택(자사 도메인 후보, 고칠 순서).
-- `[가정]` — 기준값과 단가(90일 · 30% · 2 · 0.1 · 상한 50). 최소 표본(10쌍 · 50%)과 경보 기준(상위 20% · −10%p · 2회 연속)은 확정(2026-12-29 owner 승인).
+- `[추정]` — 스크립트가 제안하는 후보와 선택(자사 도메인 후보, 고칠 순서), 기본값으로 센 경쟁사 공식 도메인.
+- `[가정]` — 기준값과 단가(90일 · 30% · 2 · 0.1 · 상한 50 · limit 300 · 일반 검색어 30). 최소 표본(10쌍 · 50%)과 경보 기준(상위 20% · −10%p · 2회 연속)은 확정(2026-12-29 owner 승인).
 - `[데이터 공백]` — no_snapshot · error · not_returned · no_references_field · unknown 호스트.
 
 ## 한계

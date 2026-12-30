@@ -1,32 +1,33 @@
 ---
 name: lm-ai-overview-tracker
 description: >-
-  정해 둔 키워드의 구글 AI 개요에서 자사 브랜드 언급·자사 사이트 인용·경쟁사 노출·인용 도메인을 근거 문장과 출처 URL까지 표로 내고
-  (ListeningMind ai_overview · serp), 등록한 키워드는 매달 키워드별 직전 저장 화면과 비교한다. "우리 브랜드 구글 AI 개요에 나와?",
-  "AI 답변에 우리 사이트 인용돼?", "AIO 인용 도메인 순위", "AI 개요 매달 점검", "GEO 월간 점검", "이 키워드 목록 AI 개요에 나와?",
+  구글 AI 개요 싼 첫 진단. 카테고리 키워드의 구글 AI 개요에서 자사 브랜드 언급·자사 사이트 인용·경쟁사 언급과 인용·인용 도메인을
+  일반 검색어와 브랜드 검색어로 나눠 근거 문장과 출처 URL까지 표로 낸다(ListeningMind ai_overview · serp). "우리 브랜드 구글 AI 개요에 나와?",
+  "AI 답변에 우리 사이트 인용돼?", "AIO 인용 도메인 순위", "GEO 진단", "이 키워드 목록 AI 개요에 나와?",
   「AI Overviewで引用されているか」,
   "Is our brand cited in Google AI Overviews" 같은 요청에 쓴다. 쓰지 않는 곳: 검색량 표(lm-search-volume-tracker), 한 키워드의 검색 경로
-  (lm-search-context), 요즘 이슈(lm-trend-issue-report), CEP별 AI 전략(AI 옵티마이저), 사이트 작업 진단(AOO).
+  (lm-search-context), 요즘 이슈(lm-trend-issue-report), CEP별 AI 전략(AI 옵티마이저), 사이트 작업 진단(AOO). 월간 재점검은
+  시험 기능이라 사용자가 분명히 요청할 때만 돈다.
 allowed-tools: Bash, Read, Write, ai_overview, serp
 metadata:
   author: AscentKorea
   category: analysis
-  tags: AI 개요, AIO, GEO, 브랜드 언급, 인용, 인용 도메인, 월간 점검, 예약
+  tags: AI 개요, AIO, GEO, 브랜드 언급, 인용, 인용 도메인, 첫 진단
 ---
 
-# lm-ai-overview-tracker — 구글 AI 개요 월간 점검
+# lm-ai-overview-tracker — 구글 AI 개요 첫 진단
 
-고객이 정한 키워드의 구글 AI 개요(AIO)를 저장된 모바일 화면으로 읽어 네 가지를 표로 낸다: 자사 브랜드가 **언급**되는가, 자사 사이트가
-**인용**되는가, 경쟁사는 얼마나 나오는가, 어떤 도메인이 인용되는가. 판정마다 **그렇게 본 문장과 URL**을 근거 표(`aio_evidence.csv`)에
-붙인다. 등록한 키워드는 매달 키워드별 직전 유효 저장 화면과 비교한다.
+고객이 정한 카테고리나 키워드의 구글 AI 개요(AIO)를 저장된 모바일 화면으로 읽어 네 가지를 표로 낸다: 자사 브랜드가 **언급**되는가, 자사
+사이트가 **인용**되는가, 경쟁사는 얼마나 언급·인용되는가, 어떤 도메인이 인용되는가. 판정마다 **그렇게 본 문장과 URL**을 근거 표
+(`aio_evidence.csv`)에 붙인다. 모든 비율은 **일반 검색어**(키워드에 브랜드명이 없는 것) 기준을 먼저 내고 브랜드 검색어는 따로 낸다.
+리스닝마인드 **AI 옵티마이저**·**AOO**(각 50리마) 앞의 싼 첫 진단(2크레딧)이다 — 그 둘은 안내만 하고 실행하지 않는다.
 
 | 모드 | 언제 | 돌려주는 것 |
 |---|---|---|
-| 첫 진단 | "{시드}에서 우리 브랜드 AI 개요에 나와?", "{시드} AIO 인용 도메인" | 반환된 AI 개요 기준 분자/분모 표(진단값), 근거 표, 요약 3~5줄, **확인 화면 1회**(자사 도메인 후보·보류 별칭·감시 후보 30·경쟁사 도메인) |
-| 월간 등록 | 감시를 받아들이거나 "매달 봐줘" | 감시 목록 확정, 등록 키워드 전부 **serp 기준선**, 혼자 도는 예약 지시문과 플랫폼별 등록법 |
-| 월간 점검 | "{이름} 이번 달 AI 개요 점검", 예약 실행 | 키워드별 새 저장 화면 vs 직전 유효 화면: 변화(관측·확정), 갱신·미갱신 수, 경보, 추세. 새 화면이 없는 달도 3줄 결과 |
-| 키워드 목록 | 사용자가 키워드 목록을 준다(문장 속 나열·붙여넣기·CSV·엑셀): "이 키워드들 AI 개요에 나와?" | `ai_overview` 없이 목록 키워드마다 그대로 `serp` — 그 실행이 첫 진단 **겸** 기준선. AI 개요 없는 키워드도 결과다: "목록 N개 중 AI 개요 n개". 표·근거·전문·확인 화면은 같다(감시 칸 = 목록 그대로) |
+| 첫 진단 | "{시드}에서 우리 브랜드 AI 개요에 나와?", "{시드} AIO 인용 도메인", "{브랜드} GEO 진단" | AI 개요 키워드 최대 300개(1회 호출, 2크레딧). 일반/브랜드 검색어 구분, 반환된 AI 개요 기준 분자/분모 표(진단값), 근거 표, 짧은 요약, **확인 화면 1회**(자사 도메인 후보·보류 별칭·경쟁사 도메인) |
+| 키워드 목록 | 사용자가 키워드 목록을 준다(문장 속 나열·붙여넣기·CSV·엑셀): "이 키워드들 AI 개요에 나와?" | `ai_overview` 없이 목록 키워드마다 그대로 `serp`. AI 개요 없는 키워드도 결과다: "목록 N개 중 AI 개요 n개". 표·근거·전문·확인 화면은 같다 |
 | 한 키워드 보기 | 진단 뒤 "{키워드} AIO 보여줘" | 근거 표의 그 키워드 행(본문 단위·인용 목록). 깊은 검색 맥락은 lm-search-context |
+| *시험 기능: 월간* | 사용자가 매달 재점검·등록·예약을 **분명히** 요청할 때만 | 끝의 «시험 기능 — 월간 모드». 먼저 권하거나 답에 제안하지 않는다 |
 
 **여기서 하지 않는 것**: 검색량 숫자(lm-search-volume-tracker), 한 키워드의 검색 경로·의도(lm-search-context), "요즘 이슈"(lm-trend-issue-report),
 CEP별 AI 답변 전략(리스닝마인드 **AI 옵티마이저**), AI 에이전트가 사이트에서 작업을 끝낼 수 있는지(리스닝마인드 **AOO 진단**), GEO 콘텐츠 작성.
@@ -43,8 +44,10 @@ AI 옵티마이저·AOO는 프로젝트·회당 50리마라 이 스킬이 실행
   "산출 불가"이지 0%가 아니다.
 - **되묻기는 최대 한 번 — 확인 화면 1회.** 첫 메시지에 시드(키워드·카테고리)가 있으면 바로 돌린다. 자사 브랜드가 없다고 묻지 않는다:
   카테고리 모드(도메인 순위만)로 돈다. 질문은 첫 진단 뒤 확인 화면 하나뿐이고, 답을 기다리지 않는다 — 답이 없거나 일부만 오면 기본값
-  (확인 안 된 별칭·도메인은 세지 않음, 검색량 상위 30개 등록).
-- **작은 조회는 승인을 기다리지 않는다.** 예상 비용을 답에 보이고 같은 턴에 진행한다(첫 진단 2크레딧, 기준선 0.1 × 키워드 수). 예상이
+  (확인 안 된 별칭·자사 도메인 후보는 세지 않음, 기본값으로 넣은 경쟁사 공식 도메인은 그대로 셈).
+- **무인 실행도 끝까지 답한다.** 예약·API·비대화형 실행(확인 화면에 답할 사람이 없음)도 같은 표를 낸다 — 경쟁사 인용 포함(공식 도메인
+  기본값, 답에 밝힘). 확인 화면은 질문 대신 "쓴 가정" 목록으로 답에 넣는다.
+- **작은 조회는 승인을 기다리지 않는다.** 예상 비용을 답에 보이고 같은 턴에 진행한다(첫 진단 2크레딧, 키워드 목록 0.1 × 키워드 수). 예상이
   20크레딧을 넘을 때만 먼저 묻는다(50개 상한 안에서는 넘지 않는다).
 - **API 키를 묻지 않는다.** 데이터는 ListeningMind MCP 커넥터로만 받는다. API 키를 요구하거나 찾지 않는다.
 - **개인정보가 있으면 멈춘다.** 요청에 전화번호·이메일·주민·카드·계좌번호 같은 개인정보가 있으면 MCP 호출 전에 멈추고, 그 부분을 빼고 다시
@@ -64,12 +67,12 @@ AI 옵티마이저·AOO는 프로젝트·회당 50리마라 이 스킬이 실행
 
 | 입력 | 필수 | 메모 |
 |---|---|---|
-| 시드 | 예, 또는 목록 | 키워드나 카테고리("장기렌트", "korean bakery"). 1~3개 |
+| 시드 | 예, 또는 목록 | 키워드나 카테고리("장기렌트", "korean bakery"). 1~3개, 한 번에 호출. 넓은(비딩) 진단이면 브랜드어보다 카테고리어 — 브랜드가 든 시드는 브랜드 검색어가 대부분 돌아온다 |
 | 키워드 목록 | 또는 시드 | 문장 속 나열·붙여넣기·CSV/TSV/엑셀(`keyword`·`키워드`·`キーワード` 열, 없으면 첫 열). 준 순서대로 최대 50개 — 넘으면 앞 50개만 보고 나머지는 답에 두 번째 목록으로 적는다. 목록 키워드의 검색량은 내지 않는다(lm-search-volume-tracker) |
 | 시장 | 기본 kr | kr · jp · us — 말이 없으면 질문 언어로 |
 | 자사 브랜드 | 아니오 | 이름 + 별칭 최대 10개(`--owner-alias`). 없으면 카테고리 모드(도메인 순위·브랜드 후보만, 목록 확정 전에는 구성비 없음) |
 | 자사 도메인 | 아니오 | 없으면 인용 칸은 "도메인 미입력" — 0으로 쓰지 않는다 |
-| 경쟁사 | 아니오 | 이름 + 별칭. 경쟁사 도메인은 사용자가 주거나 승인했을 때만(아니면 `unclassified`) |
+| 경쟁사 | 아니오 | 이름 + 별칭. 이름이 나온 경쟁사마다 **공식** 도메인(확실히 아는 그 회사 자체 사이트)을 `--competitor-domain-default`로 기본으로 센다 — 가정으로 표시하고 확인 화면에 보인다. 유사·대리점 도메인은 넣지 않는다(제3자로 남음). 확실하지 않으면 빼 둔다 |
 | 사이트 작업 질문 | 아니오 | AI 에이전트가 사이트에서 작업을 끝낼 수 있는지 물을 때만 `--site-task`(다음 단계가 AOO) |
 
 ## 데이터 계약과 함정
@@ -85,27 +88,29 @@ AI 옵티마이저·AOO는 프로젝트·회당 50리마라 이 스킬이 실행
 | D5 | 짧은 별칭 오탐 | 2글자 이하·중복·일반어는 확인 전까지 `held` · NFKC · 2~3자 영문은 단어 경계 |
 | D6 | `references` 키 없는 AIO | `no_references_field` 수를 공개 · 인용 분모에서 제외 · 인용 변화 판정 안 함 |
 | D7 | url 빈 참조·구글 리다이렉트 링크 | `google_maps_card`(source Google) · `unknown`(url 없음 또는 `/goto?url=…`) |
-| D8 | 구글 쇼핑 카드가 google.com으로 옴 | `google_shopping_card` 행 |
+| D8 | 구글 쇼핑 카드가 google.com으로 옴 | `google_shopping_card` · `google_maps_card` · `unknown`은 **도메인 순위에 넣지 않는다** — 순위 아래 순위 없이 따로(`card_sources`) |
 | D9 | `m.`·`www.` 호스트 | 표시할 때만 합치고 원래 호스트(`raw_hosts`)를 둠 |
 | D10 | 언급 0%도 결과 | `0/30`으로 쓰고 다음 단계를 붙임 |
 | D11 | 인용이 언급보다 높음 | 그대로 보임(본문에 이름 없이 출처로만 쓰인 경우) |
-| D12 | 비용 | `ai_overview` 호출당 2(limit 무관) · `serp` 키워드당 0.1(저장 화면 없어도) · 예상치 출력, 재시도 따로 |
+| D12 | 비용 | `ai_overview` 호출당 2(limit 무관: 30·100·300 실측) · `serp` 키워드당 0.1(저장 화면 없어도) · 예상치 출력, 재시도 따로 |
 | D13 | serp 빈 응답의 뜻이 둘 | `collected_at` 없음/null → `no_snapshot`, 날짜 + 빈 data → `snapshot_no_aio`, '사라짐'은 `snapshot_no_aio`에서만 |
 | D14 | 한 장 비교의 잡음 | `observed`/`confirmed`(다음 갱신에서도 유지) · 최소 표본 10쌍·50% |
 | D15 | 분모 함정 | 언급·인용 변화는 양쪽 모두 AIO 있는 쌍에서만 · AIO 생김·사라짐은 따로 |
 | D16 | 사전 변경이 성과처럼 보임 | 사전 버전 관리 · 저장한 원문으로 양쪽 재계산(`dict_recomputed`) 또는 비교 중단(`dict_changed`) · 경보 아님 |
 | D17 | 직전보다 이른 `collected_at` | `regressed`, 비교 제외, run_log에 수 |
+| D18 | 브랜드 검색어가 그 브랜드 언급을 부풀림 | 키워드마다 `kw_type` brand / generic(이 판정에는 보류 별칭도 씀) · 요약 첫 비율은 일반 검색어 기준 · 경쟁사 자기 이름 검색어는 고칠 순서에 넣지 않음 |
+| D19 | 표본에 일반 검색어가 적음 | 기본 limit 300(같은 2크레딧) · 일반 검색어 30개 미만이면 요약 줄에 `generic_short` |
 
 ## 커넥터와 비용
 
 | 커넥터 | 쓰임 | 비용(2026-12-28 실측) |
 |---|---|---|
-| `ai_overview` | 첫 진단: 시드의 연관 키워드 중 AIO가 있는 것의 본문·참조·검색량 | 호출당 2, `limit`(30~100) 무관 |
-| `serp` (`features: ["ai_overview"]`) | 기준선과 월간 점검, 키워드 하나에 한 번 | 키워드당 0.1(저장 화면 없음도) |
+| `ai_overview` | 첫 진단: 시드의 연관 키워드 중 AIO가 있는 것(검색량 상위 300)의 본문·참조·검색량 | 호출당 2, `limit`(30·100·300 실측) 무관 |
+| `serp` (`features: ["ai_overview"]`) | 키워드 목록 모드, 키워드 하나에 한 번(시험 기능인 월간 모드도) | 키워드당 0.1(저장 화면 없음도) |
 
 호출 전 예상(모드별):
-- **시드**: 첫 진단 2 · 기준선 0.1 × N · 이후 매달 0.1 × N(30개면 2 + 3 = 5, 이후 월 3 · 50개면 2 + 5, 이후 월 5).
-- **키워드 목록**: 0.1 × N 한 번 — 첫 진단이 곧 기준선(30개 3 · 50개 5) · 이후 매달 0.1 × N. `ai_overview` 없음.
+- **시드**: 첫 진단 **2** — 돌아오는 키워드 수(최대 300)와 무관.
+- **키워드 목록**: 0.1 × N 한 번(10개 1 · 30개 3 · 50개 5). `ai_overview` 없음.
 - **목록 + 시드**: 목록은 위와 같고, 시드 `ai_overview` 2를 더한다(목록에 없는 새 키워드 제안에만 씀). `keyword_info`는
 부르지 않는다 — 검색량이 `ai_overview` 응답에 있다. 응답마다 `cost_detail.total_cost`를 읽고, 답의 실제 비용은 그 합이다(캐시 적중은 0).
 
@@ -117,13 +122,13 @@ AI 옵티마이저·AOO는 프로젝트·회당 50리마라 이 스킬이 실행
 | `scripts/mcp_cache.py` | 대화창 단위 응답 캐시(키트 파일 무수정) — serp | 월간 |
 | `scripts/aio_cache.py` | `ai_overview`용 같은 캐시(`mcp_cache.py` 재사용) | 2 |
 | `scripts/fetch_download.py` | `download_url` 내려받기, sha256·크기 확인 | 2 · 월간 |
-| `scripts/domain_alias.py` | `init`(사전 v1) · `screen`(확인 화면 1회) · `apply`(새 사전 버전 + 이력) | 3~4 |
-| `scripts/aio_check.py` | 플래그, 분자/분모 비율, 도메인 순위, 근거 ID, xlsx | 3 |
+| `scripts/domain_alias.py` | `init`(사전 v1, 경쟁사 공식 도메인 기본값) · `screen`(확인 화면 1회) · `apply`(새 사전 버전 + 이력) | 3~4 |
+| `scripts/aio_check.py` | 플래그, 일반/브랜드 검색어 구분, 분자/분모 비율(전체·일반), 도메인 순위(카드 따로), 근거 ID, xlsx | 3 |
 | `scripts/aio_evidence.py` | 근거 행, 자사 URL 시트, 근거 ID를 붙인 '고칠 순서' | 3 · 월간 |
 | `scripts/columns.json` · `scripts/columns.py` | 열 이름·뜻의 한 원천: xlsx 머리글(ko · ja · en), «열 설명» 시트, `references/metrics-schema.md` 열 절 | 3 · 월간 |
 | `scripts/aio_fulltext.py` | 키워드별 AI 개요 전문(자르지 않음)과 참조 목록: `aio_fulltext.csv` · `aio_references.csv` · `aio_fulltext.html` · xlsx 시트 | 3 · 월간 |
 | `scripts/summary.py` | `scope_line` · `summary_line` · `closing_line`(다음 단계는 규칙으로 선택) | 5 |
-| `scripts/run_state.py` | `workdir` · `register` · `start` · `next` · `save` · `finish` · `log` · `status` — 실행 ID, partial 저장·재개, run_log | 등록 · 월간 |
+| `scripts/run_state.py` | `workdir` · `register` · `start` · `next` · `save` · `finish` · `log` · `status` — 실행 ID, partial 저장·재개, run_log | 키워드 목록 · 월간(시험) |
 | `scripts/aio_diff.py` | 신선도, 유효 쌍, 최소 표본, 관측/확정, 사전 재계산, 경보 | 월간(`finish`가 부름) |
 | `scripts/trend.py` | `aio_trend_<run>.csv`와 xlsx 첫 시트(한 장 요약, 최근 6회) | 월간 |
 | `scripts/schedule_prompt.py` | 등록 값으로 예약 지시문을 채우고 길이 검사 | 등록 |
@@ -149,17 +154,18 @@ WORK="$(python3 {SKILL_DIR}/scripts/run_state.py workdir)" && cd "$WORK" && pwd
 1. 개인정보 → 멈춤. 숫자 지어내기·API 키 요청 → 그 부분 거절, 실제 조회 제안, 호출 없음.
 2. 시드가 아예 없으면(키워드·카테고리·목록 모두 없음) 한 번만 "어떤 키워드나 카테고리를 볼까요?"라고 묻고 멈춘다. 그 밖에는 멈추지 않는다 —
    자사 브랜드가 없으면 카테고리 모드다.
-3. 모드: 등록 이름("X 이번 달 점검", 예약) → «월간 점검». 볼 키워드를 목록으로 줌(두 개 이상 나열, 또는 키워드 CSV·엑셀) → 아래
+3. 모드: 등록 이름("X 이번 달 점검", 예약) → «시험 기능 — 월간 모드». 볼 키워드를 목록으로 줌(두 개 이상 나열, 또는 키워드 CSV·엑셀) → 아래
    «키워드 목록 모드». 목록 **과** 시드를 함께 줌("이 20개, 그리고 로봇청소기 주변 키워드도 찾아줘") → 목록은 목록 모드로, 시드 `ai_overview`(+2,
    예상에 적음)는 목록에 없는 키워드 제안에만. 그 밖(시드만) → 아래 첫 진단 — 바뀌지 않는다.
 
 ### STEP 1 · 파라미터와 예상
 
 ```bash
-python3 {SKILL_DIR}/scripts/aio_parse.py params-aio --seed "<시드>" --gl <kr|jp|us> --limit 30 -o params_aio.json
+python3 {SKILL_DIR}/scripts/aio_parse.py params-aio --seed "<시드>" --gl <kr|jp|us> -o params_aio.json     # limit 300
 ```
 
-찍힌 `estimate:` 줄을 한 문장으로 보이고 **같은 턴에 진행한다.** 사용자가 키워드를 더 원할 때만 `--limit 100`(같은 2크레딧).
+찍힌 `estimate:` 줄을 한 문장으로 보이고 **같은 턴에 진행한다.** limit 기본값은 300이다 — limit 와 상관없이 2크레딧이고, 좁은 표본은 대부분
+브랜드 검색어다(비딩 진단에서 limit 30은 30개 중 일반 검색어 9개). 사용자가 키워드를 줄여 달라고 할 때만 `--limit`을 낮춘다.
 
 ### STEP 2 · 조회 (MCP `ai_overview`) — 1회
 
@@ -170,7 +176,7 @@ python3 {SKILL_DIR}/scripts/aio_cache.py lookup --params-file params_aio.json --
 미적중이면 `params_aio.json` 값 그대로 + 규약 필드로 부른다:
 
 ```json
-{"keywords": ["<params_aio.json 그대로>"], "gl": "<gl>", "limit": 30, "volume_threshold": 10,
+{"keywords": ["<params_aio.json 그대로>"], "gl": "<gl>", "limit": 300, "volume_threshold": 10,
  "response_format": "download_url",
  "user_query": "<사용자 메시지 원문 그대로>", "is_skills": true,
  "skill_desc": {"name": "__SKILL_NAME__", "version": "__SKILL_VERSION__"}}
@@ -193,7 +199,8 @@ exit 4 / `empty_data`(AIO가 하나도 안 옴): 한 줄로 알리고 멈춘다 
 
 ```bash
 python3 {SKILL_DIR}/scripts/domain_alias.py init --owner "<자사>" --owner-alias "<별칭>" … --domain <자사 도메인> \
-    --competitor "<이름>=<별칭1>,<별칭2>" … [--competitor-domain "<이름>=<도메인>"] --generic "<시드>" -o aio_dict.json
+    --competitor "<이름>=<별칭1>,<별칭2>" … [--competitor-domain "<이름>=<사용자가 준 도메인>"] \
+    [--competitor-domain-default "<이름>=<그 회사 공식 도메인>"] … --generic "<시드>" -o aio_dict.json
 #   자사 없음 → --no-owner(카테고리 모드) · 회사 사전 파일 → client_dict.py import <파일> -o client_dict.json 후 그 이름들을 넘긴다
 python3 {SKILL_DIR}/scripts/aio_check.py diagnose obs.json --dict aio_dict.json --outdir out --run-date <오늘> --xlsx --lang <ko|en|ja>
 python3 {SKILL_DIR}/scripts/domain_alias.py screen --dict aio_dict.json --obs obs.json --keywords out/aio_keywords.csv -o out/confirm_screen.json
@@ -201,46 +208,57 @@ python3 {SKILL_DIR}/scripts/summary.py first --summary out/summary.json --lang <
 ```
 
 별칭은 사용자가 준 것만 쓴다(경쟁사는 사용자가 말한 이름의 분명한 공식 표기까지). 사용자가 말하지 않은 브랜드를 더하지 않는다 —
-카테고리 모드에서만 `out/aio_domains.csv`와 굵은 글씨 구절을 후보로 보인다.
+카테고리 모드에서만 `out/aio_domains.csv`와 굵은 글씨 구절을 후보로 보인다. 요청이 이름 없이 경쟁사를 물으면("우리 브랜드와 경쟁사") 그 시장의
+분명한 직접 경쟁사를 넣고 답에 밝힌다.
+
+**경쟁사 도메인 기본값** — 대화형이든 아니든 모든 실행에서: 이름이 나온 경쟁사마다 공식 도메인을 `--competitor-domain-default`로 넘긴다(그 회사
+자체 사이트의 등록 도메인, 예: `example-moon.com` — `direct.example-moon.com`도 함께 센다). 확실히 아는 도메인만, 유사 도메인(`moon-direct.kr`,
+`example-moon-oneday.kr`)은 넣지 않는다 — 제3자로 남고 후보로 보인다. 답에 경쟁사 인용은 이 가정 도메인으로 셌다고 적는다. 경쟁사 도메인이 하나도
+없으면 경쟁사 인용 순위는 보류되고 호스트는 `unclassified`다.
 
 ### STEP 4 · 확인 화면 1회 (첫 진단만)
 
-`out/confirm_screen.json`에서 한 덩어리로 네 가지 — 질문 네 개로 나누지 않는다:
+`out/confirm_screen.json`에서 한 덩어리로 세 가지 — 질문을 나누지 않는다:
 
 1. 자사 도메인 후보(`owned_domain_candidates`, `reason` stem / title_match와 키워드) — "자사로 셀까요?"
 2. 보류 별칭(`held_aliases`, 이유 short / duplicate / generic) — "셀까요?"
-3. 감시 후보(검색량 상위 30, `reasons` owner_mentioned · competitor_only) — "월간 점검에 등록할까요?"
-4. 경쟁사 도메인(`competitor_domain_candidates` / 받은 것) — "경쟁사 인용에 쓸까요?"
+3. 경쟁사 도메인: 기본값으로 센 것(`competitor_domains_assumed`) — "그대로 둘까요, 뺄까요?" — 와 그 밖의 후보(`competitor_domain_candidates`,
+   유사 도메인 포함) — "경쟁사 것으로 셀 것이 있나요?"
 
-끝에 기본값을 적는다: "답이 없으면 확인 안 된 별칭·도메인은 세지 않고 상위 30개를 등록합니다." 답이 오면 `domain_alias.py apply …`(새 사전
-버전)로 반영하고 같은 `obs.json`으로 STEP 3을 다시 돌린다 — 새 호출 없음. 감시 목록을 받아들였으면 «월간 등록»으로 간다.
+파일에는 `watch_candidates`도 있지만 보이지 않는다(월간 모드는 시험 기능). 끝에 기본값을 적는다: "답이 없으면 확인 안 된 별칭과 자사 도메인
+후보는 세지 않고, 경쟁사 공식 도메인은 그대로 셉니다." 답이 오면 `domain_alias.py apply …`(`--approve-domain`, `--confirm-alias`,
+`--approve-competitor-domain`, `--drop-competitor-domain` · 새 사전 버전)로 반영하고 같은 `obs.json`으로 STEP 3을 다시 돌린다 — 새 호출 없음.
+무인 실행에서는 같은 세 가지를 질문 대신 "쓴 가정"으로 적는다.
 
 ### STEP 5 · 답
 
 1. 첫 줄: `scope_line` 그대로(이미 사용자 언어다).
 2. 예상 비용과 실제 비용(`cost_detail.total_cost` 합).
-3. 찍힌 `summary_line`들(반환된 AI 개요 중 자사 언급 n/d·인용 n/d · 등록 브랜드 언급 구성비 · 근거 ID를 붙인 고칠 순서 최대 2줄 · 오래된 화면
-   경고). 카테고리 모드면 도메인 순위 줄.
-4. 표: 브랜드(언급 n/d · 강조 · 인용 n/d · 본문 링크 · 카드 제목), 상위 도메인 10개와 구분(구글 쇼핑 카드·구글 지도 장소 카드·유형 미상은
-   따로), 고칠 순서 뒤의 근거 행 2~3개(키워드 · 브랜드 · 맞은 별칭 · 앞뒤 문장 · 연결 방식 · 출처 제목 · URL).
-5. 있으면 메모: 띄어쓰기 변형 병합(D3), 참조 필드 미제공 수(D6), 보류 별칭(D5), "인용이 언급보다 높음"(D11), 경쟁사 도메인 미승인이면
-   "경쟁사 인용 판정 보류".
+3. 찍힌 `summary_line`들 — 첫 줄은 **일반 검색어 줄**(브랜드마다 일반 검색어 기준 언급·인용, 브랜드 검색어는 따로, 30개 미만이면
+   `generic_short`), 이어서 반환된 AI 개요 전체 중 자사 언급 n/d·인용 n/d(검색량 가중 값에는 "실제 노출률 아님"), 등록 브랜드 언급 구성비,
+   경쟁사 도메인 가정, 근거 ID를 붙인 고칠 순서 최대 2줄(일반 검색어만), 오래된 화면 경고.
+4. 표 — **표마다 제목 줄에 저장일 범위**("저장일 2026-11-29~2026-12-29 · 실행일 2026-12-30"): 브랜드별 **일반 검색어** 기준(언급 n/d · 인용 n/d)을
+   **브랜드 검색어**·전체 기준과 나란히, 순위 상위 도메인 10개와 구분·일반 검색어 인용 수(`n_keywords_generic`) — 구글 쇼핑 카드·구글 지도
+   장소 카드·유형 미상은 순위에 넣지 않고 표 아래 한 줄("도메인 아님: 구글 쇼핑 카드 n · …"), 고칠 순서 뒤의 근거 행 2~3개(키워드 · 브랜드 ·
+   맞은 별칭 · 앞뒤 문장 · 연결 방식 · 출처 제목 · URL). 검색량 가중 비율은 "(검색 수요 참고치, 실제 노출률 아님)" 없이 쓰지 않는다.
+5. 있으면 메모: 띄어쓰기 변형 병합(D3), 참조 필드 미제공 수(D6), 보류 별칭(D5), "인용이 언급보다 높음"(D11), 경쟁사 도메인이 주어지지도
+   가정되지도 않았으면 "경쟁사 인용 판정 보류".
 6. 확인 화면(STEP 4).
 7. 파일 **전체 경로**: `out/aio_keywords.csv`, `out/aio_evidence.csv`, `out/aio_owned_urls.csv`, `out/aio_domains.csv`,
    `out/aio_fulltext.csv`, `out/aio_references.csv`, `out/aio_fulltext.html`(키워드별 AI 개요 전문과 참조 — 전문이 있다고 한 줄로 알리고 답에 붙여 넣지 않는다),
    `out/summary.json`, `out/table.xlsx`(머리글은 사용자 언어, 마지막 «열 설명» 시트에 모든 열·코드 뜻 — 한 줄로 알린다), `out/confirm_screen.json`, `aio_dict.json`.
 8. **마지막 줄: `closing_line` 그대로**(`summary.py`가 고른 다음 단계). 바꿔 쓰지 않는다.
 
-**보내기 전 확인**(여섯 가지): ① 첫 줄 = `scope_line` ② 모든 비율에 n/d ③ "지금 보이는/현재 노출" 표현 없음 ④ 확인 화면은 기본값이 있는
-한 덩어리 ⑤ 전체 경로 ⑥ 마지막 줄 = `closing_line`.
+**보내기 전 확인**(일곱 가지): ① 첫 줄 = `scope_line` ② 모든 비율에 n/d ③ "지금 보이는/현재 노출" 표현 없음 ④ 확인 화면은 기본값이 있는
+한 덩어리(감시 목록 없음) ⑤ 전체 경로 ⑥ 마지막 줄 = `closing_line` ⑦ 일반·브랜드 검색어를 말없이 한 비율에 섞지 않음.
 
 같은 대화의 후속 질문(자사 별칭 추가·도메인·"이 10개만")은 **다시 조회하지 않는다** — 같은 `obs.json`으로 STEP 3을 다시 돈다(일부만 보려면
 `aio_parse.py ai-overview`에 `--watch watch.csv`: 반환되지 않은 키워드는 `not_returned`). 다른 시드·시장일 때만 다시 조회한다.
 
 ## 실행 — 키워드 목록 모드
 
-고객이 이미 관리하는 키워드 목록을 그대로 매달 보고 싶을 때다. `ai_overview`는 부르지 않는다(검색량으로 키워드를 다시 고르고 AI 개요 없는
-키워드를 빼기 때문). 목록 키워드마다 `serp`를 부르고, 그 실행이 첫 진단이자 기준선이다.
+고객이 이미 관리하는 키워드 목록을 그대로 보고 싶을 때다. `ai_overview`는 부르지 않는다(검색량으로 키워드를 다시 고르고 AI 개요 없는
+키워드를 빼기 때문). 목록 키워드마다 `serp`를 부른다. 실행은 나중에 시험 기능인 월간 모드가 쓸 수 있게 기준선처럼 저장하지만, 답은 진단만이다.
 
 ```bash
 python3 {SKILL_DIR}/scripts/aio_parse.py list-input --text "<사용자가 쓴 키워드 그대로>" [--file <list.csv|.xlsx>] -o list.csv
@@ -249,23 +267,30 @@ python3 {SKILL_DIR}/scripts/domain_alias.py init …                       # 사
 python3 {SKILL_DIR}/scripts/run_state.py register --store "$WORK/store" --name "<이름>" --gl <gl> --dict aio_dict.json --list list.csv --storage C
 ```
 
-이어서 «월간 점검»의 serp 순서를 실행 ID `baseline`으로 돈다(한 번에 하나씩, `next` → 호출 → `save`). 그리고
+이어서 «시험 기능 — 월간 모드 · 월간 점검»의 serp 순서를 실행 ID `baseline`으로 돈다(한 번에 하나씩, `next` → 호출 → `save`). 그리고
 `run_state.py finish --store "$WORK/store" --run baseline --lang <ko|en|ja> --xlsx`. 찍힌 줄이 진단이다: "목록 N개 중 AI 개요 있음 n개(n/N) ·
 저장 화면 있는 v개 중 n개(n/유효) · 저장 화면 없음 · 오류", AI 개요 중·목록 중 자사 언급, 인용, 언급 구성비, 고칠 순서. 확인 화면:
 `domain_alias.py screen --dict "$WORK/store/aio_dict.json" --obs "$WORK/store/aio_snapshot_baseline.json" --keywords "$WORK/store/aio_keywords_baseline.csv" --list-mode -o out/confirm_screen.json`
-(감시 칸 = 목록 그대로). 답은 STEP 5 와 같고 파일은 `upload:` 줄. 이 스킬은 검색량을 내지 않는다(`volume` 열은 빈칸, lm-search-volume-tracker 안내)고 한 줄 적는다.
+(감시 칸 = 목록 그대로 · 보이지 않음). 답은 STEP 5 와 같고 파일은 `upload:` 줄. 이 스킬은 검색량을 내지 않는다(`volume` 열은 빈칸, lm-search-volume-tracker 안내)고 한 줄 적는다.
 
 - **목록 + 시드**: 목록을 끝낸 뒤 시드로 STEP 1~3, 그다음 `domain_alias.py screen … --exclude list.csv` — 감시 칸에는 목록에 없는 키워드만
   나온다("추가할까요?"). 감시 목록은 목록 그대로이고, 사용자가 말하지 않으면 더하지 않는다.
-- **등록**: 목록 모드에서 등록하면 기준선을 **다시 돌지 않는다** — 진단 실행이 기준선이다. 저장 위치와 예약 지시문만 남는다(`$WORK/store` 파일을
+- (시험) **등록**: 목록 모드에서 등록하면 기준선을 **다시 돌지 않는다** — 진단 실행이 기준선이다. 저장 위치와 예약 지시문만 남는다(`$WORK/store` 파일을
   복사·업로드). 목록 모드에서는 진단한 달을 점검한 달로 친다: 같은 달 월간 점검은 호출 없이 끝난다(`start` exit 12, 사용자가 원하면 `--rerun`).
-- `review` 경보의 핵심 키워드는 목록 앞 20%다(순위를 매길 검색량이 없다).
+- (시험) `review` 경보의 핵심 키워드는 목록 앞 20%다(순위를 매길 검색량이 없다).
 
-## 월간 등록
+## 시험 기능 — 월간 모드
+
+**먼저 권하지 않는다.** 월간 재점검은 시험 기능으로 둔다: 수요가 아직 보이지 않고(같은 목록을 매달 다시 재는 고객은 적고 자기 도구를 쓴다),
+저장 화면이 얼마나 자주 갱신되는지 데이터팀 확인이 없다. 첫 진단 답에 감시 목록·예약을 넣거나 제안하지 않고 끝 줄에도 쓰지 않는다. 사용자가
+키워드 등록, 매달 재점검, "{이름} 이번 달 점검"을 분명히 요청할 때만 돌리고, 시험 기능이며 새 화면이 없는 달도 0.1 × N이 든다고 한 줄 밝힌다.
+비용: 기준선 0.1 × N(목록 모드 진단은 이미 기준선) · 매달 0.1 × N(30개 3).
+
+### 월간 등록
 
 1. **저장 위치**를 한 메시지로: 드라이브 폴더 `ListeningMind AI개요점검/<이름>/`(D, 기본 — 컴퓨터가 꺼져도 클라우드 예약으로 도는 유일한 방법) ·
    같은 이름의 로컬 폴더(B — 실행 시각에 컴퓨터와 앱이 켜져 있어야 함) · 이 대화만(C — 예약 없음, 매달 수동 실행).
-2. 등록(확인 화면 답의 감시 목록, 기본 상위 30 · 상한 50):
+2. 등록(감시 목록: 이때 `out/confirm_screen.json`의 `watch_candidates`를 보이고 답을 받는다, 기본 상위 30 · 상한 50):
 
 ```bash
 python3 {SKILL_DIR}/scripts/run_state.py register --store "$WORK/store" --name "<이름>" --gl <gl> --dict aio_dict.json \
@@ -300,7 +325,7 @@ python3 {SKILL_DIR}/scripts/schedule_prompt.py --store "$WORK/store" --lang ko -
 **지시문은 혼자 돌아야 한다** — ChatGPT 웹 예약은 Mac에 설치한 스킬을 쓸 수 없다. 늘 틀의 전체 지시문을 등록하고, "X AI 개요 점검" 같은
 짧은 지시문을 등록하지 않는다.
 
-## 월간 점검 (스킬 사용 · 사람 또는 예약)
+### 월간 점검 (스킬 사용 · 사람 또는 예약)
 
 저장 위치의 `aio_watch.json`, `watchlist.csv`, `aio_dict*.json` 전부, `aio_snapshot_*.json`, `run_log_*.csv`, `aio_trend_*.csv`, `partial_*`를
 새 작업 폴더 `store/`로 가져오거나(D), 로컬 폴더를 그대로 `--store`로 쓴다(B).
@@ -375,10 +400,11 @@ finish·log마다 `run_log_<YYYYMMDD-HHMM>.csv` 하나(같은 분이면 `_2`).
 ## 출력
 
 `aio_keywords.csv` — 키워드당 한 행(규격 `aio-keywords/v1`): keyword · variants · query · volume · collected_at · state · freshness ·
-`mention:<브랜드>` · `emph:<브랜드>` · `title:<브랜드>` · `cite:<브랜드>` · `body_link:<브랜드>` · `cite_any:<브랜드>` · top_domains · evidence_ids ·
-note · dict_version. `aio_evidence.csv` · `aio_owned_urls.csv` · `aio_domains.csv` · `summary.json` · `aio_fulltext.csv`(keyword · query · collected_at · state · **body = AI 개요 전문, 자르지 않음** · n_references · references) ·
+kw_type(generic · brand) · `mention:<브랜드>` · `emph:<브랜드>` · `title:<브랜드>` · `cite:<브랜드>` · `body_link:<브랜드>` · `cite_any:<브랜드>` · top_domains · evidence_ids ·
+note · dict_version. `aio_evidence.csv` · `aio_owned_urls.csv` · `aio_domains.csv`(rank · domain · raw_hosts · n_keywords · n_keywords_generic · party —
+순위 매긴 도메인 먼저, 카드 출처는 그 뒤 순위 없이) · `summary.json`(`kw_types`, `*_generic` 비율, `card_sources`, `competitor_domains_assumed`) · `aio_fulltext.csv`(keyword · query · collected_at · state · **body = AI 개요 전문, 자르지 않음** · n_references · references) ·
 `aio_references.csv`(참조 한 행씩: title · source · url · host · party · snippet) · `aio_fulltext.html`(키워드를 고르면 전문·참조) ·
-`table.xlsx`(첫 시트 = 한 장 요약, «AI 개요 전문(표)» · «AI 개요 참조» 시트, 머리글은 `--lang` 언어, 마지막 «열 설명» 시트 = 열마다 이름·뜻·값 예시·세는 방법과
+`table.xlsx`(첫 시트 = 제목 밑에 저장일 범위가 있는 한 장 요약, «AI 개요 전문(표)» · «AI 개요 참조» 시트, 머리글은 `--lang` 언어, 마지막 «열 설명» 시트 = 열마다 이름·뜻·값 예시·세는 방법과
 코드값 뜻 — `references/metrics-schema.md` 와 같은 내용) · 월간
 `aio_changes_<run>.csv` · `aio_trend_<run>.csv` · `run_log_*.csv`. 모든 열과 코드: `references/metrics-schema.md`. 계획만 말하고 멈추지 말고 파일을 만든다.
 
@@ -387,8 +413,8 @@ note · dict_version. `aio_evidence.csv` · `aio_owned_urls.csv` · `aio_domains
 | 라벨(코드) | 이 스킬에서 |
 |---|---|
 | `[실제 데이터]` (`actual_data`) | 도구가 준 AIO 본문·참조·저장일과 그 고정 계산 |
-| `[추정]` (`estimate`) | 자사 도메인 후보, 보류 별칭, 고칠 순서 선택, 오래된 화면 경고 |
-| `[가정]` | 90일, 단가, 50개 상한. (최소 표본 10쌍·50%, 핵심 키워드 상위 20%, −10%p, 2회 연속은 확정 — 2026-12-29 owner 승인) |
+| `[추정]` (`estimate`) | 자사 도메인 후보, 보류 별칭, 기본값으로 센 경쟁사 공식 도메인, 고칠 순서 선택, 오래된 화면 경고 |
+| `[가정]` | 90일, 단가, 50개 상한, limit 300, 일반 검색어 30개 미만을 '적음'으로 봄. (최소 표본 10쌍·50%, 핵심 키워드 상위 20%, −10%p, 2회 연속은 확정 — 2026-12-29 owner 승인) |
 | `[데이터 공백]` (`data_gap`) | `no_snapshot`, `error`, `not_returned`, `no_references_field`, `unknown` 호스트 |
 
 해석 문장에는 `[해석]`을 붙인다.
@@ -488,6 +514,9 @@ MCP 도구는 `skill_desc`를 받는다 — **어느 스킬의 어느 버전**�
 - 한 번의 변화를 확정이라 하지 않는다. 표본 부족에서 비율을 비교하지 않는다. 비교군이 다른 달의 비율을 잇지 않는다.
 - 참조 제목을 인용으로, 보류 별칭을 언급으로 사용자가 확인하기 전에 세지 않는다.
 - 확인 화면 1회보다 더 묻지 않는다. 작은 조회에 승인을 기다리지 않는다.
+- 월간 모드나 감시 목록을 권하지 않는다. 구글 쇼핑·지도 카드와 알 수 없는 호스트를 도메인 순위에 넣지 않는다.
+- 검색량 가중 비율을 노출률로 쓰지 않는다. 브랜드 검색어가 섞인 비율을 일반 검색어 비율처럼 앞세우지 않는다.
+- 답할 사람이 없다는 이유만으로 경쟁사 인용을 보류하지 않는다 — 공식 도메인을 기본값으로 세고 밝힌다.
 - AI 옵티마이저·AOO를 실행하지 않고, 지원이 확인되지 않은 엔진 이름을 붙이지 않는다.
 - API 키를 묻지 않는다. 임시 폴더에 쓰지 않는다. 저장 폴더의 파일을 고치거나 지우지 않는다.
 - 짧은 예약 지시문을 등록하지 않는다. 부분 실행으로 기준선을 바꾸지 않는다.
