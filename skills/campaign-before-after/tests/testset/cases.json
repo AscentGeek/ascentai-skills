@@ -434,6 +434,37 @@
      "multi_event_line": "같은 사건의 다른 날짜(2026-06 popup)가 후 구간에 있어, 날짜 하나의 몫을 따로 나눌 수 없습니다."
     }
    }
+  },
+  {
+   "id": "V14",
+   "title": "provisional 1/3 with a seasonal pre window → past-years windows have the same months as this year's post (Nov only, not Nov–Jan)",
+   "msg": "바다생수 10월 24일부터 광고했는데 전후 검색량 어때?",
+   "plan": [
+    "--brand",
+    "바다생수",
+    "--event",
+    "광고",
+    "--category",
+    "생수",
+    "--base",
+    "2026-10-24"
+   ],
+   "fixture": "fixtures/v14_water.json",
+   "expected": [
+    "expected/v14_base2026-10.csv"
+   ],
+   "checks": {
+    "decision": "proceed",
+    "post_status": "provisional_1of3",
+    "rows": [
+     {
+      "keyword": "바다생수",
+      "past_windows": "2025-07~2025-09>2025-11~2025-11;2024-07~2024-09>2024-11~2024-11",
+      "judge_basis": "lift_vs_past_years"
+     }
+    ],
+    "report_header_contains": "예년 같은 구간 대비 (7월~9월 → 11월, 1·2년 전)"
+   }
   }
  ]
 }

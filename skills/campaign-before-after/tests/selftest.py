@@ -13,6 +13,7 @@ What it checks
      nobody can answer · spike_check · not_judgeable (no post month in the data yet — the plan stops before any call)
      · the event month outside the post window unless it started on the 1st · provisional post window · reply lines
      (first_line · table_title · confirm_line · multi_event_line) · retry of an unreturned product with another spelling
+     · past-years windows as long as this year's post window (provisional 1/3 → one month a year earlier too)
   4. trend_finder paging (sort date asc, window from base-1, next page from the last recorded day) and relevance counts
   5. output values are English codes (no Hangul outside keyword/summary columns)
   6. same input → same bytes (csv and xlsx)
@@ -191,6 +192,10 @@ def run_cases(ts: pathlib.Path, work: pathlib.Path, virtual: bool):
             if summ.get("post_status", "").startswith("provisional"):
                 ok("confirm_line: " in ba_run.stdout and "table_header_mark: " in ba_run.stdout, f"{c['id']}: provisional needs confirm_line and table_header_mark")
             check_report(d / "out", c["id"])
+            if ck.get("report_header_contains"):
+                with open(d / "out" / "report.csv", encoding="utf-8-sig") as f:
+                    hdr = next(csv.reader(f))
+                ok(ck["report_header_contains"] in hdr, f"{c['id']}: report header must name the compared months: {hdr}")
         # oracle tables · the expected base month may differ from the decision (e.g. V03 asks first)
         for e in c.get("expected", []):
             ep = ts / e

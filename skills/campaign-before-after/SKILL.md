@@ -316,8 +316,9 @@ Split what the data shows from what it does not. In this order:
    `event_line` when the event month is on its own, and `estimated_line` when estimated.
 3. **Three parts, numbers only**:
    - **Confirmed changes** — the brand's number to lead with (`judge_basis`): with a seasonal flag, **lead with the comparison
-     to the same windows in past years** (`lift_vs_past_pp`: "the same months moved −18% and −21% in the past two years, so the
-     −25% is −5.5%p beyond the usual season"), else the before/after change; the same months last year; excess vs category in %p.
+     to the same windows in past years** (`lift_vs_past_pp`: "from Jul–Sep to Nov the same months moved −7.2% and −20.7% in the past
+     two years, so the −24.9% is −10.9%p beyond the usual season" — the past windows always have the same months as this year's
+     post window, named in the column header: 1 post month this year → 1 month in past years too), else the before/after change; the same months last year; excess vs category in %p.
      When they disagree, show both and the reason.
    - **Not yet judgeable** — provisional months, `low_base` rows, unreturned rows, an estimated month.
    - **Sentences usable in a report** — one or two sentences a marketer can paste, with the numbers and their basis, no cause.

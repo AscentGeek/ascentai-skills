@@ -17,4 +17,5 @@ O fixtures/v08_month.json --month 2026-08 -o expected/v08_month2026-08.csv
 O fixtures/v09_us.json --detect -o expected/v09_detect.csv
 O fixtures/v09_us.json --base 2026-04 --category "toner pads" -o expected/v09_base2026-04.csv
 O fixtures/v11_kw.json --extra fixtures/v11_retry.json --base 2026-06 --day 1 --category 라면 -o expected/v11_base2026-06.csv
+O fixtures/v14_water.json --base 2026-10 --category 생수 -o expected/v14_base2026-10.csv
 echo "expected: $(ls expected | wc -l | tr -d ' ') files"

@@ -21,7 +21,8 @@
 | `lift` · `lift_status` | 후 평균 ÷ 전 평균 − 1 · 상태 코드(아래) |
 | `post_yoy` · `yoy_status` | 후 구간 합 ÷ 1년 전 같은 달 합 − 1 · 상태 코드(아래) |
 | `excess_vs_category_pp` · `excess_yoy_vs_category_pp` | 키워드 − 카테고리, %p (lift · post_yoy) |
-| `prev_year_lift` · `prev2_year_lift` | 같은 구간을 12·24개월 앞으로 옮긴 lift — 키워드 자신의 계절성 |
+| `prev_year_lift` · `prev2_year_lift` | 같은 구간을 12·24개월 앞으로 옮긴 lift — 키워드 자신의 계절성. 예년 후 구간은 올해 후 구간과 같은 개월 수(잠정 1/3이면 1개월) |
+| `past_windows` | 비교한 예년 구간 `전>후;…` (예: `2025-07~2025-09>2025-11~2025-11`) — 고객 표 열 머리에도 적는다 |
 | `lift_vs_past_pp` | (lift − 계산된 예년 lift 평균) × 100 — 평소 계절을 넘은 변화, %p |
 | `seasonal_flag` | `category_peak_in_pre` · `category_shift` · `own_last_year_shift` · `own_two_years_shift` · `own_past_years_shift` (`;` 로 이음) · 빈칸 = 없음 |
 | `judge_basis` | 앞에 둘 숫자: `lift` · `lift_vs_past_years`(계절 플래그 있음) · `post_yoy`(플래그는 있는데 예년 값 없음) · `absolute`(게이트 — 평균을 보임) |

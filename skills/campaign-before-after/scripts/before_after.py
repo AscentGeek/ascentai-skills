@@ -56,7 +56,7 @@ BA_COLS = ["keyword", "role", "requested_as", "match_status", "retry_query", "gl
            "pre_from", "pre_to", "post_from", "post_to",
            "pre_sum", "pre_months", "pre_missing", "post_sum", "post_months", "post_missing", "pre_avg", "post_avg",
            "lift", "lift_status", "post_yoy", "yoy_status", "excess_vs_category_pp", "excess_yoy_vs_category_pp",
-           "prev_year_lift", "prev2_year_lift", "lift_vs_past_pp", "seasonal_flag", "judge_basis", "post_status",
+           "prev_year_lift", "prev2_year_lift", "past_windows", "lift_vs_past_pp", "seasonal_flag", "judge_basis", "post_status",
            "first_seen", "entry_month",
            "lift_gg", "lift_status_gg", "post_yoy_gg", "lift_nv", "lift_status_nv", "post_yoy_nv",
            "dup_of", "missing_reason", "label", "table_schema"]
@@ -113,11 +113,11 @@ def win(s, start, size, ref):
     return vals, miss
 
 
-def before_after(s, B, ref, gate=GATE, P=None):
-    """pre = B-3…B-1 · post = P…P+2 (P defaults to B)."""
+def before_after(s, B, ref, gate=GATE, P=None, size=3):
+    """pre = B-3…B-1 · post = P…P+size-1 (P defaults to B). Past-years windows pass size = this year's post months."""
     P = P or B
     pre, pm = win(s, shift(B, -3), 3, ref)
-    post, qm = win(s, P, 3, ref)
+    post, qm = win(s, P, size, ref)
     yo, ym = win(s, shift(P, -12), len(post) + qm, ref)
     o = dict(pre_sum=sum(pre), pre_months=len(pre), pre_missing=pm, post_sum=sum(post), post_months=len(post),
              post_missing=qm, pre_avg=round(sum(pre) / len(pre), 1) if pre else "",
@@ -129,7 +129,8 @@ def before_after(s, B, ref, gate=GATE, P=None):
     elif sum(pre) < gate:
         o.update(lift="", lift_status="low_base")
     else:
-        o.update(lift=round((sum(post) / len(post)) / (sum(pre) / len(pre)) - 1, 4), lift_status="ok")
+        raw = (sum(post) / len(post)) / (sum(pre) / len(pre)) - 1
+        o.update(lift=round(raw, 4), lift_status="ok", _lift_raw=raw)
     if ym or qm or not post:
         o.update(post_yoy="", yoy_status="na")
     elif sum(yo) < gate:
@@ -238,7 +239,7 @@ L10N = {
     "ko": {
         "title": "캠페인 전후 검색 반응", "provisional": "잠정 ({n}/3개월)", "estimated": "추정 월",
         "cols": ["키워드", "역할", "전 3개월 평균 ({a}~{b})", "사건 시작월 ({m})", "후 3개월 평균 ({c}~{d})", "전후 변화",
-                 "작년 같은 달 대비", "예년 같은 구간 대비", "카테고리 대비", "비고"],
+                 "작년 같은 달 대비", "예년 같은 구간 대비 ({pa}~{pb} → {pp}, 1·2년 전)", "카테고리 대비", "비고"],
         "roles": {"brand": "브랜드", "combo": "브랜드+사건", "product": "제품", "brand_category": "브랜드+카테고리",
                   "category": "카테고리(기준)", "competitor": "경쟁사", "keyword": "키워드", "extra_return": "추가로 돌아온 키워드"},
         "status": {"low_base": "기준이 작아 비율 대신 평균만", "new_entry": "새로 생긴 키워드", "na": "빈 달이 있어 계산 안 함",
@@ -257,7 +258,7 @@ L10N = {
     "en": {
         "title": "Campaign before/after search response", "provisional": "provisional ({n}/3 months)", "estimated": "estimated month",
         "cols": ["Keyword", "Role", "Pre 3-month avg ({a}–{b})", "Event month ({m})", "Post 3-month avg ({c}–{d})", "Change",
-                 "vs same months last year", "vs same windows in past years", "vs category", "Note"],
+                 "vs same months last year", "vs same windows 1–2 years earlier ({pa}–{pb} → {pp})", "vs category", "Note"],
         "roles": {"brand": "brand", "combo": "brand + event", "product": "product", "brand_category": "brand + category",
                   "category": "category (baseline)", "competitor": "competitor", "keyword": "keyword", "extra_return": "extra return"},
         "status": {"low_base": "small base — averages only, no ratio", "new_entry": "new keyword", "na": "a month is missing — not computed",
@@ -276,7 +277,7 @@ L10N = {
     "ja": {
         "title": "キャンペーン前後の検索反応", "provisional": "暫定（{n}/3か月）", "estimated": "推定月",
         "cols": ["キーワード", "役割", "前3か月平均（{a}〜{b}）", "開始月（{m}）", "後3か月平均（{c}〜{d}）", "前後の変化",
-                 "前年同月比", "例年の同じ区間との差", "カテゴリとの差", "備考"],
+                 "前年同月比", "例年の同じ区間との差（1・2年前の{pa}〜{pb} → {pp}）", "カテゴリとの差", "備考"],
         "roles": {"brand": "ブランド", "combo": "ブランド＋施策", "product": "商品", "brand_category": "ブランド＋カテゴリ",
                   "category": "カテゴリ（基準）", "competitor": "競合", "keyword": "キーワード", "extra_return": "追加で返ったキーワード"},
         "status": {"low_base": "基数が小さいため比率ではなく平均のみ", "new_entry": "新しく出たキーワード", "na": "欠けた月があり算出せず",
@@ -299,7 +300,9 @@ def report_rows(ba_rows, lang, base, P, ref):
     L = L10N[lang]
     S = L["status"]
     a, b, c, d = shift(base, -3), shift(base, -1), P, min(shift(P, 2), ref)
-    head = [x.format(a=a, b=b, m=base, c=c, d=d) for x in L["cols"]]
+    mm = lambda m: m[5:] if lang != "ko" else f"{int(m[5:])}월"
+    head = [x.format(a=a, b=b, m=base, c=c, d=d, pa=mm(a), pb=mm(b),
+                      pp=mm(c) if c == d else f"{mm(c)}~{mm(d)}") for x in L["cols"]]
     sep = P != base
     if not sep:
         head = head[:3] + head[4:]
@@ -524,12 +527,17 @@ def main():
             kw = r["keyword"]
             role = role_of[kw]
             o = before_after(S[kw], base, ref, P=P)
-            py = before_after(S[kw], shift(base, -12), ref, P=shift(P, -12))
-            py2 = before_after(S[kw], shift(base, -24), ref, P=shift(P, -24))
+            # past years: the same months as this year's post window — same length (provisional 1/3 → one month a year
+            # earlier too; measured: a 1-month post against a 3-month past average gave 9 wrong numbers)
+            py = before_after(S[kw], shift(base, -12), ref, P=shift(P, -12), size=n_post)
+            py2 = before_after(S[kw], shift(base, -24), ref, P=shift(P, -24), size=n_post)
             o["prev_year_lift"] = py["lift"] if py["lift_status"] == "ok" else ""
             o["prev2_year_lift"] = py2["lift"] if py2["lift_status"] == "ok" else ""
-            past = [x for x in (o["prev_year_lift"], o["prev2_year_lift"]) if x != ""]
-            o["lift_vs_past_pp"] = round((o["lift"] - sum(past) / len(past)) * 100, 1) if o["lift_status"] == "ok" and past else ""
+            o["past_windows"] = ";".join(f"{shift(base, -3 - k)}~{shift(base, -1 - k)}>{shift(P, -k)}~{shift(P, n_post - 1 - k)}"
+                                         for k in (12, 24))
+            # from the unrounded lifts (rounding each to 4 decimals first moved one value by 0.1%p)
+            past = [q["_lift_raw"] for q in (py, py2) if q["lift_status"] == "ok"]
+            o["lift_vs_past_pp"] = round((o["_lift_raw"] - sum(past) / len(past)) * 100, 1) if o["lift_status"] == "ok" and past else ""
             flags = []
             if cat and kw != cat_kw:
                 if cat_peak and shift(base, -3) <= cat_peak <= shift(base, -1):

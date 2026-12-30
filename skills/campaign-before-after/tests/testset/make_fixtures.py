@@ -157,6 +157,13 @@ def main():
         row("라면", lambda m: 300000 * (1.3 if m[5:] in ("12", "01", "02") else 1.0)),
     ], ["별빛라면", "별빛라면 매운컵", "라면"]))
     write("v11_retry.json", env([row("별빛 매운컵", cup)], ["별빛 매운컵", "별빛라면매운컵"]))
+    # V14 · water brand, summer peak and a winter dip · ad from 2026-10-24 → post window 1/3 (Nov only). The past-years
+    #        windows must also be Nov only (a Nov–Jan average mixes in the Dec–Jan dip — the 2nd-round comparison defect)
+    water = {"07": 0.5, "08": 0.6, "09": 0.3, "12": -0.35, "01": -0.4}
+    write("v14_water.json", env([
+        row("바다생수", lambda m: season(water, 60000, 1.0)(m) * (0.9 if m == "2026-11" else 1.0)),
+        row("생수", season(water, 80000, 0.8)),
+    ], ["바다생수", "생수"]))
     print("fixtures written:", ", ".join(sorted(p.name for p in FX.glob("*.json"))))
 
 

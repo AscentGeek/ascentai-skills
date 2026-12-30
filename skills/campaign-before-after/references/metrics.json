@@ -90,21 +90,21 @@
    "id": "prev_year_lift",
    "name": "same lift one year earlier",
    "kind": "ratio",
-   "formula": "lift of the same windows 12 months earlier (pre B-15…B-13, post P-12…P-10) · empty unless ok",
+   "formula": "lift of the same windows 12 months earlier (pre B-15…B-13, post P-12… with as many months as this year's post window) · empty unless ok",
    "unit": "ratio"
   },
   {
    "id": "prev2_year_lift",
    "name": "same lift two years earlier",
    "kind": "ratio",
-   "formula": "lift of the same windows 24 months earlier · empty unless ok",
+   "formula": "lift of the same windows 24 months earlier, post as long as this year's post window · empty unless ok",
    "unit": "ratio"
   },
   {
    "id": "lift_vs_past_pp",
    "name": "change beyond the usual season",
    "kind": "difference",
-   "formula": "(lift − mean of prev_year_lift and prev2_year_lift that exist) × 100 · only when lift is ok and at least one past lift exists",
+   "formula": "(lift − mean of prev_year_lift and prev2_year_lift that exist) × 100, from unrounded lifts · the past post windows have this year's post months (past_windows) · only when lift is ok and at least one past lift exists",
    "unit": "%p"
   },
   {

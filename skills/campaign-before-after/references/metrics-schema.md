@@ -21,7 +21,8 @@ language (Korean and Japanese readings below). Arithmetic of each number: `refer
 | `lift` · `lift_status` | post avg ÷ pre avg − 1 · status code below |
 | `post_yoy` · `yoy_status` | post sum ÷ same months a year earlier − 1 · status code below |
 | `excess_vs_category_pp` · `excess_yoy_vs_category_pp` | keyword − category, in percentage points (lift · post_yoy) |
-| `prev_year_lift` · `prev2_year_lift` | the same windows 12 and 24 months earlier — the keyword's own season |
+| `prev_year_lift` · `prev2_year_lift` | the same windows 12 and 24 months earlier — the keyword's own season. The past post window has as many months as this year's (provisional 1/3 → one month) |
+| `past_windows` | the past windows compared, `pre>post;…` (e.g. `2025-07~2025-09>2025-11~2025-11`) — also named in the report header |
 | `lift_vs_past_pp` | (lift − mean of the past lifts that are ok) × 100 — the change beyond the usual season, in percentage points |
 | `seasonal_flag` | `category_peak_in_pre` · `category_shift` · `own_last_year_shift` · `own_two_years_shift` · `own_past_years_shift` (`;`-joined) · empty = none |
 | `judge_basis` | which number to lead with: `lift` · `lift_vs_past_years` (a seasonal flag is set) · `post_yoy` (a flag, no past-years value) · `absolute` (gated — show averages) |

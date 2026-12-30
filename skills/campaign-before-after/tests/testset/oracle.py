@@ -6,6 +6,7 @@
   '사건 시작월'로 따로 두고 후 구간은 B+1 부터 (1.1.0 · 삼다수 10/24 광고에서 10월 전체를 '후'로 센 결함)
 - 전 구간: B-3 ~ B-1 (3개월), 후 구간: P ~ P+2 (P = B 또는 B+1, 3개월, 데이터 기준월을 넘지 않음)
 - 예년 같은 구간: 같은 전·후 구간을 12·24개월 앞으로 옮긴 lift (prev_year_lift · prev2_year_lift).
+  예년 후 구간은 올해 후 구간에 들어온 개월 수만큼만 (잠정 1/3이면 예년도 1개월)
   lift_vs_past_pp = (lift − 계산된 예년 lift 들의 평균) × 100
 - lift = 후 평균 ÷ 전 평균 − 1. 전 평균 < 1,000/월(전 3개월 합 < 3,000)이면 lift 대신 '기저 부족'
 - 계절 보정: post_yoy = 후 구간 합 ÷ 1년 전 같은 달 합 − 1 (같은 게이트)
@@ -35,16 +36,16 @@ def win(mv, start, size, ref):
         else: vals.append(r["total"])
     return vals, miss
 
-def before_after(mv, B, ref, P, gate=3000):
+def before_after(mv, B, ref, P, gate=3000, n=3):
     pre, pm = win(mv, shift(B, -3), 3, ref)
-    post, qm = win(mv, P, 3, ref)
+    post, qm = win(mv, P, n, ref)
     yo, ym = win(mv, shift(P, -12), len(post) + qm, ref)
     out = dict(pre_sum=sum(pre), pre_months=len(pre), pre_missing=pm, post_sum=sum(post), post_months=len(post), post_missing=qm,
                pre_avg=round(sum(pre)/len(pre), 1) if pre else "", post_avg=round(sum(post)/len(post), 1) if post else "")
     if pm or qm: out.update(lift="", lift_status="na")
     elif sum(pre) == 0 and sum(post) > 0: out.update(lift="", lift_status="new")
     elif sum(pre) < gate: out.update(lift="", lift_status="gate")
-    else: out.update(lift=round((sum(post)/len(post))/(sum(pre)/len(pre)) - 1, 4), lift_status="ok")
+    else: out.update(lift=round((sum(post)/len(post))/(sum(pre)/len(pre)) - 1, 4), lift_status="ok", raw=(sum(post)/len(post))/(sum(pre)/len(pre)) - 1)
     if ym or qm or not post: out.update(post_yoy="", yoy_status="na")
     elif sum(yo) < gate: out.update(post_yoy="", yoy_status="gate")
     else: out.update(post_yoy=round(sum(post)/sum(yo) - 1, 4), yoy_status="ok")
@@ -106,11 +107,13 @@ def main():
         for kw, mv in series.items():
             r = before_after(mv, a.base, ref, P)
             past = []
+            n_this = len([i for i in range(3) if shift(P, i) <= ref])   # 예년도 올해 후 구간과 같은 개월 수
             for k in (12, 24):
-                q = before_after(mv, shift(a.base, -k), ref, shift(P, -k))
+                q = before_after(mv, shift(a.base, -k), ref, shift(P, -k), n=n_this)
                 r["prev_year_lift" if k == 12 else "prev2_year_lift"] = q["lift"] if q["lift_status"] == "ok" else ""
-                if q["lift_status"] == "ok": past.append(q["lift"])
-            r["lift_vs_past_pp"] = round((r["lift"] - sum(past) / len(past)) * 100, 1) if r["lift_status"] == "ok" and past else ""
+                if q["lift_status"] == "ok": past.append(q["raw"])
+            raw = r.pop("raw", None)
+            r["lift_vs_past_pp"] = round((raw - sum(past) / len(past)) * 100, 1) if r["lift_status"] == "ok" and past else ""
             r["post_from"] = P
             ev = mv.get(a.base, {}).get("total")
             r["event_month_value"] = "" if P == a.base or ev is None else ev
