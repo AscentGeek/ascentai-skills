@@ -730,3 +730,7 @@ div.stg-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 22px}
 .st-app:last-child{border-bottom:0;padding-bottom:2px}
 .st-app__t{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--chart-text)}
 .st-app__p{margin:0;font-size:13px;line-height:1.7;color:var(--gray-600)}
+/* AR-61 · 네이버 미수집 달(구글 값만) — 빈 점 */
+.st-ev__pt.nvm{fill:#fff !important;stroke-width:1.6;stroke-dasharray:2 1.5}
+.st-ev__pt.nvm.y0{stroke:#b89be6 !important}.st-ev__pt.nvm.y1{stroke:#b38aff !important}.st-ev__pt.nvm.y2{stroke:#8f4dff !important}.st-ev__pt.nvm.y3{stroke:#4b0f99 !important}
+.st-ev__lg i.nvm{width:8px;height:8px;border-radius:50%;background:#fff;border:1.5px dashed #8f4dff}

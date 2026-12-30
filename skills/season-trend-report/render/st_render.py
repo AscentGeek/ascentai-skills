@@ -469,6 +469,7 @@ def main():
         T = D.get("seed_s")
         if not T or not sum(T):
             return ""
+        NVM = D.get("seed_miss") or [0] * len(T)  # 네이버 미수집 달 (구글 값만) · 점을 비워 표시한다 (AR-61)
         w, h, LM, R_, Tp, B = 900, 170, 52, 14, 12, 24
         iw, ih = w - LM - R_, h - Tp - B
         # 세로축 — 데이터가 있는 구간만(선 그래프는 위치로 읽으므로 0부터 시작하지 않는다)
@@ -501,12 +502,13 @@ def main():
             o.append(f'<path d="{d}" class="st-ev__ln y{e}{" st-yc__last" if e == 3 else ""}"/>')
             for i, x in enumerate(v):
                 p = i == pi
-                o.append(f'<circle cx="{xs(i):.1f}" cy="{ys(x):.1f}" r="{5 if p else 2.5}" class="st-ev__pt y{e}{" pk" if p else ""}"/>')
+                nv = " nvm" if NVM[e*12+i] else ""
+                o.append(f'<circle cx="{xs(i):.1f}" cy="{ys(x):.1f}" r="{5 if p else (3.5 if nv else 2.5)}" class="st-ev__pt y{e}{" pk" if p else ""}{nv}"/>')
             lg.append(f'<li><i class="y{e}"></i>{YRS[e]} <span>{L("yc.peakAt", m=MN(MO[pi]))}</span></li>')
         # 마우스를 올리면 세로선 + 그 달의 4년 값(최근 해부터)
         tips = []
         for i in range(12):
-            rows = "".join(f'<li><i class="y{e}"></i>{YRS[e]}<b>{T[e*12+i]:,}</b></li>'
+            rows = "".join(f'<li><i class="y{e}"></i>{YRS[e]}<b>{T[e*12+i]:,}{"*" if NVM[e*12+i] else ""}</b></li>'
                            for e in range(3, -1, -1) if sum(T[e*12:e*12+12]))
             tips.append(f'<div class="st-yc__tt">{MN(MO[i])}</div><ul>{rows}</ul>')
             o.append(f'<rect x="{LM + iw*i/12:.1f}" y="{Tp}" width="{iw/12:.1f}" height="{ih}" class="st-yc__hit" data-i="{i}"/>')
@@ -519,9 +521,12 @@ def main():
               "c.setAttribute('x1',x);c.setAttribute('x2',x);c.style.opacity=1;tp.innerHTML=T[i];"
               "tp.style.left=(x/W*100)+'%';tp.classList.toggle('r',x>W*.6);tp.style.opacity=1});"
               "r.addEventListener('mouseleave',function(){c.style.opacity=0;tp.style.opacity=0})})})();</script>")
+        nvm_n = sum(1 for x in NVM if x)
+        nvm_lg = f'<li><i class="nvm"></i>{L("yc.nvMiss")}</li>' if nvm_n else ""
+        nvm_ft = " " + L("yc.nvMissFoot", n=nvm_n) if nvm_n else ""
         return (f'<div class="st-yc__wrap">{"".join(o)}<div class="st-yc__tip"></div></div>' + js
-                + f'<ul class="st-ev__lg">{"".join(lg)}<li><i class="pk"></i>{L("yc.yearPeak")}</li></ul>'
-                + f'<p class="st-yc__foot">{L("yc.foot", seed=esc(SEED))}</p>')
+                + f'<ul class="st-ev__lg">{"".join(lg)}<li><i class="pk"></i>{L("yc.yearPeak")}</li>{nvm_lg}</ul>'
+                + f'<p class="st-yc__foot">{L("yc.foot", seed=esc(SEED))}{nvm_ft}</p>')
     _yc = year_chart()
     year_card = card(L("yc.title", seed=SEED), _yc) if _yc else ""
     panel_season = year_card + month_card + cal_card

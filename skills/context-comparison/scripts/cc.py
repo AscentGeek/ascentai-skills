@@ -119,8 +119,18 @@ def load_volumes(path):
     return vol
 
 
+def month_value(m):
+    """월 한 칸 · total → 없으면 gg + nv(네이버 미수집 달 = 구글 값만) → 둘 다 없으면 None (데이터 없음).
+    jp · us 는 total 만 오므로 total 을 먼저 본다 (AGENTS.md 「월별 검색량 읽는 규칙」 · AR-61)"""
+    if m.get("total") is not None:
+        return int(m["total"])
+    if m.get("gg") is None and m.get("nv") is None:
+        return None
+    return int((m.get("gg") or 0) + (m.get("nv") or 0))
+
+
 def load_monthly(path):
-    """keyword_info(ads_info)의 월별 검색량 · {키워드: [(YYYY-MM, total), …]} · 없으면 빈 dict"""
+    """keyword_info(ads_info)의 월별 검색량 · {키워드: [(YYYY-MM, 검색량 또는 None), …]} · 없으면 빈 dict"""
     if not path or not Path(path).exists():
         return {}
     d = load_json(path)
@@ -128,7 +138,7 @@ def load_monthly(path):
     out = {}
     for r in rows or []:
         if isinstance(r, dict) and r.get("keyword") and r.get("monthly_volume"):
-            out[r["keyword"]] = sorted((m["month"], int(m.get("total") or 0)) for m in r["monthly_volume"] if m.get("month"))
+            out[r["keyword"]] = sorted(((m["month"], month_value(m)) for m in r["monthly_volume"] if m.get("month")), key=lambda x: x[0])
     return out
 
 
@@ -139,6 +149,8 @@ def past_volumes(monthly, months_ago):
         if len(ser) < months_ago + 3:
             continue
         win = ser[len(ser) - months_ago - 3: len(ser) - months_ago]
+        if any(v is None for _, v in win):  # 데이터 없는 달이 창에 걸리면 그 시점 값을 내지 않는다
+            continue
         out[k] = int(round(sum(v for _, v in win) / 3))
     return out
 

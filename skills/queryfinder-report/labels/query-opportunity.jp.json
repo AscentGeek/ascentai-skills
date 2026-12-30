@@ -47,5 +47,6 @@
   "country.US": "米国",
   "report.marketLabel.KR": "韓国 (Naver + Google)",
   "report.marketLabel.JP": "日本 (Google)",
-  "report.marketLabel.US": "米国 (Google)"
+  "report.marketLabel.US": "米国 (Google)",
+  "trend.nvMiss": "白抜きの点 = Naver検索Volが収集されていない月（Googleのみ）"
 }

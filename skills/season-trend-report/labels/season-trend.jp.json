@@ -57,6 +57,8 @@
  "yc.peakAt": "· ピーク {m}",
  "yc.yearPeak": "その年のピーク",
  "yc.foot": "シード検索語「{seed}」の月間検索数です。",
+ "yc.nvMiss": "Naver未収集の月（Googleのみ）",
+ "yc.nvMissFoot": "白抜きの点（*）はNaver検索Volが収集されていない月（{n}か月）で、Googleの値のみのため実際より小さく見えます。年どうしを比べるときはその月を除いて見てください。",
  "kt.none": "該当する検索語はありません。",
  "kt.spark": "直近24か月",
  "kt.recent3": "直近3か月",

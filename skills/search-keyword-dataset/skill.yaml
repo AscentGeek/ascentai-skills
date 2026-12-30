@@ -1,5 +1,5 @@
 name: search-keyword-dataset
-version: "1.0.0"
+version: "1.0.1"
 slug: keyword-dataset
 mcp_tools: [intent_finder, keyword_info]
 vendor_chart: false

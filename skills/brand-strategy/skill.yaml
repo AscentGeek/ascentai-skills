@@ -1,5 +1,5 @@
 name: brand-strategy
-version: "1.0.0"
+version: "1.0.1"
 slug: brand-strategy
 mcp_tools: [intent_finder, cluster_finder, path_finder, keyword_info, ai_overview]
 vendor_chart: false

@@ -47,5 +47,6 @@
   "country.US": "United States",
   "report.marketLabel.KR": "South Korea (Naver + Google)",
   "report.marketLabel.JP": "Japan (Google)",
-  "report.marketLabel.US": "United States (Google)"
+  "report.marketLabel.US": "United States (Google)",
+  "trend.nvMiss": "Hollow points = months without Naver data (Google only)"
 }

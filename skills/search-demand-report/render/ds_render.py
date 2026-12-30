@@ -132,9 +132,14 @@ def tags_html(r):
     return out
 
 
+def miss_mark(n):
+    """네이버 미수집 달을 같은 달끼리 뺀 비교 표시 (n = 뺀 달 수)."""
+    return f'<sup class="ds-nvmiss" title="{e(L("ui.nvMiss.tip", n=n))}">※</sup>' if n else ""
+
+
 def gt_cell(r):
     if r.get("gt") is not None:
-        return pct(r["gt"])
+        return pct(r["gt"]) + miss_mark(r.get("gtMiss"))
     if r.get("since") or "new" in (r.get("tags") or []):  # method-v5 · 신규는 이름 옆 태그·구간 NEW 로 이미 보이므로 여기선 '—'
         return f'<span class="flat" title="{e(L("ui.gt.newNoChange"))}">—</span>'
     return '<span class="flat">—</span>'
@@ -384,16 +389,22 @@ def index_series(vals):
 # ───────────────────────── 구간별 증감률 막대 (4년) ─────────────────────────
 
 def period_bars(units, groups, title, show_title=True):
-    """units = 기준 행(굵게) · groups = [(구분 제목, 행 목록)] · 행 = (이름, 연간 합계 4개, 시드 여부).
-    1년 구간 3열(직전 구간 대비)은 ±100% 같은 축, 4년 열은 ±200% 축. 축을 넘는 막대는 끝을 잘라 연하게."""
+    """units = 기준 행(굵게) · groups = [(구분 제목, 행 목록)] · 행 = (이름, 행 dict(m · missM), 시드 여부).
+    1년 구간 3열(직전 구간 대비)은 ±100% 같은 축, 4년 열은 ±200% 축. 축을 넘는 막대는 끝을 잘라 연하게.
+    증감률은 네이버 미수집 달을 두 구간에서 같은 달끼리 빼고 낸다 (뺀 칸에 ※)."""
     Y = F["years"]
     CAPS, K = [1.0, 1.0, 1.0, 2.0], 20
+    marked = []
 
-    def vs(tt):
-        return [(tt[i] / tt[i - 1] - 1) if tt[i - 1] else None for i in (1, 2, 3)] + [(tt[3] / tt[0] - 1) if tt[0] else None]
+    def vs(r):
+        m, ms = r["m"], r.get("missM")
+        return [C.same_month_growth(m, ms, i - 1, i) for i in (1, 2, 3)] + [C.same_month_growth(m, ms, 0, 3)]
 
-    def cell(v, cap, last=False):
+    def cell(vn, cap, last=False):
+        v, nm = vn
         x = " ds-bt-c--4y" if last else ""
+        if v is not None and nm:
+            marked.append(nm)
         if v is None:
             return f'<div class="ds-bt-c{x}"><span class="ds-bt-na">—</span></div>'
         w = min(abs(v), cap) / cap * K
@@ -401,7 +412,7 @@ def period_bars(units, groups, title, show_title=True):
         clip = " is-clip" if abs(v) > cap else ""
         side = "left" if v > 0 else "right"
         return (f'<div class="ds-bt-c{x}"><span class="ds-bt-z"></span><span class="ds-bt-b {cls}{clip}" style="{side}:50%;width:{w:.2f}%"></span>'
-                f'<span class="ds-bt-v {cls}" style="{side}:calc(50% + {w:.2f}% + 4px)">{e(C.fmt_pct(v))}</span></div>')
+                f'<span class="ds-bt-v {cls}" style="{side}:calc(50% + {w:.2f}% + 4px)">{e(C.fmt_pct(v))}{miss_mark(nm)}</span></div>')
 
     def row(name, tt, seed, unit):
         lab = e(bundle(name)) + (f' <span class="ds-tag ds-tag--seed">{e(L("tag.seed"))}</span>' if seed else "")
@@ -414,8 +425,9 @@ def period_bars(units, groups, title, show_title=True):
     for _gtitle, rows in groups:  # 구분 제목 행은 두지 않는다 (정렬 기준은 블록 제목에)
         body += "".join(row(n, t, sd, False) for n, t, sd in rows)
     cap = L("ui.bt.cap", y=Y[3])
+    foot = f'<p class="ds-chart-cap">※ {e(L("ui.nvMiss.note"))}</p>' if marked else ""
     return (f'<div class="ds-hm-block" style="margin:6px 0 18px">{btitle(title, cap) if show_title else ""}'
-            f'<div class="ds-bt">{hdr}{body}</div></div>')
+            f'<div class="ds-bt">{hdr}{body}</div>{foot}</div>')
 
 
 # ───────────────────────── 섹션 ─────────────────────────
@@ -438,9 +450,12 @@ def agg_row(name, rows):
     """여러 행을 합친 '전체' 행 (월별 합 → 4구간 합 · 월평균 · 4년)."""
     n = len(rows[0]["m"])
     m = [sum((r["m"][i] or 0) for r in rows) for i in range(n)]
+    ms = [any((r.get("missM") or [False] * n)[i] for r in rows) for i in range(n)]
     t = [sum(m[k * 12:(k + 1) * 12]) for k in range(len(rows[0]["t"]))]
-    return {"name": name, "m": m, "t": t, "avg": round(t[-1] / 12), "gt": (t[-1] / t[0] - 1) if t[0] else None,
-            "yoy": (t[-1] / t[-2] - 1) if len(t) > 1 and t[-2] else None, "members": [], "tags": []}
+    gt, gm = C.same_month_growth(m, ms, 0, len(t) - 1)
+    yoy = C.same_month_growth(m, ms, len(t) - 2, len(t) - 1)[0] if len(t) > 1 else None
+    return {"name": name, "m": m, "missM": ms, "t": t, "avg": round(t[-1] / 12), "gt": gt, "gtMiss": gm if gt is not None else 0,
+            "yoy": yoy, "members": [], "tags": []}
 
 
 def josa(word, pair):
@@ -521,8 +536,8 @@ def sec_external():
     for i, r in enumerate(x["rows"][:10]):
         series.append({"name": r["name"], "values": r["m"], "color": pal[i % len(pal)], "width": 1.6, "kids": kids_of(r)})
     chart = line_block(series, L("chart.external.cap"), peaks=False) if len(series) >= 2 else ""
-    allr = sorted([(t["name"], t["t"], True, t["avg"])] + [(r["name"], r["t"], False, r["avg"]) for r in x["rows"]], key=lambda z: -z[3])
-    pb = period_bars([(L("ui.all"), whole["t"], False)], [("", [(n, tt, sd) for n, tt, sd, _ in allr])], "", show_title=False)
+    allr = sorted([(t["name"], t, True, t["avg"])] + [(r["name"], r, False, r["avg"]) for r in x["rows"]], key=lambda z: -z[3])
+    pb = period_bars([(L("ui.all"), whole, False)], [("", [(n, tt, sd) for n, tt, sd, _ in allr])], "", show_title=False)
     tw = tabwrap(L("ui.tw.external.title." + F["mode"]), L("ui.tw.external.cap", engines=L("engines." + F["gl"])),
                  [("chart", L("ui.tab.volume"), chart), ("rate", L("ui.tab.rate"), pb)])
     rel = (L("col.rel"), lambda rr: C.fmt_pp(rr.get("rel")) if rr.get("rel") is not None else "—")
@@ -542,7 +557,7 @@ def sec_internal():
         return intent_flow_cards(s) + intent_table(s)
     share = (L("col.share"), lambda rr: share_int(rr.get("share")))
     first = unit_label(s.get("unit") or "구분")  # i18n-ok · 계약값
-    pb = period_bars([(L("total"), s["total"]["t"], False)], [(L("ui.pb.group", unit=first), [(r["name"], r["t"], False) for r in s["rows"]])],
+    pb = period_bars([(L("total"), s["total"], False)], [(L("ui.pb.group", unit=first), [(r["name"], r, False) for r in s["rows"]])],
                      L("ui.pb.title", unit=first))
     return (pb + f'<div class="ds-blocktitle">{e(L("share.title"))}</div>' + share_bars(s["rows"])
             + table(s["rows"], extra_cols=[share], total=s["total"], first=first))
@@ -590,7 +605,7 @@ def intent_flow_cards(s):
         pal = PAL + ["#9b6cf0", "#a1887f", "#78909c", "#d81b60", "#7cb342"]  # 3 은 묶음이 8개를 넘을 수 있어 색을 더 둔다
         series.append({"name": bundle(r["name"]), "values": r["m"], "color": pal[i % len(pal)], "width": 1.8 if i < 3 else 1.4, "kids": kids_of(r)})
     chart = line_block(series, L("chart.external.cap"), peaks=False) if len(series) >= 2 else ""
-    pb = period_bars([(L("total"), tot["t"], False)], [("", [(r["name"], r["t"], False) for r in s["rows"]])], "", show_title=False)
+    pb = period_bars([(L("total"), tot, False)], [("", [(r["name"], r, False) for r in s["rows"]])], "", show_title=False)
     cap = L("ui.if.cap", unit=unit_name(s), engines=L("engines." + F["gl"]))
     return tabwrap(L("ui.if.title." + ("line" if is_line(s) else "purpose")), cap,
                    [("chart", L("ui.tab.volume"), chart), ("rate", L("ui.tab.rate"), pb)])

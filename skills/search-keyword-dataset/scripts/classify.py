@@ -316,6 +316,7 @@ for x in K:
         "company": company, "maker": " / ".join(makers_all) if btype == "compare" else maker,
         "model": model, "brand_type": btype, "need": need, "need_group": group, "need_item": item, "need_term": term,
         "vol": V["vol"].get(x["kw"]),
+        "volmiss": (V.get("nvmiss") or {}).get(x["kw"]),  # {month: "gg" | "none"} · Naver not collected (vol.py)
         "vol_status": "measured" if x["kw"] in V["vol"] else ("not_in_db" if x["kw"] in V["not_in_db"] else "not_requested"),
     }
     out.append(row)

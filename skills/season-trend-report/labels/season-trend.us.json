@@ -57,6 +57,8 @@
  "yc.peakAt": "· peak {m}",
  "yc.yearPeak": "Peak of the year",
  "yc.foot": "Monthly search volume of the seed query '{seed}'.",
+ "yc.nvMiss": "Month without Naver data (Google only)",
+ "yc.nvMissFoot": "Hollow points (*) are months without Naver data ({n} month(s)); they hold the Google value only and look lower than reality. Leave them out when comparing years.",
  "kt.none": "No matching queries.",
  "kt.spark": "Last 24 months",
  "kt.recent3": "Last 3 months",

@@ -1,5 +1,5 @@
 name: search-ad
-version: "1.1.0"
+version: "1.1.1"
 slug: search-ad
 mcp_tools: [cluster_finder, intent_finder, keyword_info]
 vendor_chart: false

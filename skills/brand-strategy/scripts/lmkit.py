@@ -97,11 +97,34 @@ def load_rows(files, months, seen=None):
             u = str(r.get('unique_keyword') or r['keyword']).replace(' ', '').lower()
             if u in seen: continue
             seen.add(u)
-            d = {x['month']: (x.get('total') or 0) for x in lit(r.get('monthly_volume')) or []}
-            s = [d.get(m, 0) for m in months]
+            mv = [x for x in lit(r.get('monthly_volume')) or [] if isinstance(x, dict) and x.get('month')]
+            raw_m = {x['month']: x for x in mv}
+            s = [month_value(raw_m[m]) or 0 if m in raw_m else 0 for m in months]
+            # ms = 네이버 미수집 달(kr nv_code 1 · total 없음 · 구글 값만 있음). 3년 전 대비 · 전년 대비는 이 달을
+            #   두 창에서 같은 달끼리 빼고 비교한다 (AGENTS.md 「월별 검색량 읽는 규칙」 5)
+            ms = [m in raw_m and raw_m[m].get('total') is None for m in months]
+            c3, c12 = same_months(s, ms, 0, 36)
+            cp, cn = same_months(s, ms, 24, 36)
             rows[r['keyword']] = dict(k=r['keyword'], s=s, v12=sum(s[36:]), v_prev=sum(s[24:36]), v3y=sum(s[:12]),
+                                      v3y_c=c3, v12_c3=c12, v_prev_c=cp, v12_cp=cn, miss3y=sum(ms[:12]),
                                       dem=lit(r.get('demography')), it=lit(r.get('intents')), ad=lit(r.get('ads_metrics')))
     return rows
+
+
+def month_value(x):
+    """월 한 칸의 검색량 · total → 없으면 gg + nv → 둘 다 없으면 None (AGENTS.md 「월별 검색량 읽는 규칙」).
+    jp · us 는 total 만 오므로 total 을 먼저 본다."""
+    if x.get('total') is not None:
+        return x['total']
+    if x.get('gg') is None and x.get('nv') is None:
+        return None
+    return (x.get('gg') or 0) + (x.get('nv') or 0)
+
+
+def same_months(s, ms, a, b):
+    """12개월 창 a · b (시작 위치) 를 같은 달끼리 더한다 · 어느 쪽이든 미수집인 달은 양쪽에서 뺀다 → (a 합, b 합)."""
+    keep = [j for j in range(12) if not ms[a + j] and not ms[b + j]]
+    return sum(s[a + j] for j in keep), sum(s[b + j] for j in keep)
 
 
 def _texts(x, out):

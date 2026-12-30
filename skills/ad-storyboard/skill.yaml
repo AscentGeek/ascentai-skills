@@ -1,5 +1,5 @@
 name: ad-storyboard
-version: "1.0.0"
+version: "1.0.1"
 slug: ad-storyboard
 mcp_tools: [cluster_finder, intent_finder, keyword_info]
 vendor_chart: false

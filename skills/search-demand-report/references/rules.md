@@ -8,7 +8,8 @@ The LLM does not apply the rules — it puts the results the code applied into s
 | Item | Value |
 |---|---|
 | Intervals | Non-overlapping 12 months × 4 · 4-year change = last 12 months ÷ first 12 months − 1 · prior year = last 12 months ÷ previous 12 months − 1 |
-| Engines | Naver + Google summed |
+| Engines | Naver + Google summed · a month with no `total` (kr `nv_code: 1`, Naver not collected) is read as `gg + nv` (Google only) |
+| Months without Naver data (1.0.2) | Every change rate (4-year · prior year · per-interval bars) leaves such months out of **both** compared intervals, same month for same month, so a Google-only month never meets a Naver + Google month. The excluded month count is kept as `gtMiss` and shown as ※ next to the value. Interval totals (`t`, the bars of 12-month totals) stay as filled. Rule: `AGENTS.md` «월별 검색량 읽는 규칙» |
 | Group metric | Median |
 | No measured value | 48-month total < 12 → excluded from the table, listed at the bottom |
 | New | First appears after the first 3 months and (first 12 months = 0 or first 12 months < last 12 months × 10%) → 4-year change rate not computed, show since |

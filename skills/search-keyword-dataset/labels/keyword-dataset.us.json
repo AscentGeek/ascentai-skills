@@ -22,6 +22,8 @@
   "Click a sheet name in the table below to go to that sheet. Click \"← Contents\" at the top right of each sheet to come back here.",
   "Groups and keywords are sorted by search volume, largest first. Keywords without search volume follow the collection order (Query Finder search volume order)."
  ],
+ "nvmiss_note": "Yellow cells = months without Naver data. Those months include the Google value only ({n} keywords). Values may seem to jump in the month Naver data starts, so leave those months out and compare the same months when you work out year-on-year changes.",
+ "nodata_note": "Grey empty cells = months with no value from either Naver or Google (no data, not 0).",
  "cols": [
   "Keyword",
   "Subcategory",
