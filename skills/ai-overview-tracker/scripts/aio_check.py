@@ -34,8 +34,9 @@ Writes out/aio_keywords.csv · aio_evidence.csv · aio_owned_urls.csv · aio_dom
 import argparse, collections, csv, datetime as dt, json, pathlib, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from aio_parse import norm, host_kind, domain_match, VALID  # noqa: E402
-from aio_evidence import (find_in_text, mention_evidence, citation_evidence, number, write_csv, owned_urls,  # noqa: E402
+import re  # noqa: E402
+from aio_parse import norm, nfkc, host_kind, domain_match, VALID  # noqa: E402
+from aio_evidence import (find_in_text, is_short, mention_evidence, citation_evidence, number, write_csv, owned_urls,  # noqa: E402
                           EV_COLS, URL_COLS)
 import domain_alias as DA  # noqa: E402
 
@@ -53,20 +54,46 @@ def ratio(n, d):
     return {"n": n, "d": d, "rate": r4(n / d) if d else None, "status": "ok" if d else "not_computable"}
 
 
-def matches(text_units, term):
+EXCLUDED_TYPES = ("off_topic", "other_company")   # kept in the keyword table, left out of every rate and ranking
+
+
+def not_brands(d):
+    return [x for x in d.get("not_brands") or [] if norm(x)]
+
+
+def matches(text_units, term, exclude=()):
     body = " ".join(u["text"] for u in text_units)
-    if find_in_text(body, term):
-        return True
-    return False
+    return find_in_text(body, term, exclude) is not None
+
+
+def off_topic_hit(keyword, d):
+    """The dictionary's off_topic entries: a plain term matches when it is inside the keyword (spaces and case ignored);
+    're:<pattern>' is a regular expression on the keyword (NFKC, lower case)."""
+    k = nfkc(keyword).lower()
+    for x in d.get("off_topic") or []:
+        if x.startswith("re:"):
+            if re.search(x[3:], k):
+                return x
+        elif norm(x) and norm(x) in norm(keyword):
+            return x
+    return None
 
 
 def keyword_type(keyword, d):
-    """('brand' | 'generic' | '', [brands named in the keyword]). Held aliases count here: in a search keyword a short brand
-    name is the brand (whole-word for 2–3 letter Latin), whereas in an AIO body it may be another word."""
+    """(kw_type, [brands named in the keyword]).
+    other_company  the keyword holds a not_brands phrase — a same-name other company ("비락 우유" of the dairy (주)비락)
+    off_topic      the keyword matches an off_topic entry — unrelated to the question (toys, recipes, restaurant names …)
+    brand          a registered brand's name or alias is in it (held aliases count here: in a search keyword a short brand
+                   name is the brand — only its left edge must be a word edge, "kb자동차보험")
+    generic        none of these · '' when no brand is registered and nothing is excluded (category mode)"""
+    if any(norm(x) in norm(keyword) for x in not_brands(d)):
+        return "other_company", []
+    if off_topic_hit(keyword, d):
+        return "off_topic", []
     terms = [(b["name"], [b["name"]] + [a["alias"] for a in b["aliases"]]) for b in d["brands"] if b["party"] in ("owned", "competitor")]
     if not terms:
         return "", []
-    hit = [n for n, ts in terms if any(find_in_text(keyword, t) for t in ts)]
+    hit = [n for n, ts in terms if any(find_in_text(keyword, t, not_brands(d), strict=False) for t in ts)]
     return ("brand" if hit else "generic"), hit
 
 
@@ -81,6 +108,7 @@ def record(o, d):
     hosts = []
     if o.get("state") == "aio_present":
         units = o.get("units") or []
+        rec["_body"] = " ".join(u["text"] for u in units)
         emph = [u for u in units if u["emph"]]
         titles = " ".join(r.get("title", "") for r in o.get("refs") or [])
         owned = DA.owned_domains(d)
@@ -89,9 +117,10 @@ def record(o, d):
         for name, party, terms in DA.brand_terms(d):
             if party == "none":
                 continue
-            flags[f"mention:{name}"] = int(any(matches(units, t) for t in terms))
-            flags[f"emph:{name}"] = int(any(matches(emph, t) for t in terms))
-            flags[f"title:{name}"] = int(any(find_in_text(titles, t) for t in terms)) if rec["refs_field"] else None
+            nb = not_brands(d)
+            flags[f"mention:{name}"] = int(any(matches(units, t, nb) for t in terms))
+            flags[f"emph:{name}"] = int(any(matches(emph, t, nb) for t in terms))
+            flags[f"title:{name}"] = int(any(find_in_text(titles, t, nb) for t in terms)) if rec["refs_field"] else None
             doms = owned if party == "owned" else comp_dom.get(name, [])
             if doms:
                 ref_hit = any(host_kind(r)[2] == "site" and domain_match(host_kind(r)[1], doms) for r in o.get("refs") or [])
@@ -160,6 +189,9 @@ def days_between(a, b):
 
 
 def summarize(records, d, mode, run_date):
+    """Rates over the keywords in scope: off_topic and other_company keywords are counted apart (`excluded`) and left out."""
+    excl = [r for r in records if r.get("kw_type") in EXCLUDED_TYPES]
+    all_records, records = records, [r for r in records if r.get("kw_type") not in EXCLUDED_TYPES]
     owner = owner_name(d)
     names = [n for n, p, _ in DA.brand_terms(d) if p != "none"]
     aio = [r for r in records if r["state"] == "aio_present"]
@@ -175,6 +207,11 @@ def summarize(records, d, mode, run_date):
          "not_returned": sum(1 for r in records if r["state"] == "not_returned"),
          "no_references_field": len(aio) - len(with_refs),
          "collected_min": dates[0] if dates else None, "collected_max": dates[-1] if dates else None}
+    s["returned_all"] = len(all_records)
+    s["excluded"] = {t: sum(1 for r in excl if r["kw_type"] == t) for t in EXCLUDED_TYPES}
+    s["excluded_examples"] = {t: [r["keyword"] for r in excl if r["kw_type"] == t][:5] for t in EXCLUDED_TYPES}
+    s["not_brands"] = not_brands(d)
+    s["short_alias_hits"] = short_alias_hits(all_records, d)
     stale = [r for r in aio if (days_between(r["collected_at"], run_date) or 0) > STALE_DAYS]
     s["stale_over_90d"] = len(stale)
     s["stale_warning"] = bool(aio) and len(stale) / len(aio) > STALE_SHARE
@@ -238,6 +275,35 @@ def summarize(records, d, mode, run_date):
     return s
 
 
+def short_alias_hits(records, d):
+    """For every counted short alias (≤ 3 characters): how many AIOs it alone made a mention in, and the words that follow
+    it there ("KB 법인카드", "KB think") — the reply shows them so the user can name other companies to leave out
+    (not_brands). A short alias of a group name (KB · 삼성 · 현대 · 롯데 …) is the usual source of false mentions."""
+    out = []
+    nb = not_brands(d)
+    for name, party, terms in DA.brand_terms(d):
+        if party == "none":
+            continue
+        longer = [t for t in terms if not is_short(t)]
+        for t in terms:
+            if not is_short(t):
+                continue
+            only, nxt = 0, collections.Counter()
+            for r in records:
+                body = r.get("_body") or ""
+                sp = find_in_text(body, t, nb)
+                if not sp:
+                    continue
+                if any(find_in_text(body, x, nb) for x in longer):
+                    continue   # the brand is named in full there too — the short alias changes nothing
+                only += 1
+                nxt[nfkc(body)[max(0, sp[0] - 6):sp[1] + 14].replace("\n", " ").strip()] += 1
+            if only:
+                out.append({"brand": name, "alias": t, "keywords_only_by_this_alias": only,
+                            "contexts": [c for c, _ in nxt.most_common(8)]})
+    return out
+
+
 def evidence_rows(records, observations, d):
     obs_by = {o["keyword"]: o for o in observations}
     rows = []
@@ -252,7 +318,7 @@ def evidence_rows(records, observations, d):
             if party == "none":
                 continue
             if r["flags"].get(f"mention:{name}"):
-                e = mention_evidence(o, name, party, terms)
+                e = mention_evidence(o, name, party, terms, not_brands(d))
                 if e:
                     rows.append(e)
         for name, party, terms in DA.brand_terms(d):
@@ -381,6 +447,12 @@ def main():
     m = summ["by_brand"].get(o, {}).get("mention", {}) if o else {}
     print(f"decision: proceed · AIO {summ['aio_present']} (returned {summ.get('returned')}, merged {summ.get('merged_space_variants')}) · "
           f"owner mention {m.get('n')}/{m.get('d')} · evidence rows {len(ev)} · dates {(summ['collected_min'] or '')[:10]}~{(summ['collected_max'] or '')[:10]}")
+    ex = summ["excluded"]
+    if any(ex.values()):
+        print(f"excluded: off_topic {ex['off_topic']} · other_company {ex['other_company']} — kept in the keyword table, left out of every rate")
+    for h in summ["short_alias_hits"]:
+        print(f"short_alias: {h['brand']} «{h['alias']}» alone made {h['keywords_only_by_this_alias']} mention(s) · followed by: "
+              + " | ".join(h["contexts"][:6]) + " — other companies among them → domain_alias.py apply --add-not-brand, then rerun")
     kt = summ["kw_types"]
     if kt["status"] == "ok":
         print(f"keyword types: generic {kt['generic']} · brand {kt['brand']} (generic rates lead the summary)")

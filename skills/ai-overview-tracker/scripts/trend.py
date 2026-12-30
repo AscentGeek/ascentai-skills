@@ -68,13 +68,7 @@ OP = {"ko": ["구글 AI 개요 월간 점검 · 한 장 요약", "핵심 지표"
               "AIO shown (valid screens)", "Registered-brand mention share", "Last runs (up to 6)", "Run ID", "Status", "Refreshed/registered",
               "Owner mention", "Owner citation", "AIO shown", "Alerts", "Evidence examples", "Evidence ID", "Keyword", "Brand", "Kind", "Context",
               "URL", "Owner / action (fill in)"]}
-# first diagnosis: its own title, the stored date range under it, generic-keyword rows, the volume-weighted row marked "not reach"
-OP_FIRST = {"ko": ["구글 AI 개요 첫 진단 · 한 장 요약", "자사 언급(일반 검색어 AI 개요 중)", "자사 인용(일반 검색어)",
-                   "검색량 가중 자사 언급 — 검색 수요 기준 참고치, 실제 노출률 아님", "일반 검색어 / 브랜드 검색어(AI 개요 있음)"],
-            "ja": ["Google AI 概要 初回診断 · 1枚まとめ", "自社言及（一般キーワードの AI 概要中）", "自社引用（一般キーワード）",
-                   "検索ボリューム加重の自社言及 — 検索需要ベースの参考値、実際の表示率ではない", "一般キーワード / ブランドキーワード（AI 概要あり）"],
-            "en": ["Google AI Overview first diagnosis · one page", "Owner mention (generic-keyword AIOs)", "Owner citation (generic keywords)",
-                   "Volume-weighted owner mention — a search-demand reference, not the real exposure rate", "Generic / brand keywords (with an AIO)"]}
+
 
 
 def one_page(s, trend_rows, evidence, lines=None, lang="ko"):
@@ -85,25 +79,6 @@ def one_page(s, trend_rows, evidence, lines=None, lang="ko"):
 
     def nd(x):
         return f"{x.get('n')}/{x.get('d')}" if x and "n" in x else x.get("status", "") if x else ""
-    if s.get("mode") == "diagnose":
-        f = OP_FIRST[CL.lg(lang)]
-        kt = s.get("kw_types") or {}
-        vw = b.get("mention_vw") or {}
-        rows = [[f[0]], [lines[0] if lines else ""], [],
-                [w[1], w[2], w[3]],
-                [w[4], nd(b.get("mention", {})), (b.get("mention") or {}).get("rate")],
-                [f[1], nd(b.get("mention_generic", {})), (b.get("mention_generic") or {}).get("rate")],
-                [w[5], nd(b.get("cite", {})), (b.get("cite") or {}).get("rate")],
-                [f[2], nd(b.get("cite_generic", {})), (b.get("cite_generic") or {}).get("rate")],
-                [f[3], vw.get("rate") if vw.get("status") == "ok" else vw.get("status", ""), ""],
-                [f[4], f"{kt.get('generic', '')} / {kt.get('brand', '')}" if kt.get("status") == "ok" else kt.get("status", ""), ""],
-                [w[7], " | ".join(f"{k}:{v}" for k, v in (s.get("mention_share") or {}).items()), ""]]
-        rows += [[], [w[16]], [w[17], w[18], w[19], w[20], w[21], w[22], w[23]]]
-        for e in evidence[:2]:
-            rows.append([e["evidence_id"], e["keyword"], e["brand"], e["kind"], e["context"], e["url"], ""])
-        for ln in (lines or [])[1:]:
-            rows.append([ln])
-        return rows
     rows = [[w[0]], [lines[0] if lines else ""], [],
             [w[1], w[2], w[3]],
             [w[4], nd(b.get("mention", {})), (b.get("mention") or {}).get("rate")],
@@ -135,7 +110,13 @@ def write_first_xlsx(path, s, kw_rows, kw_cols, evidence, urls, domains, trend_r
     from aio_evidence import EV_COLS, URL_COLS
     from aio_check import DOM_COLS
     import columns as CL
-    sheets = [("one page", one_page(s, trend_rows or [], evidence, lines, lang)),
+    if s.get("mode") == "diagnose" or (s.get("list_mode") and s.get("run_id") == "baseline"):
+        import report_sheet as RS
+        import summary as SM
+        first = RS.summary_rows(s, kw_rows, evidence, domains, urls, lines, SM.next_step(s, CL.lg(lang))[0], lang)
+    else:
+        first = one_page(s, trend_rows or [], evidence, lines, lang)
+    sheets = [("one page", first),
               ("keywords", table_rows(kw_cols, kw_rows)), ("evidence", table_rows(EV_COLS, evidence)),
               ("owned urls", table_rows(URL_COLS, urls)), ("domains", table_rows(DOM_COLS, domains))]
     if changes is not None:
@@ -148,7 +129,7 @@ def write_first_xlsx(path, s, kw_rows, kw_cols, evidence, urls, domains, trend_r
     for name, rows in sheets:
         f = CL.SHEETS.get(name)
         if f and rows:
-            rows = [CL.header(f, rows[0], lang)] + rows[1:]
+            rows = [CL.header(f, rows[0], lang)] + CL.localize_rows(rows[0], rows[1:], lang)
         out.append((CL.sheet_name(name, lang), rows))
     out.append((CL.COL["sheet_name"][CL.lg(lang)], CL.guide_rows(lang)))
     write_xlsx(str(path), out)

@@ -31,22 +31,64 @@ def latin_short(term):
     return re.fullmatch(r"[a-z0-9]{2,3}", norm(term)) is not None
 
 
-def find_in_text(text, term):
-    """Position (start, end) of term in text, ignoring spaces and case after NFKC; whole word for 2–3 letter Latin terms."""
+SHORT_LEN = 3   # a term of 3 characters or fewer (spaces removed) is "short": it must stand as its own word
+# Korean particles that may follow a short name and still leave it a word of its own ("KB의", "삼성은")
+JOSA = ("으로", "에서", "에게", "처럼", "보다", "까지", "부터", "하고", "은", "는", "이", "가", "을", "를", "의", "에", "와", "과",
+        "도", "만", "로", "랑", "께")
+
+
+def is_short(term):
+    return 0 < len(norm(term)) <= SHORT_LEN
+
+
+def _loose_spans(t, n):
+    """Every occurrence of n in t, spaces ignored — positions in the spaced text."""
+    idx = [i for i, ch in enumerate(t) if not ch.isspace()]
+    flat = "".join(t[i] for i in idx)
+    p = flat.find(n)
+    while p >= 0:
+        yield idx[p], idx[p + len(n) - 1] + 1
+        p = flat.find(n, p + 1)
+
+
+def _word(ch):
+    return ch.isalnum()
+
+
+def _short_spans(t, n, strict):
+    """A short term as a word of its own. strict (AIO body): no letter or digit right before it, and after it only a
+    non-letter or a Korean particle — so "KB" never hits "KB국민카드" / "KB차차차" and "삼성" never hits "삼성생명".
+    Loose (a search keyword such as "kb자동차보험"): only the left edge is checked, plus a Latin right edge for a Latin term."""
+    for m in re.finditer(re.escape(n), t):
+        s, e = m.span()
+        if s > 0 and _word(t[s - 1]):
+            continue
+        if e < len(t) and _word(t[e]):
+            if strict:
+                rest = t[e:]
+                if not any(rest.startswith(j) and (len(rest) == len(j) or not _word(rest[len(j)])) for j in JOSA):
+                    continue
+            elif re.match(r"[a-z0-9]", t[e]) and re.match(r"[a-z0-9]", n[-1]):
+                continue
+        yield s, e
+
+
+def find_in_text(text, term, exclude=(), strict=True):
+    """Position (start, end) of the first counted hit of term in text, after NFKC and ignoring case.
+    - Terms longer than 3 characters: spaces ignored ("KB다이렉트" hits "KB 다이렉트").
+    - Short terms (≤ 3 characters, any script): a word of their own (see _short_spans).
+    - exclude: phrases that are someone else (the dictionary's not_brands, e.g. "KB국민카드", "(주)비락") — a hit lying
+      inside one of them does not count."""
     t = nfkc(text).lower()
     n = norm(term)
     if not n:
         return None
-    if latin_short(term):
-        m = re.search(r"(?<![a-z0-9])" + re.escape(n) + r"(?![a-z0-9])", t)
-        return (m.start(), m.end()) if m else None
-    # map a space-free search back to positions in the spaced text
-    idx = [i for i, ch in enumerate(t) if not ch.isspace()]
-    flat = "".join(t[i] for i in idx)
-    p = flat.find(n)
-    if p < 0:
-        return None
-    return idx[p], idx[p + len(n) - 1] + 1
+    spans = _short_spans(t, n, strict) if is_short(term) else _loose_spans(t, n)
+    ex = [sp for x in exclude if norm(x) for sp in _loose_spans(t, norm(x))]
+    for s0, e0 in spans:
+        if not any(s0 < xe and e0 > xs for xs, xe in ex):
+            return s0, e0
+    return None
 
 
 def context(text, span):
@@ -63,11 +105,11 @@ def ref_by_index(o, i):
     return refs[i] if isinstance(i, int) and 0 <= i < len(refs) else None
 
 
-def mention_evidence(o, brand, party, terms):
+def mention_evidence(o, brand, party, terms, exclude=()):
     """First unit that carries a counted term (page order). Falls back to the whole body when the hit spans two units."""
     for u in o.get("units") or []:
         for t in terms:
-            sp = find_in_text(u["text"], t)
+            sp = find_in_text(u["text"], t, exclude)
             if sp:
                 row = {"keyword": o["keyword"], "collected_at": o.get("collected_at") or "", "brand": brand, "party": party,
                        "kind": "mention", "matched_alias": t, "context": context(nfkc(u["text"]), sp)}
@@ -83,7 +125,7 @@ def mention_evidence(o, brand, party, terms):
                 return dict(row, link_type="same_screen", source_title="", url="", host="")
     body = " ".join(u["text"] for u in o.get("units") or [])
     for t in terms:
-        sp = find_in_text(body, t)
+        sp = find_in_text(body, t, exclude)
         if sp:
             return {"keyword": o["keyword"], "collected_at": o.get("collected_at") or "", "brand": brand, "party": party,
                     "kind": "mention", "matched_alias": t, "context": context(nfkc(body), sp), "link_type": "same_screen",
@@ -161,7 +203,7 @@ def fix_items(records, evidence, owner, competitors, lost_urls=(), top=2):
     for r in records:
         if r.get("state") != "aio_present" or r["flags"].get(f"mention:{owner}"):
             continue
-        if r.get("kw_type") == "brand":   # a competitor's own name search naming only that competitor is no gap to fix
+        if r.get("kw_type") in ("brand", "off_topic", "other_company"):   # a competitor's own name search naming only that competitor is no gap to fix
             continue
         comps = [c for c in competitors if r["flags"].get(f"mention:{c}")]
         if not comps:

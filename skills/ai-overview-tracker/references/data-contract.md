@@ -76,7 +76,7 @@ references[]    index · title · snippet · source · url · origin_url
 | D2 | ai_overview returns AIO keywords only | first-diagnosis rates over "AIO returned"; never a baseline |
 | D3 | space variants | merged on spaces removed for the diagnosis; registered keyword fixed for monitoring |
 | D4 | owner domains | candidates (stem · title_match) approved once on the screen; exact host or dot-subdomain |
-| D5 | short aliases | held until confirmed; NFKC; whole-word 2–3 letter Latin |
+| D5 | short aliases | held until confirmed; NFKC; any alias of ≤ 3 characters only as a word of its own (a Korean particle may follow); never inside a not_brands phrase |
 | D6 | no references key | out of citation denominators, counted |
 | D7 | no url / redirect | google_maps_card · unknown |
 | D8 | shopping card | google_shopping_card · with maps cards and unknown hosts, not ranked (card_sources) |
@@ -91,6 +91,8 @@ references[]    index · title · snippet · source · url · origin_url
 | D17 | earlier date than before | regressed, not compared |
 | D18 | brand keywords | kw_type brand / generic; generic-first rates; a competitor's own name search is no fix-first item |
 | D19 | few generic keywords | limit 300 · `generic_short` under 30 |
+| D20 | same-name other company / group affiliate | not_brands: no mention inside one; keyword → other_company, out of rates |
+| D21 | unrelated searches in the seed expansion | off_topic terms (STEP 2b) → out of rates and the domain ranking |
 
 ## Labels
 

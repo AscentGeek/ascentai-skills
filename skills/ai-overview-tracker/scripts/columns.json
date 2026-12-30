@@ -136,9 +136,9 @@
       "en": "Keyword type"
      },
      "meaning": {
-      "ko": "brand = 키워드에 등록 브랜드 이름·별칭이 들어 있음(보류 별칭 포함) · generic = 없음 · 빈칸 = 등록 브랜드 없음(카테고리 모드)",
-      "ja": "brand = キーワードに登録ブランドの名前・別名を含む（保留の別名も含む）· generic = 含まない · 空欄 = 登録ブランドなし（カテゴリモード）",
-      "en": "brand = the keyword holds a registered brand's name or alias (held aliases included) · generic = it does not · empty = no brand registered (category mode)"
+      "ko": "brand = 등록 브랜드 이름·별칭이 들어 있음(보류 별칭 포함) · generic = 없음 · off_topic / other_company = 무관 검색어·다른 회사(비율에서 뺌) · 빈칸 = 등록 브랜드 없음",
+      "ja": "brand = 登録ブランドの名前・別名を含む（保留の別名も含む）· generic = 含まない · off_topic / other_company = 無関係・別会社（比率から除く）· 空欄 = 登録ブランドなし",
+      "en": "brand = holds a registered brand's name or alias (held aliases included) · generic = does not · off_topic / other_company = unrelated or another company (left out of rates) · empty = no brand registered"
      },
      "example": "generic",
      "how": {
@@ -1809,6 +1809,11 @@
      "ko": "저장 화면에 AI 개요가 있음",
      "ja": "保存画面に AI 概要がある",
      "en": "The stored screen shows an AI Overview"
+    },
+    "label": {
+     "ko": "AI 개요 있음",
+     "ja": "AI 概要あり",
+     "en": "AI Overview"
     }
    },
    {
@@ -1817,6 +1822,11 @@
      "ko": "저장 화면은 있으나 AI 개요가 없음 — 'AI 개요 사라짐'은 이 상태에서만 셈",
      "ja": "保存画面はあるが AI 概要なし — 「消失」はこの状態だけで数える",
      "en": "Stored screen without an AI Overview — the only state that counts as disappeared"
+    },
+    "label": {
+     "ko": "AI 개요 없음",
+     "ja": "AI 概要なし",
+     "en": "No AI Overview"
     }
    },
    {
@@ -1825,6 +1835,11 @@
      "ko": "그 키워드의 저장 화면이 없음(분모 제외, 사라짐 아님)",
      "ja": "保存画面がない（分母から除外、消失ではない）",
      "en": "No stored screen (out of denominators, not disappeared)"
+    },
+    "label": {
+     "ko": "저장 화면 없음",
+     "ja": "保存画面なし",
+     "en": "No stored screen"
     }
    },
    {
@@ -1833,6 +1848,11 @@
      "ko": "호출 실패(분모 제외, 1회 재시도)",
      "ja": "呼び出し失敗（分母から除外、1回再試行）",
      "en": "Call failed (out of denominators, retried once)"
+    },
+    "label": {
+     "ko": "오류",
+     "ja": "エラー",
+     "en": "Error"
     }
    },
    {
@@ -1841,6 +1861,11 @@
      "ko": "첫 진단 감시 목록에서 ai_overview 가 돌려주지 않음(AI 개요 없음이거나 상위 밖)",
      "ja": "初回診断で ai_overview が返さなかった",
      "en": "Not returned by ai_overview on the first diagnosis"
+    },
+    "label": {
+     "ko": "반환 안 됨",
+     "ja": "返されず",
+     "en": "Not returned"
     }
    }
   ],
@@ -1851,6 +1876,11 @@
      "ko": "처음 관측(비교 없음)",
      "ja": "初めての観測（比較なし）",
      "en": "First observation (no comparison)"
+    },
+    "label": {
+     "ko": "첫 관측",
+     "ja": "初回観測",
+     "en": "First seen"
     }
    },
    {
@@ -1859,6 +1889,11 @@
      "ko": "직전보다 나중에 저장된 새 화면 — 비교함",
      "ja": "直前より後の新しい画面 — 比較する",
      "en": "Newer stored screen — compared"
+    },
+    "label": {
+     "ko": "갱신",
+     "ja": "更新",
+     "en": "Refreshed"
     }
    },
    {
@@ -1867,6 +1902,11 @@
      "ko": "같은 저장 화면 — 비교 안 함(미갱신)",
      "ja": "同じ保存画面 — 比較しない（未更新）",
      "en": "Same screen — not compared"
+    },
+    "label": {
+     "ko": "같은 화면",
+     "ja": "同じ画面",
+     "en": "Same screen"
     }
    },
    {
@@ -1875,6 +1915,11 @@
      "ko": "직전보다 이른 저장 시각 — 비교 안 함",
      "ja": "直前より早い保存日時 — 比較しない",
      "en": "Earlier stored time — not compared"
+    },
+    "label": {
+     "ko": "역행",
+     "ja": "逆行",
+     "en": "Earlier"
     }
    },
    {
@@ -1883,6 +1928,11 @@
      "ko": "이번에 저장 화면 없음",
      "ja": "今回は保存画面なし",
      "en": "No stored screen this time"
+    },
+    "label": {
+     "ko": "저장 화면 없음",
+     "ja": "保存画面なし",
+     "en": "No stored screen"
     }
    },
    {
@@ -1891,6 +1941,11 @@
      "ko": "이번 호출 실패",
      "ja": "今回の呼び出し失敗",
      "en": "Call failed this time"
+    },
+    "label": {
+     "ko": "오류",
+     "ja": "エラー",
+     "en": "Error"
     }
    }
   ],
@@ -1901,6 +1956,11 @@
      "ko": "자사 승인 도메인",
      "ja": "自社の承認ドメイン",
      "en": "Owner's approved domain"
+    },
+    "label": {
+     "ko": "자사",
+     "ja": "自社",
+     "en": "Owned"
     }
    },
    {
@@ -1909,6 +1969,11 @@
      "ko": "경쟁사 승인 도메인",
      "ja": "競合の承認ドメイン",
      "en": "A competitor's approved domain"
+    },
+    "label": {
+     "ko": "경쟁사",
+     "ja": "競合",
+     "en": "Competitor"
     }
    },
    {
@@ -1917,6 +1982,11 @@
      "ko": "그 밖의 사이트(경쟁사 도메인을 승인한 경우)",
      "ja": "その他のサイト（競合ドメインを承認した場合）",
      "en": "Other sites (when competitor domains are approved)"
+    },
+    "label": {
+     "ko": "제3자",
+     "ja": "第三者",
+     "en": "Third party"
     }
    },
    {
@@ -1925,12 +1995,22 @@
      "ko": "경쟁사 도메인을 승인하지 않아 구분하지 않음",
      "ja": "競合ドメイン未承認のため区分しない",
      "en": "Not classified: no competitor domain approved"
+    },
+    "label": {
+     "ko": "미분류",
+     "ja": "未分類",
+     "en": "Unclassified"
     }
    },
    {
     "value": "google_shopping_card",
     "meaning": {
      "ko": "구글 쇼핑 카드(google.com prds)",
+     "ja": "Google ショッピングカード",
+     "en": "Google Shopping card"
+    },
+    "label": {
+     "ko": "구글 쇼핑 카드",
      "ja": "Google ショッピングカード",
      "en": "Google Shopping card"
     }
@@ -1941,6 +2021,11 @@
      "ko": "구글 지도 장소 카드(URL 없음, 출처 Google)",
      "ja": "Google マップ場所カード",
      "en": "Google Maps place card"
+    },
+    "label": {
+     "ko": "구글 지도 카드",
+     "ja": "Google マップカード",
+     "en": "Google Maps card"
     }
    },
    {
@@ -1949,6 +2034,11 @@
      "ko": "호스트를 알 수 없음(URL 없음 · 구글 리다이렉트)",
      "ja": "ホスト不明（URL なし・Google リダイレクト）",
      "en": "Host unknown (no URL, Google redirect)"
+    },
+    "label": {
+     "ko": "알 수 없음",
+     "ja": "不明",
+     "en": "Unknown"
     }
    }
   ],
@@ -1959,6 +2049,11 @@
      "ko": "본문에 이름이 나옴",
      "ja": "本文に名前が出る",
      "en": "Name in the text"
+    },
+    "label": {
+     "ko": "언급",
+     "ja": "言及",
+     "en": "Mention"
     }
    },
    {
@@ -1967,6 +2062,11 @@
      "ko": "참조 목록의 URL이 승인 도메인",
      "ja": "参照一覧の URL が承認ドメイン",
      "en": "A reference URL on an approved domain"
+    },
+    "label": {
+     "ko": "인용",
+     "ja": "引用",
+     "en": "Citation"
     }
    },
    {
@@ -1975,6 +2075,11 @@
      "ko": "본문 안 링크가 승인 도메인",
      "ja": "本文内リンクが承認ドメイン",
      "en": "A link inside the text on an approved domain"
+    },
+    "label": {
+     "ko": "본문 링크",
+     "ja": "本文リンク",
+     "en": "Body link"
     }
    }
   ],
@@ -1985,6 +2090,11 @@
      "ko": "그 문장이 참조 카드를 가리킴(reference_indexes)",
      "ja": "その文が参照カードを指す",
      "en": "The sentence points at a reference card"
+    },
+    "label": {
+     "ko": "참조 카드",
+     "ja": "参照カード",
+     "en": "Reference"
     }
    },
    {
@@ -1993,6 +2103,11 @@
      "ko": "그 문장 안의 링크",
      "ja": "その文の中のリンク",
      "en": "A link inside the sentence"
+    },
+    "label": {
+     "ko": "문장 속 링크",
+     "ja": "文中リンク",
+     "en": "Link in sentence"
     }
    },
    {
@@ -2001,6 +2116,11 @@
      "ko": "응답이 문장과 출처를 잇지 않음 — 같은 화면의 출처",
      "ja": "応答が文と出典をつながない — 同じ画面の出典",
      "en": "Not tied by the response — a source on the same screen"
+    },
+    "label": {
+     "ko": "같은 화면 출처",
+     "ja": "同じ画面の出典",
+     "en": "Same screen"
     }
    }
   ],
@@ -2011,6 +2131,11 @@
      "ko": "AI 개요가 생김",
      "ja": "AI 概要が出現",
      "en": "AI Overview appeared"
+    },
+    "label": {
+     "ko": "AI 개요 생김",
+     "ja": "AI 概要が出現",
+     "en": "AIO appeared"
     }
    },
    {
@@ -2019,6 +2144,11 @@
      "ko": "AI 개요가 사라짐(snapshot_no_aio 에서만)",
      "ja": "AI 概要が消失",
      "en": "AI Overview disappeared"
+    },
+    "label": {
+     "ko": "AI 개요 사라짐",
+     "ja": "AI 概要が消失",
+     "en": "AIO disappeared"
     }
    },
    {
@@ -2026,6 +2156,11 @@
     "meaning": {
      "ko": "언급 생김",
      "ja": "言及が出現",
+     "en": "Mention gained"
+    },
+    "label": {
+     "ko": "언급 생김",
+     "ja": "言及あり化",
      "en": "Mention gained"
     }
    },
@@ -2035,6 +2170,11 @@
      "ko": "언급 사라짐",
      "ja": "言及が消失",
      "en": "Mention lost"
+    },
+    "label": {
+     "ko": "언급 사라짐",
+     "ja": "言及消失",
+     "en": "Mention lost"
     }
    },
    {
@@ -2042,6 +2182,11 @@
     "meaning": {
      "ko": "인용 생김",
      "ja": "引用が出現",
+     "en": "Citation gained"
+    },
+    "label": {
+     "ko": "인용 생김",
+     "ja": "引用あり化",
      "en": "Citation gained"
     }
    },
@@ -2051,6 +2196,11 @@
      "ko": "인용 사라짐",
      "ja": "引用が消失",
      "en": "Citation lost"
+    },
+    "label": {
+     "ko": "인용 사라짐",
+     "ja": "引用消失",
+     "en": "Citation lost"
     }
    },
    {
@@ -2059,6 +2209,11 @@
      "ko": "새 화면이 없어 비교하지 않음(부재로 세지 않음)",
      "ja": "新しい画面がなく比較しない",
      "en": "Not compared: no new screen (never counted as absence)"
+    },
+    "label": {
+     "ko": "미갱신",
+     "ja": "未更新",
+     "en": "Not refreshed"
     }
    },
    {
@@ -2067,6 +2222,11 @@
      "ko": "사전이 바뀌어 직전 쪽을 다시 계산할 수 없어 비교 중단",
      "ja": "辞書変更で比較停止",
      "en": "Comparison stopped: dictionary changed"
+    },
+    "label": {
+     "ko": "사전 변경",
+     "ja": "辞書変更",
+     "en": "Dictionary changed"
     }
    }
   ],
@@ -2077,6 +2237,11 @@
      "ko": "한 번 본 변화",
      "ja": "一度見た変化",
      "en": "Seen once"
+    },
+    "label": {
+     "ko": "관측",
+     "ja": "観測",
+     "en": "Observed"
     }
    },
    {
@@ -2085,6 +2250,11 @@
      "ko": "다음 갱신에서도 유지된 변화",
      "ja": "次の更新でも維持された変化",
      "en": "Held on the next refresh"
+    },
+    "label": {
+     "ko": "확정",
+     "ja": "確定",
+     "en": "Confirmed"
     }
    }
   ],
@@ -2095,6 +2265,11 @@
      "ko": "완료",
      "ja": "完了",
      "en": "Completed"
+    },
+    "label": {
+     "ko": "완료",
+     "ja": "完了",
+     "en": "Done"
     }
    },
    {
@@ -2103,6 +2278,11 @@
      "ko": "새 저장 화면 없음 — 스냅숏 안 만듦",
      "ja": "新しい保存画面なし",
      "en": "No new stored screen — no snapshot"
+    },
+    "label": {
+     "ko": "새 화면 없음",
+     "ja": "新しい画面なし",
+     "en": "No new screen"
     }
    },
    {
@@ -2111,6 +2291,11 @@
      "ko": "중단 — 같은 실행 ID로 이어서",
      "ja": "中断 — 同じ実行 ID で再開",
      "en": "Stopped — resume with the same run ID"
+    },
+    "label": {
+     "ko": "중단",
+     "ja": "中断",
+     "en": "Partial"
     }
    },
    {
@@ -2119,6 +2304,11 @@
      "ko": "모든 호출 실패",
      "ja": "すべて失敗",
      "en": "Every call failed"
+    },
+    "label": {
+     "ko": "실패",
+     "ja": "失敗",
+     "en": "Failed"
     }
    }
   ],
@@ -2129,6 +2319,11 @@
      "ko": "일반 검색어(등록 브랜드 이름 없음)",
      "ja": "一般キーワード（登録ブランド名なし）",
      "en": "Generic keyword (no registered brand name)"
+    },
+    "label": {
+     "ko": "일반 검색어",
+     "ja": "一般キーワード",
+     "en": "Generic"
     }
    },
    {
@@ -2137,6 +2332,37 @@
      "ko": "브랜드 검색어(등록 브랜드 이름·별칭 포함)",
      "ja": "ブランドキーワード（登録ブランド名・別名を含む）",
      "en": "Brand keyword (holds a registered brand name or alias)"
+    },
+    "label": {
+     "ko": "브랜드 검색어",
+     "ja": "ブランドキーワード",
+     "en": "Brand"
+    }
+   },
+   {
+    "value": "off_topic",
+    "meaning": {
+     "ko": "질문과 무관한 검색어(사전 off_topic — 장난감·요리명·식당명 등) · 모든 비율과 순위에서 뺌",
+     "ja": "質問と無関係なキーワード（辞書 off_topic — おもちゃ・料理名・店名など）· すべての比率と順位から除く",
+     "en": "Unrelated to the question (dictionary off_topic — toys, recipes, restaurant names …) · left out of every rate and ranking"
+    },
+    "label": {
+     "ko": "무관 검색어(제외)",
+     "ja": "無関係（除外）",
+     "en": "Off-topic (left out)"
+    }
+   },
+   {
+    "value": "other_company",
+    "meaning": {
+     "ko": "이름이 같은 다른 회사·계열사 검색어(사전 not_brands 포함) · 모든 비율과 순위에서 뺌",
+     "ja": "同名の別会社・グループ会社のキーワード（辞書 not_brands を含む）· すべての比率と順位から除く",
+     "en": "A same-name other company or group affiliate (holds a dictionary not_brands phrase) · left out of every rate and ranking"
+    },
+    "label": {
+     "ko": "다른 회사(제외)",
+     "ja": "別会社（除外）",
+     "en": "Other company (left out)"
     }
    }
   ]

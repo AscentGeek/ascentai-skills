@@ -263,6 +263,73 @@ def main():
     eq("V11 first diagnosis limit 300 at the same 2 credits", (300, True),
        (json.loads(pa.read_text(encoding="utf-8"))["limit"], "limit 300 · 2 credits" in out_p))
 
+    # ── V12 short aliases · other companies · off-topic keywords · Korean summary sheet (2026-12-30 excel comparison)
+    from aio_evidence import find_in_text as FIT
+    for label_, (txt, term, ex, strict, want) in {
+            "short Latin before Hangul (KB국민카드)": ("KB국민카드 최대 3만원", "KB", (), True, False),
+            "short Latin in a list (현대·DB·KB)": ("대형사(현대·DB·KB): 보상망", "KB", (), True, True),
+            "short Latin + particle (KB의)": ("KB의 다이렉트 상품", "KB", (), True, True),
+            "short Latin inside a not_brands phrase": ("KB 법인카드 인증", "KB", ("KB 법인카드",), True, False),
+            "short Hangul before Hangul (삼성생명)": ("삼성생명 보험료", "삼성", (), True, False),
+            "short Hangul + particle (삼성은)": ("삼성은 보상망이 넓다", "삼성", (), True, True),
+            "keyword: short alias at the start (kb자동차보험)": ("kb자동차보험 긴급출동", "KB", (), False, True),
+            "keyword: Latin right edge kept (kbs)": ("kbs 뉴스", "KB", (), False, False),
+            "long alias still ignores spaces": ("KB 다이렉트 가입", "KB다이렉트", (), True, True),
+            "long alias inside a not_brands phrase": ("(주)비락 우유", "비락", ("(주)비락",), True, False)}.items():
+        eq(f"V12 {label_}", want, FIT(txt, term, ex, strict) is not None)
+    v12 = tmp / "v12"
+    v12.mkdir()
+    items = json.loads((FX / "v01_aio.json").read_text(encoding="utf-8"))
+    base_kw = {r["keyword"]: r for r in read_csv(tmp / "out" / "aio_keywords.csv")}
+    quiet = [k for k, r in base_kw.items() if r["mention:별빛렌터카"] == "0" and r["state"] == "aio_present"]
+    k_false, k_true = quiet[0], quiet[1]
+    for it in items:
+        if it["keyword"] == k_false:
+            it["data"]["text_blocks"].append({"type": "paragraph", "snippet": "별빛마트 할인과 별빛카드 적립, 별빛 법인카드 혜택도 있습니다."})
+        if it["keyword"] == k_true:
+            it["data"]["text_blocks"].append({"type": "paragraph", "snippet": "대형사(달빛·별빛)는 보상망이 넓습니다."})
+        if it["keyword"] == "렌트 가격":
+            it["keyword"] = "별빛마트 렌트 가격"
+    (v12 / "aio.json").write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
+    run(SK / "aio_parse.py", "ai-overview", v12 / "aio.json", "--gl", "kr", "-o", v12 / "obs.json")
+    out_k, _ = run(SK / "aio_parse.py", "keywords", v12 / "obs.json")
+    eq("V12 keyword list for the off-topic pick", True, "keywords: 11 with an AI Overview" in out_k)
+    run(SK / "domain_alias.py", "init", "--owner", dd["owner"], "--domain", dd["domain"], "--owner-alias", "별빛렌트", "--owner-alias", "별빛",
+        "--confirm", "별빛", "--competitor", "달빛렌터카=달빛렌트", "--competitor-domain", "달빛렌터카=example-moon.com",
+        "--not-brand", "별빛 법인카드", "--not-brand", "별빛마트", "--off-topic", "서울", "--generic", "렌트", "-o", v12 / "dict.json")
+    out12, _ = run(SK / "aio_check.py", "diagnose", v12 / "obs.json", "--dict", v12 / "dict.json", "--outdir", v12 / "out", "--run-date", "2026-12-29",
+                   "--xlsx", "--lang", "ko")
+    kw12 = {r["keyword"]: r for r in read_csv(v12 / "out" / "aio_keywords.csv")}
+    eq("V12 confirmed short alias: no mention from 별빛마트 / 별빛카드 / 별빛 법인카드", "0", kw12[k_false]["mention:별빛렌터카"])
+    eq("V12 confirmed short alias: a mention when it stands alone (달빛·별빛)", "1", kw12[k_true]["mention:별빛렌터카"])
+    eq("V12 keyword holding a not_brands phrase is other_company", "other_company", kw12["별빛마트 렌트 가격"]["kw_type"])
+    eq("V12 off_topic term marks the keyword", "off_topic", kw12["렌트 서울"]["kw_type"])
+    s12 = json.loads((v12 / "out" / "summary.json").read_text(encoding="utf-8"))
+    eq("V12 excluded counted apart, out of every rate", ({"off_topic": 1, "other_company": 1}, 9, 11),
+       (s12["excluded"], s12["by_brand"]["별빛렌터카"]["mention"]["d"], s12["returned_all"]))
+    eq("V12 short alias report", True, any(h["alias"] == "별빛" and h["keywords_only_by_this_alias"] == 2 for h in s12["short_alias_hits"])
+       and "short_alias:" in out12)
+    run(SK / "domain_alias.py", "screen", "--dict", v12 / "dict.json", "--obs", v12 / "obs.json", "--keywords", v12 / "out" / "aio_keywords.csv",
+        "-o", v12 / "screen.json")
+    sc12 = json.loads((v12 / "screen.json").read_text(encoding="utf-8"))
+    eq("V12 screen shows excluded keywords and the lists", (["렌트 서울"], ["별빛마트 렌트 가격"], ["별빛 법인카드", "별빛마트"]),
+       (sc12["excluded_keywords"]["off_topic"], sc12["excluded_keywords"]["other_company"], sc12["not_brands"]))
+    run(SK / "domain_alias.py", "apply", "--dict", v12 / "dict.json", "--add-not-brand", "별빛카드", "--add-off-topic", "re:^단기",
+        "--store", v12, "--date", "2026-12-30")
+    d12 = json.loads((v12 / "aio_dict_v2.json").read_text(encoding="utf-8"))
+    eq("V12 apply adds not_brands / off_topic", (True, True), ("별빛카드" in d12["not_brands"], "re:^단기" in d12["off_topic"]))
+    import zipfile
+    zx = zipfile.ZipFile(v12 / "out" / "table.xlsx")
+    wbx = zx.read("xl/workbook.xml").decode()
+    sh1 = zx.read("xl/worksheets/sheet1.xml").decode()
+    sh3 = zx.read("xl/worksheets/sheet3.xml").decode()
+    eq("V12 first sheet is the Korean summary", True, ">요약<" in wbx or 'name="요약"' in wbx)
+    eq("V12 summary: conclusion · key numbers · priorities · stored range", True,
+       all(x in sh1 for x in ("1. 결론", "2. 핵심 지표", "3. 시사점 · 실행 우선순위", "저장일 2026-11-30", "별빛렌터카는", "P1")))
+    eq("V12 summary: excluded keywords said", True, "모든 비율에서 뺐습니다" in sh1)
+    eq("V12 evidence sheet: Korean headers and code values", (True, False), ("근거 ID" in sh3 and "자사" in sh3 and "인용" in sh3,
+                                                                          ">owned<" in sh3 or ">citation<" in sh3))
+
     # ── registration + baseline (V02)
     store = tmp / "store"
     extra = (FX / "watch_extra.txt").read_text(encoding="utf-8").split()

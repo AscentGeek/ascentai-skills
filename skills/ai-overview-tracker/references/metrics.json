@@ -8,7 +8,7 @@
  "metrics": {
   "mention": {
    "of": "brand × keyword",
-   "rule": "a counted term (name + active aliases) in the joined AIO body (snippet, list, bold, emphasis, recursive) after NFKC, spaces and case ignored; 2-3 letter Latin terms whole-word",
+   "rule": "a counted term (name + active aliases) in the joined AIO body (snippet, list, bold, emphasis, recursive) after NFKC and case ignored · terms over 3 characters ignore spaces · terms of 3 characters or fewer count only as a word of their own (no letter or digit before; after only a non-letter or a Korean particle) · a hit inside a not_brands phrase never counts",
    "label": "actual_data"
   },
   "emph": {
@@ -38,7 +38,15 @@
   },
   "kw_type": {
    "of": "keyword",
-   "rule": "brand when the keyword holds a registered brand's name or any alias (held aliases included; 2-3 letter Latin whole-word) · generic otherwise · empty when no brand is registered",
+   "rule": "other_company when the keyword holds a not_brands phrase · off_topic when it matches an off_topic entry (term inside the keyword, or re:<regex>) · brand when it holds a registered brand's name or any alias (held aliases included; a short alias needs a word edge on its left, a Latin one also on its right) · generic otherwise · empty when no brand is registered",
+   "label": "actual_data"
+  },
+  "excluded": {
+   "rule": "off_topic and other_company keywords stay in the keyword table and are left out of every rate, share, volume-weighted value, domain ranking, fix-first item and the stored date range of the scope line · counted in summary.json excluded (returned_all = every keyword returned)",
+   "label": "estimate"
+  },
+  "short_alias_hits": {
+   "rule": "per counted alias of ≤ 3 characters: AIOs where it alone made the brand's mention (no longer term of that brand in the body) and the words around it — shown so other companies can be added to not_brands",
    "label": "actual_data"
   },
   "rate_first_diagnosis": {

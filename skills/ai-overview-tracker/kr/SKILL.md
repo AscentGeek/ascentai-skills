@@ -85,7 +85,7 @@ AI 옵티마이저·AOO는 프로젝트·회당 50리마라 이 스킬이 실행
 | D2 | `ai_overview`는 AIO 있는 키워드만 돌려줌(`limit`까지 채움) | 첫 진단 비율은 "n / 반환된 AIO" · AI 개요 노출률을 내지 않음 · 기준선으로 쓰지 않음 |
 | D3 | 띄어쓰기만 다른 키워드가 따로 옴 | `aio_parse.py`가 공백 제거로 묶고(최신 저장일 대표) 나머지는 `variants`에 · 감시에서는 등록 대표어 고정 |
 | D4 | 자사 도메인이 여러 개 | `domain_alias.py` 후보(stem · title_match), 확인 화면에서만 승인 · 정확한 호스트나 점 구분 하위 도메인만 |
-| D5 | 짧은 별칭 오탐 | 2글자 이하·중복·일반어는 확인 전까지 `held` · NFKC · 2~3자 영문은 단어 경계 |
+| D5 | 짧은 별칭 오탐 | 2글자 이하·중복·일반어는 확인 전까지 `held` · NFKC · **3글자 이하 별칭은 따로 선 낱말일 때만 셈**(바로 앞에 글자가 없고, 뒤에는 글자가 아니거나 조사만 — "KB"는 "KB국민카드"에, "삼성"은 "삼성생명"에 걸리지 않음) · `not_brands` 구절 안에서는 세지 않음 · `short_alias:` 줄로 짧은 별칭만으로 센 것을 보임 |
 | D6 | `references` 키 없는 AIO | `no_references_field` 수를 공개 · 인용 분모에서 제외 · 인용 변화 판정 안 함 |
 | D7 | url 빈 참조·구글 리다이렉트 링크 | `google_maps_card`(source Google) · `unknown`(url 없음 또는 `/goto?url=…`) |
 | D8 | 구글 쇼핑 카드가 google.com으로 옴 | `google_shopping_card` · `google_maps_card` · `unknown`은 **도메인 순위에 넣지 않는다** — 순위 아래 순위 없이 따로(`card_sources`) |
@@ -100,6 +100,8 @@ AI 옵티마이저·AOO는 프로젝트·회당 50리마라 이 스킬이 실행
 | D17 | 직전보다 이른 `collected_at` | `regressed`, 비교 제외, run_log에 수 |
 | D18 | 브랜드 검색어가 그 브랜드 언급을 부풀림 | 키워드마다 `kw_type` brand / generic(이 판정에는 보류 별칭도 씀) · 요약 첫 비율은 일반 검색어 기준 · 경쟁사 자기 이름 검색어는 고칠 순서에 넣지 않음 |
 | D19 | 표본에 일반 검색어가 적음 | 기본 limit 300(같은 2크레딧) · 일반 검색어 30개 미만이면 요약 줄에 `generic_short` |
+| D20 | 이름이 같은 다른 회사(계열사 "KB국민카드", 같은 이름 회사 "(주)비락") | `--not-brand` 구절: 그 안의 일치는 언급이 아님 · 그 구절이 든 키워드는 `other_company` — 모든 비율에서 뺌 |
+| D21 | 시드 확장에 섞인 무관 검색어(장난감·요리명·식당명·다른 뜻) | STEP 2b: 키워드 목록을 읽고 `--off-topic` → `off_topic`, 모든 비율과 도메인 순위에서 빼고 따로 셈 |
 
 ## 커넥터와 비용
 
@@ -128,6 +130,7 @@ AI 옵티마이저·AOO는 프로젝트·회당 50리마라 이 스킬이 실행
 | `scripts/columns.json` · `scripts/columns.py` | 열 이름·뜻의 한 원천: xlsx 머리글(ko · ja · en), «열 설명» 시트, `references/metrics-schema.md` 열 절 | 3 · 월간 |
 | `scripts/aio_fulltext.py` | 키워드별 AI 개요 전문(자르지 않음)과 참조 목록: `aio_fulltext.csv` · `aio_references.csv` · `aio_fulltext.html` · xlsx 시트 | 3 · 월간 |
 | `scripts/summary.py` | `scope_line` · `summary_line` · `closing_line`(다음 단계는 규칙으로 선택) | 5 |
+| `scripts/report_sheet.py` | xlsx 첫 시트: 결론 · 핵심 지표 · 시사점·실행 우선순위(사용자 언어) | 3(`--xlsx`) |
 | `scripts/run_state.py` | `workdir` · `register` · `start` · `next` · `save` · `finish` · `log` · `status` — 실행 ID, partial 저장·재개, run_log | 키워드 목록 · 월간(시험) |
 | `scripts/aio_diff.py` | 신선도, 유효 쌍, 최소 표본, 관측/확정, 사전 재계산, 경보 | 월간(`finish`가 부름) |
 | `scripts/trend.py` | `aio_trend_<run>.csv`와 xlsx 첫 시트(한 장 요약, 최근 6회) | 월간 |
@@ -195,12 +198,24 @@ python3 {SKILL_DIR}/scripts/aio_parse.py ai-overview part_aio.json --meta meta_a
 
 exit 4 / `empty_data`(AIO가 하나도 안 옴): 한 줄로 알리고 멈춘다 — 표도 숫자 추정도 없다.
 
+### STEP 2b · 질문에 맞는 검색어만 남기기 (한 번 읽기 · 호출 없음)
+
+```bash
+python3 {SKILL_DIR}/scripts/aio_parse.py keywords obs.json      # 검색량 · 키워드, 한 줄에 하나
+```
+
+목록을 질문과 대조해 한 번 읽는다. 시드 확장은 낱말만 같은 검색어를 데려온다: 장난감("dumpling squishy"), 다른 요리("chicken and dumplings"),
+식당·가게("nan xiang soup dumplings", "five below"), 낱말의 다른 뜻. 그런 묶음마다 `--off-topic` 항목을 준다(키워드 안의 낱말·구절, 또는
+`re:<정규식>`) — 키워드 표에는 `off_topic`으로 남고 모든 비율과 도메인 순위에서 빠진다. **이름이 같은 다른 회사** 검색어(계열사, 같은 이름의
+다른 회사 — 유제품 "(주)비락" vs 비락식혜)는 `--not-brand`로 준다. 애매하면 남긴다(숫자를 좋게 보이려고 빼지 않는다). 답에 뺀 수와 예시 2~3개를 적는다.
+
 ### STEP 3 · 사전과 계산
 
 ```bash
 python3 {SKILL_DIR}/scripts/domain_alias.py init --owner "<자사>" --owner-alias "<별칭>" … --domain <자사 도메인> \
     --competitor "<이름>=<별칭1>,<별칭2>" … [--competitor-domain "<이름>=<사용자가 준 도메인>"] \
-    [--competitor-domain-default "<이름>=<그 회사 공식 도메인>"] … --generic "<시드>" -o aio_dict.json
+    [--competitor-domain-default "<이름>=<그 회사 공식 도메인>"] … --generic "<시드>" \
+    [--not-brand "<이름이 겹치는 다른 회사>"] … [--off-topic "<낱말>"] … -o aio_dict.json
 #   자사 없음 → --no-owner(카테고리 모드) · 회사 사전 파일 → client_dict.py import <파일> -o client_dict.json 후 그 이름들을 넘긴다
 python3 {SKILL_DIR}/scripts/aio_check.py diagnose obs.json --dict aio_dict.json --outdir out --run-date <오늘> --xlsx --lang <ko|en|ja>
 python3 {SKILL_DIR}/scripts/domain_alias.py screen --dict aio_dict.json --obs obs.json --keywords out/aio_keywords.csv -o out/confirm_screen.json
@@ -211,24 +226,32 @@ python3 {SKILL_DIR}/scripts/summary.py first --summary out/summary.json --lang <
 카테고리 모드에서만 `out/aio_domains.csv`와 굵은 글씨 구절을 후보로 보인다. 요청이 이름 없이 경쟁사를 물으면("우리 브랜드와 경쟁사") 그 시장의
 분명한 직접 경쟁사를 넣고 답에 밝힌다.
 
+**짧은 별칭**(3글자 이하: "KB", "DB", "삼성", "한화", "비락")은 따로 선 낱말일 때만 세고, `--not-brand` 구절 안에서는 세지 않는다. 짧은
+별칭이 **그룹 이름**이면 계열사에 걸린다("KB" → KB국민카드·KB국민은행·KB금융·KB차차차·KB증권·KB 법인카드): 그런 별칭을 셀 때(`--confirm`)는
+아는 계열사를 `--not-brand`로 함께 넘긴다. `diagnose` 뒤 찍힌 `short_alias:` 줄(짧은 별칭만으로 센 수와 앞뒤 낱말)을 읽고, 다른 회사가 있으면
+`domain_alias.py apply --add-not-brand "<구절>"` 후 STEP 3을 다시 돈다 — 새 호출 없음. 무인 실행에서는 그 계열사 목록과 함께일 때만 짧은
+별칭을 세고 답에 밝힌다.
+
 **경쟁사 도메인 기본값** — 대화형이든 아니든 모든 실행에서: 이름이 나온 경쟁사마다 공식 도메인을 `--competitor-domain-default`로 넘긴다(그 회사
 자체 사이트의 등록 도메인, 예: `example-moon.com` — `direct.example-moon.com`도 함께 센다). 확실히 아는 도메인만, 유사 도메인(`moon-direct.kr`,
-`example-moon-oneday.kr`)은 넣지 않는다 — 제3자로 남고 후보로 보인다. 답에 경쟁사 인용은 이 가정 도메인으로 셌다고 적는다. 경쟁사 도메인이 하나도
+`example-moon-oneday.kr`)은 넣지 않는다 — 제3자로 남고 후보로 보인다. 다이렉트 판매 사이트를 따로 둔 경쟁사는 공식 도메인이 둘이다(확실하면
+둘 다 넘긴다). 답에 경쟁사 인용은 이 가정 도메인으로 셌다고 적는다. 경쟁사 도메인이 하나도
 없으면 경쟁사 인용 순위는 보류되고 호스트는 `unclassified`다.
 
 ### STEP 4 · 확인 화면 1회 (첫 진단만)
 
-`out/confirm_screen.json`에서 한 덩어리로 세 가지 — 질문을 나누지 않는다:
+`out/confirm_screen.json`에서 한 덩어리로 네 가지 — 질문을 나누지 않는다:
 
 1. 자사 도메인 후보(`owned_domain_candidates`, `reason` stem / title_match와 키워드) — "자사로 셀까요?"
 2. 보류 별칭(`held_aliases`, 이유 short / duplicate / generic) — "셀까요?"
 3. 경쟁사 도메인: 기본값으로 센 것(`competitor_domains_assumed`) — "그대로 둘까요, 뺄까요?" — 와 그 밖의 후보(`competitor_domain_candidates`,
    유사 도메인 포함) — "경쟁사 것으로 셀 것이 있나요?"
+4. 뺀 것: `excluded_keywords`(off_topic · other_company)와 `not_brands` — "이 중 질문에 해당하는 것이 있나요?"
 
 파일에는 `watch_candidates`도 있지만 보이지 않는다(월간 모드는 시험 기능). 끝에 기본값을 적는다: "답이 없으면 확인 안 된 별칭과 자사 도메인
 후보는 세지 않고, 경쟁사 공식 도메인은 그대로 셉니다." 답이 오면 `domain_alias.py apply …`(`--approve-domain`, `--confirm-alias`,
-`--approve-competitor-domain`, `--drop-competitor-domain` · 새 사전 버전)로 반영하고 같은 `obs.json`으로 STEP 3을 다시 돌린다 — 새 호출 없음.
-무인 실행에서는 같은 세 가지를 질문 대신 "쓴 가정"으로 적는다.
+`--approve-competitor-domain`, `--drop-competitor-domain`, `--add-not-brand`, `--add-off-topic` · 새 사전 버전)로 반영하고 같은 `obs.json`으로
+STEP 3을 다시 돌린다 — 새 호출 없음. 무인 실행에서는 같은 네 가지를 질문 대신 "쓴 가정"으로 적는다.
 
 ### STEP 5 · 답
 
@@ -242,7 +265,7 @@ python3 {SKILL_DIR}/scripts/summary.py first --summary out/summary.json --lang <
    장소 카드·유형 미상은 순위에 넣지 않고 표 아래 한 줄("도메인 아님: 구글 쇼핑 카드 n · …"), 고칠 순서 뒤의 근거 행 2~3개(키워드 · 브랜드 ·
    맞은 별칭 · 앞뒤 문장 · 연결 방식 · 출처 제목 · URL). 검색량 가중 비율은 "(검색 수요 참고치, 실제 노출률 아님)" 없이 쓰지 않는다.
 5. 있으면 메모: 띄어쓰기 변형 병합(D3), 참조 필드 미제공 수(D6), 보류 별칭(D5), "인용이 언급보다 높음"(D11), 경쟁사 도메인이 주어지지도
-   가정되지도 않았으면 "경쟁사 인용 판정 보류".
+   가정되지도 않았으면 "경쟁사 인용 판정 보류", 뺀 검색어(`excluded`: 무관 · 다른 회사, 예시)와 쓴 not-brand 구절.
 6. 확인 화면(STEP 4).
 7. 파일 **전체 경로**: `out/aio_keywords.csv`, `out/aio_evidence.csv`, `out/aio_owned_urls.csv`, `out/aio_domains.csv`,
    `out/aio_fulltext.csv`, `out/aio_references.csv`, `out/aio_fulltext.html`(키워드별 AI 개요 전문과 참조 — 전문이 있다고 한 줄로 알리고 답에 붙여 넣지 않는다),
@@ -400,11 +423,14 @@ finish·log마다 `run_log_<YYYYMMDD-HHMM>.csv` 하나(같은 분이면 `_2`).
 ## 출력
 
 `aio_keywords.csv` — 키워드당 한 행(규격 `aio-keywords/v1`): keyword · variants · query · volume · collected_at · state · freshness ·
-kw_type(generic · brand) · `mention:<브랜드>` · `emph:<브랜드>` · `title:<브랜드>` · `cite:<브랜드>` · `body_link:<브랜드>` · `cite_any:<브랜드>` · top_domains · evidence_ids ·
+kw_type(generic · brand · off_topic · other_company) · `mention:<브랜드>` · `emph:<브랜드>` · `title:<브랜드>` · `cite:<브랜드>` · `body_link:<브랜드>` · `cite_any:<브랜드>` · top_domains · evidence_ids ·
 note · dict_version. `aio_evidence.csv` · `aio_owned_urls.csv` · `aio_domains.csv`(rank · domain · raw_hosts · n_keywords · n_keywords_generic · party —
-순위 매긴 도메인 먼저, 카드 출처는 그 뒤 순위 없이) · `summary.json`(`kw_types`, `*_generic` 비율, `card_sources`, `competitor_domains_assumed`) · `aio_fulltext.csv`(keyword · query · collected_at · state · **body = AI 개요 전문, 자르지 않음** · n_references · references) ·
+순위 매긴 도메인 먼저, 카드 출처는 그 뒤 순위 없이) · `summary.json`(`kw_types`, `*_generic` 비율, `card_sources`, `competitor_domains_assumed`, `excluded`, `short_alias_hits`) · `aio_fulltext.csv`(keyword · query · collected_at · state · **body = AI 개요 전문, 자르지 않음** · n_references · references) ·
 `aio_references.csv`(참조 한 행씩: title · source · url · host · party · snippet) · `aio_fulltext.html`(키워드를 고르면 전문·참조) ·
-`table.xlsx`(첫 시트 = 제목 밑에 저장일 범위가 있는 한 장 요약, «AI 개요 전문(표)» · «AI 개요 참조» 시트, 머리글은 `--lang` 언어, 마지막 «열 설명» 시트 = 열마다 이름·뜻·값 예시·세는 방법과
+`table.xlsx`(**첫 시트 «요약»은 사용자 언어**: 저장일 범위가 든 범위 줄, 1. 결론(세 문장: 일반 검색어 기준 자사 언급·인용과 등록 브랜드 중 순위,
+경쟁사만 언급되는 일반 검색어, 가장 많이 인용된 출처와 자사 도메인 순위), 2. 핵심 지표(브랜드마다 일반 검색어 언급·인용 n/d와 비율, 브랜드 검색어·전체 언급),
+3. 시사점·실행 우선순위 P1…(규칙으로 고름 · [추정]: 경쟁사만 언급되는 검색어, 노출할 제3자 출처, 언급되나 인용 안 되는 검색어, 가장 많이 인용된 자사 페이지,
+다음 단계), 읽는 법, 요약 줄, 근거 예시 · 다른 시트는 머리글과 **코드값까지** 사용자 언어(CSV는 코드 그대로), «AI 개요 전문(표)» · «AI 개요 참조» 시트, 머리글은 `--lang` 언어, 마지막 «열 설명» 시트 = 열마다 이름·뜻·값 예시·세는 방법과
 코드값 뜻 — `references/metrics-schema.md` 와 같은 내용) · 월간
 `aio_changes_<run>.csv` · `aio_trend_<run>.csv` · `run_log_*.csv`. 모든 열과 코드: `references/metrics-schema.md`. 계획만 말하고 멈추지 말고 파일을 만든다.
 
@@ -516,6 +542,7 @@ MCP 도구는 `skill_desc`를 받는다 — **어느 스킬의 어느 버전**�
 - 확인 화면 1회보다 더 묻지 않는다. 작은 조회에 승인을 기다리지 않는다.
 - 월간 모드나 감시 목록을 권하지 않는다. 구글 쇼핑·지도 카드와 알 수 없는 호스트를 도메인 순위에 넣지 않는다.
 - 검색량 가중 비율을 노출률로 쓰지 않는다. 브랜드 검색어가 섞인 비율을 일반 검색어 비율처럼 앞세우지 않는다.
+- 짧은 별칭을 다른 회사 이름 안에서 세지 않는다. 질문과 무관한 검색어를 비율에 남기지 않는다.
 - 답할 사람이 없다는 이유만으로 경쟁사 인용을 보류하지 않는다 — 공식 도메인을 기본값으로 세고 밝힌다.
 - AI 옵티마이저·AOO를 실행하지 않고, 지원이 확인되지 않은 엔진 이름을 붙이지 않는다.
 - API 키를 묻지 않는다. 임시 폴더에 쓰지 않는다. 저장 폴더의 파일을 고치거나 지우지 않는다.

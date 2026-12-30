@@ -22,6 +22,7 @@ serp states (checked on real responses 2026-12-28, see references/data-contract.
 
     python3 aio_parse.py params-aio --seed 장기렌트 --gl kr -o params_aio.json      # limit 300 by default
     python3 aio_parse.py ai-overview part_aio.json --meta meta_aio.json [--watch watchlist.csv] -o obs.json
+    python3 aio_parse.py keywords obs.json            # volume · keyword per line, to pick off_topic terms
     python3 aio_parse.py serp-record --keyword K --gl kr --envelope '<json>' [--file serp_1.json] -o rec.json
 
 Standard library only. No MCP call.
@@ -307,6 +308,15 @@ def cmd_ai_overview(a):
     return 0
 
 
+def cmd_keywords(a):
+    """Every returned keyword, one per line (volume · keyword) — read it once to pick the off_topic terms (STEP 2b)."""
+    obs = json.loads(pathlib.Path(a.obs).read_text(encoding="utf-8"))["observations"]
+    for o in obs:
+        if o.get("state") == "aio_present":
+            print(f"{o.get('volume') if o.get('volume') is not None else '-'}\t{o['keyword']}")
+    print(f"keywords: {sum(1 for o in obs if o.get('state') == 'aio_present')} with an AI Overview")
+
+
 def cmd_serp_record(a):
     env = json.loads(a.envelope) if a.envelope else {}
     if a.envelope_file:
@@ -339,6 +349,8 @@ def main():
     s.add_argument("--watch")
     s.add_argument("--gl")
     s.add_argument("-o", "--out", required=True)
+    s = sub.add_parser("keywords")
+    s.add_argument("obs")
     s = sub.add_parser("serp-record")
     s.add_argument("--keyword", required=True)
     s.add_argument("--gl", required=True)
@@ -348,7 +360,7 @@ def main():
     s.add_argument("-o", "--out", required=True)
     a = ap.parse_args()
     return {"params-aio": cmd_params_aio, "list-input": cmd_list_input, "ai-overview": cmd_ai_overview,
-            "serp-record": cmd_serp_record}[a.cmd](a) or 0
+            "serp-record": cmd_serp_record, "keywords": cmd_keywords}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":

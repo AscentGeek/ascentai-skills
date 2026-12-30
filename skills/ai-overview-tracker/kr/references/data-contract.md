@@ -71,7 +71,7 @@ references[]    index · title · snippet · source · url · origin_url
 | D2 | ai_overview는 AIO 키워드만 | 첫 진단 비율은 '반환된 AIO 중'; 기준선으로 안 씀 |
 | D3 | 띄어쓰기 변형 | 진단은 공백 제거로 묶음; 감시는 등록 대표어 고정 |
 | D4 | 자사 도메인 여럿 | 후보(stem · title_match)를 확인 화면에서 한 번 승인; 정확한 호스트·점 구분 하위 도메인 |
-| D5 | 짧은 별칭 | 확인 전까지 보류; NFKC; 2~3자 영문 단어 경계 |
+| D5 | 짧은 별칭 | 확인 전까지 보류; NFKC; 3글자 이하 별칭은 따로 선 낱말일 때만(뒤에 조사는 허용); not_brands 구절 안에서는 세지 않음 |
 | D6 | references 키 없음 | 인용 분모에서 제외, 수 공개 |
 | D7 | url 없음·리다이렉트 | google_maps_card · unknown |
 | D8 | 쇼핑 카드 | google_shopping_card · 지도 카드·알 수 없는 호스트와 함께 순위에 넣지 않음(card_sources) |
@@ -86,6 +86,8 @@ references[]    index · title · snippet · source · url · origin_url
 | D17 | 직전보다 이른 날짜 | regressed, 비교 제외 |
 | D18 | 브랜드 검색어 | kw_type brand / generic · 일반 검색어 우선 비율 · 경쟁사 자기 이름 검색어는 고칠 순서 아님 |
 | D19 | 일반 검색어 적음 | limit 300 · 30개 미만이면 `generic_short` |
+| D20 | 이름이 같은 다른 회사·계열사 | not_brands: 그 안에서는 언급 아님 · 키워드는 other_company, 비율에서 뺌 |
+| D21 | 시드 확장에 섞인 무관 검색어 | off_topic(STEP 2b) → 비율·도메인 순위에서 뺌 |
 
 ## 라벨
 

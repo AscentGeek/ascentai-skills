@@ -19,7 +19,7 @@
 | `collected_at` | 화면 저장 시각 | 구글 화면을 저장한 시각(UTC) — 지금 화면이 아님 | 2026-12-04T10:53:07Z |  |
 | `state` | 상태 | 저장 화면의 상태(코드 표 참고) | aio_present |  |
 | `freshness` | 신선도 | 월간: 직전 유효 관측과 비교한 저장 시각(코드 표) | refreshed | refreshed 인 키워드만 변화 비교에 들어감 |
-| `kw_type` | 검색어 종류 | brand = 키워드에 등록 브랜드 이름·별칭이 들어 있음(보류 별칭 포함) · generic = 없음 · 빈칸 = 등록 브랜드 없음(카테고리 모드) | generic | 브랜드 검색어는 그 브랜드 언급을 부풀리므로 요약 첫 비율은 generic 키워드만으로 셈(*_generic) |
+| `kw_type` | 검색어 종류 | brand = 등록 브랜드 이름·별칭이 들어 있음(보류 별칭 포함) · generic = 없음 · off_topic / other_company = 무관 검색어·다른 회사(비율에서 뺌) · 빈칸 = 등록 브랜드 없음 | generic | 브랜드 검색어는 그 브랜드 언급을 부풀리므로 요약 첫 비율은 generic 키워드만으로 셈(*_generic) |
 | `mention:{brand}` | 언급:{brand} | 1 = 브랜드 이름이나 확인된 별칭이 AI 개요 본문(문단·목록·굵게·강조)에 있음 · 0 = 없음 · 빈칸 = AI 개요 없음 | 1 | NFKC · 공백·대소문자 무시 · 2~3자 영문은 단어 단위 · 보류 별칭은 세지 않음. 언급률 = 1인 키워드 수 / AI 개요 있는 키워드 수 |
 | `emph:{brand}` | 강조:{brand} | 1 = 굵게·강조 구절 안에 브랜드가 있음(목록 제목 등). 추천을 뜻하지 않음 | 0 |  |
 | `title:{brand}` | 참조 제목:{brand} | 1 = 참조 카드 제목에 브랜드가 있음(제3자 글·장소 카드 포함) — 인용이 아님 · 빈칸 = 참조 필드 없음 | 1 |  |
@@ -178,87 +178,89 @@
 
 ### state
 
-| 코드 | 뜻 |
-|---|---|
-| `aio_present` | 저장 화면에 AI 개요가 있음 |
-| `snapshot_no_aio` | 저장 화면은 있으나 AI 개요가 없음 — 'AI 개요 사라짐'은 이 상태에서만 셈 |
-| `no_snapshot` | 그 키워드의 저장 화면이 없음(분모 제외, 사라짐 아님) |
-| `error` | 호출 실패(분모 제외, 1회 재시도) |
-| `not_returned` | 첫 진단 감시 목록에서 ai_overview 가 돌려주지 않음(AI 개요 없음이거나 상위 밖) |
+| 코드 | 표시 | 뜻 |
+|---|---|---|
+| `aio_present` | AI 개요 있음 | 저장 화면에 AI 개요가 있음 |
+| `snapshot_no_aio` | AI 개요 없음 | 저장 화면은 있으나 AI 개요가 없음 — 'AI 개요 사라짐'은 이 상태에서만 셈 |
+| `no_snapshot` | 저장 화면 없음 | 그 키워드의 저장 화면이 없음(분모 제외, 사라짐 아님) |
+| `error` | 오류 | 호출 실패(분모 제외, 1회 재시도) |
+| `not_returned` | 반환 안 됨 | 첫 진단 감시 목록에서 ai_overview 가 돌려주지 않음(AI 개요 없음이거나 상위 밖) |
 
 ### freshness
 
-| 코드 | 뜻 |
-|---|---|
-| `new_baseline` | 처음 관측(비교 없음) |
-| `refreshed` | 직전보다 나중에 저장된 새 화면 — 비교함 |
-| `same` | 같은 저장 화면 — 비교 안 함(미갱신) |
-| `regressed` | 직전보다 이른 저장 시각 — 비교 안 함 |
-| `no_snapshot` | 이번에 저장 화면 없음 |
-| `error` | 이번 호출 실패 |
+| 코드 | 표시 | 뜻 |
+|---|---|---|
+| `new_baseline` | 첫 관측 | 처음 관측(비교 없음) |
+| `refreshed` | 갱신 | 직전보다 나중에 저장된 새 화면 — 비교함 |
+| `same` | 같은 화면 | 같은 저장 화면 — 비교 안 함(미갱신) |
+| `regressed` | 역행 | 직전보다 이른 저장 시각 — 비교 안 함 |
+| `no_snapshot` | 저장 화면 없음 | 이번에 저장 화면 없음 |
+| `error` | 오류 | 이번 호출 실패 |
 
 ### party
 
-| 코드 | 뜻 |
-|---|---|
-| `owned` | 자사 승인 도메인 |
-| `competitor` | 경쟁사 승인 도메인 |
-| `third_party` | 그 밖의 사이트(경쟁사 도메인을 승인한 경우) |
-| `unclassified` | 경쟁사 도메인을 승인하지 않아 구분하지 않음 |
-| `google_shopping_card` | 구글 쇼핑 카드(google.com prds) |
-| `google_maps_card` | 구글 지도 장소 카드(URL 없음, 출처 Google) |
-| `unknown` | 호스트를 알 수 없음(URL 없음 · 구글 리다이렉트) |
+| 코드 | 표시 | 뜻 |
+|---|---|---|
+| `owned` | 자사 | 자사 승인 도메인 |
+| `competitor` | 경쟁사 | 경쟁사 승인 도메인 |
+| `third_party` | 제3자 | 그 밖의 사이트(경쟁사 도메인을 승인한 경우) |
+| `unclassified` | 미분류 | 경쟁사 도메인을 승인하지 않아 구분하지 않음 |
+| `google_shopping_card` | 구글 쇼핑 카드 | 구글 쇼핑 카드(google.com prds) |
+| `google_maps_card` | 구글 지도 카드 | 구글 지도 장소 카드(URL 없음, 출처 Google) |
+| `unknown` | 알 수 없음 | 호스트를 알 수 없음(URL 없음 · 구글 리다이렉트) |
 
 ### kind
 
-| 코드 | 뜻 |
-|---|---|
-| `mention` | 본문에 이름이 나옴 |
-| `citation` | 참조 목록의 URL이 승인 도메인 |
-| `body_link` | 본문 안 링크가 승인 도메인 |
+| 코드 | 표시 | 뜻 |
+|---|---|---|
+| `mention` | 언급 | 본문에 이름이 나옴 |
+| `citation` | 인용 | 참조 목록의 URL이 승인 도메인 |
+| `body_link` | 본문 링크 | 본문 안 링크가 승인 도메인 |
 
 ### link_type
 
-| 코드 | 뜻 |
-|---|---|
-| `reference` | 그 문장이 참조 카드를 가리킴(reference_indexes) |
-| `snippet_link` | 그 문장 안의 링크 |
-| `same_screen` | 응답이 문장과 출처를 잇지 않음 — 같은 화면의 출처 |
+| 코드 | 표시 | 뜻 |
+|---|---|---|
+| `reference` | 참조 카드 | 그 문장이 참조 카드를 가리킴(reference_indexes) |
+| `snippet_link` | 문장 속 링크 | 그 문장 안의 링크 |
+| `same_screen` | 같은 화면 출처 | 응답이 문장과 출처를 잇지 않음 — 같은 화면의 출처 |
 
 ### change
 
-| 코드 | 뜻 |
-|---|---|
-| `aio_appeared` | AI 개요가 생김 |
-| `aio_disappeared` | AI 개요가 사라짐(snapshot_no_aio 에서만) |
-| `mention_gained` | 언급 생김 |
-| `mention_lost` | 언급 사라짐 |
-| `citation_gained` | 인용 생김 |
-| `citation_lost` | 인용 사라짐 |
-| `not_refreshed` | 새 화면이 없어 비교하지 않음(부재로 세지 않음) |
-| `dict_changed` | 사전이 바뀌어 직전 쪽을 다시 계산할 수 없어 비교 중단 |
+| 코드 | 표시 | 뜻 |
+|---|---|---|
+| `aio_appeared` | AI 개요 생김 | AI 개요가 생김 |
+| `aio_disappeared` | AI 개요 사라짐 | AI 개요가 사라짐(snapshot_no_aio 에서만) |
+| `mention_gained` | 언급 생김 | 언급 생김 |
+| `mention_lost` | 언급 사라짐 | 언급 사라짐 |
+| `citation_gained` | 인용 생김 | 인용 생김 |
+| `citation_lost` | 인용 사라짐 | 인용 사라짐 |
+| `not_refreshed` | 미갱신 | 새 화면이 없어 비교하지 않음(부재로 세지 않음) |
+| `dict_changed` | 사전 변경 | 사전이 바뀌어 직전 쪽을 다시 계산할 수 없어 비교 중단 |
 
 ### confidence
 
-| 코드 | 뜻 |
-|---|---|
-| `observed` | 한 번 본 변화 |
-| `confirmed` | 다음 갱신에서도 유지된 변화 |
+| 코드 | 표시 | 뜻 |
+|---|---|---|
+| `observed` | 관측 | 한 번 본 변화 |
+| `confirmed` | 확정 | 다음 갱신에서도 유지된 변화 |
 
 ### status (run_log · aio_trend)
 
-| 코드 | 뜻 |
-|---|---|
-| `ok` | 완료 |
-| `no_new_snapshot` | 새 저장 화면 없음 — 스냅숏 안 만듦 |
-| `partial` | 중단 — 같은 실행 ID로 이어서 |
-| `failed` | 모든 호출 실패 |
+| 코드 | 표시 | 뜻 |
+|---|---|---|
+| `ok` | 완료 | 완료 |
+| `no_new_snapshot` | 새 화면 없음 | 새 저장 화면 없음 — 스냅숏 안 만듦 |
+| `partial` | 중단 | 중단 — 같은 실행 ID로 이어서 |
+| `failed` | 실패 | 모든 호출 실패 |
 
 ### kw_type
 
-| 코드 | 뜻 |
-|---|---|
-| `generic` | 일반 검색어(등록 브랜드 이름 없음) |
-| `brand` | 브랜드 검색어(등록 브랜드 이름·별칭 포함) |
+| 코드 | 표시 | 뜻 |
+|---|---|---|
+| `generic` | 일반 검색어 | 일반 검색어(등록 브랜드 이름 없음) |
+| `brand` | 브랜드 검색어 | 브랜드 검색어(등록 브랜드 이름·별칭 포함) |
+| `off_topic` | 무관 검색어(제외) | 질문과 무관한 검색어(사전 off_topic — 장난감·요리명·식당명 등) · 모든 비율과 순위에서 뺌 |
+| `other_company` | 다른 회사(제외) | 이름이 같은 다른 회사·계열사 검색어(사전 not_brands 포함) · 모든 비율과 순위에서 뺌 |
 
 <!-- END GENERATED -->

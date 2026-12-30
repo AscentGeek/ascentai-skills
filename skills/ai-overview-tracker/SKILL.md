@@ -95,7 +95,7 @@ Rules that hold everywhere in this skill:
 | D2 | `ai_overview` returns only keywords with an AIO (`aio_count` fills up to `limit`) | First diagnosis rates are "n / AIO returned" · no AIO appearance rate there · never a baseline |
 | D3 | Space-only variants come apart | `aio_parse.py` merges on spaces removed (latest date stands), keeps the others in `variants`; monitoring keeps the registered keyword fixed |
 | D4 | Owner has several domains | `domain_alias.py` candidates (stem · title_match), approved only on the screen; exact host or dot-subdomain only |
-| D5 | Short aliases hit other names | ≤ 2 characters, duplicates, generic words → `held` until confirmed · NFKC · 2–3 letter Latin aliases whole-word |
+| D5 | Short aliases hit other names | ≤ 2 characters, duplicates, generic words → `held` until confirmed · NFKC · **any alias of ≤ 3 characters counts only as a word of its own** (no letter right before it; after it only a non-letter or a Korean particle — "KB" never hits "KB국민카드", "삼성" never "삼성생명") · never inside a `not_brands` phrase · `short_alias:` lines show what each short alias alone counted |
 | D6 | AIO without a `references` key | `no_references_field` counted and shown · out of citation denominators · no citation change judged |
 | D7 | References with no url / Google redirect links | `google_maps_card` (source Google) · `unknown` (no url, or `/goto?url=…`) |
 | D8 | Google Shopping cards come as google.com | `google_shopping_card` · `google_maps_card` · `unknown` are **not ranked** — listed after the domain ranking with no rank (`card_sources`) |
@@ -105,6 +105,8 @@ Rules that hold everywhere in this skill:
 | D12 | Credits | `ai_overview` 2 per call (any limit: 30 · 100 · 300 measured) · `serp` 0.1 per keyword, also when there is no stored screen · estimates printed, retries counted apart |
 | D18 | Brand keywords inflate their brand | `kw_type` brand / generic per keyword (held aliases count for this) · the summary leads with generic-keyword rates · a competitor's own name search is never a fix-first item |
 | D19 | Few generic keywords in the sample | limit 300 by default (same 2 credits) · fewer than 30 generic → `generic_short` said in the summary line |
+| D20 | Another company shares the name (a group affiliate "KB국민카드", a same-name company "(주)비락") | `--not-brand` phrases: a hit inside one is no mention; a keyword holding one is `other_company` — left out of every rate |
+| D21 | The seed expansion pulls in unrelated searches (toys, recipes, restaurant names, other meanings) | STEP 2b: read the keyword list, `--off-topic` terms → `off_topic`, left out of every rate and of the domain ranking, counted apart |
 | D13 | Empty serp has two meanings | `collected_at` missing/null → `no_snapshot`; date + empty data → `snapshot_no_aio`; "disappeared" only from `snapshot_no_aio` |
 | D14 | One snapshot is noisy | `observed` vs `confirmed` (the next refreshed observation keeps it) · minimum sample 10 pairs and 50% |
 | D15 | Denominator trap | mention / citation changes only on pairs where both sides have an AIO; AIO appeared / disappeared counted apart |
@@ -138,6 +140,7 @@ response's `cost_detail.total_cost`; the reply's actual cost is their sum (0 for
 | `scripts/columns.json` · `scripts/columns.py` | The one source of column names and meanings: localized xlsx headers (ko · ja · en), the «Column guide» sheet, the column section of `references/metrics-schema.md` | STEP 3 · Monthly |
 | `scripts/aio_fulltext.py` | The whole AI Overview of every keyword (never cut) and its references: `aio_fulltext.csv` · `aio_references.csv` · `aio_fulltext.html` · xlsx sheets | STEP 3 · Monthly |
 | `scripts/summary.py` | `scope_line` · `summary_line` · `closing_line` (next step chosen by rule) | STEP 5 |
+| `scripts/report_sheet.py` | The xlsx first sheet: conclusion · key numbers · implications and priorities, in the user's language | STEP 3 (`--xlsx`) |
 | `scripts/run_state.py` | `workdir` · `register` · `start` · `next` · `save` · `finish` · `log` · `status` — run ID, partial save and resume, run_log | Keyword list · Monthly (experimental) |
 | `scripts/aio_diff.py` | Freshness, valid pairs, minimum sample, observed / confirmed, dictionary recompute, alerts | Monthly (via `finish`) |
 | `scripts/trend.py` | `aio_trend_<run>.csv` and the xlsx first sheet (one page, last 6 runs) | Monthly |
@@ -208,12 +211,26 @@ python3 {SKILL_DIR}/scripts/aio_parse.py ai-overview part_aio.json --meta meta_a
 
 Exit 4 / `empty_data` (no AIO came back): say so in one line and stop — no table, no estimate of numbers.
 
+### STEP 2b · Keep the question's keywords (read once, no call)
+
+```bash
+python3 {SKILL_DIR}/scripts/aio_parse.py keywords obs.json      # volume · keyword, one per line
+```
+
+Read the list once against the question. A seed expansion brings searches that only share a word: toys ("dumpling squishy"),
+other dishes ("chicken and dumplings"), restaurants and shops ("nan xiang soup dumplings", "five below"), another meaning of
+the word. Put a term for each such group in `--off-topic` (a word or phrase inside the keyword, or `re:<regex>`) — they stay in
+the keyword table as `off_topic` and leave every rate and the domain ranking. Searches about **another company with the same
+name** (a group affiliate, a same-name maker — "(주)비락" dairy vs 비락식혜) go to `--not-brand` instead. When unsure, keep the
+keyword (do not exclude to make numbers look better). Say the number excluded and two or three examples in the reply.
+
 ### STEP 3 · Dictionary and computation
 
 ```bash
 python3 {SKILL_DIR}/scripts/domain_alias.py init --owner "<owner>" --owner-alias "<alias>" … --domain <owner domain> \
     --competitor "<name>=<alias1>,<alias2>" … [--competitor-domain "<name>=<domain the user gave>"] \
-    [--competitor-domain-default "<name>=<its official domain>"] … --generic "<seed>" -o aio_dict.json
+    [--competitor-domain-default "<name>=<its official domain>"] … --generic "<seed>" \
+    [--not-brand "<another company sharing a name>"] … [--off-topic "<term>"] … -o aio_dict.json
 #   no owner brand → --no-owner (category mode) · a company dictionary file → client_dict.py import <file> -o client_dict.json, then pass its names
 python3 {SKILL_DIR}/scripts/aio_check.py diagnose obs.json --dict aio_dict.json --outdir out --run-date <today> --xlsx --lang <ko|en|ja>
 python3 {SKILL_DIR}/scripts/domain_alias.py screen --dict aio_dict.json --obs obs.json --keywords out/aio_keywords.csv -o out/confirm_screen.json
@@ -225,26 +242,35 @@ brands the user did not name, except in category mode where `out/aio_domains.csv
 When the request asks about competitors without naming them ("우리 브랜드와 경쟁사"), name the obvious direct competitors in
 the market and say so in the reply.
 
+**Short aliases** (3 characters or fewer: "KB", "DB", "삼성", "한화", "비락") count only as a word of their own, never inside a
+`--not-brand` phrase. A short alias that is also a **group name** hits sister companies ("KB" → KB국민카드 · KB국민은행 · KB금융 ·
+KB차차차 · KB증권 · KB 법인카드): when you count one (`--confirm`), also pass `--not-brand` for the group's other companies you
+know. After `diagnose`, read the printed `short_alias:` lines (what each short alias alone counted, with the words around it);
+if another company is among them, `domain_alias.py apply --add-not-brand "<phrase>"` and rerun STEP 3 — no new call. In an
+unattended run, confirm a short alias only with those not-brands, and say so.
+
 **Competitor domains by default** — in every run, interactive or not: for each named competitor pass its official domain with
 `--competitor-domain-default` (the registrable domain of the brand's own site, e.g. `example-moon.com`; it also counts
 `direct.example-moon.com`). Only a domain you are sure of; never a lookalike (`moon-direct.kr`, `example-moon-oneday.kr`) — those
-stay third party and are shown as candidates. The reply says competitor citations used these assumed domains. Without any
+stay third party and are shown as candidates. A competitor with a separate direct-sales site has two official domains (pass
+both when you are sure). The reply says competitor citations used these assumed domains. Without any
 competitor domain the competitor citation ranking is withheld and hosts are `unclassified`.
 
 ### STEP 4 · The one confirmation screen (first diagnosis only)
 
-From `out/confirm_screen.json`, one message section with three parts — never separate questions:
+From `out/confirm_screen.json`, one message section with four parts — never separate questions:
 
 1. Owned-domain candidates (`owned_domain_candidates`, with `reason` stem / title_match and the keywords) — "count these as yours?"
 2. Held aliases (`held_aliases`, reason short / duplicate / generic) — "count these?"
 3. Competitor domains: the ones counted by default (`competitor_domains_assumed`) — "keep or drop?" — and other candidates
    (`competitor_domain_candidates`, lookalikes included) — "count any of these as a competitor's?"
+4. Left out: `excluded_keywords` (off_topic · other_company) and `not_brands` — "anything here that belongs to the question?"
 
 The file also has `watch_candidates`; do not show them (the monthly mode is experimental). End the section with the default:
 "If you don't answer, unconfirmed aliases and owned-domain candidates stay out and the competitors' official domains stay in."
 When the user answers, apply it with `domain_alias.py apply …` (`--approve-domain`, `--confirm-alias`,
-`--approve-competitor-domain`, `--drop-competitor-domain` · a new dictionary version) and rerun STEP 3 on the same `obs.json`
-— no new call. In an unattended run, write the same three parts as "assumptions used" instead of questions.
+`--approve-competitor-domain`, `--drop-competitor-domain`, `--add-not-brand`, `--add-off-topic` · a new dictionary version) and
+rerun STEP 3 on the same `obs.json` — no new call. In an unattended run, write the same four parts as "assumptions used" instead of questions.
 
 ### STEP 5 · Reply
 
@@ -261,7 +287,8 @@ When the user answers, apply it with `domain_alias.py apply …` (`--approve-dom
    fix-first lines (keyword · brand · matched alias · context · link type · source title · URL). A volume-weighted rate is never
    shown without "(search-demand reference, not the real exposure rate)".
 5. Notes when present: `merged_space_variants` (D3), `no_references_field` count (D6), `held_aliases` (D5), "citation above mention"
-   (D11), "competitor citation withheld" when no competitor domain is given or assumed.
+   (D11), "competitor citation withheld" when no competitor domain is given or assumed, keywords left out (`excluded`: off-topic ·
+   other company, with examples) and the not-brand phrases used.
 6. The confirmation screen (STEP 4).
 7. Files with **full paths**: `out/aio_keywords.csv`, `out/aio_evidence.csv`, `out/aio_owned_urls.csv`, `out/aio_domains.csv`,
    `out/aio_fulltext.csv`, `out/aio_references.csv`, `out/aio_fulltext.html` (the whole AI Overview of every keyword and its references —
@@ -433,13 +460,19 @@ host · party), and its evidence ids. No new call. For the keyword's search cont
 ## Output
 
 `aio_keywords.csv` — one row per keyword (schema `aio-keywords/v1`): keyword · variants · query · volume · collected_at · state ·
-freshness · kw_type (generic · brand) · `mention:<brand>` · `emph:<brand>` · `title:<brand>` · `cite:<brand>` · `body_link:<brand>` · `cite_any:<brand>` ·
+freshness · kw_type (generic · brand · off_topic · other_company) · `mention:<brand>` · `emph:<brand>` · `title:<brand>` · `cite:<brand>` · `body_link:<brand>` · `cite_any:<brand>` ·
 top_domains · evidence_ids · note · dict_version. `aio_evidence.csv` · `aio_owned_urls.csv` · `aio_domains.csv` (rank · domain ·
 raw_hosts · n_keywords · n_keywords_generic · party — ranked domains first, card sources after them with no rank) · `summary.json`
-(`kw_types`, `*_generic` rates, `card_sources`, `competitor_domains_assumed`) ·
+(`kw_types`, `*_generic` rates, `card_sources`, `competitor_domains_assumed`, `excluded`, `short_alias_hits`) ·
 `aio_fulltext.csv` (keyword · query · collected_at · state · **body = the whole AI Overview, never cut** · n_references · references) ·
 `aio_references.csv` (one row per reference: title · source · url · host · party · snippet) · `aio_fulltext.html` (pick a keyword → its full
-text and references) · `table.xlsx` (first sheet = one page with the stored date range under the title; sheets «AIO full text» · «AIO references»; headers in the user's language from `--lang`; last sheet
+text and references) · `table.xlsx` — **first sheet «요약» / «要約» / «Summary» in the user's language**: scope with the stored date
+range, 1. conclusion (three sentences: the owner on generic keywords and its rank among registered brands, the generic keywords
+that mention only competitors, the most-cited sources and the owner domain's rank), 2. key numbers (every brand: generic mention
+and citation n/d and rate, brand-keyword and all mention), 3. implications and priorities P1… (rule-picked, marked [estimate]:
+competitor-only keywords, third-party sources to reach, mentioned-but-not-cited keywords, the most-cited owned page, next step),
+how to read, summary lines, evidence examples; every other sheet has headers **and code values** in the user's language (CSV
+files keep the codes); sheets «AIO full text» · «AIO references»; last sheet
 «Column guide» = every column's name · meaning · example · how it is counted, and every code value — the same text as `references/metrics-schema.md`) · monthly `aio_changes_<run>.csv` · `aio_trend_<run>.csv` · `run_log_*.csv`. Every column and
 code: `references/metrics-schema.md`. Produce the files themselves; do not stop at a plan.
 
@@ -557,6 +590,7 @@ save command for it** — never send the save in the same step as the call (the 
 - Do not ask more than the one confirmation screen; do not wait for approval of a small run.
 - Do not offer the monthly mode or a watch list; do not rank Google Shopping / Maps cards or unknown hosts as domains.
 - Do not show a volume-weighted rate as exposure; do not lead with a rate that mixes brand keywords into generic ones.
+- Do not count a short alias inside another company's name; do not keep searches unrelated to the question in the rates.
 - Do not withhold competitor citations only because no one answered — count the official domains by default and say so.
 - Do not run AI Optimizer or AOO, and do not name an engine they are not confirmed to support.
 - Do not ask for an API key; do not write outputs to a temp folder; do not edit or delete a file in the storage folder.

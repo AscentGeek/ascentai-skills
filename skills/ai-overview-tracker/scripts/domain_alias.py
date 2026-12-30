@@ -12,6 +12,11 @@ Rules
   them on the confirmation screen. 2–3 letter Latin aliases are matched as whole words only (aio_check.py).
 - A domain counts as owned only when it is approved: the exact host or a dot-separated subdomain of it. A reference whose
   title carries the brand is never proof of ownership (third-party articles and place cards carry it too) (D4).
+- Short names (≤ 3 characters, e.g. "KB", "삼성", "비락") count only as a word of their own (aio_evidence.find_in_text), and
+  never inside a `not_brands` phrase — another company that shares the name: a group affiliate ("KB국민카드", "KB차차차")
+  or a same-name company ("(주)비락"). Keywords holding such a phrase are `other_company`; keywords matching `off_topic`
+  terms (toys, recipes, restaurant names a seed expansion pulled in) are `off_topic`. Both stay in the keyword table and
+  are left out of every rate.
 - No competitor domain at all → "top competitor citation" is withheld and non-owned hosts are `unclassified`.
 - A named competitor's **official** domain (its own registrable domain, e.g. example-moon.com — never a lookalike such as
   moon-direct.kr) is counted by default with `--competitor-domain-default` and recorded as `assumed`, so an unattended run
@@ -63,7 +68,7 @@ def parse_brand_arg(s):
     return s.strip(), []
 
 
-def build(owner, owner_aliases, domains, competitors, comp_domains, generic, not_brands=(), confirmed=()):
+def build(owner, owner_aliases, domains, competitors, comp_domains, generic, not_brands=(), confirmed=(), off_topic=()):
     if not owner:
         sys.exit("missing_input: --owner is required (category mode: use --no-owner)")
     brands = [{"name": owner, "party": "owned", "aliases": owner_aliases[:MAX_OWNED_ALIASES],
@@ -89,7 +94,7 @@ def build(owner, owner_aliases, domains, competitors, comp_domains, generic, not
             out.append({"alias": al, "status": "active" if (not why or norm(al) in conf) else "held", "reason": why})
         b["aliases"] = out
     return {"schema": SCHEMA, "version": 1, "date": today(), "owner": owner, "brands": brands,
-            "generic_words": sorted(gen), "not_brands": list(not_brands),
+            "generic_words": sorted(gen), "not_brands": list(not_brands), "off_topic": list(off_topic),
             "history": [{"version": 1, "date": today(), "change": "created", "reason": "registration"}]}
 
 
@@ -205,7 +210,8 @@ def screen(d, observations, keyword_rows, top=30, list_mode=False, exclude=()):
     owner = d["owner"]
     comp = [b["name"] for b in d["brands"] if b["party"] == "competitor"]
     ex = {norm(k) for k in exclude}
-    rows = [r for r in keyword_rows if r.get("state") == "aio_present" and norm(r["keyword"]) not in ex]
+    rows = [r for r in keyword_rows if r.get("state") == "aio_present" and norm(r["keyword"]) not in ex
+            and r.get("kw_type") not in ("off_topic", "other_company")]
     if list_mode:   # keyword list mode: the watch list is the user's list, every keyword, in its order (no volume)
         rows = [r for r in keyword_rows if norm(r["keyword"]) not in ex]
 
@@ -235,6 +241,9 @@ def screen(d, observations, keyword_rows, top=30, list_mode=False, exclude=()):
         "schema": "aio-confirm/v1", "owner": owner,
         "owned_domain_candidates": [c for c in cands if c["party"] == "owned"],
         "held_aliases": [{"brand": b, "alias": a, "reason": r} for b, a, r in held_aliases(d)],
+        "not_brands": list(d.get("not_brands") or []), "off_topic": list(d.get("off_topic") or []),
+        "excluded_keywords": {t: [r["keyword"] for r in keyword_rows if r.get("kw_type") == t]
+                              for t in ("off_topic", "other_company")},
         "watch_candidates": picked, "watch_candidates_total": len(rows),
         "watch_source": "user_list" if list_mode else ("seed_new_keywords" if ex else "seed_top_by_volume"),
         "competitor_domain_candidates": [c for c in cands if c["party"] == "competitor"],
@@ -265,7 +274,7 @@ def cmd_init(a):
     owner = a.owner
     if a.no_owner:
         owner = "(none)"
-    d = build(owner, a.owner_alias, a.domain, comps, cdom, a.generic, a.not_brand, a.confirm)
+    d = build(owner, a.owner_alias, a.domain, comps, cdom, a.generic, a.not_brand, a.confirm, a.off_topic)
     if a.no_owner:
         d["brands"][0]["party"] = "none"
         d["category_mode"] = True
@@ -334,6 +343,14 @@ def cmd_apply(a):
                 if y in (b.get("domains_assumed") or []):
                     b["domains_assumed"].remove(y)
                 changes.append(f"competitor_domain_removed:{n}:{y}")
+    for x in a.add_not_brand:
+        if x not in d.setdefault("not_brands", []):
+            d["not_brands"].append(x)
+            changes.append(f"not_brand_added:{x}")
+    for x in a.add_off_topic:
+        if x not in d.setdefault("off_topic", []):
+            d["off_topic"].append(x)
+            changes.append(f"off_topic_added:{x}")
     for al in a.confirm_alias:
         for b in d["brands"]:
             for e in b["aliases"]:
@@ -397,7 +414,11 @@ def main():
     s.add_argument("--competitor-domain-default", action="append", default=[],
                    help='"NAME=official-domain" — the competitor\'s own official domain, counted by default and marked assumed')
     s.add_argument("--generic", action="append", default=[], help="generic words (the seed, category words)")
-    s.add_argument("--not-brand", action="append", default=[])
+    s.add_argument("--not-brand", action="append", default=[],
+                   help="a phrase that is another company (a group affiliate «KB국민카드», a same-name company «(주)비락») — "
+                        "a hit inside it is not a mention, a keyword holding it is other_company")
+    s.add_argument("--off-topic", action="append", default=[],
+                   help="a term (or 're:<regex>') marking keywords unrelated to the question — left out of every rate")
     s.add_argument("--confirm", action="append", default=[], help="aliases the user already confirmed")
     s.add_argument("-o", "--out", required=True)
     s = sub.add_parser("screen")
@@ -413,6 +434,8 @@ def main():
     s.add_argument("--approve-domain", action="append", default=[])
     s.add_argument("--approve-competitor-domain", action="append", default=[])
     s.add_argument("--drop-competitor-domain", action="append", default=[], help='"NAME=domain" — stop counting it')
+    s.add_argument("--add-not-brand", action="append", default=[])
+    s.add_argument("--add-off-topic", action="append", default=[])
     s.add_argument("--confirm-alias", action="append", default=[])
     s.add_argument("--drop-alias", action="append", default=[])
     s.add_argument("--add-alias", action="append", default=[], help='"BRAND=alias1,alias2"')
