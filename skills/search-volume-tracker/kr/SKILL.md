@@ -86,7 +86,8 @@ metadata:
 | `keyword_info` (`ads_info`) | 월별 검색량 48개월 + 광고 지표 | MCP: 호출당 2 (아래) |
 | `keyword_info` (`all`) | 위 + 성·연령 비중. 성·연령을 물을 때만 · 한국만 | MCP: 호출당 2 (아래) |
 
-**견적 식 (MCP, 2026-12-23 실측)** — 호출 수 = ⌈키워드 수 ÷ 1,000⌉, 크레딧 ≈ 2 × 호출 수.
+**견적 식 (MCP, 2026-12-23 실측)** — 호출 수 = ⌈키워드 수 ÷ 1,000⌉, 크레딧 ≈ 2 × 호출 수. **미반환 키워드가 있으면 다른 표기
+재조회 1회(+2)가 더 든다**(STEP 3.5 · 한 번·검증 모드만). 견적에 두 숫자를 같이 보여 준다 — 예: "2크레딧(미반환이 있으면 재조회로 4)".
 3개·14개·1,000개 요청 모두 `cost_detail.total_cost` 2였다(`ads_info`·`all` 같음). 그래서 견적은 키워드 수가 아니라 호출 횟수로 잡는다.
 키워드 수 기준 단가(계약 §1의 `ads_info` 확인 전 상한 10 × 키워드)는 DaaS API 기준이라 MCP에는 쓰지 않는다.
 그래도 환경마다 다를 수 있으므로 **첫 응답의 `cost_detail`을 기록하고**, 견적과 다르면 다음 호출 전에 사용자에게 다시 알린다.
@@ -102,6 +103,7 @@ metadata:
 | `scripts/cache_params.py` | 배치마다 캐시 키 `params_N.json`(keywords·gl·data_type) 작성 | STEP 2 · 정기 ② |
 | `scripts/mcp_cache.py` | 대화창 단위 응답 캐시(호출 전 lookup · 호출 후 store) | STEP 2 · 정기 ② |
 | `scripts/fetch_download.py` | `download_url` 파일 내려받기 + sha256·크기 대조 | STEP 2 |
+| `scripts/retry_variants.py` | 미반환 키워드만: 표기 후보(말·문자 경계 띄어쓰기, 같은 말의 흔한 표기) → 재조회 배치 `params_r1.json` (실행당 1회 · 키워드당 3개 이하) | STEP 3.5 |
 | `scripts/merge_responses.py` | 응답 병합(봉투 JSON·배열만 둘 다), sha256 기록, 비용 parts | STEP 3 |
 | `scripts/build_table.py` | 매칭·계산·표 조립 → `table.csv`·`monthly.csv`(세로형)·`matching.csv`·`groups.csv`·`same_period.csv`·`table.xlsx` | STEP 4~5 |
 | `scripts/diff_previous.py` | 정기 모드 등록(설정 저장)·request 재구성·기준월 확인·지난번 대비(임계값·급등·연속 미반환)·목록 변경·실행 기록(새 파일만 만든다) | 정기 모드 |
@@ -190,10 +192,40 @@ python3 {SKILL_DIR}/scripts/merge_responses.py part_1.json [part_2.json …] --r
 - 계약 «응답 병합»대로 data를 잇고, 비용은 `cost_detail.parts`에 남긴다. meta가 없으면 비용은 «미기록»으로 남긴다(지어내지 않는다).
 - 요청↔응답 매칭은 build_table.py가 canonical(공백 제거·소문자·NFKC, `series_dedup.canon`)로 한다:
   - **표기 매칭** — 응답은 띄어쓰기를 넣어 올 때가 많다(`털장갑` → `털 장갑`). 붙여서 같으면 같은 키워드다.
-  - **미반환** — 요청했는데 응답에 없다. 0건이 아니다 `[데이터 공백]`. 과금은 됐다.
+  - **미반환** — 요청했는데 응답에 없다. 0건이 아니다 `[데이터 공백]`. 과금은 됐다. 보고하기 전에 다른 표기로 한 번 다시 조회한다(STEP 3.5).
   - **추가 반환** — 요청하지 않은 행(대개 오타·표기 변형: `딸기쨈`, `장갑 추천`). 표에 남기고 빼지 않는다.
     미반환 키워드와 글자가 비슷하면 `possible_match`, 반환된 요청어와 비슷하면 `similar_to`에 **후보로만** 적는다. **자동으로 합치지 않는다** — 사람이 확인한다.
   - 요청 두 개(`호떡믹스`·`호떡 믹스`)가 응답 한 행에 붙으면 그 행은 한 번만 센다(`requested_as`에 둘 다).
+
+### STEP 3.5 · 미반환 키워드를 다른 표기로 한 번 다시 조회
+
+`keyword_info`는 붙여 쓴 요청(`거울셀피`)에는 행을 주지 않고 띄어 쓴 요청(`거울 셀피`)에만 줄 때가 많다. 그래서 미반환을 첫 호출만으로
+«데이터 없음»으로 끝내지 않는다. STEP 4를 한 번 돌린 뒤:
+
+```bash
+python3 {SKILL_DIR}/scripts/retry_variants.py plan --request request.json --matching out/matching.csv \
+    --add '{"거울셀피": ["거울 셀피"], "반려동물증명사진": ["반려동물 증명사진"]}'
+```
+
+- 스크립트가 문자 종류 경계 띄어쓰기(`아이돌ai프롬프트` → `아이돌 ai 프롬프트`)와 띄어 쓴 요청의 붙여 쓴 표기를 스스로 만든다.
+  `--add`에는 **미반환 키워드에 한해** 코드가 못 하는 것만 준다 — 말의 경계 띄어쓰기(`플레이리스트커버` → `플레이리스트 커버`),
+  같은 말의 흔한 표기(외래어 표기, `쨈`/`잼`, 영문 대소문자). **동의어·상위어·하위어·다른 대상은 안 된다**(`거울셀피`에 `거울사진`,
+  `반려동물증명사진`에 `강아지 증명사진` ✗) — 그건 키워드 확장이다.
+- 한도(고정): **실행당 재조회 1회(한 호출)**, 키워드당 후보 3개 이하, 후보 전체 1,000개 이하. «재조회 없음»이 찍히면(미반환 없음·후보 없음)
+  지금 STEP 4 결과로 간다.
+- 그 밖에는 `request.json`에 `retry`, 옆에 `params_r1.json`이 생긴다. STEP 2와 같은 3단계로 `params_r1.json`을 조회하고(`part_r1.json`·`meta_r1.json`),
+  재조회 부분을 **맨 뒤에** 두고 다시 병합·조립한다:
+
+```bash
+python3 {SKILL_DIR}/scripts/merge_responses.py part_1.json [part_2.json …] part_r1.json --request request.json \
+    --meta meta_1.json [meta_2.json …] meta_r1.json -o merged.json
+python3 {SKILL_DIR}/scripts/build_table.py merged.json --request request.json --queried-at <오늘> --outdir out --xlsx
+```
+
+- 재조회로 찾은 행은 `match_status` «재조회 매칭», `retry_query`에 **찾은 표기**가 들어간다. 표와 답에 그대로 적는다
+  (예: `거울셀피 (조회 표기: 거울 셀피)`). canonical이 다른 표기로 찾았으면 «재조회 매칭(다른 표기)»이고 라벨에 같은 대상인지 확인하라는
+  말이 붙는다 — 답에도 그렇게 적는다. 재조회로도 없으면 «미반환» `[데이터 공백]` 그대로 두고, `retry_query`에 시도한 표기가 남는다. 다른 데서 채우지 않는다.
+- 정기 모드는 재조회하지 않는다(예약 실행은 등록한 표기를 그대로 쓴다). 등록 목록이 미반환이면 한 번 모드에서 찾은 표기로 다시 등록하자고 안내한다.
 
 ### STEP 4 · 점검·계산 (STEP 4.5 기준월 확인 포함)
 
@@ -206,6 +238,8 @@ python3 {SKILL_DIR}/scripts/build_table.py merged.json --request request.json --
 - **마지막 달(T2)**: 월별 표는 기준월까지 다 보여 준다. 비교 지표 기본값 `yoy_3m`은 마지막 달을 뺀 3개월(기준월의 전달로 끝나는 3개월)이고, 포함한 값은 `yoy_3m_incl_last`(참고).
   마지막 달 미완결이 의심되면 `last_month_flag`에 적는다 — 공유 규칙(전월 대비 하락이 전년보다 30%p 이상 큼)에 더해, 전년 같은 달에 급등이 있던 키워드를 잡는 배율 규칙(마지막 달 전년 동월 대비 배율이 전달의 70% 미만) `[가정]`.
 - **전년 동기 비교(T3)**: 응답의 `volume_trend`는 쓰지 않는다. `monthly_volume`으로 3·6·12개월 전년 동기 합을 직접 계산한다(`trend_yoy.py`의 창·합계 함수).
+- **비교 창**: `yoy_12m`·`yoy_6m`은 **표에 보이는 12·6개월 합(`vol_12m`·`sum_6m`, 기준월까지)과 같은 창**을 전년 같은 달과 비교한다.
+  합과 창이 다른 것은 `yoy_3m` 하나뿐이다 — 덜 집계됐을 수 있는 마지막 달(T2)을 빼기 때문이다. 비교마다 실제 계산 창은 `summary.json`의 `yoy_windows`에 있다.
 - **기저 게이트(T4)**: 전년 3개월 합 < 3,000이면 증감 칸을 비우고 `status=gate` «기저 부족». 6·12개월은 3,000 × 창 길이 ÷ 3 `[가정]`.
 - **결측 월(T6)**: `nv_code:1` 달은 `total`이 없다 = 결측. 0으로 합산하지 않는다. 비교 창이나 12개월 창에 결측이 있으면 그 값은 «계산 불가»(`status=na`, `vol_12m` 빈칸)이고 `missing_reason`에 달과 사유를 적는다. 창 밖 결측은 영향이 없다.
 - **표기 변형(T5)**: 응답 안 완전 중복 행은 한 행으로 합치고 몇 행 합쳤는지 알린다(`collapse_identical`). 48개월 시계열이 완전히 같은 행은 같은 검색의 중복으로 보고 `dup_of`에 대표(요청한 키워드 우선)를 적어 합계에서 한 번만 센다 `[추정]`.
@@ -224,13 +258,15 @@ STEP 4 명령이 같이 만든다. 산출물은 아래 «산출물». 같은 입
 1. 첫 줄: `기준월 2026-11 / 조회일 2026-12-23 / 지연 1개월 · 출처 ListeningMind keyword_info [실제 데이터]`
 2. 요청 N개 → 반환·미반환·추가 반환 수 한 줄. 미반환 키워드는 이름을 다 적는다(10개 넘으면 10개 + 파일 안내).
    요청 기간에 기준월 이후 달이 있으면(`summary.json`의 `unreflected_months`) "요청한 12월은 아직 미반영(기준월 11월)"을 한 줄 덧붙인다.
+   STEP 3.5를 했으면 한 줄 더: 재조회로 몇 개를 어떤 표기로 찾았는지(`summary.json`의 `retry.found_as`), 재조회로도 없는 것은 무엇인지.
+   표에는 키워드 옆에 찾은 표기를 적는다(`거울셀피 (조회 표기: 거울 셀피)`).
 3. 상위 10행 표 — 질문에 맞는 열을 고른다:
 
 | 질문 모양 | 보여 줄 열 |
 |---|---|
 | 규모("시장 크기", "검색 볼륨", "월 평균") | 키워드 · 12개월 합 · 월 평균(`avg_12m`) · 구글/네이버 · 라벨 |
 | 최근 평균("최근 3개월 월 평균") | 키워드 · `avg_3m`(엔진 지정이면 `sum_3m_gg/nv ÷ 3`) · `sum_3m` · 라벨 |
-| 추이("전년 대비", "트렌드") | 키워드 · 최근 3개월 합 · 전년 같은 3개월 · 전년 대비(마지막 달 제외) · 12개월 전년 대비(`yoy_12m`) · 라벨 |
+| 추이("전년 대비", "트렌드") | 키워드 · 최근 3개월 합 · 전년 같은 3개월 · 전년 대비(마지막 달 제외) · 12개월 전년 대비(`yoy_12m`) · 라벨. **전년 대비 열 머리마다 계산 창을 적는다** — `summary.json`의 `yoy_windows`(예: `전년 대비 3개월 (2026-08~10, 마지막 달 제외)` · `전년 대비 12개월 (2025-12~2026-11)`) |
 | 엔진 지정("네이버 기준", "구글만") | 그 엔진 열만: `vol_12m_nv`·`avg_12m_nv`·`sum_3m_nv`·`yoy_3m_nv` 등 · 라벨 |
 | 기간 지정("1~8월 vs 전년") | 키워드 · `custom_sum` · `custom_sum_prev_year` · `custom_yoy` · `custom_status` · 라벨 |
 | 시즌("언제 높아져") | 월별 표 12개월(또는 요청 기간) · 정점 월 · 48개월 계절(`season_peak_month`·`season_repeat`·`season_pattern`) · 라벨 |
@@ -240,6 +276,7 @@ STEP 4 명령이 같이 만든다. 산출물은 아래 «산출물». 같은 입
 
 4. 전체는 파일로 준다: `out/table.xlsx`(시트: 요약표·월별·월별_엔진·매칭·그룹·동기간·정보 — «그룹»은 그룹 입력이나 자동 표기 변형 묶음이 있을 때만, «동기간»은 동기간 비교를 요청했을 때만)와 CSV. 고객이 준 엑셀을 채워 달라면 그 파일의 해당 열에 `table.csv` 값을 옮기고, 옮긴 칸 수와 못 옮긴 키워드(미반환)를 적는다.
 5. 끝에 한 줄: "검색량은 월 단위이고 기준월은 {ref}입니다." + 보여 준 비교 창을 실제대로("비교는 마지막 달을 뺀 3개월 기준" · "1~8월 대 전년 1~8월" 등). 관측 기간은 `period_note` 열에 있다.
+   **`yoy_windows`에 없는 창으로 전년 대비를 쓰지 않는다** — 본문의 "12개월 전체 전년 대비"는 `yoy_12m`이고, 표의 12개월과 같은 기간이다.
 6. **같은 대화의 후속 질문**("월평균도", "7~9월로도", "네이버만", "열 바꿔")은 같은 목록·같은 시장이면 **다시 조회하지 않는다** — 이미 받은 `merged.json`으로 `build_table.py`만 다시 돌린다(같은 달 재구매 방지). 목록·시장·자료형(`all`)이 바뀔 때만 새로 조회한다. 같은 배치는 캐시(`mcp_cache.py lookup`)도 잡는다.
 
 리포트 스킬과 겹치는 요청(시즌 분석·가설 검증)도 리포트를 만들지 않고 위 표로 답한다. 더 깊은 분석이 필요하면 마지막에 한 줄로 해당 리포트 스킬을 안내만 한다.
@@ -375,7 +412,7 @@ STEP 4 명령이 같이 만든다. 산출물은 아래 «산출물». 같은 입
 | 묶음 | 열 |
 |---|---|
 | 규격(앞 20열) | `keyword` · `group` · `requested_as` · `match_status` · `canonical` · `gl` · `ref_month` · `queried_at` · `vol_12m` · `vol_12m_gg` · `vol_12m_nv` · `avg_12m` · `sum_3m` · `avg_3m` · `yoy_3m` · `status` · `peak_month_12m` · `missing_reason` · `label` · `table_schema` |
-| 매칭·중복 | `lag_months` · `rep_keyword` · `dup_of` · `possible_match` · `similar_to` |
+| 매칭·중복 | `lag_months` · `rep_keyword` · `dup_of` · `possible_match` · `similar_to` · `retry_query`(STEP 3.5 재조회에서 찾은 표기 · 미반환 행은 시도한 표기) |
 | 12·6개월 | `vol_12m_missing_months` · `valid_months_12m` · `avg_12m_gg` · `avg_12m_nv` · `sum_6m` · `sum_6m_gg` · `sum_6m_nv` · `avg_6m` |
 | 3개월 | `sum_3m_gg` · `sum_3m_nv` · `sum_3m_prev_year` · `yoy_3m_incl_last` · `status_incl_last` · `sum_3m_ex_last` · `avg_3m_ex_last` · `sum_3m_ex_last_prev_year` · `yoy_3m_gg` · `status_gg` · `yoy_3m_nv` · `status_nv` |
 | 긴 창·계절 | `yoy_6m` · `yoy_12m` · `peak_month_48m` · `season_peak_month` · `season_peak_by_year` · `season_repeat` · `season_pattern` · `valid_months_48m` |
@@ -387,9 +424,9 @@ STEP 4 명령이 같이 만든다. 산출물은 아래 «산출물». 같은 입
 `engine`은 `total`(합계)·`gg`(구글)·`nv`(네이버, 한국만). 기준월 이후 요청 달은 `value` 빈칸 + `missing_reason` «미반영», 미반환 키워드는 한 줄(«미반환»).
 xlsx «월별» 시트는 넓은 표(키워드 × 달, 미반영 달은 «미반영»).
 
-나머지 파일: `matching.csv`(requested, response_keyword, match_status, possible_match, similar_to) ·
+나머지 파일: `matching.csv`(requested, response_keyword, match_status, retry_query, possible_match, similar_to) ·
 `groups.csv`(group, group_type, members, n_rows, vol_12m_low, vol_12m_high, basis, excluded_missing, unreturned, label) · `same_period.csv`(연도별 같은 달 구간 합 `sum_YYYY`·`status_YYYY`·`yoy_last_year`) ·
-`summary.json`(표 머리·매칭 수·`unreflected_months`·`period_note`·`cost_detail`) · `table.xlsx`.
+`summary.json`(표 머리·매칭 수·`unreflected_months`·`period_note`·`yoy_windows`·`retry`·`cost_detail`) · `table.xlsx`.
 정기 모드(파일 이름 규칙은 «파일 규칙»): `changes_YYYY-MM[_rN].csv`(keyword, requested, group, gl, prev_ref_month, ref_month, prev_vol_12m, vol_12m, delta_vol_12m, delta_pct_vol_12m, direction, change_basis, prev_yoy_3m, yoy_3m, delta_yoy_3m, surge, unreturned_streak, thresholds, label) · `snapshot_YYYY-MM[_rN].csv` · `watchlist_YYYYMMDD-HHMM.csv` · `settings_YYYYMMDD-HHMM.csv` · `run_log_YYYYMMDD-HHMM[_N].csv`(run_at, name, step, result, prev_ref_month, ref_month, calls, credits, note).
 파일 자체를 만들고 마지막 답에 **전체 경로**를 알려 준다(`table.xlsx`·`table.csv`, 정기 모드 `changes_*.csv`, 검증 모드 `verdicts.csv`). 계획만 세우고 끝내지 않는다.
 
@@ -505,7 +542,8 @@ MCP 도구는 `skill_desc`를 받는다 — **어느 스킬·어느 버전**이 
 - 데이터가 받치지 않는 결론을 말하지 않는다. 변화의 원인을 말하지 않는다.
 - 잘린 데이터로 진행하지 않는다 — 응답이 짧으면 다시 부른다.
 - API 키를 묻지 않고 찾지 않는다.
-- 사용자가 주지 않은 키워드를 넣지 않고(키워드 확장 금지) 오타로 보이는 말도 고쳐서 조회하지 않는다.
+- 사용자가 주지 않은 키워드를 넣지 않고(키워드 확장 금지) 오타로 보이는 말도 고쳐서 조회하지 않는다. STEP 3.5 재조회는 확장이 아니다 —
+  **미반환** 키워드를 같은 말의 다른 표기로 한 번 더 묻는 것이고, 표에는 요청한 키워드와 찾은 표기를 함께 남긴다.
 - 결측 달을 0으로 더하지 않고 부분합을 내지 않는다.
 - 응답의 `volume_trend`를 쓰지 않는다.
 - 정기 모드 저장 위치의 파일을 덮어쓰거나 이름을 바꾸거나 휴지통으로 옮기지 않는다.

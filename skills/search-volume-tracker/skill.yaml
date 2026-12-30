@@ -1,5 +1,5 @@
 name: search-volume-tracker
-version: "1.0.0"
+version: "1.0.1"
 slug: search-volume-tracker
 # 검색량 표·정기 갱신 · keyword_info 하나만 부른다 (사내 시범판 check-search-numbers v0.2.0 승계)
 mcp_tools: [keyword_info]

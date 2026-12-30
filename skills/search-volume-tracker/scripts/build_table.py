@@ -45,7 +45,7 @@ TABLE_COLS = CORE_COLS + [
     "yoy_6m", "yoy_12m",
     "peak_month_48m", "season_peak_month", "season_peak_by_year", "season_repeat", "season_pattern", "valid_months_48m",
     "last_month_flag", "missing_months_total", "api_volume_total",
-    "group_low", "group_high", "possible_match", "similar_to", "period_note",
+    "group_low", "group_high", "possible_match", "similar_to", "period_note", "retry_query",
 ]
 CUSTOM_COLS = ["custom_from", "custom_to", "custom_months", "custom_sum", "custom_avg", "custom_sum_gg", "custom_sum_nv",
                "custom_sum_prev_year", "custom_yoy", "custom_status"]
@@ -211,8 +211,9 @@ def row_metrics(d, ref, gate, custom=None):
                     out[f"yoy_3m_{k}"], out[f"status_{k}"] = ratio(ec, ep, emc + emp, gate)
                 else:
                     out[f"yoy_3m_{k}"], out[f"status_{k}"] = "", ""
-    for W in (6, 12):   # 마지막 달 제외 창 · 게이트는 창 길이에 비례 [가정]
-        cw = window(shift(ref, 1), W); pw = [shift(m, 12) for m in cw]
+    for W in (6, 12):   # 표의 sum_6m·vol_12m 과 같은 창(기준월까지) · 게이트는 창 길이에 비례 [가정]
+        # 1.0.0 까지는 마지막 달 제외 창(R−W ~ R−1)이었다. 표에 보이는 12개월 합과 창이 달라 다른 숫자가 나왔다(AR-62).
+        cw = window(ref, W); pw = [shift(m, 12) for m in cw]
         c, mc = acc(s, cw); p, mp = acc(s, pw)
         out[f"yoy_{W}m"] = ratio(c, p, mc + mp, gate * W // 3)[0]
         used |= set(cw) | set(pw)
@@ -324,19 +325,39 @@ def main():
     for k in requested:
         by_canon.setdefault(canon(k), []).append(k)
     resp_kw = [d["keyword"] for d in rows]
-    hit = set()
     match = {}
     for kw in resp_kw:
         reqs = by_canon.get(canon(kw), [])
-        hit |= {canon(kw)} if reqs else set()
         if not reqs:
             match[kw] = ("추가 반환", [])
         elif kw in reqs:
             match[kw] = ("요청 일치", reqs)
         else:
             match[kw] = ("표기 매칭", reqs)
-    unreturned = [k for k in requested if canon(k) not in hit]
-    returned_req = [k for k in requested if canon(k) in hit]
+    # ── 재조회(retry_variants.py · AR-62): 1차 미반환 키워드를 다른 표기로 다시 물은 결과.
+    #    공백만 다른 표기는 위 canonical 매칭으로 이미 원래 키워드에 붙는다 → 상태만 «재조회 매칭»으로 바꾸고 조회 표기를 적는다.
+    #    canonical 이 다른 표기(같은 말의 흔한 표기)는 후보 순서로 처음 돌아온 한 표기만 붙이고, 나머지는 «추가 반환»으로 둔다.
+    retry_vars = (req.get("retry") or {}).get("variants") or {}
+    retry_query = {}
+    for o, vs in retry_vars.items():
+        if o not in requested:
+            continue
+        same = [kw for kw in resp_kw if canon(kw) == canon(o)]
+        if same:
+            for kw in same:
+                q = next((v for v in vs if canon(v) == canon(kw)), kw)
+                match[kw] = ("재조회 매칭", match[kw][1]); retry_query[kw] = q
+            continue
+        for v in vs:
+            got = [kw for kw in resp_kw if canon(kw) == canon(v) and match[kw][0] == "추가 반환"]
+            if got:
+                for kw in got:
+                    match[kw] = ("재조회 매칭(다른 표기)", [o]); retry_query[kw] = v
+                break
+    hit_req = {r for st, rs in match.values() for r in rs}
+    unreturned = [k for k in requested if k not in hit_req]
+    returned_req = [k for k in requested if k in hit_req]
+    retried_unreturned = [k for k in unreturned if k in retry_vars]
 
     # ── 같은 시계열 중복 (공유 사본) — 대표는 요청한 키워드를 우선
     dm = dedup_map(rows)
@@ -352,8 +373,15 @@ def main():
         for m in members:
             rep_of[m] = new_rep
 
+    windows = {   # 비교 지표마다 실제 계산 창 — 답의 열 머리에 그대로 적는다(AR-62)
+        "yoy_3m": f"{shift(ref, 3)}~{shift(ref, 1)} vs {shift(ref, 15)}~{shift(ref, 13)} (마지막 달 제외)",
+        "yoy_3m_incl_last": f"{shift(ref, 2)}~{ref} vs {shift(ref, 14)}~{shift(ref, 12)}",
+        "yoy_6m": f"{shift(ref, 5)}~{ref} vs {shift(ref, 17)}~{shift(ref, 12)}",
+        "yoy_12m": f"{shift(ref, 11)}~{ref} vs {shift(ref, 23)}~{shift(ref, 12)}",
+    }
     period_note = (f"12개월 {shift(ref, 11)}~{ref} · 6개월 {shift(ref, 5)}~{ref} · 3개월 {shift(ref, 2)}~{ref}"
-                   f" · 전년 대비 기본(마지막 달 제외) {shift(ref, 3)}~{shift(ref, 1)} vs {shift(ref, 15)}~{shift(ref, 13)}"
+                   f" · 전년 대비 기본(마지막 달 제외) {windows['yoy_3m'].split(' (')[0]}"
+                   f" · 12개월 전년 대비 {windows['yoy_12m']}"
                    f" · 계절 {shift(ref, 47)}~{ref}"
                    + (f" · 지정 기간 {custom['months'][0]}~{custom['months'][-1]}" if custom else ""))
     table, series = [], {}
@@ -366,7 +394,8 @@ def main():
         r = {"keyword": kw, "group": grp, "gl": gl, "table_schema": TABLE_SCHEMA, "period_note": period_note,
              "ref_month": ref, "queried_at": a.queried_at, "lag_months": lag,
              "match_status": st, "requested_as": "|".join(reqs), "canonical": canon(kw),
-             "rep_keyword": rep_of.get(kw, kw), "dup_of": "" if rep_of.get(kw, kw) == kw else rep_of[kw], **m}
+             "rep_keyword": rep_of.get(kw, kw), "dup_of": "" if rep_of.get(kw, kw) == kw else rep_of[kw],
+             "retry_query": retry_query.get(kw, ""), **m}
         if st == "추가 반환":
             r["possible_match"] = best_similar(kw, unreturned)
             r["similar_to"] = best_similar(kw, returned_req)
@@ -378,12 +407,17 @@ def main():
             r["label"] = "[실제 데이터] 증감 생략(기저 부족)"
         else:
             r["label"] = "[실제 데이터]"
+        if st.startswith("재조회 매칭"):
+            r["label"] += f" · 재조회 «{retry_query[kw]}»로 찾음" + (" — 다른 표기, 같은 대상인지 확인" if "다른 표기" in st else "")
         table.append(r)
     for k in unreturned:
+        tried = retry_vars.get(k) or []
         table.append({"keyword": k, "group": groups.get(k, ""), "gl": gl, "table_schema": TABLE_SCHEMA,
                       "period_note": period_note, "ref_month": ref, "queried_at": a.queried_at,
                       "lag_months": lag, "match_status": "미반환", "requested_as": k, "canonical": canon(k),
-                      "missing_reason": "미반환 — 요청했지만 응답에 없음(0건이 아님)",
+                      "retry_query": "|".join(tried),
+                      "missing_reason": "미반환 — 요청했지만 응답에 없음(0건이 아님)"
+                                        + (f" · 재조회 {len(tried)}개 표기에도 없음" if tried else ""),
                       "label": "[데이터 공백] 미반환"})
 
     # ── 그룹 하한·상한 (계약 T5): 사용자 그룹 + 자동 표기 변형 묶음(같은 canonical, 다른 시계열)
@@ -487,16 +521,20 @@ def main():
     write_csv(out / "monthly.csv", mcols, monthly)
     matching = []
     for k in requested:
-        resp = [kw for kw in resp_kw if canon(kw) == canon(k)]
+        resp = [kw for kw in resp_kw if k in match[kw][1]]
         if not resp:
-            matching.append({"requested": k, "response_keyword": "", "match_status": "미반환"})
+            matching.append({"requested": k, "response_keyword": "", "match_status": "미반환",
+                             "retry_query": "|".join(retry_vars.get(k) or [])})
         for kw in resp:
-            matching.append({"requested": k, "response_keyword": kw, "match_status": "요청 일치" if kw == k else "표기 매칭"})
+            st = match[kw][0] if match[kw][0].startswith("재조회") else ("요청 일치" if kw == k else "표기 매칭")
+            matching.append({"requested": k, "response_keyword": kw, "match_status": st,
+                             "retry_query": retry_query.get(kw, "")})
     for r in table:
         if r["match_status"] == "추가 반환":
             matching.append({"requested": "", "response_keyword": r["keyword"], "match_status": "추가 반환",
                              "possible_match": r.get("possible_match", ""), "similar_to": r.get("similar_to", "")})
-    write_csv(out / "matching.csv", ["requested", "response_keyword", "match_status", "possible_match", "similar_to"], matching)
+    MATCH_COLS = ["requested", "response_keyword", "match_status", "retry_query", "possible_match", "similar_to"]
+    write_csv(out / "matching.csv", MATCH_COLS, matching)
     gcols = ["group", "group_type", "members", "n_rows", "vol_12m_low", "vol_12m_high", "basis", "excluded_missing", "unreturned", "label"]
     write_csv(out / "groups.csv", gcols, gsum)
     scols = []
@@ -512,14 +550,18 @@ def main():
         "requested": len(requested), "response_rows_raw": len(raw), "response_rows_unique": len(rows),
         "identical_rows_merged": merged_n, "conflict_rows": conflicts,
         "returned_requests": len(returned_req), "unreturned": len(unreturned), "extra_returned": sum(1 for r in table if r["match_status"] == "추가 반환"),
-        "spacing_matches": len(spacing), "possible_matches": sum(1 for r in table if r.get("possible_match")),
+        "spacing_matches": len(spacing),
+        "retry": {"done": bool(retry_vars), "queried": sum(len(v) for v in retry_vars.values()),
+                  "found": sorted({r for kw in retry_query for r in match[kw][1]}, key=requested.index),
+                  "still_unreturned": retried_unreturned,
+                  "found_as": {r: retry_query[kw] for kw in retry_query for r in match[kw][1]}}, "possible_matches": sum(1 for r in table if r.get("possible_match")),
         "same_series_dups": sum(1 for r in table if r.get("dup_of")),
         "last_month_suspect": len(flagged), "last_month_suspect_shared_rule": sum(1 for r in table if r.get("_shared_flag")), "last_month_suspect_check_refmonth": rm["last_month_suspect"],
         "gate_rows": sum(1 for r in table if r.get("status") == "gate"),
         "na_rows": sum(1 for r in table if r.get("status") == "na"),
         "months_shown": [months[0], months[-1], len(months)] if months else [],
         "unreflected_months": unreflected,
-        "period_note": period_note, "table_schema": TABLE_SCHEMA,
+        "period_note": period_note, "yoy_windows": windows, "table_schema": TABLE_SCHEMA,
         "cost_detail": obj.get("cost_detail"),
         "engines": "구글·네이버 분리" if any(r.get("vol_12m_nv") != "" for r in table if r["match_status"] != "미반환") else "총량만(엔진 열 제공 안 됨)",
     }
@@ -538,14 +580,15 @@ def main():
             wide.append({"keyword": r["keyword"], "group": r["group"],
                          **{m: (s[m]["total"] if m in s and "total" in s[m] else "미반영" if m > ref else "") for m in months}})
         sheets = [("요약표", grid(cols, table)), ("월별", grid(wide_cols, wide)), ("월별_엔진", grid(mcols, monthly)),
-                  ("매칭", grid(["requested", "response_keyword", "match_status", "possible_match", "similar_to"], matching))]
+                  ("매칭", grid(MATCH_COLS, matching))]
         if gsum:   # 그룹 입력도 자동 표기 변형 묶음도 없으면 제목 줄만 있는 빈 시트를 만들지 않는다
             sheets.append(("그룹", grid(gcols, gsum)))
         if same:
             sheets.append(("동기간", grid(scols, same)))
         sheets.append(("정보", [["항목", "값"], ["표 머리", summary["header"]], ["출처", "ListeningMind keyword_info [실제 데이터]"],
                                ["요청", len(requested)], ["미반환", len(unreturned)], ["추가 반환", summary["extra_returned"]],
-                               ["비교 지표 기본", "yoy_3m = 마지막 달 제외 3개월 전년 대비"],
+                               ["비교 지표 기본", "yoy_3m = 마지막 달 제외 3개월 전년 대비 " + windows["yoy_3m"]],
+                               ["12개월 전년 대비", "yoy_12m = 표의 12개월 합과 같은 창 " + windows["yoy_12m"]],
                                ["관측 기간", period_note], ["표 규격", TABLE_SCHEMA],
                                ["미반영 달", ", ".join(unreflected) or "없음"],
                                ["게이트", f"전년 3개월 합 < {a.gate:,} → 증감 생략"]]))
@@ -555,13 +598,21 @@ def main():
     print(summary["header"])
     print(f"요청 {len(requested)}개 → 응답 {len(raw)}행(고유 {len(rows)}) · 미반환 {len(unreturned)} · 추가 반환 {summary['extra_returned']}"
           f" · 띄어쓰기 매칭 {len(spacing)} · 완전 중복 행 합침 {merged_n} · 같은 검색 중복 {summary['same_series_dups']}행")
+    if retry_vars:
+        fa = summary["retry"]["found_as"]
+        print(f"재조회: 후보 {summary['retry']['queried']}개 → 찾음 {len(fa)}개"
+              + (" (" + ", ".join(f"{k} ← «{v}»" for k, v in fa.items()) + ")" if fa else "")
+              + f" · 그래도 미반환 {len(retried_unreturned)}개")
+    elif unreturned:
+        print(f"미반환 {len(unreturned)}개 — STEP 3.5 retry_variants.py plan 으로 다른 표기를 한 번 다시 조회할 것")
     if conflicts:
         print(f"⚠️ keyword는 같은데 내용이 다른 행 {len(conflicts)}건 — 첫 행만 사용: {', '.join(conflicts[:5])}")
     if unreflected:
         print(f"⚠️ 요청 기간 중 {unreflected[0]}~{unreflected[-1]}({len(unreflected)}개월)은 아직 미반영 — 기준월 {ref}. "
               "월별 표에 «미반영»으로 남겼고 그 달이 든 합·평균·전년 대비는 빈칸")
     if flagged:
-        print(f"마지막 달 미완결 의심 {len(flagged)}행: {', '.join(flagged[:5])} — 비교 지표 yoy_3m은 마지막 달 제외라 영향 없음")
+        print(f"마지막 달 미완결 의심 {len(flagged)}행: {', '.join(flagged[:5])} — 비교 지표 yoy_3m은 마지막 달 제외라 영향 없음"
+              " · 12개월 합·yoy_12m 은 표와 같은 창이라 그 달이 들어 있음")
     top = sorted([r for r in table if r.get("vol_12m") not in ("", None) and not r.get("dup_of")], key=lambda r: -r["vol_12m"])[:10]
     for r in top:
         y = r["yoy_3m"]; ytxt = f"{y:+.1%}" if y != "" else {"gate": "기저 부족", "na": "계산 불가"}.get(r["status"], "")

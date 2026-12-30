@@ -12,6 +12,7 @@ request_detail.keywords는 요청 순서대로 잇고, gl·data_type이 다르�
 cost_detail은 parts에 그대로 남기고 total_cost는 parts 합.
 
     python3 merge_responses.py part_1.json part_2.json --request request.json [--meta meta_1.json meta_2.json] -o merged.json
+    python3 merge_responses.py part_1.json part_r1.json --request request.json --meta meta_1.json meta_r1.json -o merged.json   # 재조회 뒤
 """
 import argparse, hashlib, json, pathlib, sys
 
@@ -29,7 +30,8 @@ def main():
     a = ap.parse_args()
 
     req = json.load(open(a.request, encoding="utf-8")) if a.request else {}
-    batches = req.get("batches") or []
+    # 재조회(retry_variants.py)를 했으면 그 후보 목록이 마지막 부분(part_r1)의 요청이다
+    batches = (req.get("batches") or []) + ([req["retry"]["batch"]] if (req.get("retry") or {}).get("batch") else [])
     metas = [json.load(open(m, encoding="utf-8")) for m in a.meta]
     data, kws, parts_cost, sources = [], [], [], []
     gl, dtype = set(), set()

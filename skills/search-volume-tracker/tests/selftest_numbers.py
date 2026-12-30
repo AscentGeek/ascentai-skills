@@ -759,12 +759,103 @@ def case_R04(tmp):
             + " · ".join(f"{k} {v}" for k, v in sorted(cnt.items(), key=lambda x: -x[1])) + f" · 월 10크레딧 · 표 {secs:.1f}초")
 
 
+def case_Y01(tmp):
+    """AR-62 결함 2 — 12·6개월 전년 대비는 표에 보이는 12·6개월 합과 같은 창(기준월까지)으로 계산한다.
+    1.0.0 은 한 달 앞선 창(R−12~R−1)이라 표의 12개월 합과 다른 숫자가 나왔다(블라인드 비교 S1 q2: −13.7%·+82.4% vs 표 기간 −12.9%·+71.1%)."""
+    from trend_yoy import shift
+    raw = json.loads((TS / "fixtures" / "x02_3_download.json").read_text(encoding="utf-8"))
+    od, t, _ = pipeline(tmp, ["냉이", "달래", "봄동"], raw)
+    ref = "2026-11"
+    n = 0
+    for kw in ("냉이", "달래", "봄동"):
+        s, r = hand(raw, kw), row(t, kw)
+        W = lambda end, k: sum(s[shift(end, i)]["total"] for i in range(k))
+        need(int(r["vol_12m"]) == W(ref, 12), f"{kw} 12개월 합")
+        for k, col in ((12, "yoy_12m"), (6, "yoy_6m")):
+            c_, p_ = W(ref, k), W(shift(ref, 12), k)
+            e = round(c_ / p_ - 1, 4) if p_ >= 3000 * k // 3 else ""
+            old = round(W(shift(ref, 1), k) / W(shift(ref, 13), k) - 1, 4)
+            need(same_value(str(e), r[col]), f"{kw}.{col}: 표 창 손계산 {e} ≠ {r[col]} (옛 창 값 {old})"); n += 1
+    sm = json.loads((od / "summary.json").read_text(encoding="utf-8"))
+    yw = sm.get("yoy_windows") or {}
+    need(yw.get("yoy_12m") == "2025-12~2026-11 vs 2024-12~2025-11", f"계산 창 머리 {yw.get('yoy_12m')}")
+    need(yw.get("yoy_3m", "").startswith("2026-08~2026-10 vs 2025-08~2025-10"), f"3개월 창 머리 {yw.get('yoy_3m')}")
+    need("12개월 전년 대비 2025-12~2026-11 vs 2024-12~2025-11" in row(t, "냉이")["period_note"], "period_note 에 12개월 비교 창")
+    return f"3개 키워드 12·6개월 전년 대비 {n}칸 = 표 창 손계산 · summary.yoy_windows · period_note"
+
+
+def case_Q01(tmp):
+    """AR-62 결함 1 — 1차 미반환 키워드만 표기 후보로 한 번 더 조회하고, 찾은 값에는 조회 표기를 남긴다."""
+    ms = months48()
+    def series(base):
+        return [{"month": m, "gg": base, "nv": base * 2, "total": base * 3} for m in ms]
+    kws = ["호떡믹스", "털장갑ai", "딸기잼", "장우산", "고구마순"]
+    first = {"data": [{"keyword": "호떡 믹스", "monthly_volume": series(100)}],
+             "cost_detail": {"total_cost": 2}}
+    od, t, out1 = pipeline(tmp, kws, first)
+    need(sum(1 for r in t if r["match_status"] == "미반환") == 4, "1차 미반환 4개")
+    need("retry_variants.py" in out1, "미반환이 있으면 재조회 안내 줄")
+    req = tmp / "out_req.json"
+    r = run("retry_variants.py", "plan", "--request", req, "--matching", od / "matching.csv",
+            "--add", json.dumps({"딸기잼": ["딸기 잼", "딸기쨈"], "장우산": ["장 우산"], "고구마순": ["고구마 순"],
+                                 "호떡믹스": ["호떡 믹스"]}, ensure_ascii=False), cwd=tmp)
+    need("호떡믹스" in r.stdout and "무시" in r.stdout, "1차에 돌아온 키워드의 후보는 무시")
+    rq = json.loads(req.read_text(encoding="utf-8"))
+    v = rq["retry"]["variants"]
+    need(v["털장갑ai"] == ["털장갑 ai"], f"자동 후보(한글↔영문 경계) {v.get('털장갑ai')}")
+    need(v["딸기잼"] == ["딸기 잼", "딸기쨈"] and "호떡믹스" not in v, f"후보 {v}")
+    need(all(len(x) <= 3 for x in v.values()), "키워드당 후보 3개 이하")
+    pr = json.loads((tmp / "params_r1.json").read_text(encoding="utf-8"))
+    need(pr["keywords"] == rq["retry"]["batch"] and pr["gl"] == "kr", "캐시 키 params_r1.json")
+    # 재조회 응답: 딸기 잼(같은 canonical) · 딸기쨈(다른 표기, 순서상 뒤라 붙지 않음) · 장 우산 · 털장갑 ai 는 없음
+    retry = [{"keyword": "딸기 잼", "monthly_volume": series(50)}, {"keyword": "딸기쨈", "monthly_volume": series(7)},
+             {"keyword": "장 우산", "monthly_volume": series(20)}]
+    write_json(tmp / "r1.json", {"data": retry, "cost_detail": {"total_cost": 2}})
+    run("merge_responses.py", tmp / "out_resp.json", tmp / "r1.json", "--request", req, "-o", tmp / "m2.json", cwd=tmp)
+    m2 = json.loads((tmp / "m2.json").read_text(encoding="utf-8"))
+    need(m2["cost_detail"]["total_cost"] == 4, f"크레딧 1차 2 + 재조회 2 = {m2['cost_detail']['total_cost']}")
+    od2 = tmp / "out2"
+    run("build_table.py", tmp / "m2.json", "--request", req, "--queried-at", QAT, "--outdir", od2, cwd=tmp)
+    t2 = rd(od2 / "table.csv")
+    rr = row(t2, "딸기 잼")
+    need(rr["match_status"] == "재조회 매칭" and rr["retry_query"] == "딸기 잼" and rr["requested_as"] == "딸기잼"
+         and int(rr["vol_12m"]) == 150 * 12, f"딸기잼 ← 딸기 잼 {rr['match_status']} {rr['retry_query']}")
+    need(row(t2, "장 우산")["retry_query"] == "장 우산", "장우산 ← 장 우산")
+    need(row(t2, "딸기쨈")["match_status"] == "추가 반환", "다른 표기 후보는 같은 표기가 찾은 뒤에는 붙이지 않음")
+    gone = [r for r in t2 if r["match_status"] == "미반환"]
+    need(sorted(r["keyword"] for r in gone) == ["고구마순", "털장갑ai"], f"그래도 미반환 {[r['keyword'] for r in gone]}")
+    need(all("재조회" in r["missing_reason"] and r["retry_query"] for r in gone), "미반환 행에 시도한 표기")
+    need(row(t2, "호떡 믹스")["match_status"] == "표기 매칭" and not row(t2, "호떡 믹스")["retry_query"], "1차 매칭 행은 그대로")
+    sm = json.loads((od2 / "summary.json").read_text(encoding="utf-8"))
+    need(sm["unreturned"] == 2 and sm["retry"]["found_as"] == {"딸기잼": "딸기 잼", "장우산": "장 우산"}, f"summary.retry {sm['retry']}")
+    mt = rd(od2 / "matching.csv")
+    need(any(x["requested"] == "딸기잼" and x["match_status"] == "재조회 매칭" and x["retry_query"] == "딸기 잼" for x in mt), "matching.csv")
+    # 다른 표기만 돌아오면 «재조회 매칭(다른 표기)» 로 붙고 라벨에 확인 문구
+    req2 = tmp / "q_req.json"; rq2 = dict(rq); rq2["retry"] = {**rq["retry"], "variants": {"딸기잼": ["딸기쨈"]}, "batch": ["딸기쨈"]}
+    write_json(req2, rq2)
+    write_json(tmp / "r2.json", {"data": [retry[1]], "cost_detail": {"total_cost": 2}})
+    run("merge_responses.py", tmp / "out_resp.json", tmp / "r2.json", "--request", req2, "-o", tmp / "m3.json", cwd=tmp)
+    run("build_table.py", tmp / "m3.json", "--request", req2, "--queried-at", QAT, "--outdir", tmp / "out3", cwd=tmp)
+    r3 = row(rd(tmp / "out3" / "table.csv"), "딸기쨈")
+    need(r3["match_status"] == "재조회 매칭(다른 표기)" and "같은 대상인지 확인" in r3["label"], f"다른 표기 {r3['match_status']} {r3['label']}")
+    # 미반환이 없으면 재조회하지 않는다(파일도 쓰지 않는다)
+    (tmp / "none").mkdir()
+    write_json(tmp / "none" / "req.json", {"keywords": ["호떡믹스"], "gl": "kr"})
+    (tmp / "none" / "m.csv").write_text("requested,response_keyword,match_status\n호떡믹스,호떡 믹스,표기 매칭\n", encoding="utf-8")
+    r = run("retry_variants.py", "plan", "--request", tmp / "none" / "req.json", "--matching", tmp / "none" / "m.csv", cwd=tmp / "none")
+    need("재조회 없음" in r.stdout and not (tmp / "none" / "params_r1.json").exists()
+         and "retry" not in json.loads((tmp / "none" / "req.json").read_text(encoding="utf-8")), "미반환 0 → 재조회 없음")
+    return "1차 미반환 4 → 재조회 1회(후보 5) → 찾음 2(조회 표기 기록) · 그래도 미반환 2 · 크레딧 2+2 · 다른 표기 라벨"
+
+
 NEW_CASES = [("V01", "검증 모드 차단급 — 결측 부분합·0·비율 경계·주장 조건", case_V01),
              ("P01", "입력 열 판단 — 둘째 열 그룹 오인 수정", case_P01),
              ("M01", "평균·6개월·엔진별 3개월·48개월 계절 피크 손계산", case_M01),
              ("D01", "임의 기간 창·기준월 이후 미반영", case_D01),
              ("E01", "정기 임계값·시장·그룹 종류 유지·비용 견적", case_E01),
-             ("R04", "465개 정기 갱신 재현(등록→새 달 없음→새 달→미반환 지속)", case_R04)]
+             ("R04", "465개 정기 갱신 재현(등록→새 달 없음→새 달→미반환 지속)", case_R04),
+             ("Y01", "12·6개월 전년 대비 = 표의 12·6개월 창 (AR-62)", case_Y01),
+             ("Q01", "미반환 재조회 — 표기 후보 1회 · 조회 표기 기록 (AR-62)", case_Q01)]
 
 
 def main():
