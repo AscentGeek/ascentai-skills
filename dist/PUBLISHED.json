@@ -26,7 +26,7 @@
     "lm-total-report-daas": "1.0.0",
     "lm-search-context-daas": "1.0.0",
     "lm-search-cluster": "1.0.1",
-    "lm-search-volume-tracker": "1.0.0",
+    "lm-search-volume-tracker": "1.0.1",
     "lm-campaign-before-after": "1.0.0",
     "lm-ai-overview-tracker": "1.0.0"
   }
