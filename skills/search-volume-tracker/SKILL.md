@@ -126,7 +126,7 @@ them on «견적» lines):
 | `scripts/build_table.py` | Matching · calculation · table assembly → `deck.csv` (deck table) · `table.csv`·`monthly.csv`·`matching.csv`·`groups.csv`·`same_period.csv`·`table.xlsx` · with `--previous`, "no new data" when the ref month has not moved | STEP 4–5 |
 | `scripts/diff_previous.py` | Regular mode: register (save settings · `--no-schedule` · `--long-csv`) · rebuild request · ref-month check · change since last time (thresholds · surge · unreturned streak) · long CSV for a data warehouse (optional) · list changes · run log (always new files) | Regular mode |
 | `scripts/verify_claims.py` | Claim check (period · market · engine · unit fixed; ratios: same direction + 5%p) | Verify mode |
-| `scripts/xlsx_lite.py` | Standard-library xlsx write and read (same input → same file) | STEP 5 · STEP 1 |
+| `scripts/xlsx_lite.py` | Standard-library xlsx write and read (same input → same file) · column widths, bold header rows, thousands separators, line charts (blank cells stay gaps, never 0) | STEP 5 · STEP 1 |
 | `scripts/check_refmonth.py` · `trend_yoy.py` · `series_dedup.py` · `metrics_check.py` | Shared copies — ref month · window sums · missing months · duplicates | STEP 4 |
 | `references/metrics.json` | Source and arithmetic of every number in the table | reading columns |
 | `references/metrics-schema.md` | Definition format + **this skill's output columns** (table · monthly · changes · verdicts) | reading columns |
@@ -258,8 +258,14 @@ python3 {SKILL_DIR}/scripts/build_table.py merged.json --request request.json --
 
 ```bash
 python3 {SKILL_DIR}/scripts/build_table.py merged.json --request request.json --queried-at <today YYYY-MM-DD> --outdir out --xlsx \
-    [--previous <earlier table.csv · summary.json · snapshot_*.csv>]
+    [--previous <earlier table.csv · summary.json · snapshot_*.csv>] [--notes notes.json]
 ```
+
+- **The «요약» sheet (first sheet of table.xlsx)**: after the first run, write `notes.json` —
+  `{"answer": [3–5 lines that answer the user's actual question], "implications": [2–4 lines]}` — using only numbers from
+  `table.csv`·`summary.json` (name the months; no causes, no numbers that are not in the files), then rerun the same command with
+  `--notes notes.json` (no new fetch). Without `--notes` the sheet carries plain automatic lines built from the table. The sheet is
+  Korean (the customers' working language); write the notes in the user's language.
 
 - **Order**: the table keeps the order of the user's list (`input_row`, 1 = first line); extra returns come last.
 - **Ref month (T1)**: the shared `check_refmonth.py` reads the ref month from `monthly_volume`. The ref month is the earliest of
@@ -330,10 +336,11 @@ analysis. The numbers themselves are the same as a direct `keyword_info` call; t
 | Spacing or spelling | request → response matching table, unreturned list |
 
    Then **one line on what to paste**: "For a deck, use the «장표용» sheet of table.xlsx (= `deck.csv`): input order, returned or
-   not, and every column header names its months. «요약표» has all ~60 calculated columns for checking." If the user asked about
+   not, and every column header names its months. «요약» is a one-page Korean summary with a monthly trend chart; «전체 지표» has all
+   ~60 calculated columns for checking." If the user asked about
    one thing (e.g. the 12-month total), name those columns: "paste `12개월 합 (2025-12~2026-11)` and `비고`".
-4. Give everything else as files: `out/table.xlsx` (sheets 장표용 · 요약표 · 월별 · 월별_엔진 · 매칭 · 그룹 · 동기간 · 정보 — «그룹» only
-   with group input or automatic variant groups, «동기간» only when a same-period comparison was asked) and the CSVs. If the user
+4. Give everything else as files: `out/table.xlsx` (sheets 요약 · 장표용 · 월별 · 전체 지표 · 월별_엔진 · 매칭 · 그룹 · 동기간 · 정보 ·
+   열 설명 — «그룹» only with group input or automatic variant groups, «동기간» only when a same-period comparison was asked) and the CSVs. If the user
    asks to fill their own Excel, copy `table.csv` values into the right column of their file and say how many cells were filled
    and which keywords could not be filled (unreturned).
 5. Last line: "Search volume is monthly; the ref month is {ref}." + the comparison window actually shown ("comparison uses the 3
@@ -547,13 +554,18 @@ ref_month, queried_at, value, missing_reason`**, then `month, gl, group, label`.
 (Naver, Korea only). Requested months after the ref month have an empty `value` and `missing_reason` «미반영»; an unreturned keyword
 has one line («미반환»). The xlsx «월별» sheet is wide (keyword × month; unreflected months show «미반영»).
 
-`out/deck.csv` (= the xlsx «장표용» sheet, its first sheet) — the deck table: `행` (input row) · `키워드` (as requested) · `반환 여부`
+`out/deck.csv` (= the xlsx «장표용» sheet, the second sheet · the first is the Korean «요약») — the deck table: `행` (input row) · `키워드` (as requested) · `반환 여부`
 (반환 · 반환(띄어쓰기 다름) · 재조회로 찾음 · 미반환(0건이 아님) · 추가 반환) · `조회 표기` (the spelling the data came under, or the
 spellings tried) · `그룹` (with groups) · `12개월 합 (YYYY-MM~MM)` · `월평균 (12개월)` · Google/Naver 12 months (Korea) · `3개월 합` ·
 `전년 같은 3개월` · `전년 대비 3개월 (… · 마지막 달 YYYY-MM 제외)` · `전년 대비 12개월 (… vs …)` · `정점 월 (12개월)` · custom-period
 columns (with `--from/--to`) · `비고` (label and missing months). **Every header carries its months**; changes are written as
 `+29.9%` or the reason they are empty (기저 부족 · 계산 불가). The xlsx sheet ends with a source line (ref month · query date ·
 source · why the last month is left out of the 3-month change); `summary.json` `deck_columns`·`deck_note` hold the same.
+
+`out/table.xlsx` — the human edition, all in Korean: «요약» (answer · key numbers · period comparison · implications · data basis ·
+missing-data notes · monthly trend chart) · «장표용» · «월별» · «전체 지표» (= `table.csv`) · «월별_엔진» · «매칭» · [«그룹»] · [«동기간»] ·
+«정보» · «열 설명» (Korean header ↔ CSV code ↔ meaning). English column codes appear only in the CSVs and «열 설명». Blank cells are
+never filled with 0 — in the chart too (gaps). Details: `references/metrics-schema.md` «table.xlsx sheets».
 
 Other files: `matching.csv` (requested, response_keyword, match_status, retry_query, possible_match, similar_to) · `groups.csv` (group,
 group_type, members, n_rows, vol_12m_low, vol_12m_high, basis, excluded_missing, unreturned, label) · `same_period.csv` (per-year

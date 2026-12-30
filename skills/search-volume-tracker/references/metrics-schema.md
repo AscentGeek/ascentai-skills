@@ -71,7 +71,23 @@ Unreturned is not 0.
 | 6 | `missing_reason` | «네이버 미제공(nv_code:1)» (Naver not provided) · «값 없음» (no value) · «미반영 — 기준월 이후» (after the ref month) · «미반환» (unreturned) |
 | 7–10 | `month` · `gl` · `group` · `label` | observed month · market · group · source label |
 
-### `table.csv` · xlsx «요약표» — one row per keyword
+### `table.xlsx` sheets (1.1.1)
+
+The xlsx is the human edition: Korean sheet names, Korean column headers and Korean status/engine values. The CSVs keep the
+English column codes for machines; the «열 설명» sheet maps every Korean header back to its CSV code and meaning.
+
+| Sheet | Content |
+|---|---|
+| 요약 | First sheet. Title and ref-month line · 1. answer to the question (3–5 lines; `--notes` or automatic) · 2. key numbers (top 10 by 12-month sum) · 3. period comparison (last 12 months vs the 12 before · last 3 months excl. last month vs a year earlier · custom period) · 4. implications (no causes) · 5. data basis (ref month, query date, windows, gate) · 6. missing-data notes (unreturned, missing months, unreflected months — blank is not 0) · 7. monthly trend (top 5) with a line chart; blank months are gaps |
+| 장표용 | = `deck.csv` + source footnote |
+| 월별 | keyword × month, totals (unreflected months «미반영») |
+| 전체 지표 | = `table.csv` with Korean headers; `status` values 정상 · 기저 부족 · 계산 불가 |
+| 월별_엔진 | = `monthly.csv` with Korean headers; engine 합계 · 구글 · 네이버 |
+| 매칭 · 그룹 · 동기간 | = `matching.csv` · `groups.csv` · `same_period.csv` with Korean headers |
+| 정보 | ref month, counts, windows, gate, why the last month is left out, what blank means |
+| 열 설명 | sheet · Korean header · CSV code · meaning |
+
+### `table.csv` · xlsx «전체 지표» — one row per keyword
 
 First 20 columns (layout): `keyword, group, requested_as, match_status, canonical, gl, ref_month, queried_at, vol_12m, vol_12m_gg,
 vol_12m_nv, avg_12m, sum_3m, avg_3m, yoy_3m, status, peak_month_12m, missing_reason, label, table_schema`.

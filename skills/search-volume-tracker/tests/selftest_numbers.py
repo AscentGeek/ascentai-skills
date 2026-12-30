@@ -205,11 +205,18 @@ def chk_C03(c, o):
     un = {x["keyword"] for x in t if x["match_status"] == "미반환"}
     need(un == {"씨앗호떡", "호떡반죽", "호떡만들기", "녹차호떡", "수제호떡"}, f"미반환 {un}")
     from xlsx_lite import read_xlsx
-    xr = read_xlsx(o["dir"] / "table.xlsx", sheet="요약표")
+    xr = read_xlsx(o["dir"] / "table.xlsx", sheet="전체 지표")
     need(len(xr) == len(t) + 1, "xlsx 행 수")
     with open(o["dir"] / "table.csv", encoding="utf-8-sig", newline="") as f:
         cr = list(csv.reader(f))
-    need([[str(v) for v in r] + [""] * (len(cr[0]) - len(r)) for r in xr] == cr, "xlsx 내용 = CSV")
+    # 엑셀은 한국어 열 이름·상태 값(1.1.1) — «열 설명» 시트로 CSV 코드에 되돌리면 CSV 와 같다
+    desc = read_xlsx(o["dir"] / "table.xlsx", sheet="열 설명")
+    back = {(r[0], r[1]): r[2] for r in desc[1:]}
+    st = {"정상": "ok", "기저 부족": "gate", "계산 불가": "na"}
+    need([back[("전체 지표", h)] for h in xr[0]] == cr[0], "열 설명으로 CSV 열 코드 복원")
+    body = [[st.get(v, v) if cr[0][i].startswith("status") else v for i, v in enumerate(r)] for r in xr[1:]]
+    need([[str(v) for v in r] + [""] * (len(cr[0]) - len(r)) for r in body] == cr[1:], "xlsx 내용 = CSV")
+    need(not any(h.isascii() and "_" in h for h in xr[0]), f"전체 지표 머리줄에 영문 코드가 남음 {[h for h in xr[0] if h.isascii()]}")
     need(o["summary"]["spacing_matches"] >= 1 and o["summary"]["unreturned"] == 5, "띄어쓰기·미반환 답변 재료")
     need(not rd(o["dir"] / "groups.csv") and "그룹" not in sheet_names(o["dir"] / "table.xlsx"),
          "그룹 입력이 없는데 빈 «그룹» 시트가 생겼다")
@@ -873,8 +880,8 @@ def case_L01(tmp):
         need(d["전년 대비 12개월 (2025-12~2026-11 vs 2024-12~2025-11)"] == (f"{float(y):+.1%}" if y else "기저 부족"),
              f"{r['keyword']} 12개월 전년 대비 {d}")
     sheets = sheet_names(od / "table.xlsx")
-    need(sheets[:2] == ["장표용", "요약표"], f"첫 시트 «장표용» {sheets}")
-    xr = read_xlsx(od / "table.xlsx")
+    need(sheets[:2] == ["요약", "장표용"], f"첫 시트 «요약», 둘째 «장표용» {sheets}")
+    xr = read_xlsx(od / "table.xlsx", sheet="장표용")
     need(xr[0][:4] == ["행", "키워드", "반환 여부", "조회 표기"] and xr[-1][0].startswith("출처: 기준월 2026-11")
          and "마지막 달은 덜 집계됐을 수 있어서다" in xr[-1][0], f"장표용 각주 {xr[-1]}")
     info = dict((r + [""])[:2] for r in read_xlsx(od / "table.xlsx", sheet="정보")[1:])
@@ -946,6 +953,63 @@ def case_G01(tmp):
     return f"켠 등록만 long_2026-11.csv {len(lg)}줄(= monthly.csv + 등록 이름) · 올릴 파일에 포함 · 기본은 만들지 않음"
 
 
+def case_K01(tmp):
+    """엑셀 비교(스킬 없음 + "엑셀로 정리해줘") 후속 — 첫 시트 한국어 «요약»(답·핵심 숫자·기간별 비교·시사점·기준·결측 안내·
+    월별 추이 차트) · 다른 시트 한국어 열 이름 · 영문 코드는 «열 설명»에만 · 결측은 차트에서도 0이 아니라 빈칸."""
+    import re, zipfile
+    from xlsx_lite import read_xlsx
+    ms = months48()
+    def ser(base, hole=None):
+        return [({"month": m, "gg": base, "nv_code": 1} if m == hole else {"month": m, "gg": base, "nv": base * 2, "total": base * 3})
+                for m in ms]
+    data = {"data": [{"keyword": "호떡", "monthly_volume": ser(1000)},
+                     {"keyword": "털장갑", "monthly_volume": ser(400, hole="2026-06")},
+                     {"keyword": "장우산", "monthly_volume": ser(50)}], "cost_detail": {"total_cost": 2}}
+    od, t, _ = pipeline(tmp, ["호떡", "털장갑", "장우산", "없는말"], data, extra_build=("--xlsx",))
+    x = od / "table.xlsx"
+    names = sheet_names(x)
+    need(names[:3] == ["요약", "장표용", "월별"] and names[-1] == "열 설명", f"시트 구성 {names}")
+    sm = read_xlsx(x, sheet="요약")
+    first = [r[0] for r in sm if r]
+    need(first[0] == "검색량 요약" and sm[1][0].startswith("기준월 2026-11 / 조회일"), "제목·기준월 줄")
+    for sec in ("1. 질문에 대한 답", "2. 핵심 숫자", "3. 기간별 비교", "4. 시사점", "5. 데이터 기준", "6. 결측 안내", "7. 월별 추이"):
+        need(any(str(v).startswith(sec) for v in first), f"요약 절 없음: {sec}")
+    i1 = next(k for k, v in enumerate(first) if v.startswith("1. ")); i2 = next(k for k, v in enumerate(first) if v.startswith("2. "))
+    ans = [v for v in first[i1 + 1:i2] if v.startswith("· ")]
+    need(3 <= len(ans) <= 5 and "미반환 1개(없는말)" in ans[0], f"답 3~5줄 {ans}")
+    need(any("털장갑" in v and "2026-06" in v for v in first) and any("없는말" in v and "0건으로 적지 않았다" in v for v in first),
+         "결측 안내에 결측 달·미반환")
+    hr = next(k for k, r in enumerate(sm) if r and r[0] == "달")
+    head = sm[hr]; jan = next(r for r in sm[hr:] if r[0] == "2026-06")
+    need(jan[head.index("털장갑")] == "" and jan[head.index("호떡")] == "3000", f"차트 자료: 결측 달은 빈칸 {jan}")
+    with zipfile.ZipFile(x) as z:
+        ch = z.read("xl/charts/chart1.xml").decode("utf-8")
+        need("<c:lineChart>" in ch and 'dispBlanksAs val="gap"' in ch, "꺾은선 차트 · 빈칸은 끊김")
+        need("xl/styles.xml" in z.namelist(), "서식(천 단위 쉼표·굵은 머리줄)")
+    for sh in ("전체 지표", "월별_엔진", "매칭", "정보"):
+        hd = read_xlsx(x, sheet=sh)[0]
+        need(not [h for h in hd if re.fullmatch(r"[a-z0-9_]+", h)], f"{sh} 머리줄에 영문 코드 {hd}")
+    full = read_xlsx(x, sheet="전체 지표")
+    need("정상" in full[1] and not any(v in ("ok", "gate", "na") for r in full[1:] for v in r), "상태 값 한국어")
+    eng = read_xlsx(x, sheet="월별_엔진")
+    need(not any(r[1] in ("total", "gg", "nv") for r in eng[1:]), "엔진 값 한국어")
+    hole = [r for r in eng[1:] if r[0] == "털장갑" and r[1] == "네이버" and r[6] == "2026-06"]
+    need(hole and hole[0][4] == "" and "0이 아니라 결측" in hole[0][5], f"네이버 미수집 달은 빈칸 {hole}")
+    desc = read_xlsx(x, sheet="열 설명")
+    need(["전체 지표", "전년 대비 12개월", "yoy_12m"] == desc[[r[2] for r in desc].index("yoy_12m")][:3], "열 설명: 시트·이름·코드")
+    with open(od / "table.csv", encoding="utf-8-sig", newline="") as f:
+        need(next(csv.reader(f))[:2] == ["keyword", "group"], "CSV 는 영문 코드 그대로")
+    # LLM 이 질문에 맞춰 쓴 문장(--notes)
+    write_json(tmp / "notes.json", {"answer": ["호떡이 가장 많다(12개월 36,000건).", "털장갑은 2026-06 결측으로 12개월 합 계산 불가.", "장우산 1,800건."],
+                                    "implications": ["호떡 중심으로 장표를 짠다."]})
+    run("build_table.py", tmp / "out_m.json", "--request", tmp / "out_req.json", "--queried-at", QAT, "--outdir", tmp / "nt",
+        "--xlsx", "--notes", tmp / "notes.json", cwd=tmp)
+    f2 = [r[0] for r in read_xlsx(tmp / "nt" / "table.xlsx", sheet="요약") if r]
+    need("· 호떡이 가장 많다(12개월 36,000건)." in f2 and "1. 질문에 대한 답" in f2 and "· 호떡 중심으로 장표를 짠다." in f2
+         and any(v.startswith("· 원인(") for v in f2), "--notes 문장 + 원인 안내 줄")
+    return f"시트 {len(names)}장(요약 첫 시트 · 열 설명 끝) · 요약 7절 · 답 {len(ans)}줄 · 차트 결측 빈칸 · 머리줄 한국어 · --notes"
+
+
 NEW_CASES = [("V01", "검증 모드 차단급 — 결측 부분합·0·비율 경계·주장 조건", case_V01),
              ("P01", "입력 열 판단 — 둘째 열 그룹 오인 수정", case_P01),
              ("M01", "평균·6개월·엔진별 3개월·48개월 계절 피크 손계산", case_M01),
@@ -956,7 +1020,8 @@ NEW_CASES = [("V01", "검증 모드 차단급 — 결측 부분합·0·비율 �
              ("Q01", "미반환 재조회 — 표기 후보 1회 · 조회 표기 기록 (AR-62)", case_Q01),
              ("L01", "장표용 표 — 입력 순서 · 반환 여부 · 열 이름에 비교 월 (재평가 2·3)", case_L01),
              ("N01", "같은 기준월 재조회 «새 데이터 없음» · 예약 없는 등록 (재평가 4)", case_N01),
-             ("G01", "정기 모드 긴 형식 CSV(선택) (재평가 5)", case_G01)]
+             ("G01", "정기 모드 긴 형식 CSV(선택) (재평가 5)", case_G01),
+             ("K01", "한국어 엑셀 — 첫 시트 «요약»·한국어 열 이름·열 설명·월별 추이 차트 (엑셀 비교 후속)", case_K01)]
 
 
 def main():

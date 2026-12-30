@@ -67,7 +67,7 @@ code{font:500 12.5px var(--f-mono);background:var(--soft);padding:1px 5px;border
 <h1>lm-search-volume-tracker · 검색량 표·수치 확인</h1>
 <p class="sub">키워드 목록을 받아 출처 라벨이 붙은 월별 검색량 표(CSV·xlsx)를 내고, 등록한 목록은 다시 뽑아 지난번 대비 변화를 붙이며, 장표 속 수치를 검색 데이터와 대조한다.</p>
 <dl class="meta">
-  <div><dt>버전</dt><dd>1.1.0 (시범판 v0.2.0 승계)</dd></div>
+  <div><dt>버전</dt><dd>1.1.1 (시범판 v0.2.0 승계)</dd></div>
   <div><dt>데이터 출처</dt><dd>ListeningMind MCP · keyword_info</dd></div>
   <div><dt>산출물</dt><dd>장표용 표 + CSV·xlsx · 판정 표 · (부가) 변화 표</dd></div>
   <div><dt>작성일</dt><dd>2026-12-28 · 고침 2026-12-30</dd></div>
@@ -85,7 +85,7 @@ code{font:500 12.5px var(--f-mono);background:var(--soft);padding:1px 5px;border
 <div class="lane"><div class="st">1 조회</div><div class="bd"><b>배치마다 한 번씩</b><span class="blk c">캐시 확인</span><span class="blk d">keyword_info (download_url)</span><span class="blk c">내려받기 + sha256 대조 · 캐시 저장</span><div class="d">호출마다 is_skills · skill_desc · user_query. 동시 호출 없음.</div></div></div>
 <div class="lane"><div class="st">2 매칭</div><div class="bd"><b>요청 ↔ 응답 맞추기</b><span class="blk c">띄어쓰기 표기 매칭</span><span class="blk c">미반환 · 추가 반환 · 완전 중복</span><div class="d">미반환은 0이 아니다. 미반환만 다른 표기로 1회 재조회하고 찾은 표기를 표에 적는다(STEP 3.5). 응답에 붙어 온 비슷한 표기는 후보로만 적고 합치지 않는다.</div></div></div>
 <div class="lane"><div class="st">3 계산</div><div class="bd"><b>점검·계산</b><span class="blk c">기준월·지연</span><span class="blk c">12·6·3개월 합·평균</span><span class="blk c">전년 대비 (마지막 달 제외)</span><span class="blk c">기저 게이트</span><span class="blk c">결측 → 계산 불가</span><span class="blk c">계절 정점</span></div></div>
-<div class="lane"><div class="st">4 출력</div><div class="bd"><b>표 + 파일 · 대화 요약</b><span class="blk c">deck.csv(장표용) · table.csv · monthly.csv · table.xlsx</span><span class="blk a">첫 화면: 입력 행 순서 · 반환 여부 · 출처 · 기준월 · 장표에 쓸 열 한 줄</span><div class="d">열 이름에 비교 달을 적는다. 지난번 결과와 기준월이 같으면 «새 데이터 없음»을 맨 먼저.</div>
+<div class="lane"><div class="st">4 출력</div><div class="bd"><b>표 + 파일 · 대화 요약</b><span class="blk c">deck.csv(장표용) · table.csv · monthly.csv · table.xlsx(첫 시트 한국어 «요약» + 월별 추이 차트 · 열 이름 한국어)</span><span class="blk a">첫 화면: 입력 행 순서 · 반환 여부 · 출처 · 기준월 · 장표에 쓸 열 한 줄</span><div class="d">열 이름에 비교 달을 적는다. 지난번 결과와 기준월이 같으면 «새 데이터 없음»을 맨 먼저.</div>
 <div class="loop"><b>되돌아감</b> · 같은 대화의 후속 질문(열·기간·엔진만 바뀜)은 다시 조회하지 않고 3단계만 다시 돈다.</div></div></div>
 
 <div class="mode">정기 모드 (부가 · 예약은 선택) — 지난번 결과 파일 → 변화 표</div>

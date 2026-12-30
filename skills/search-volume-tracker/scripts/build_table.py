@@ -17,12 +17,17 @@
   same_period.csv  연도별 같은 달 구간 합 (--same-period-years [--same-months 01-08])
   deck.csv         장표용 표 — 입력 행 순서 · 반환 여부 · 조회 표기 · 비교 월을 적은 열 이름 (몇 열만 · 1.1.0)
   summary.json     표 머리(기준월/조회일/지연)·매칭 수·알림 · 지난번과 같은 기준월인지(--previous)
-  table.xlsx       위 표를 시트로 (--xlsx) · 첫 시트 «장표용» = deck.csv + 머리줄(기준월·출처)
+  table.xlsx       (--xlsx) 한국어 엑셀 — 요약(답·핵심 숫자·기간별 비교·시사점·기준·결측 안내·월별 추이 차트) · 장표용(= deck.csv)
+                   · 월별 · 전체 지표 · 월별_엔진 · 매칭 · [그룹] · [동기간] · 정보 · 열 설명(한국어 이름 ↔ CSV 영문 코드)
+                   CSV 는 기계용 영문 열 이름 그대로다 (1.1.1)
+
+    --notes notes.json  {"answer": [3~5줄], "implications": [2~5줄]} — LLM 이 질문에 맞춰 쓴 «요약» 시트 문장.
+                   없으면 표의 숫자로 만든 자동 문장을 쓴다
 
     --previous <지난번 table.csv · summary.json · snapshot_*.csv>
                    지난번 결과의 기준월과 비교해 같으면 «새 데이터 없음»을 맨 먼저 알린다(summary.new_data=false)
 """
-import argparse, csv, difflib, json, pathlib, subprocess, sys
+import argparse, csv, difflib, json, pathlib, re, subprocess, sys
 from datetime import date
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -271,6 +276,269 @@ def best_similar(word, pool):
     return "|".join(p for _, p in scored[:3])
 
 
+# ── 엑셀 한국어 열 이름 (1.1.1) — CSV 는 기계용 영문 코드 그대로, 엑셀은 한국어 이름. 코드 ↔ 이름 ↔ 뜻은 «열 설명» 시트
+COL_KO = {
+    "keyword": ("키워드", "응답 키워드(미반환이면 요청 키워드)"),
+    "group": ("그룹", "사용자가 준 그룹"),
+    "requested_as": ("요청 키워드", "이 행에 붙은 요청 키워드(여럿이면 |)"),
+    "match_status": ("매칭 상태", "요청 일치 · 표기 매칭 · 재조회 매칭 · 추가 반환 · 미반환"),
+    "canonical": ("비교용 표기", "공백 제거·소문자 표기 — 같은 키워드 판정용"),
+    "gl": ("시장", "kr · jp · us"),
+    "ref_month": ("기준월", "모든 행이 가진 마지막 달"),
+    "queried_at": ("조회일", "조회한 날"),
+    "vol_12m": ("12개월 합", "기준월까지 12개월 검색량 합 — 결측 달이 있으면 빈칸"),
+    "vol_12m_gg": ("12개월 합(구글)", "구글만 — 엔진 열이 없는 시장은 빈칸"),
+    "vol_12m_nv": ("12개월 합(네이버)", "네이버만 — 한국만"),
+    "avg_12m": ("월평균(12개월)", "12개월 합 ÷ 12"),
+    "sum_3m": ("최근 3개월 합", "기준월까지 3개월 합"),
+    "avg_3m": ("최근 3개월 월평균", "최근 3개월 합 ÷ 3"),
+    "yoy_3m": ("전년 대비 3개월(마지막 달 제외)", "기준월 전달까지 3개월 ÷ 전년 같은 3개월 − 1 (비율)"),
+    "status": ("전년 대비 상태", "정상 · 기저 부족(전년 3개월 합 3,000 미만) · 계산 불가(결측)"),
+    "peak_month_12m": ("정점 월(12개월)", "12개월 중 검색량이 가장 많은 달"),
+    "missing_reason": ("결측 사유", "빈칸인 이유 — 0이 아니라 데이터 없음"),
+    "label": ("라벨", "[실제 데이터] · [추정] · [가정] · [데이터 공백]"),
+    "table_schema": ("표 규격", "정기 모드 스냅샷과 같은 열 규격 이름"),
+    "lag_months": ("지연(개월)", "조회일과 기준월 사이 개월 수"),
+    "rep_keyword": ("대표 키워드", "같은 시계열 중복의 대표"),
+    "dup_of": ("중복 대상", "같은 검색의 중복이면 대표 키워드 — 합계에서 한 번만"),
+    "vol_12m_missing_months": ("12개월 중 결측 달 수", "12개월 창에서 값이 없는 달 수"),
+    "valid_months_12m": ("12개월 중 값 있는 달 수", ""),
+    "avg_12m_gg": ("월평균(12개월·구글)", ""),
+    "avg_12m_nv": ("월평균(12개월·네이버)", ""),
+    "sum_6m": ("최근 6개월 합", "기준월까지 6개월"),
+    "sum_6m_gg": ("최근 6개월 합(구글)", ""),
+    "sum_6m_nv": ("최근 6개월 합(네이버)", ""),
+    "avg_6m": ("최근 6개월 월평균", ""),
+    "sum_3m_gg": ("최근 3개월 합(구글)", ""),
+    "sum_3m_nv": ("최근 3개월 합(네이버)", ""),
+    "sum_3m_prev_year": ("전년 같은 3개월 합(기준월 포함 창)", "최근 3개월 합과 같은 달의 1년 전"),
+    "yoy_3m_incl_last": ("전년 대비 3개월(마지막 달 포함·참고)", "비율"),
+    "status_incl_last": ("전년 대비 상태(마지막 달 포함)", ""),
+    "sum_3m_ex_last": ("3개월 합(마지막 달 제외)", "기준월 전달까지 3개월"),
+    "avg_3m_ex_last": ("3개월 월평균(마지막 달 제외)", ""),
+    "sum_3m_ex_last_prev_year": ("전년 같은 3개월 합(마지막 달 제외)", "전년 대비 3개월의 분모"),
+    "yoy_3m_gg": ("전년 대비 3개월(구글)", "비율"),
+    "status_gg": ("전년 대비 상태(구글)", ""),
+    "yoy_3m_nv": ("전년 대비 3개월(네이버)", "비율"),
+    "status_nv": ("전년 대비 상태(네이버)", ""),
+    "yoy_6m": ("전년 대비 6개월", "최근 6개월 합 ÷ 전년 같은 6개월 − 1 (비율)"),
+    "yoy_12m": ("전년 대비 12개월", "12개월 합 ÷ 전년 같은 12개월 − 1 (비율)"),
+    "peak_month_48m": ("정점 월(48개월)", "48개월 최댓값 달(동률은 모두)"),
+    "season_peak_month": ("계절 정점 월", "4개 연도 창에서 가장 자주 정점인 달"),
+    "season_peak_by_year": ("연도별 정점 월", "기준월로 끝나는 12개월 창 4개의 정점 달"),
+    "season_repeat": ("정점 반복 횟수", "같은 달이 정점인 연도 수 / 값 있는 연도 수"),
+    "season_pattern": ("계절 판단", "매년 반복 · 대체로 반복 · 반복 없음 · 판단 불가 [가정]"),
+    "valid_months_48m": ("48개월 중 값 있는 달 수", ""),
+    "last_month_flag": ("마지막 달 미완결 의심", "기준월 값이 덜 집계됐을 수 있음"),
+    "missing_months_total": ("결측 달 수(48개월)", ""),
+    "api_volume_total": ("응답 12개월 총량(참고)", "응답의 ads_metrics.volume_total"),
+    "group_low": ("그룹 합 하한", "같은 대상 그룹이면 최댓값 [추정]"),
+    "group_high": ("그룹 합 상한", "같은 대상 그룹이면 합 [추정]"),
+    "possible_match": ("미반환 후보", "추가 반환 행이 어느 미반환 요청의 다른 표기일 수 있는지 — 사람이 확인"),
+    "similar_to": ("비슷한 요청", "추가 반환 행과 비슷한 반환 요청"),
+    "period_note": ("관측 기간", "지표마다 계산한 달"),
+    "retry_query": ("조회 표기", "재조회에서 찾은 표기 · 미반환이면 시도한 표기"),
+    "input_row": ("입력 행", "요청 목록의 몇 번째 줄"),
+    "custom_from": ("지정 기간 시작", ""), "custom_to": ("지정 기간 끝", ""), "custom_months": ("지정 기간 개월 수", ""),
+    "custom_sum": ("지정 기간 합", ""), "custom_avg": ("지정 기간 월평균", ""),
+    "custom_sum_gg": ("지정 기간 합(구글)", ""), "custom_sum_nv": ("지정 기간 합(네이버)", ""),
+    "custom_sum_prev_year": ("전년 같은 기간 합", ""), "custom_yoy": ("전년 대비(지정 기간)", "비율"),
+    "custom_status": ("지정 기간 상태", ""),
+    "demo_female_pct": ("여성 비중(%)", ""), "demo_male_pct": ("남성 비중(%)", ""),
+    "demo_age0_12_pct": ("0~12세(%)", ""), "demo_age13_19_pct": ("13~19세(%)", ""), "demo_age20_24_pct": ("20~24세(%)", ""),
+    "demo_age25_29_pct": ("25~29세(%)", ""), "demo_age30s_pct": ("30대(%)", ""), "demo_age40s_pct": ("40대(%)", ""),
+    "demo_age50plus_pct": ("50세 이상(%)", ""),
+    # 월별_엔진(monthly.csv)
+    "engine": ("엔진", "합계 · 구글 · 네이버"), "value": ("검색량", "빈칸 = 데이터 없음(0이 아님)"), "month": ("달", ""),
+    # 매칭(matching.csv)
+    "requested": ("요청 키워드", ""), "response_keyword": ("응답 키워드", ""),
+    # 그룹(groups.csv)
+    "group_type": ("그룹 종류", "same = 같은 대상의 다른 이름 · distinct = 서로 다른 검색"), "members": ("구성 키워드", ""),
+    "n_rows": ("행 수", ""), "vol_12m_low": ("12개월 합 하한", ""), "vol_12m_high": ("12개월 합 상한", ""),
+    "basis": ("계산 방식", ""), "excluded_missing": ("결측으로 뺀 키워드", ""), "unreturned": ("미반환 키워드", ""),
+    # 동기간(same_period.csv)
+    "months": ("달 구간", ""), "yoy_last_year": ("전년 대비(동기간)", "비율"),
+}
+VALUE_KO = {"status": {"ok": "정상", "gate": "기저 부족", "na": "계산 불가"},
+            "engine": {"total": "합계", "gg": "구글", "nv": "네이버"}}
+VALUE_KO["status_incl_last"] = VALUE_KO["status_gg"] = VALUE_KO["status_nv"] = VALUE_KO["status"]
+
+
+def ko(col):
+    if col in COL_KO:
+        return COL_KO[col][0]
+    if col.startswith("sum_") and col[4:].isdigit():
+        return f"{col[4:]}년 합"
+    if col.startswith("status_") and col[7:].isdigit():
+        return f"{col[7:]}년 상태"
+    return col
+
+
+def ko_grid(cols, rows):
+    """엑셀용 — 머리줄은 한국어 이름, 상태·엔진 값은 한국어로. 숫자·빈칸은 그대로(빈칸은 0으로 채우지 않는다)."""
+    out = [[ko(c) for c in cols]]
+    for r in rows:
+        out.append([(VALUE_KO.get(c) or (VALUE_KO["status"] if c.startswith("status") else {})).get(r.get(c, ""), r.get(c, ""))
+                    for c in cols])
+    return out
+
+
+def fmt_n(v):
+    return f"{v:,}" if isinstance(v, (int, float)) and v != "" else str(v)
+
+
+def auto_lines(table, ref, requested, unreturned, retry_found, top, windows_short):
+    """«질문에 대한 답»·«시사점» 기본 문장 — 표의 숫자만 쓰고 원인은 말하지 않는다. --notes 가 있으면 그것을 쓴다."""
+    w12, c3 = windows_short["w12"], windows_short["c3"]
+    ans = []
+    line = f"요청 {len(requested)}개 중 {len(requested) - len(unreturned)}개의 검색량을 찾았다"
+    if retry_found:
+        line += f"(다른 표기로 다시 조회해 찾은 {len(retry_found)}개 포함)"
+    if unreturned:
+        line += f". 미반환 {len(unreturned)}개({', '.join(unreturned[:5])}{' 등' if len(unreturned) > 5 else ''})는 0건이 아니라 응답에 없는 것이다"
+    ans.append(line + ".")
+    if top:
+        t = top[0]
+        line = f"최근 12개월({w12}) 검색량이 가장 많은 키워드는 «{t['keyword']}» {fmt_n(t['vol_12m'])}건(월평균 {fmt_n(t['avg_12m'])})"
+        if len(top) > 1:
+            line += f", 다음은 «{top[1]['keyword']}» {fmt_n(top[1]['vol_12m'])}건"
+        ans.append(line + ".")
+    live = [r for r in table if r.get("match_status") not in ("미반환", "추가 반환") and not r.get("dup_of")]
+    up = sorted([r for r in live if r.get("yoy_3m") not in ("", None) and r["yoy_3m"] > 0], key=lambda r: -r["yoy_3m"])
+    down = sorted([r for r in live if r.get("yoy_3m") not in ("", None) and r["yoy_3m"] < 0], key=lambda r: r["yoy_3m"])
+    gate = [r for r in live if r.get("status") == "gate"]
+    if up or down:
+        parts = []
+        if up:
+            parts.append("늘어난 키워드 " + ", ".join(f"«{r['keyword']}» {r['yoy_3m']:+.1%}" for r in up[:3]))
+        if down:
+            parts.append("줄어든 키워드 " + ", ".join(f"«{r['keyword']}» {r['yoy_3m']:+.1%}" for r in down[:3]))
+        ans.append(f"최근 3개월({c3}, 마지막 달 제외)을 전년 같은 달과 비교하면 " + " · ".join(parts)
+                   + (f". 검색량이 작아 비교하지 않은 키워드 {len(gate)}개" if gate else "") + ".")
+    elif gate:
+        ans.append(f"최근 3개월 전년 대비는 {len(gate)}개 모두 검색량이 작아(전년 3개월 합 3,000 미만) 비율로 비교하지 않았다.")
+    y12 = sorted([r for r in live if r.get("yoy_12m") not in ("", None)], key=lambda r: -r["yoy_12m"])
+    if y12:
+        line = f"12개월 합을 전년 12개월과 비교하면 «{y12[0]['keyword']}» {y12[0]['yoy_12m']:+.1%}"
+        if len(y12) > 1:
+            line += f", «{y12[-1]['keyword']}» {y12[-1]['yoy_12m']:+.1%}"
+        ans.append(line + ".")
+    peaks = [r for r in top[:5] if r.get("peak_month_12m")]
+    if peaks:
+        ans.append("최근 12개월 중 검색이 가장 많은 달: " + ", ".join(f"«{r['keyword']}» {r['peak_month_12m']}" for r in peaks) + ".")
+    imp = []
+    rep = [r for r in live if r.get("season_pattern") == "매년 반복" and r.get("season_peak_month")]
+    if rep:
+        imp.append("매년 같은 달에 정점인 키워드: " + ", ".join(f"«{r['keyword']}» {int(r['season_peak_month'])}월" for r in rep[:5])
+                   + " — 콘텐츠·광고 시작 월을 이 달 앞에 두는 근거로 쓸 수 있다.")
+    if up:
+        imp.append("전년보다 늘어난 키워드(" + ", ".join(f"«{r['keyword']}»" for r in up[:3]) + ") — 같은 기간 수요가 커졌다. 우선순위 후보.")
+    if down:
+        imp.append("전년보다 줄어든 키워드(" + ", ".join(f"«{r['keyword']}»" for r in down[:3]) + ") — 같은 기간 수요가 작아졌다. 집행량을 다시 볼 대상.")
+    if gate:
+        imp.append(f"검색량이 작은 {len(gate)}개는 증감률이 크게 흔들리므로 비율 대신 건수로 비교한다.")
+    if unreturned:
+        imp.append(f"미반환 {len(unreturned)}개는 장표에 0이 아니라 «데이터 없음»으로 적는다.")
+    return ans[:5], imp[:4] + ["원인(뉴스·경쟁사·캠페인 등)은 이 데이터로 판단하지 않는다."]
+
+
+def summary_sheet(table, series, ref, months, summary, requested, unreturned, gl, notes, custom):
+    """엑셀 첫 시트 «요약» — 질문에 대한 답 · 핵심 숫자 · 기간별 비교 · 시사점 · 데이터 기준 · 결측 안내 · 월별 추이 차트."""
+    w12 = short_win(shift(ref, 11), ref); p12 = short_win(shift(ref, 23), shift(ref, 12))
+    c3 = short_win(shift(ref, 3), shift(ref, 1)); p3 = short_win(shift(ref, 15), shift(ref, 13))
+    # 요약은 질문에 답하는 시트 — 요청한 키워드만(추가 반환·같은 검색 중복은 «전체 지표»·«매칭» 시트에 있다)
+    live = [r for r in table if r.get("match_status") not in ("미반환", "추가 반환") and not r.get("dup_of")]
+    top = sorted([r for r in live if r.get("vol_12m") not in ("", None)], key=lambda r: -r["vol_12m"])[:10]
+    found = (summary.get("retry") or {}).get("found") or []
+    ans, imp = auto_lines(table, ref, requested, unreturned, found, top, {"w12": w12, "c3": c3})
+    by_notes = bool(notes)
+    if notes:
+        ans = [str(x) for x in (notes.get("answer") or ans)][:5]
+        imp = [str(x) for x in (notes.get("implications") or imp)][:5]
+        if not any("원인" in x for x in imp):
+            imp.append("원인(뉴스·경쟁사·캠페인 등)은 이 데이터로 판단하지 않는다.")
+    eng = summary.get("engines", "").startswith("구글·네이버")
+    rows = [["검색량 요약"],
+            [f"{summary['header']} · 출처 ListeningMind keyword_info [실제 데이터] · 시장 {gl}"],
+            [""],
+            ["1. 질문에 대한 답" + ("" if by_notes else " (표의 숫자로 쓴 자동 문장)")]]
+    rows += [["· " + x] for x in ans]
+    rows += [[""], ["2. 핵심 숫자 (12개월 합이 큰 순 · 최대 10개)"]]
+    rows.append(["키워드", f"12개월 합 ({w12})", "월평균"] + (["구글 12개월", "네이버 12개월"] if eng else []) + ["정점 월", "비고"])
+    for r in top:
+        rows.append([r["keyword"], r["vol_12m"], r["avg_12m"]] + ([r.get("vol_12m_gg", ""), r.get("vol_12m_nv", "")] if eng else [])
+                    + [r.get("peak_month_12m", ""), r.get("label", "")])
+    gap = [r for r in live if r.get("vol_12m") in ("", None)]
+    for r in gap[:10]:
+        rows.append([r["keyword"], "", "", *([""] * (2 if eng else 0)), "", "계산 불가 — " + (r.get("missing_reason") or "결측")])
+    rows += [[""], ["3. 기간별 비교"]]
+    head = ["키워드", f"최근 12개월 ({w12})", f"전년 12개월 ({p12})", "12개월 증감",
+            f"최근 3개월 ({c3})", f"전년 같은 3개월 ({p3})", "3개월 증감 (마지막 달 제외)"]
+    if custom:
+        cf, ct = custom["months"][0], custom["months"][-1]
+        head += [f"지정 기간 ({short_win(cf, ct)})", "전년 같은 기간", "지정 기간 증감"]
+    rows.append(head)
+    for r in top:
+        s = series[r["keyword"]]
+        pv, pm = acc(s, [shift(m, 12) for m in window(ref, 12)])
+        row = [r["keyword"], r["vol_12m"], pv if not pm else "", pct(r.get("yoy_12m", ""), r.get("_status_12m")),
+               r.get("sum_3m_ex_last", ""), r.get("sum_3m_ex_last_prev_year", ""), pct(r.get("yoy_3m", ""), r.get("status"))]
+        if custom:
+            row += [r.get("custom_sum", ""), r.get("custom_sum_prev_year", ""),
+                    pct(r.get("custom_yoy", ""), "") or (r.get("custom_status") if r.get("custom_status") != "ok" else "")]
+        rows.append(row)
+    rows += [[""], ["4. 시사점" + ("" if by_notes else " (숫자 기준 자동 문장 · 원인은 말하지 않는다)")]]
+    rows += [["· " + x] for x in imp]
+    rows += [[""], ["5. 데이터 기준"],
+             [f"· 기준월 {ref} — 모든 키워드가 값을 가진 마지막 달. 조회일 {summary['queried_at']}, 지연 {summary['lag_months']}개월. 검색량은 월 단위다."],
+             [f"· 출처 ListeningMind keyword_info · 시장 {gl} · " + ("구글·네이버 분리" if eng else "엔진 분리 없음(구글 값)")],
+             [f"· 12개월 합·12개월 증감은 표에 적은 {w12}(기준월 포함)를 전년 {p12}와 비교했다."],
+             [f"· 3개월 증감은 마지막 달 {ref}을 뺀 {c3}를 전년 {p3}와 비교했다 — 마지막 달은 덜 집계됐을 수 있어서다."],
+             ["· 전년 3개월 합이 3,000 미만이면 «기저 부족»으로 증감을 내지 않는다(12개월은 12,000)."]]
+    rows += [[""], ["6. 결측 안내 — 빈칸은 0이 아니라 «데이터 없음»이다"]]
+    miss = []
+    if unreturned:
+        miss.append(f"· 미반환 {len(unreturned)}개: {', '.join(unreturned[:10])}{' 등' if len(unreturned) > 10 else ''} — 요청했지만 응답에 없음. 0건으로 적지 않았다.")
+    mm = [r for r in live if r.get("missing_reason")]
+    if mm:
+        miss.append(f"· 결측 달이 있는 키워드 {len(mm)}개: " + "; ".join(f"{r['keyword']} {r['missing_reason'].split(' — ')[0]}" for r in mm[:5])
+                    + " — 그 달이 든 합·평균·증감은 빈칸(부분합을 내지 않음).")
+    if summary.get("unreflected_months"):
+        u = summary["unreflected_months"]
+        miss.append(f"· 요청 기간 중 {u[0]}~{u[-1]}은 아직 집계 전(기준월 {ref} 이후) — «미반영».")
+    if not eng:
+        miss.append("· 이 시장은 구글·네이버 분리 값이 없다 — 엔진 열은 빈칸(0이 아님).")
+    if not miss:
+        miss.append("· 미반환·결측 달 없음.")
+    rows += [[x] for x in miss]
+    # 7. 월별 추이 — 차트 자료(기준월까지 · 상위 5개). 값이 없는 달은 빈칸으로 두어 차트에서 끊긴 점이 된다
+    cm = [m for m in months if m <= ref]
+
+    def rank(r):   # 차트에 올릴 키워드 고르기용 — 결측 달이 있는 키워드도 끊긴 선으로 보이게 있는 달만 더해 순위만 매긴다(표에는 쓰지 않음)
+        sr = series[r["keyword"]]
+        return sum(sr[m]["total"] for m in cm if m in sr and "total" in sr[m])
+    ck = sorted(live, key=lambda r: -rank(r))[:5]
+    opts = {"widths": [26, 18, 18, 16, 18, 18, 22, 16, 16, 16], "freeze": False}
+    if ck and cm:
+        rows += [[""], ["7. 월별 추이 (합계 · 12개월 합 상위 5개 · 빈칸 = 데이터 없음)"]]
+        hr = len(rows) + 1
+        rows.append(["달"] + [r["keyword"] for r in ck])
+        for m in cm:
+            vals = []
+            for r in ck:
+                x = series[r["keyword"]].get(m)
+                vals.append(x["total"] if x and "total" in x else "")
+            rows.append([m] + vals)
+        opts["charts"] = [{"title": f"월별 검색량 추이 ({short_win(cm[0], cm[-1])})", "cats": (0, hr + 1, hr + len(cm)),
+                           "series": [((i, hr), i) for i in range(1, len(ck) + 1)],
+                           "cache": {"cats": cm, "series": [(r["keyword"], [rows[hr + k][i + 1] for k in range(len(cm))])
+                                                            for i, r in enumerate(ck)]},
+                           "anchor": (len(head) + 1, 2, len(head) + 10, 24)}]
+    opts["bold_rows"] = [i for i, r in enumerate(rows, 1)
+                         if r and (r[0] == "검색량 요약" or r[0] in ("키워드", "달") or re.match(r"^\d\. ", str(r[0])))]
+    return rows, opts
+
+
 def previous_ref(path):
     """지난번 결과 파일의 기준월 — table.csv·snapshot_*.csv(ref_month 열) 또는 summary.json(ref_month)."""
     p = pathlib.Path(path)
@@ -360,6 +628,7 @@ def main():
     ap.add_argument("--gate", type=int, default=GATE)
     ap.add_argument("--outdir", default="out")
     ap.add_argument("--xlsx", action="store_true")
+    ap.add_argument("--notes", help="«요약» 시트의 질문에 대한 답·시사점 JSON {answer: [...], implications: [...]}")
     ap.add_argument("--previous", help="지난번 결과(table.csv · summary.json · snapshot_*.csv) — 기준월이 같으면 «새 데이터 없음»")
     a = ap.parse_args()
 
@@ -679,23 +948,37 @@ def main():
                          **{m: (s[m]["total"] if m in s and "total" in s[m] else "미반영" if m > ref else "") for m in months}})
         # 머리줄(기준월·출처·마지막 달을 뺀 이유)은 표 아래 각주로 — 첫 줄은 열 이름이어야 이 파일을 다시 목록으로 넣어도 읽힌다
         deck_sheet = grid(dcols, deck) + [[""], ["출처: " + summary["header"] + " · " + summary["deck_note"].split(" · ", 1)[1]]]
-        sheets = [("장표용", deck_sheet), ("요약표", grid(cols, table)), ("월별", grid(wide_cols, wide)), ("월별_엔진", grid(mcols, monthly)),
-                  ("매칭", grid(MATCH_COLS, matching))]
+        notes = json.load(open(a.notes, encoding="utf-8")) if a.notes else None
+        srows, sopts = summary_sheet(table, series, ref, months, summary, requested, unreturned, gl, notes, custom)
+        # 엑셀은 사람이 읽는 판 — 열 이름·상태·엔진 값을 한국어로(1.1.1). 영문 코드는 «열 설명» 시트와 CSV 에만 남긴다
+        wide_head = ["키워드", "그룹"] + months
+        sheets = [("요약", srows, sopts), ("장표용", deck_sheet),
+                  ("월별", [wide_head] + grid(wide_cols, wide)[1:]),
+                  ("전체 지표", ko_grid(cols, table)), ("월별_엔진", ko_grid(mcols, monthly)),
+                  ("매칭", ko_grid(MATCH_COLS, matching))]
+        used_cols = [("전체 지표", cols), ("월별_엔진", mcols), ("매칭", MATCH_COLS)]
         if gsum:   # 그룹 입력도 자동 표기 변형 묶음도 없으면 제목 줄만 있는 빈 시트를 만들지 않는다
-            sheets.append(("그룹", grid(gcols, gsum)))
+            sheets.append(("그룹", ko_grid(gcols, gsum))); used_cols.append(("그룹", gcols))
         if same:
-            sheets.append(("동기간", grid(scols, same)))
+            sheets.append(("동기간", ko_grid(scols, same))); used_cols.append(("동기간", scols))
         sheets.append(("정보", [["항목", "값"], ["표 머리", summary["header"]], ["출처", "ListeningMind keyword_info [실제 데이터]"],
                                ["요청", len(requested)], ["미반환", len(unreturned)], ["추가 반환", summary["extra_returned"]],
-                               ["비교 지표 기본", "yoy_3m = 마지막 달 제외 3개월 전년 대비 " + windows["yoy_3m"]],
-                               ["12개월 전년 대비", "yoy_12m = 표의 12개월 합과 같은 창 " + windows["yoy_12m"]],
+                               ["전년 대비 3개월(기본)", "마지막 달 제외 3개월 " + windows["yoy_3m"]],
+                               ["전년 대비 12개월", "표의 12개월 합과 같은 창 " + windows["yoy_12m"]],
                                ["관측 기간", period_note], ["표 규격", TABLE_SCHEMA],
                                ["미반영 달", ", ".join(unreflected) or "없음"],
                                ["게이트", f"전년 3개월 합 < {a.gate:,} → 증감 생략"],
                                ["마지막 달을 빼는 이유", f"기준월 {ref}은 덜 집계됐을 수 있어 3개월 전년 대비에서 뺀다(계약 T2). "
                                                    "12개월 합·12개월 전년 대비는 표에 적은 12개월 그대로다"],
                                ["장표에 쓸 시트", "«장표용» — 입력 순서 · 반환 여부 · 조회 표기 · 열 이름에 비교 기간. "
-                                             "«요약표»는 계산 열 전부(검토·재계산용)"]]))
+                                             "«전체 지표»는 계산 열 전부(검토·재계산용)"],
+                               ["빈칸", "0이 아니라 데이터 없음(미반환 · 결측 달 · 엔진 값 없음 · 기저 부족). 빈칸을 0으로 채우지 않았다"]],
+                       {"widths": [24, 90]}))
+        desc = [["시트", "엑셀 열 이름", "CSV 열 코드", "뜻"]]
+        for sh, cs in used_cols:
+            for c in cs:
+                desc.append([sh, ko(c), c, COL_KO.get(c, ("", ""))[1]])
+        sheets.append(("열 설명", desc, {"widths": [12, 34, 28, 70]}))
         write_xlsx(out / "table.xlsx", sheets)
 
     # ── 화면 출력

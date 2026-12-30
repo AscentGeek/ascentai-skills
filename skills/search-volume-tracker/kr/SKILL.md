@@ -113,7 +113,7 @@ metadata:
 | `scripts/build_table.py` | 매칭·계산·표 조립 → `deck.csv`(장표용)·`table.csv`·`monthly.csv`(세로형)·`matching.csv`·`groups.csv`·`same_period.csv`·`table.xlsx` · `--previous`면 기준월이 그대로일 때 «새 데이터 없음» | STEP 4~5 |
 | `scripts/diff_previous.py` | 정기 모드 등록(설정 저장 · `--no-schedule` · `--long-csv`)·request 재구성·기준월 확인·지난번 대비(임계값·급등·연속 미반환)·데이터 창고용 긴 형식 CSV(선택)·목록 변경·실행 기록(새 파일만 만든다) | 정기 모드 |
 | `scripts/verify_claims.py` | 주장 대조(기간·시장·엔진·단위 고정, 비율은 방향 + 5%p) | 검증 모드 |
-| `scripts/xlsx_lite.py` | 표준 라이브러리 xlsx 쓰기·읽기(openpyxl 불필요, 같은 입력이면 같은 파일) | STEP 5 · STEP 1 |
+| `scripts/xlsx_lite.py` | 표준 라이브러리 xlsx 쓰기·읽기(openpyxl 불필요, 같은 입력이면 같은 파일) · 열 너비·굵은 머리줄·천 단위 쉼표·꺾은선 차트(빈칸은 끊긴 점, 0이 아님) | STEP 5 · STEP 1 |
 | `scripts/check_refmonth.py` · `trend_yoy.py` · `series_dedup.py` · `metrics_check.py` | 공유 사본(`shared-asset: lm-skills/shared`) — 기준월·창 합계·결측·중복 | STEP 4 |
 | `references/metrics.json` | 표 숫자마다 구분·출처·산술식 | 출력 열 해석 |
 | `references/metrics-schema.md` | 정의서 형식 + **이 스킬의 출력 열 설명**(table·monthly·changes·verdicts) | 출력 열 해석 |
@@ -239,8 +239,12 @@ python3 {SKILL_DIR}/scripts/build_table.py merged.json --request request.json --
 
 ```bash
 python3 {SKILL_DIR}/scripts/build_table.py merged.json --request request.json --queried-at <오늘 YYYY-MM-DD> --outdir out --xlsx \
-    [--previous <지난번 table.csv · summary.json · snapshot_*.csv>]
+    [--previous <지난번 table.csv · summary.json · snapshot_*.csv>] [--notes notes.json]
 ```
+
+- **«요약» 시트(table.xlsx 첫 시트)**: 첫 실행 뒤 `notes.json`을 쓴다 — `{"answer": [사용자 질문에 대한 답 3~5줄], "implications": [시사점 2~4줄]}`.
+  숫자는 `table.csv`·`summary.json`에 있는 것만 쓰고 달을 적는다. 원인은 말하지 않는다. 그다음 같은 명령을 `--notes notes.json`으로 다시 돌린다
+  (다시 조회하지 않는다). `--notes`가 없으면 표의 숫자로 만든 자동 문장이 들어간다. 시트는 한국어다.
 
 - **순서**: 표는 사용자가 준 목록 순서(`input_row`, 1 = 첫 줄)를 따른다. 추가 반환은 맨 뒤.
 - **기준월 확인(T1)**: 공유 사본 `check_refmonth.py`가 응답의 `monthly_volume`에서 기준월을 읽는다. 기준월은 행마다 마지막 달 중 가장 이른 달(모든 행이 가진 달, 계약 v1.6)이다.
@@ -291,9 +295,10 @@ STEP 4 명령이 같이 만든다. 산출물은 아래 «산출물». 같은 입
 | 띄어쓰기·표기 질문 | 요청어 → 응답어 매칭표, 미반환 목록 |
 
    표 아래 **장표 안내 한 줄**: "장표에는 table.xlsx «장표용» 시트(= `deck.csv`)를 쓰세요 — 입력 순서·반환 여부가 있고 열 이름마다
-   비교 기간이 적혀 있습니다. «요약표»는 계산 열 전부(약 60열, 검토용)입니다." 한 가지만 물었으면(예: 12개월 합) 그 열을 짚는다 —
+   비교 기간이 적혀 있습니다. «요약»은 한국어 한 장 요약과 월별 추이 차트, «전체 지표»는 계산 열 전부(약 60열, 검토용)입니다."
+   한 가지만 물었으면(예: 12개월 합) 그 열을 짚는다 —
    "`12개월 합 (2025-12~2026-11)`과 `비고` 열을 붙이세요".
-4. 전체는 파일로 준다: `out/table.xlsx`(시트: 장표용·요약표·월별·월별_엔진·매칭·그룹·동기간·정보 — «그룹»은 그룹 입력이나 자동 표기 변형 묶음이 있을 때만, «동기간»은 동기간 비교를 요청했을 때만)와 CSV. 고객이 준 엑셀을 채워 달라면 그 파일의 해당 열에 `table.csv` 값을 옮기고, 옮긴 칸 수와 못 옮긴 키워드(미반환)를 적는다.
+4. 전체는 파일로 준다: `out/table.xlsx`(시트: 요약·장표용·월별·전체 지표·월별_엔진·매칭·그룹·동기간·정보·열 설명 — «그룹»은 그룹 입력이나 자동 표기 변형 묶음이 있을 때만, «동기간»은 동기간 비교를 요청했을 때만)와 CSV. 고객이 준 엑셀을 채워 달라면 그 파일의 해당 열에 `table.csv` 값을 옮기고, 옮긴 칸 수와 못 옮긴 키워드(미반환)를 적는다.
 5. 끝에 한 줄: "검색량은 월 단위이고 기준월은 {ref}입니다." + 보여 준 비교 창을 실제대로("비교는 마지막 달을 뺀 3개월 기준 — {ref}는 덜 집계됐을 수 있어서" · "1~8월 대 전년 1~8월" 등). 관측 기간은 `period_note` 열에 있다.
    **`yoy_windows`에 없는 창으로 전년 대비를 쓰지 않는다** — 본문의 "12개월 전체 전년 대비"는 `yoy_12m`이고, 표의 12개월과 같은 기간이다.
 6. **같은 대화의 후속 질문**("월평균도", "7~9월로도", "네이버만", "열 바꿔")은 같은 목록·같은 시장이면 **다시 조회하지 않는다** — 이미 받은 `merged.json`으로 `build_table.py`만 다시 돌린다(같은 달 재구매 방지). 목록·시장·자료형(`all`)이 바뀔 때만 새로 조회한다. 같은 배치는 캐시(`mcp_cache.py lookup`)도 잡는다.
@@ -451,11 +456,15 @@ STEP 4 명령이 같이 만든다. 산출물은 아래 «산출물». 같은 입
 `engine`은 `total`(합계)·`gg`(구글)·`nv`(네이버, 한국만). 기준월 이후 요청 달은 `value` 빈칸 + `missing_reason` «미반영», 미반환 키워드는 한 줄(«미반환»).
 xlsx «월별» 시트는 넓은 표(키워드 × 달, 미반영 달은 «미반영»).
 
-`out/deck.csv`(= xlsx 첫 시트 «장표용») — 장표용 표: `행`(입력 행) · `키워드`(요청한 그대로) · `반환 여부`(반환 · 반환(띄어쓰기 다름) · 재조회로 찾음 ·
+`out/deck.csv`(= xlsx 둘째 시트 «장표용» · 첫 시트는 한국어 «요약») — 장표용 표: `행`(입력 행) · `키워드`(요청한 그대로) · `반환 여부`(반환 · 반환(띄어쓰기 다름) · 재조회로 찾음 ·
 미반환(0건이 아님) · 추가 반환) · `조회 표기`(값이 나온 표기, 미반환이면 시도한 표기) · `그룹`(그룹이 있을 때) · `12개월 합 (YYYY-MM~MM)` · `월평균 (12개월)` ·
 구글/네이버 12개월(한국) · `3개월 합` · `전년 같은 3개월` · `전년 대비 3개월 (… · 마지막 달 YYYY-MM 제외)` · `전년 대비 12개월 (… vs …)` · `정점 월 (12개월)` ·
 지정 기간 열(`--from/--to`) · `비고`(라벨·결측 달). **열 이름마다 그 열의 달이 적혀 있다.** 증감은 `+29.9%` 또는 빈 이유(기저 부족·계산 불가)로 적는다.
 xlsx 시트 맨 아래에 출처 줄(기준월·조회일·출처·3개월 전년 대비에서 마지막 달을 뺀 이유)이 있고, `summary.json`의 `deck_columns`·`deck_note`에도 같은 내용이 있다.
+
+`out/table.xlsx` — 사람이 읽는 판, 전부 한국어: «요약»(답·핵심 숫자·기간별 비교·시사점·데이터 기준·결측 안내·월별 추이 차트) · «장표용» ·
+«월별» · «전체 지표»(= `table.csv`) · «월별_엔진» · «매칭» · [«그룹»] · [«동기간»] · «정보» · «열 설명»(한국어 열 이름 ↔ CSV 코드 ↔ 뜻).
+영문 열 코드는 CSV와 «열 설명»에만 있다. 빈칸은 0으로 채우지 않는다 — 차트에서도 끊긴 점이다. 자세히는 `references/metrics-schema.md` «table.xlsx 시트».
 
 나머지 파일: `matching.csv`(requested, response_keyword, match_status, retry_query, possible_match, similar_to) ·
 `groups.csv`(group, group_type, members, n_rows, vol_12m_low, vol_12m_high, basis, excluded_missing, unreturned, label) · `same_period.csv`(연도별 같은 달 구간 합 `sum_YYYY`·`status_YYYY`·`yoy_last_year`) ·

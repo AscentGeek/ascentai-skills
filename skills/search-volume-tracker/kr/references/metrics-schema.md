@@ -76,7 +76,23 @@
 | 6 | `missing_reason` | 결측 사유 | «네이버 미제공(nv_code:1)» · «값 없음» · «미반영 — 기준월 이후» · «미반환» |
 | 7~10 | `month` · `gl` · `group` · `label` | — | 관측 달 · 시장 · 그룹 · 출처 라벨 |
 
-### `table.csv` · xlsx «요약표» — 키워드당 한 행
+### `table.xlsx` 시트 (1.1.1)
+
+엑셀은 사람이 읽는 판이다 — 시트 이름·열 이름·상태/엔진 값이 한국어다. CSV는 기계용 영문 열 코드 그대로이고, «열 설명» 시트가
+한국어 열 이름 ↔ CSV 코드 ↔ 뜻을 잇는다.
+
+| 시트 | 내용 |
+|---|---|
+| 요약 | 첫 시트. 제목·기준월 줄 · 1. 질문에 대한 답(3~5줄, `--notes` 또는 자동 문장) · 2. 핵심 숫자(12개월 합 상위 10) · 3. 기간별 비교(최근 12개월 vs 그 전 12개월 · 마지막 달 뺀 3개월 vs 전년 · 지정 기간) · 4. 시사점(원인 없음) · 5. 데이터 기준(기준월·조회일·창·게이트) · 6. 결측 안내(미반환·결측 달·미반영 — 빈칸은 0이 아님) · 7. 월별 추이(상위 5개) + 꺾은선 차트, 빈 달은 끊긴 점 |
+| 장표용 | = `deck.csv` + 출처 각주 |
+| 월별 | 키워드 × 달 합계(미반영 달은 «미반영») |
+| 전체 지표 | = `table.csv`, 한국어 열 이름 · `status` 값은 정상·기저 부족·계산 불가 |
+| 월별_엔진 | = `monthly.csv`, 한국어 열 이름 · 엔진은 합계·구글·네이버 |
+| 매칭 · 그룹 · 동기간 | = `matching.csv` · `groups.csv` · `same_period.csv`, 한국어 열 이름 |
+| 정보 | 기준월·건수·창·게이트·마지막 달을 뺀 이유·빈칸의 뜻 |
+| 열 설명 | 시트 · 한국어 열 이름 · CSV 코드 · 뜻 |
+
+### `table.csv` · xlsx «전체 지표» — 키워드당 한 행
 
 앞 20열(규격): `keyword, group, requested_as, match_status, canonical, gl, ref_month, queried_at, vol_12m, vol_12m_gg, vol_12m_nv, avg_12m, sum_3m, avg_3m, yoy_3m, status, peak_month_12m, missing_reason, label, table_schema`.
 정기 모드 snapshot과 예약 지시문 틀(`schedule-prompt-template.md`)이 같은 열·순서를 쓴다.
