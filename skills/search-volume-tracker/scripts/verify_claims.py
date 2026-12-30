@@ -37,7 +37,7 @@ VOLUME = {"vol_12m": "최근 12개월 합", "sum_6m": "최근 6개월 합", "sum
           "avg_3m_ex_last": "마지막 달 제외 3개월 월 평균",
           "custom_sum": "지정 기간 합", "custom_avg": "지정 기간 월 평균", "api_volume_total": "응답 12개월 합"}
 RATE = {"yoy_3m": "3개월 전년 대비(마지막 달 제외)", "yoy_3m_incl_last": "3개월 전년 대비(마지막 달 포함)",
-        "yoy_6m": "6개월 전년 대비(마지막 달 제외)", "yoy_12m": "12개월 전년 대비(마지막 달 제외)",
+        "yoy_6m": "6개월 전년 대비(표의 6개월 합과 같은 창)", "yoy_12m": "12개월 전년 대비(표의 12개월 합과 같은 창)",
         "custom_yoy": "지정 기간 전년 대비"}
 TEXT = {"peak_month_12m": "최근 12개월 정점 월"}
 UNIT = {**{m: "건" for m in VOLUME}, **{m: "%" for m in RATE}, **{m: "월" for m in TEXT}}
@@ -75,8 +75,8 @@ def metric_window(m, r):
             "sum_6m": (shift(ref, 5), ref), "avg_6m": (shift(ref, 5), ref),
             "sum_3m": (shift(ref, 2), ref), "avg_3m": (shift(ref, 2), ref), "yoy_3m_incl_last": (shift(ref, 2), ref),
             "sum_3m_ex_last": (shift(ref, 3), shift(ref, 1)), "avg_3m_ex_last": (shift(ref, 3), shift(ref, 1)),
-            "yoy_3m": (shift(ref, 3), shift(ref, 1)), "yoy_6m": (shift(ref, 6), shift(ref, 1)),
-            "yoy_12m": (shift(ref, 12), shift(ref, 1))}.get(m)
+            "yoy_3m": (shift(ref, 3), shift(ref, 1)), "yoy_6m": (shift(ref, 5), ref),
+            "yoy_12m": (shift(ref, 11), ref)}.get(m)
 
 
 def claim_period(c):

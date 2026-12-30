@@ -95,7 +95,9 @@ the contract but never overturns it.
 | `keyword_info` (`ads_info`) | 48 months of monthly volume + ad metrics | MCP: 2 per call (below) |
 | `keyword_info` (`all`) | above + gender · age shares. Only when asked · Korea only | MCP: 2 per call (below) |
 
-**Estimate (MCP, measured 2026-12-23)** — calls = ⌈keywords ÷ 1,000⌉, credits ≈ 2 × calls.
+**Estimate (MCP, measured 2026-12-23)** — calls = ⌈keywords ÷ 1,000⌉, credits ≈ 2 × calls, **plus at most one retry call
+(+2) when some keywords come back unreturned** (STEP 3.5 — one-off and verify modes only). Show both numbers in the estimate:
+e.g. "2 credits (4 if some keywords need the retry)".
 Requests of 3, 14 and 1,000 keywords all had `cost_detail.total_cost` 2 (`ads_info` and `all` alike), so estimate by calls,
 not by keywords. The per-keyword price in the data contract §1 is the data-API price and does not apply to MCP.
 Environments may differ, so **record the first response's `cost_detail`** and, if it differs from the estimate, tell the user
@@ -112,6 +114,7 @@ them on «견적» lines):
 | `scripts/cache_params.py` | Writes `params_N.json` (keywords · gl · data_type) per batch, the cache key for `mcp_cache.py` | STEP 2 · regular ② |
 | `scripts/mcp_cache.py` | Per-conversation response cache (lookup before a call, store after) | STEP 2 · regular ② |
 | `scripts/fetch_download.py` | Downloads the `download_url` file and checks sha256 and size | STEP 2 |
+| `scripts/retry_variants.py` | Unreturned keywords only: spelling candidates (spacing at word or script boundaries, the same word's common spelling) → one retry batch `params_r1.json` (once per run · ≤ 3 per keyword) | STEP 3.5 |
 | `scripts/merge_responses.py` | Merges responses (envelope JSON or bare arrays), records sha256 and cost parts | STEP 3 |
 | `scripts/build_table.py` | Matching · calculation · table assembly → `table.csv`·`monthly.csv`·`matching.csv`·`groups.csv`·`same_period.csv`·`table.xlsx` | STEP 4–5 |
 | `scripts/diff_previous.py` | Regular mode: register (save settings) · rebuild request · ref-month check · change since last time (thresholds · surge · unreturned streak) · list changes · run log (always new files) | Regular mode |
@@ -201,11 +204,45 @@ python3 {SKILL_DIR}/scripts/merge_responses.py part_1.json [part_2.json …] --r
 - Request ↔ response matching is done by `build_table.py` on the canonical form (spaces removed · lower case · NFKC,
   `series_dedup.canon`):
   - **spelling match** — responses often add spaces (`털장갑` → `털 장갑`). Same when joined → same keyword.
-  - **unreturned (미반환)** — requested but not in the response. Not 0 `[데이터 공백]`. It is still charged.
+  - **unreturned (미반환)** — requested but not in the response. Not 0 `[데이터 공백]`. It is still charged. Retry it once in
+    other spellings (STEP 3.5) before reporting it.
   - **extra return (추가 반환)** — rows not requested (usually typos or variants: `딸기쨈`, `장갑 추천`). Keep them; never drop them.
     If close to an unreturned keyword → `possible_match`; if close to a returned request → `similar_to` — **candidates only. Never
     merge automatically** — a person checks.
   - Two requests (`호떡믹스`·`호떡 믹스`) that land on one response row are counted once (`requested_as` lists both).
+
+### STEP 3.5 · Retry unreturned keywords with other spellings (once)
+
+`keyword_info` often returns nothing for a joined spelling (`거울셀피`) but returns the spaced one (`거울 셀피`). So an unreturned
+keyword is **not** left as «no data» after the first call. Run STEP 4 once, then:
+
+```bash
+python3 {SKILL_DIR}/scripts/retry_variants.py plan --request request.json --matching out/matching.csv \
+    --add '{"거울셀피": ["거울 셀피"], "반려동물증명사진": ["반려동물 증명사진"]}'
+```
+
+- The script adds spacing at script boundaries by itself (`아이돌ai프롬프트` → `아이돌 ai 프롬프트`) and the joined form of a
+  spaced request. In `--add` give, **for unreturned keywords only**, what code cannot: spacing at word boundaries
+  (`플레이리스트커버` → `플레이리스트 커버`) and the same word's common spelling (loanword spelling, `쨈`/`잼`, letter case).
+  **Never a synonym, a broader or narrower word, or another thing** (`거울사진` for `거울셀피`, `강아지 증명사진` for
+  `반려동물증명사진` ✗) — that is keyword expansion.
+- Limits (fixed): **one retry call per run**, at most 3 candidates per keyword, at most 1,000 candidates. If it prints
+  «재조회 없음» (no unreturned keyword, or no candidate) skip to STEP 4 output as it is.
+- Otherwise it writes `request.json` `retry` and `params_r1.json`. Make the call with the same 3-step protocol as STEP 2 using
+  `params_r1.json` (`part_r1.json` · `meta_r1.json`), then merge again with the retry part **last** and rebuild:
+
+```bash
+python3 {SKILL_DIR}/scripts/merge_responses.py part_1.json [part_2.json …] part_r1.json --request request.json \
+    --meta meta_1.json [meta_2.json …] meta_r1.json -o merged.json
+python3 {SKILL_DIR}/scripts/build_table.py merged.json --request request.json --queried-at <today> --outdir out --xlsx
+```
+
+- A row found by the retry gets `match_status` «재조회 매칭» and `retry_query` = **the spelling that found it**; the table and the
+  reply must show it (e.g. `거울셀피 (조회 표기: 거울 셀피)`). A different-canonical spelling is «재조회 매칭(다른 표기)» and its
+  label says to check it is the same thing — say so in the reply. A keyword still not found stays «미반환» `[데이터 공백]`, and
+  `retry_query` lists the spellings tried. Never fill it from elsewhere.
+- Regular mode does not retry (a scheduled run keeps the registered spelling). If a registered keyword is unreturned, suggest
+  re-registering it with the spelling a one-off run found.
 
 ### STEP 4 · Check and compute (includes the STEP 4.5 ref-month check)
 
@@ -223,6 +260,9 @@ python3 {SKILL_DIR}/scripts/build_table.py merged.json --request request.json --
   under 70% of the previous month's) `[가정]`.
 - **Same period last year (T3)**: the response's `volume_trend` is not used. 3-, 6- and 12-month sums against last year are
   computed from `monthly_volume` (window functions of `trend_yoy.py`).
+- **Change windows**: `yoy_12m` and `yoy_6m` use **the same window as the shown 12- and 6-month sums** (`vol_12m` · `sum_6m`,
+  ending at the ref month) against the same months a year earlier. Only `yoy_3m` differs from its sum (`sum_3m`), because it
+  leaves out the possibly incomplete last month (T2). Each change's actual window is in `summary.json` `yoy_windows`.
 - **Base gate (T4)**: prior-year 3-month sum < 3,000 → change left empty, `status=gate` «기저 부족». 6 and 12 months use
   3,000 × window length ÷ 3 `[가정]`.
 - **Missing months (T6)**: a month with `nv_code:1` has no `total` = missing. Never add it as 0. If a comparison window or the
@@ -252,6 +292,8 @@ Done by the STEP 4 command. Outputs: see «Output». The same input gives files 
 1. First line: `기준월 2026-11 / 조회일 2026-12-23 / 지연 1개월 · 출처 ListeningMind keyword_info [실제 데이터]`
    (in English: `Ref month 2026-11 / queried 2026-12-23 / lag 1 month · source ListeningMind keyword_info [actual data]`).
 2. Requested N → returned · unreturned · extra returned, one line. Name every unreturned keyword (more than 10: 10 + "see the file").
+   If STEP 3.5 ran, add one line: how many were found by the retry and with which spelling (`summary.json` `retry.found_as`),
+   and which stayed unreturned after it. In the table, write the spelling next to the keyword (`거울셀피 (조회 표기: 거울 셀피)`).
    If the requested period has months after the ref month (`summary.json` `unreflected_months`), add one line: "December is not
    reflected yet (ref month November)".
 3. Top 10 rows — pick the columns that fit the question:
@@ -260,7 +302,7 @@ Done by the STEP 4 command. Outputs: see «Output». The same input gives files 
 |---|---|
 | Size ("market size", "search volume", "monthly average") | keyword · 12-month sum · monthly average (`avg_12m`) · Google/Naver · label |
 | Recent average ("monthly average of the last 3 months") | keyword · `avg_3m` (engine named: `sum_3m_gg/nv ÷ 3`) · `sum_3m` · label |
-| Trend ("vs last year", "trend") | keyword · last 3-month sum · same 3 months last year · change (last month excluded) · 12-month change (`yoy_12m`) · label |
+| Trend ("vs last year", "trend") | keyword · last 3-month sum · same 3 months last year · change (last month excluded) · 12-month change (`yoy_12m`) · label. **Each change column header names its window** from `summary.json` `yoy_windows` (e.g. `전년 대비 3개월 (2026-08~10, 마지막 달 제외)` · `전년 대비 12개월 (2025-12~2026-11)`) |
 | Engine named ("on Naver", "Google only") | that engine's columns only: `vol_12m_nv`·`avg_12m_nv`·`sum_3m_nv`·`yoy_3m_nv` etc. · label |
 | Custom period ("Jan–Aug vs last year") | keyword · `custom_sum` · `custom_sum_prev_year` · `custom_yoy` · `custom_status` · label |
 | Season ("when does it rise") | 12-month table (or the requested period) · peak month · 48-month season (`season_peak_month`·`season_repeat`·`season_pattern`) · label |
@@ -274,6 +316,8 @@ Done by the STEP 4 command. Outputs: see «Output». The same input gives files 
    and which keywords could not be filled (unreturned).
 5. Last line: "Search volume is monthly; the ref month is {ref}." + the comparison window actually shown ("comparison uses the 3
    months excluding the last month" · "Jan–Aug vs Jan–Aug last year" etc.). The observation period of each value is in `period_note`.
+   **Never write a change for a window other than the one in `yoy_windows`** — a 12-month change in prose is `yoy_12m`, which
+   covers exactly the 12 months in the table.
 6. **Follow-ups in the same conversation** ("monthly average too", "make it Jul–Sep", "Naver only", "change the columns") with the
    same list and market **do not fetch again** — rerun `build_table.py` on the `merged.json` you already have (no buying the same
    month twice). Fetch again only when the list, market or data type (`all`) changes; the cache (`mcp_cache.py lookup`) also
@@ -459,7 +503,7 @@ Meaning and calculation of every column: `references/metrics-schema.md` «this s
 | Group | Columns |
 |---|---|
 | Layout (first 20) | `keyword` · `group` · `requested_as` · `match_status` · `canonical` · `gl` · `ref_month` · `queried_at` · `vol_12m` · `vol_12m_gg` · `vol_12m_nv` · `avg_12m` · `sum_3m` · `avg_3m` · `yoy_3m` · `status` · `peak_month_12m` · `missing_reason` · `label` · `table_schema` |
-| Matching · duplicates | `lag_months` · `rep_keyword` · `dup_of` · `possible_match` · `similar_to` |
+| Matching · duplicates | `lag_months` · `rep_keyword` · `dup_of` · `possible_match` · `similar_to` · `retry_query` (spelling that found it in the STEP 3.5 retry · for unreturned rows, the spellings tried) |
 | 12 · 6 months | `vol_12m_missing_months` · `valid_months_12m` · `avg_12m_gg` · `avg_12m_nv` · `sum_6m` · `sum_6m_gg` · `sum_6m_nv` · `avg_6m` |
 | 3 months | `sum_3m_gg` · `sum_3m_nv` · `sum_3m_prev_year` · `yoy_3m_incl_last` · `status_incl_last` · `sum_3m_ex_last` · `avg_3m_ex_last` · `sum_3m_ex_last_prev_year` · `yoy_3m_gg` · `status_gg` · `yoy_3m_nv` · `status_nv` |
 | Long windows · season | `yoy_6m` · `yoy_12m` · `peak_month_48m` · `season_peak_month` · `season_peak_by_year` · `season_repeat` · `season_pattern` · `valid_months_48m` |
@@ -472,10 +516,10 @@ ref_month, queried_at, value, missing_reason`**, then `month, gl, group, label`.
 (Naver, Korea only). Requested months after the ref month have an empty `value` and `missing_reason` «미반영»; an unreturned keyword
 has one line («미반환»). The xlsx «월별» sheet is wide (keyword × month; unreflected months show «미반영»).
 
-Other files: `matching.csv` (requested, response_keyword, match_status, possible_match, similar_to) · `groups.csv` (group,
+Other files: `matching.csv` (requested, response_keyword, match_status, retry_query, possible_match, similar_to) · `groups.csv` (group,
 group_type, members, n_rows, vol_12m_low, vol_12m_high, basis, excluded_missing, unreturned, label) · `same_period.csv` (per-year
 sums of the same month range `sum_YYYY`·`status_YYYY`·`yoy_last_year`) · `summary.json` (header · match counts ·
-`unreflected_months` · `period_note` · `cost_detail`) · `table.xlsx`.
+`unreflected_months` · `period_note` · `yoy_windows` · `retry` · `cost_detail`) · `table.xlsx`.
 Regular mode (names per «file rules»): `changes_YYYY-MM[_rN].csv` (keyword, requested, group, gl, prev_ref_month, ref_month,
 prev_vol_12m, vol_12m, delta_vol_12m, delta_pct_vol_12m, direction, change_basis, prev_yoy_3m, yoy_3m, delta_yoy_3m, surge,
 unreturned_streak, thresholds, label) · `snapshot_YYYY-MM[_rN].csv` · `watchlist_YYYYMMDD-HHMM.csv` · `settings_YYYYMMDD-HHMM.csv`
@@ -606,7 +650,9 @@ other failure reason as the tool gave it.
 - Do not state a conclusion the data does not support. Never give a cause for a change.
 - Do not proceed with truncated data — if a response is short, redo the call.
 - Do not ask for an API key, and do not look for one.
-- Do not add keywords the user did not give (no keyword expansion) and do not "fix" typos before querying.
+- Do not add keywords the user did not give (no keyword expansion) and do not "fix" typos before querying. The STEP 3.5 retry
+  is not expansion: it asks once more for an **unreturned** keyword in other spellings of the same word, and the table keeps the
+  requested keyword with the spelling that found it.
 - Do not add a missing month as 0 and do not give partial sums.
 - Do not use the response's `volume_trend`.
 - Do not overwrite, rename or trash files in the regular-mode storage.

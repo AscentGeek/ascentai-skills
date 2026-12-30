@@ -88,13 +88,13 @@ The regular-mode snapshot and the scheduled-run template (`schedule-prompt-templ
 | `sum_3m_ex_last` · `avg_3m_ex_last` · `sum_3m_ex_last_prev_year` | R−3 ~ R−1 | 3 months without the last month · average · same window last year |
 | `yoy_3m` · `status` | R−3 ~ R−1 vs R−15 ~ R−13 | **default change vs last year** (prior-year sum < 3,000 → gate, missing → na) |
 | `yoy_3m_gg` · `status_gg` · `yoy_3m_nv` · `status_nv` | same | change per engine, same gate |
-| `yoy_6m` · `yoy_12m` | R−6 · R−12 ~ R−1 | 6 · 12-month change without the last month (proportional gate) |
+| `yoy_6m` · `yoy_12m` | R−5 · R−11 ~ R vs a year earlier | 6 · 12-month change over **the same window as `sum_6m` · `vol_12m`** (proportional gate). Up to 1.0.0 it was R−6 · R−12 ~ R−1 (AR-62) |
 | `peak_month_12m` | R−11 ~ R | 12-month peak month |
 | `peak_month_48m` · `valid_months_48m` | R−47 ~ R | 48-month peak month (all ties) · months with a value |
 | `season_peak_by_year` · `season_peak_month` · `season_repeat` · `season_pattern` | four 12-month windows | peak month per year · most frequent peak month (MM) · repeats / valid windows · 매년 반복 · 대체로 반복 · 반복 없음 · 판단 불가 `[가정]` |
 | `custom_from` · `custom_to` · `custom_months` · `custom_sum` · `custom_avg` · `custom_sum_gg` · `custom_sum_nv` · `custom_sum_prev_year` · `custom_yoy` · `custom_status` | `--from` ~ `--to` | custom-period sum · average · per engine · same window last year · change. A month after the ref month empties the sum and sets `custom_status=미반영(…)` (columns appear only when a period is given) |
 | `gl` · `table_schema` · `period_note` | — | market · table layout edition (`svt-table/v2`) · observation period sentence per metric |
-| `match_status` · `requested_as` · `canonical` · `rep_keyword` · `dup_of` · `possible_match` · `similar_to` | — | request match · spelling match · extra return · unreturned · requests mapped to the row · space-free key · same-series representative · candidates |
+| `match_status` · `requested_as` · `canonical` · `rep_keyword` · `dup_of` · `possible_match` · `similar_to` · `retry_query` | — | request match · spelling match · retry match (재조회 매칭 · 재조회 매칭(다른 표기)) · extra return · unreturned · requests mapped to the row · space-free key · same-series representative · candidates · spelling that found the row in the STEP 3.5 retry (unreturned rows: spellings tried) |
 | `last_month_flag` · `missing_months_total` · `missing_reason` · `api_volume_total` · `group_low` · `group_high` · `label` | — | suspect last month · missing months in 48 · missing/unreturned cause · response 12-month total · group lower/upper bound · source label |
 | `demo_*_pct` | at query time | gender · age shares (`all` · Korea only) |
 

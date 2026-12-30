@@ -150,7 +150,10 @@ def build(keywords_raw, groups_in=None, gl="kr", demography=False, period=None, 
         "estimate": {
             "keywords": len(words), "calls": calls,
             "credits_mcp": MCP_COST_PER_CALL * calls,
-            "formula": f"호출 수 ⌈{len(words)} ÷ {BATCH}⌉ = {calls} · 크레딧 ≈ {MCP_COST_PER_CALL} × {calls} = {MCP_COST_PER_CALL * calls} (MCP 실측 기준, 첫 응답 cost_detail로 확인)",
+            "formula": f"호출 수 ⌈{len(words)} ÷ {BATCH}⌉ = {calls} · 크레딧 ≈ {MCP_COST_PER_CALL} × {calls} = {MCP_COST_PER_CALL * calls}"
+                       f" · 미반환이 있으면 다른 표기 재조회 1회 +{MCP_COST_PER_CALL} → 최대 {MCP_COST_PER_CALL * (calls + 1)}"
+                       " (MCP 실측 기준, 첫 응답 cost_detail로 확인)",
+            "retry_max_calls": 1, "credits_mcp_max": MCP_COST_PER_CALL * (calls + 1),
             "demography_note": "성·연령(all)은 한국만 값이 온다. 응답 파일이 커진다" if demography else "",
         },
         "normalized": {"duplicates_dropped": dropped, "changed": changed},
