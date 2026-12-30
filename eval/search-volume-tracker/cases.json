@@ -76,7 +76,7 @@
    "us": "pancake"
   },
   "pricing": {
-   "skill": "lm-search-volume-tracker v1.1.0",
+   "skill": "lm-search-volume-tracker v1.1.1",
    "market": "한국 (kr) · 일본·미국도 같은 단가",
    "lead": "키워드 목록으로 장표용 검색량 표를 뽑거나, 등록한 목록을 다시 뽑을 때(정기 · 예약은 선택) 드는 리마입니다. 이 스킬은 keyword_info 하나만 부릅니다.",
    "collect_tool": "keyword_info",
