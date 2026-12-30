@@ -75,8 +75,23 @@ def keyword_records(raw):
             num(m.get("total")) if m.get("total") is not None else a + b
             for m, a, b in zip(mv, rec["nv"], rec["gg"])
         ]
+        # 네이버 미수집 달(kr · nv_code 1 · total 키 없음) — 구글 값만 들어 있다 (AGENTS.md 「월별 검색량 읽는 규칙」).
+        #   기간 비교에서 이 달은 같은 달끼리 뺀다 (same_month_growth).
+        rec["miss"] = [m.get("total") is None and m.get("nv") is None for m in mv] if split else [False] * len(mv)
         out[norm_kw(r["keyword"])] = rec
     return out
+
+
+def same_month_growth(vals, miss, a, b):
+    """12개월 구간 a → b 의 증감률 · 네이버 미수집 달은 두 구간에서 같은 달끼리 뺀다.
+
+    vals · miss 는 같은 길이(12의 배수) · a · b 는 구간 번호. → (증감률 또는 None, 뺀 달 수).
+    미수집 달이 없으면 단순 합 비교와 같다."""
+    miss = miss or [False] * len(vals)
+    keep = [j for j in range(12) if not miss[a * 12 + j] and not miss[b * 12 + j]]
+    base = sum(vals[a * 12 + j] for j in keep)
+    cur = sum(vals[b * 12 + j] for j in keep)
+    return ((cur / base - 1) if base > 0 else None), 12 - len(keep)
 
 
 def intent_strings(raw):

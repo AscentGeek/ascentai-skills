@@ -87,7 +87,7 @@ class Store:
 
     def aligned(self, kw, engine="total"):
         r = self.get(kw)
-        out = [0] * len(self.months)
+        out = [False if engine == "miss" else 0] * len(self.months)
         if r:
             for m, v in zip(r["months"], r[engine]):
                 if m in self.idx:
@@ -106,10 +106,13 @@ def yearly(vals, n):
     return [sum(vals[i * 12:(i + 1) * 12]) for i in range(n)]
 
 
-def stats(vals, st):
+def stats(vals, st, miss=None):
     t = yearly(vals, st.n_years)
-    gt = (t[-1] / t[0] - 1) if t and t[0] > 0 else None
-    yoy = (t[-1] / t[-2] - 1) if len(t) >= 2 and t[-2] > 0 else None
+    # 4년 · 전년 증감은 네이버 미수집 달(구글만 든 달)을 두 구간에서 같은 달끼리 빼고 비교한다 (AGENTS.md 「월별 검색량 읽는 규칙」 5)
+    #   t(구간 합)는 화면 막대용이라 그대로 둔다 · 뺀 달 수는 gtMiss · yoyMiss 로 남긴다
+    miss = miss or [False] * len(vals)
+    gt, gt_miss = C.same_month_growth(vals, miss, 0, len(t) - 1) if t else (None, 0)
+    yoy, yoy_miss = C.same_month_growth(vals, miss, len(t) - 2, len(t) - 1) if len(t) >= 2 else (None, 0)
     dirs = "".join("↑" if t[i] > t[i - 1] else ("↓" if t[i] < t[i - 1] else "→") for i in range(1, len(t)))
     tags, since = [], None
     first = next((i for i, v in enumerate(vals) if v > 0), None)
@@ -129,6 +132,8 @@ def stats(vals, st):
         myoy.append((vals[i] / b - 1) if b >= RULES["yoyMinBase"] else None)
     peak_i = max(range(len(vals)), key=lambda i: vals[i]) if vals else 0
     return {"t": t, "avg": round(t[-1] / 12) if t else 0, "gt": gt, "yoy": yoy, "yoyNew": bool(yoy_new), "dir": dirs,
+            "gtMiss": gt_miss if gt is not None else 0, "yoyMiss": yoy_miss if yoy is not None else 0,
+            "missM": [bool(x) for x in miss],
             "since": since, "tags": tags, "m": vals, "myoy": myoy,
             "peak": {"month": st.months[peak_i], "v": vals[peak_i]} if vals else None}
 
@@ -226,6 +231,7 @@ class Bundler:
         self.st = st
         self.corrections = []
         self.dropped = []
+        self.nvmiss = []  # 4년 비교에서 네이버 미수집 달을 뺀 키워드 · {kw, n(뺀 달 수), ctx}
         self._step_cache = {}
 
     def step_of(self, kw):
@@ -244,6 +250,7 @@ class Bundler:
     def row(self, name, kws, ctx, **extra):
         st, n = self.st, len(self.st.months)
         tot, seen_gg, members, dup, mser, tags = [0] * n, {}, [], [], {}, set()
+        miss = [False] * n  # 묶음 안 어느 키워드든 네이버 미수집인 달 — 묶음 비교에서 같은 달끼리 뺀다
         seen_rec = set()
         for kw in kws:
             if not st.has_data(kw):
@@ -264,15 +271,19 @@ class Bundler:
                 seen_gg[key] = st.get(kw)["keyword"]
             own = [a + b for a, b in zip(nv, gg)]
             tot = [a + b for a, b in zip(tot, own)]
-            s = stats(own, st)
+            own_miss = st.aligned(kw, "miss")
+            miss = [a or b for a, b in zip(miss, own_miss)]
+            s = stats(own, st, own_miss)
+            if s["gtMiss"]:
+                self.nvmiss.append({"kw": st.get(kw)["keyword"], "n": s["gtMiss"], "ctx": ctx})
             mser[st.get(kw)["keyword"]] = own
             members.append({"kw": st.get(kw)["keyword"], "t": s["t"], "avg": s["avg"], "gt": s["gt"], "yoy": s["yoy"], "yoyNew": s["yoyNew"],
-                            "dir": s["dir"], "m": own, "tags": s["tags"], "since": s["since"]})
+                            "gtMiss": s["gtMiss"], "dir": s["dir"], "m": own, "tags": s["tags"], "since": s["since"]})
         if not members:
             return None
         self.corrections += dup
         members.sort(key=lambda x: -x["avg"])
-        s = stats(tot, st)
+        s = stats(tot, st, miss)
         r = {"name": name, **s, "members": members, "n": len(members), **extra}
         r["tags"] = sorted(set(s["tags"]) | tags)
         sp = detect_spike(tot, st)
@@ -396,7 +407,8 @@ def build_internal(B, plan, st):
         return {"rows": [], "unit": unit}
     n = len(st.months)
     tot = [sum(r["m"][i] for r in rows) for i in range(n)]
-    total = {"name": "합계", **stats(tot, st)}
+    tmiss = [any(r["missM"][i] for r in rows) for i in range(n)]
+    total = {"name": "합계", **stats(tot, st, tmiss)}
     ty = total["t"]
     for r in rows:
         r["shareY"] = [(a / b) if b else None for a, b in zip(r["t"], ty)]
@@ -481,6 +493,8 @@ def validate(plan, found, cluster_nodes):
 def line(r, years):
     p = " / ".join(f"{y} {C.fmt_int(v)}" for y, v in zip(years, r["t"]))
     gt = C.fmt_pct(r["gt"]) if r["gt"] is not None else "—"
+    if r.get("gtMiss"):
+        gt += f"(네이버 미수집 {r['gtMiss']}개월 빼고 같은 달끼리)"
     yoy = "신규" if r.get("yoyNew") else C.fmt_pct(r["yoy"])
     s = f"- {r['name']} — {p} · 월평균 {C.fmt_int(r['avg'])} · 4년 {gt} · 전년 {yoy} · 방향 {r['dir']} · 키워드 {r.get('n', 1)}개"
     tg = [TAG_KO[x] for x in r.get("tags") or [] if x in TAG_KO]
@@ -563,6 +577,8 @@ def write_brief(F):
                 tot = r["t"][-1] or 1
                 for m in sorted(r.get("members") or [], key=lambda m: -(m["t"][-1] or 0)):
                     gt = ("신규(since " + m["since"] + ")") if "new" in (m.get("tags") or []) else C.fmt_pct(m.get("gt"))
+                    if m.get("gtMiss") and "new" not in (m.get("tags") or []):
+                        gt += f"(네이버 미수집 {m['gtMiss']}개월 빼고 같은 달끼리)"
                     o.append(f"    - 검색어 '{m['kw']}' 최근 12개월 {C.fmt_int(m['t'][-1])} · 목적 안 비중 {round(m['t'][-1] / tot * 100)}% "
                              f"· 4년 {gt} · 전년 {'신규' if m.get('yoyNew') else C.fmt_pct(m.get('yoy'))} · 4년 증감 {C.fmt_int(m['t'][-1] - m['t'][0])}")
                 for x in r.get("subs") or []:  # method-v5 · 하위 묶음 (스튜디오 찾기 → 지역명 / 스튜디오 이름 / 찾기 표현)
@@ -712,6 +728,8 @@ def cmd_build(a):
              "months": st.months, "years": st.years, "sectionOrder": order, "kpis": kpis,
              "sections": {"external": ext, "internal": inn},
              "corrections": B.corrections,
+             # 네이버 미수집 달(구글만 든 달) 때문에 4년 비교에서 같은 달끼리 뺀 키워드 · 화면 「데이터 참고 사항」에 적는다
+             "nvMiss": list({(x["kw"]): x for x in B.nvmiss}.values()),
              # method-v5 · 비교군 거울 문자열(검증용 생성)에 측정값이 없으면 '검색되지 않는 표현'이라 제외 목록에 올리지 않고 개수만 남긴다
              "dropped": dropped + [d for d in B.dropped if not (d["reason"] == "nodata" and C.norm_kw(d["kw"]) in MIRROR)],
              "mirror": {"made": len(MIRROR), "kept": len([k for k in MIRROR if st.has_data(k)]),

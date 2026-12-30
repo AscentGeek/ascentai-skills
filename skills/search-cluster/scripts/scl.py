@@ -128,14 +128,16 @@ def load_info(path):
         it = r.get("intents") if isinstance(r.get("intents"), dict) else {}
         best = max(INTENT_KEYS, key=lambda x: num(it.get(x))) if any(num(it.get(x)) for x in INTENT_KEYS) else ""
         its = "".join(x for x in INTENT_KEYS if num(it.get(x)))
-        mv = [m for m in (r.get("monthly_volume") or []) if isinstance(m, dict) and "total" in m]
+        # 달을 거르지 않는다 — total 있는 달만 남기면 네이버 미수집 달(kr nv_code 1)이 빠져 12칸이 앞 달로 밀린다.
+        #   값은 total → 없으면 gg + nv(구글 값만) → 둘 다 없으면 0 (AGENTS.md 「월별 검색량 읽는 규칙」 · AR-61)
+        mv = [m for m in (r.get("monthly_volume") or []) if isinstance(m, dict) and m.get("month")]
         mv = sorted(mv, key=lambda m: str(m.get("month")))[-12:]
         cpc = am.get("cpc")
         comp = am.get("competition_index")
         # 키워드 상세 표: [연간 총 검색량, 3개월 전 대비 증감률, CPC(USD), 광고 경쟁도(0-100), 인텐트 글자들, 최근 12개월 검색량]
         ads = [int(round(num(am.get("volume_total")))), round(num(am.get("volume_trend")), 4),
                (round(num(cpc), 2) if cpc not in (None, "") else None), (int(num(comp)) if comp not in (None, "") else None),
-               its, [int(num(m.get("total"))) for m in mv]]
+               its, [int(num(m.get("total")) if m.get("total") is not None else num(m.get("gg")) + num(m.get("nv"))) for m in mv]]
         out[k] = {"vol": int(round(num(am.get("volume_avg", r.get("volume_avg"))))), "it": best, "ads": ads}
     return out
 

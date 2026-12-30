@@ -94,23 +94,27 @@ def keyword_rows(raw):
             continue
         am = r.get("ads_metrics") if isinstance(r.get("ads_metrics"), dict) else {}
         it = r.get("intents") if isinstance(r.get("intents"), dict) else {}
-        # 구글 월평균 검색량 · gg_volume_avg (모든 행에 있다) → g_volume → volume_avg (kr 외 시장은 구글만이라 같다)
+        # 구글 월평균 검색량 · gg_volume_avg (kr 만 있다) → g_volume → volume_avg (kr 외 시장은 구글만이라 같다)
         vol = am.get("gg_volume_avg")
         if vol is None:
             vol = r.get("g_volume")
         if vol is None:
             vol = am.get("volume_avg", r.get("volume_avg"))
         cpc = am.get("cpc", r.get("cpc"))
+        mvs = [x for x in (r.get("monthly_volume") or []) if isinstance(x, dict)]
+        # 월별 구글 값 · 엔진 분리(gg · nv 키)가 없는 응답(jp · us 실측 2026-12-30)은 total 이 곧 구글 값이다.
+        #   gg 만 읽으면 jp · us 의 48개월이 전부 0 이 된다 (AGENTS.md 「월별 검색량 읽는 규칙」 4 · AR-61)
+        split = any(x.get("gg") is not None or x.get("nv") is not None for x in mvs)
+        trend = am.get("gg_volume_trend") if split else am.get("gg_volume_trend", am.get("volume_trend"))
         rec = {
             "k": r["keyword"],
             "vol": round(num(vol)),
             "cpc": None if cpc is None else float(num(cpc)),
             "comp": COMP.get(str(am.get("competition") or r.get("competition") or "").upper(), ""),
             "ci": am.get("competition_index"),
-            "chg3": None if am.get("gg_volume_trend") is None else round(float(num(am.get("gg_volume_trend"))), 4),
+            "chg3": None if trend is None else round(float(num(trend)), 4),
             "intent": {x: int(num(it.get(x))) for x in ("i", "n", "c", "t")},
-            "mv": [(str(x.get("month") or ""), num(x.get("gg"))) for x in (r.get("monthly_volume") or [])
-                   if isinstance(x, dict)],
+            "mv": [(str(x.get("month") or ""), num(x.get("gg") if split else x.get("total"))) for x in mvs],
         }
         key = norm_kw(r["keyword"])
         # 표기 변형이 여러 행으로 오면 검색량이 큰 쪽을 쓴다

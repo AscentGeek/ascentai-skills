@@ -1,5 +1,5 @@
 name: context-comparison
-version: "1.0.0"
+version: "1.0.1"
 slug: context-comparison
 mcp_tools: [path_finder, keyword_info, serp]
 vendor_chart: false

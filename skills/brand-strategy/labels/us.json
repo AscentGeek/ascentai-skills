@@ -318,5 +318,6 @@
  "qa.p_brand": "Brand name. \"No brand\" for keywords with no brand",
  "qa.p_need": "Part of a need (search purpose) name",
  "qa.p_cep": "Part of a situation (CEP) name",
- "qa.p_limit": "Number of top keywords to return, default 15, max 40"
+ "qa.p_limit": "Number of top keywords to return, default 15, max 40",
+ "note.nvmiss": "※ {kw} keyword(s) have months without Naver data (first 12 months, {m} keyword-months in total); those months hold the Google value only. Change vs 3 years ago and share 3 years ago leave those months out of both compared periods, same month for same month. The first-year bar is lower because those months hold Google only."
 }

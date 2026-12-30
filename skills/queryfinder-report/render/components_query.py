@@ -110,10 +110,20 @@ def _opportunity_map_config(data, labels):
 def _trend_config(data, labels):
     tr = data["trend"]
     palette = ["#AA18CC", "#CD3197", "#fb8500", "#219ebc", "#2a9d8f"]
-    ds = [{"label": s["keyword"], "data": s["data"], "borderColor": palette[i % len(palette)],
-           "fill": False, "tension": 0.3} for i, s in enumerate(tr["series"])]
-    return {"type": "line", "data": {"labels": tr["labels"], "datasets": ds},
-            "options": {"responsive": True, "maintainAspectRatio": False}}
+    ds = []
+    for i, s in enumerate(tr["series"]):
+        d = {"label": s["keyword"], "data": s["data"], "borderColor": palette[i % len(palette)],
+             "fill": False, "tension": 0.3}
+        miss = set(s.get("nvMiss") or [])
+        if miss:  # 네이버 미수집 달(구글 값만) — 빈 점으로 표시 (AR-61)
+            n = len(s["data"])
+            d["pointRadius"] = [4 if j in miss else 0 for j in range(n)]
+            d["pointBackgroundColor"] = ["#fff" if j in miss else palette[i % len(palette)] for j in range(n)]
+        ds.append(d)
+    opts = {"responsive": True, "maintainAspectRatio": False}
+    if any(s.get("nvMiss") for s in tr["series"]):
+        opts["plugins"] = {"subtitle": {"display": True, "text": t(labels, "trend.nvMiss")}}
+    return {"type": "line", "data": {"labels": tr["labels"], "datasets": ds}, "options": opts}
 
 
 # ── 빈 섹션 생략(§8): intents/monthly_volume이 없으면 전부-0 도넛이나 빈

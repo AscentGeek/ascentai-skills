@@ -82,6 +82,9 @@ F_LINK = Font(name=FONT, size=10, color="0F7B6C", underline="single")
 FILL_HEAD = PatternFill("solid", fgColor="1F2A44")
 FILL_G0 = PatternFill("solid", fgColor="DCEFEA")
 FILL_G1 = PatternFill("solid", fgColor="F2F4F7")
+# months without Naver data (kr nv_code 1): the cell holds the Google value only / no value at all (vol.py nvmiss)
+FILL_NVMISS = PatternFill("solid", fgColor="FFF4CC")
+FILL_NODATA = PatternFill("solid", fgColor="E5E7EB")
 
 # brand / company names in the sheet language: label_kr / label_us when written, else the name itself
 LBL = {"kr": "label_kr", "us": "label_us"}.get(a.lang)
@@ -179,9 +182,12 @@ def put_row(ws, row, r, level, sp, extra=None):
         ws.cell(row=row, column=i, value=get(r)).font = F_BASE
     first_m = ncls(sp) + 1
     if r["vol"] and NM:
+        vm = r.get("volmiss") or {}
         for j, v in enumerate(r["vol"]):
             c = ws.cell(row=row, column=first_m + j, value=v)
             c.font, c.number_format = F_BASE, "#,##0"
+            if months[j] in vm:
+                c.fill = FILL_NVMISS if vm[months[j]] == "gg" else FILL_NODATA
         c = ws.cell(row=row, column=ncls(sp), value=sum(x or 0 for x in r["vol"]))  # a number, not a formula
         c.font, c.number_format = F_BASE, "#,##0"
     if extra is not None:
@@ -407,6 +413,15 @@ row += 2
 toc.cell(row=row, column=1, value=L["how_title"]).font = F_G0; row += 1
 for t in L["how"]:
     toc.cell(row=row, column=1, value=t).font = F_BASE; row += 1
+# months without Naver data (kr): say what the coloured cells hold - only when the data has such months
+_nvm = [r for r in rows if r.get("volmiss") and not r.get("excluded")]
+if _nvm:
+    _c = toc.cell(row=row, column=1, value=L["nvmiss_note"].format(n=len(_nvm)))
+    _c.font, _c.fill = F_BASE, FILL_NVMISS
+    row += 1
+    _c = toc.cell(row=row, column=1, value=L["nodata_note"])
+    _c.font, _c.fill = F_BASE, FILL_NODATA
+    row += 1
 row += 1
 
 

@@ -69,8 +69,14 @@ def main(run):
             r['need'] = X.tags(k, X.needs); r['cep'] = X.tags(k, X.cep); C[k] = r
     if not R: sys.exit('시장 검색어가 없습니다 · config 의 brands / category_regex 와 keyword_info 파일을 확인하세요')
     T = sum(r['v12'] for r in R.values()); Tp = sum(r['v_prev'] for r in R.values()); T3 = sum(r['v3y'] for r in R.values())
+    # 전년 대비 · 3년 전 대비 · 3년 전 몫은 네이버 미수집 달을 두 창에서 같은 달끼리 뺀 합으로 낸다 (*_c · lmkit.load_rows)
+    #   total_3y · years(연도 막대)는 채운 값(gg+nv) 그대로 · 미수집이 있으면 nvmiss 로 알리고 화면에 적는다
+    def cs(rs, k): return sum(r[k] for r in rs)
+    T3c = cs(R.values(), 'v3y_c')
+    mk = [r for r in R.values() if r['miss3y']]
     out = dict(mode=X.mode, seed=c.get('seed'), subject=OWN, months=M, n=len(R), n_cat=len(C), total12=T, total_prev=Tp, total_3y=T3,
-               yoy=yoy(T, Tp), vs3y=yoy(T, T3), gl=X.gl, variants=vstat)
+               yoy=yoy(cs(R.values(), 'v12_cp'), cs(R.values(), 'v_prev_c')), vs3y=yoy(cs(R.values(), 'v12_c3'), T3c), gl=X.gl, variants=vstat,
+               nvmiss=dict(kw=len(mk), months=sum(r['miss3y'] for r in mk), v12_share=round(cs(mk, 'v12') / T * 100, 1) if T else 0))
     tot = [sum(r['s'][i] for r in R.values()) for i in range(48)]
     out['monthly'] = tot; out['years'] = [sum(tot[a:a + 12]) for a in (0, 12, 24, 36)]
     out['year_labels'] = [f"{M[a][2:4]}.{M[a][5:]}~{M[a+11][2:4]}.{M[a+11][5:]}" for a in (0, 12, 24, 36)]
@@ -81,9 +87,9 @@ def main(run):
     if X.mode == 'category':
         comp = collections.defaultdict(lambda: [0, 0, 0, 0])
         for r in R.values():
-            q = comp[r['kind']]; q[0] += r['v12']; q[1] += r['v_prev']; q[2] += r['v3y']; q[3] += 1
+            q = comp[r['kind']]; q[0] += r['v12']; q[1] += r['v_prev']; q[2] += r['v3y_c']; q[3] += 1
         out['composition'] = {k: dict(v12=v[0], n=v[3], share=round(v[0] / T * 100, 1), share_prev=round(v[1] / Tp * 100, 1) if Tp else None,
-                                      share_3y=round(v[2] / T3 * 100, 1) if T3 else None) for k, v in comp.items()}
+                                      share_3y=round(v[2] / T3c * 100, 1) if T3c else None) for k, v in comp.items()}
     # ---------- 브랜드 ----------
     bm = {}
     for b in X.brands:
@@ -91,7 +97,7 @@ def main(run):
         if not rs: continue
         v = sum(r['v12'] for r in rs); p = sum(r['v_prev'] for r in rs); v3 = sum(r['v3y'] for r in rs)
         bm[b] = dict(v12=v, prev=p, v3y=v3, share=round(v / T * 100, 2), share_prev=round(p / Tp * 100, 2) if Tp else None,
-                     share_3y=round(v3 / T3 * 100, 2) if T3 else None, yoy=yoy(v, p), n=len(rs),
+                     share_3y=round(cs(rs, 'v3y_c') / T3c * 100, 2) if T3c else None, yoy=yoy(cs(rs, 'v12_cp'), cs(rs, 'v_prev_c')), n=len(rs),
                      monthly=[sum(r['s'][i] for r in rs) for i in range(48)],
                      top=sorted(((r['v12'], r['k']) for r in rs), reverse=True)[:5])
     order = sorted(bm, key=lambda b: -bm[b]['v12'])
@@ -107,13 +113,13 @@ def main(run):
         res = {}
         for g in names:
             rs = [r for r in rows if g in r[key]]
-            v = sum(r['v12'] for r in rs); p = sum(r['v_prev'] for r in rs)
+            v = sum(r['v12'] for r in rs)
             if not v: continue
             br = collections.Counter()
             for r in rs:
                 for b in r['b']: br[b] += r['v12']
             bsum = sum(br.values())
-            res[g] = dict(v12=v, yoy=yoy(v, p), n=len(rs), branded=round(sum(r['v12'] for r in rs if r['b']) / v * 100, 1),
+            res[g] = dict(v12=v, yoy=yoy(cs(rs, 'v12_cp'), cs(rs, 'v_prev_c')), n=len(rs), branded=round(sum(r['v12'] for r in rs if r['b']) / v * 100, 1),
                           brands=br.most_common(), lead=[br.most_common(1)[0][0], round(br.most_common(1)[0][1] / bsum * 100, 1)] if bsum else None,
                           top=sorted(((r['v12'], r['k']) for r in rs), reverse=True)[:6])
         return res
@@ -241,6 +247,8 @@ def digest(o):
     P = lambda *a: print(*a)
     if o.get('variants'): P(f"■ 표기 변형 묶음 {o['variants']['groups']:,}개 · 뺀 검색어 {o['variants']['removed']:,}개 · 뺀 12개월 검색량 {o['variants']['v12_removed']:,}")
     P(f"■ 시장 {o['total12']:,} (검색어 {o['n']:,}) · 전년 대비 {o['yoy']}% · 3년 전 대비 {o['vs3y']}% · 연도 {o['years']}")
+    nm = o.get('nvmiss') or {}
+    if nm.get('kw'): P(f"  ※ 네이버 미수집 달 · 검색어 {nm['kw']:,}개 · 첫 12개월에 {nm['months']:,}개월 (최근 12개월 검색량의 {nm['v12_share']}%) — 3년 전 대비 · 3년 전 몫은 그 달을 같은 달끼리 빼고 냈다. 연도 막대 첫해는 구글 값만 든 달이 섞여 작다")
     P('  시즌 지수', o['season_idx'])
     if o.get('composition'): P('  구성', {k: (v['share_3y'], v['share_prev'], v['share']) for k, v in o['composition'].items()})
     P('  검색자', o['demo'], f"(정보 있는 검색량 {o['demo_cover']}%)", '의도', o['intent'])

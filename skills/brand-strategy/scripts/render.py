@@ -193,6 +193,9 @@ def main(run):
         g_rows += (f"<tr><td><span class='tag {TAGC.get(kc, 't-lt')}'>{E(L.kind(kc))}</span></td><td><b>{E(g['title'])}</b><div class='small mute'>{kws((r['k'] for r in rs[:6]), ', ')}</div></td>"
                    f"<td class='n'>{f(v)}</td><td class='n'>{('%.2f' % cpc) if cpc else '–'}</td><td>{E(L('comp.' + comp[0][0]) if comp and L.has('comp.' + comp[0][0]) else (comp[0][0] if comp else '–'))}</td></tr>")
     # ---------- HTML ----------
+    # 네이버 미수집 달 안내 (AR-61) · 3년 전 대비 · 3년 전 몫은 analyze.py 가 같은 달끼리 뺀 값이다
+    nvm = A.get('nvmiss') or {}
+    nvm_note = f'<p class="small mute">{L("note.nvmiss", kw=nvm["kw"], m=nvm["months"])}</p>' if nvm.get('kw') else ''
     title = S.get('title') or L('title', seed=seed)
     mode_w = L('word.category' if cat else 'word.brand')
     kicker = L('kicker', mode=mode_w, seed=E(seed), own=E(OWN), market=L.country, src=L.source, m0=M[0], m1=M[-1], period=period)
@@ -260,7 +263,7 @@ def main(run):
                + bars([(f"{x.upper()} {ITN[x]}", it.get(x, 0)) for x in 'tcin'], unit='%', mx=100)
                + f'<p class="small mute">{L("demo.none", market=L.country)}</p>' + CL('c4', L('calc.c4_intent')) + '</div>')
     H.append(f'''<section id="s2" class="band"><div class="wrap"><div class="num">02</div><h2>{st('s2', L('h2.s2'))}</h2>
-<div class="grid2"><div class="panel"><h3>{L('s2.years_h', a=M[0][5:], b=M[11][5:])}</h3>{bars(list(zip(yl, A['years'])), hi=yl[-1])}{CL('c1', L('calc.c1'))}</div>
+<div class="grid2"><div class="panel"><h3>{L('s2.years_h', a=M[0][5:], b=M[11][5:])}</h3>{bars(list(zip(yl, A['years'])), hi=yl[-1])}{CL('c1', L('calc.c1'))}{nvm_note}</div>
 <div class="panel"><h3>{L('s2.monthly_h')}</h3>{line_svg([A['monthly']], M)}</div></div>
 <div class="grid2" style="margin-top:16px">{comp_html}
 <div class="panel"><h3>{L('s2.season_h', m=pk[0])}</h3>{season_svg(A['season_idx'], avg=A['season'])}<p class="small mute">{L('s2.season_lo', m=lo[0], v=lo[1])}</p>{CL('c3', L('calc.c3'))}</div></div>
@@ -268,7 +271,7 @@ def main(run):
 {RD(rd('s2'))}</div></section>''')
     # 03
     H.append(f'''<section id="s3" class="band"><div class="wrap"><div class="num">03</div><h2>{st('s3', L('h2.s3'))}</h2>
-<div class="scroll"><table class="stack"><thead><tr>{share_head}</tr></thead><tbody>{share_rows}</tbody></table></div>
+<div class="scroll"><table class="stack"><thead><tr>{share_head}</tr></thead><tbody>{share_rows}</tbody></table></div>{nvm_note}
 {CL('c5', L('calc.c5', t=f(T), own=OWN, v=f(o['v12']), s=o['share']) + (' ' + L('calc.c5_routes') if cat_routes else '') + (' ' + L('calc.c5_aio') if aio else ''))}
 <div class="panel" style="margin-top:16px"><h3>{L('s3.lines_h', own=E(OWN))}</h3>{lines_svg}</div>{RD(rd('s3'))}</div></section>''')
     # 04

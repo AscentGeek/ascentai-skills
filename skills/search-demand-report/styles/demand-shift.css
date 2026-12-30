@@ -500,3 +500,6 @@ svg.has-sel polyline.ds-kwl { opacity: .95; }
 .ds-kchip.is-off .ds-kchip__eye { color: var(--gray-700); }
 .ds-kchip.is-off { opacity: .5; }
 .ds-kchip.is-off .ds-kchip__sw { background: transparent !important; box-shadow: inset 0 0 0 1px var(--gray-400); }
+
+/* AR-61 · 네이버 미수집 달을 같은 달끼리 뺀 비교 표시 */
+.ds-nvmiss{font-size:.72em;color:var(--gray-500,#8a8f98);margin-left:1px;cursor:help;vertical-align:super;line-height:0}

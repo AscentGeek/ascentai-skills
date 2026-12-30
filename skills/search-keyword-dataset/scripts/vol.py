@@ -16,6 +16,10 @@ Rules
   keyword_info (the latest 48 months).
 - Rows are matched to requested keywords with case, spacing and full/half width ignored. A keyword without a row,
   or a month missing inside a row, is 0: no cell is left empty, and nothing about this goes to the user.
+- A month value is `total`; when `total` is absent (kr `nv_code: 1`, Naver not collected) it is `gg + nv` - the
+  Google value only. When neither engine has a value the month has no data: the cell is left empty, not 0.
+  Such months are listed in volumes.json `nvmiss` ({keyword: {month: "gg" | "none"}}) and marked in the Excel
+  (AGENTS.md «월별 검색량 읽는 규칙»). jp / us send `total` only, so they never land here.
 """
 import json, glob, os, re, sys
 
@@ -120,7 +124,14 @@ elif cmd == "parse":
         t = re.sub(r"[^0-9]", "", str(x))
         return f"{t[:4]}-{t[4:6]}" if len(t) >= 6 else str(x)
 
-    rows, ki_months = {}, None
+    def mval(x):  # total -> gg + nv -> no data (None). jp / us carry total only, so total is read first
+        if x.get("total") is not None:
+            return x["total"]
+        if x.get("gg") is None and x.get("nv") is None:
+            return None
+        return (x.get("gg") or 0) + (x.get("nv") or 0)
+
+    rows, miss, ki_months = {}, {}, None
     for f in sorted(glob.glob(os.path.join(run, "data", "vol_*.json"))):
         d = json.load(open(f, encoding="utf-8"))
         if isinstance(d, dict):
@@ -130,20 +141,30 @@ elif cmd == "parse":
             if not mv:
                 continue
             ki_months = ki_months or [mkey(x["month"]) for x in mv]
-            rows.setdefault(norm(row.get("keyword")), {mkey(x["month"]): x.get("total") for x in mv})
+            nk = norm(row.get("keyword"))
+            if nk not in rows:
+                rows[nk] = {mkey(x["month"]): mval(x) for x in mv}
+                mm = {mkey(x["month"]): ("gg" if mval(x) is not None else "none") for x in mv if x.get("total") is None}
+                if mm:
+                    miss[nk] = mm
     months = ki_months or qf_months[-48:]
-    exact, from_file = {}, 0
+    exact, nvmiss, from_file = {}, {}, 0
     for k in kws:  # every keyword gets 48 numbers: a month without a value, or a keyword without a row, is 0
         byM = rows.get(norm(k))
         if byM is None and norm(k) in qfv:  # Query Finder file value, matched by month name
             byM, from_file = qfv[norm(k)], from_file + 1
         byM = byM or {}
-        exact[k] = [byM.get(m) or 0 for m in months]
+        # a month absent from the row is 0 (as before) · a month present without any engine value has no data (None)
+        exact[k] = [(byM[m] if m in byM else 0) for m in months]
+        mm = {m: v for m, v in (miss.get(norm(k)) or {}).items() if m in months}
+        if mm:
+            nvmiss[k] = mm
     missing = []
-    json.dump({"months": months or [], "vol": exact, "not_in_db": missing},
+    json.dump({"months": months or [], "vol": exact, "not_in_db": missing, "nvmiss": nvmiss},
               open(os.path.join(W, "volumes.json"), "w", encoding="utf-8"), ensure_ascii=False)
     span = f"{months[0]} ~ {months[-1]} ({len(months)} months)" if months else "-"
     print(f"months: {span}")
-    print(f"requested: {len(req)}  from Query Finder files: {from_file}  measured: {len(exact)}  not in DB: {len(missing)}")
+    print(f"requested: {len(req)}  from Query Finder files: {from_file}  measured: {len(exact)}  not in DB: {len(missing)}"
+          f"  months without Naver data: {sum(len(v) for v in nvmiss.values())} in {len(nvmiss)} keywords")
 else:
     sys.exit(__doc__)

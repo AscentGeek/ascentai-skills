@@ -223,14 +223,22 @@ def aggregate(records, seed, gl, date, top_n=20):
     trend_series = []
     for kw in top_kw:
         mv = mv_by_kw.get(kw) or []
-        data = []
+        data, miss = [], []
         for m in mv:
             if not isinstance(m, dict):
                 continue
             total = m.get("total")
-            data.append(_num(total) if total is not None else _num(m.get("gg")) + _num(m.get("nv")))
+            if total is not None:
+                data.append(_num(total))
+            elif m.get("gg") is None and m.get("nv") is None:
+                data.append(None)  # 두 엔진 모두 값 없음 = 데이터 없음 (0 이 아니다 · 선이 끊긴다)
+            else:
+                data.append(_num(m.get("gg")) + _num(m.get("nv")))
+            # 네이버 미수집 달(kr nv_code 1 · total 없음) = 구글 값만 · 그래프에 빈 점으로 표시한다 (AGENTS.md 「월별 검색량 읽는 규칙」 · AR-61)
+            if total is None and m.get("nv") is None and m.get("gg") is not None:
+                miss.append(len(data) - 1)
         if data:
-            trend_series.append({"keyword": kw, "data": data})
+            trend_series.append({"keyword": kw, "data": data, **({"nvMiss": miss} if miss else {})})
 
     kpis = {
         "totalVolume": total_volume,

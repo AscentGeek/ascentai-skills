@@ -131,9 +131,10 @@ def main():
         s = [d.get(m, 0) for m in M]
         if sum(s) <= 0:
             continue
+        mi = dict(zip(r["months"], r.get("miss") or []))
         k = r["keyword"]
         ok = (REL.search(k) if REL else True) and not (EXC.search(k) if EXC else False)
-        rec = dict(kw=k, src=srcn.get(C.norm_kw(k), "rel"), s=s)
+        rec = dict(kw=k, src=srcn.get(C.norm_kw(k), "rel"), s=s, miss=[bool(mi.get(m)) for m in M])
         (KW if ok else OFF).append(rec)
     # 공통 하한 — 4년 합계가 이보다 작은 검색어는 모든 탭에서 뺀다(숫자가 튀는 아주 작은 검색어)
     MIN_TOTAL = int(cfg.get("min_total", 1000))
@@ -249,7 +250,7 @@ def main():
         skw[gid] = dict(n=len(mem), peak=pk, hit=sum(x == pk for x in yp), ny=len(yp), yp=yp, mv=mv(s),
                         topshare=round(sum(r["share"] for r in top), 4), top=top, odd=odd[:3])
         if gid != "_all":
-            L = [dict(k=k["kw"], e3=k["e"][2], e4=k["e"][3], ea=[round(x) for x in k["e"]], c=k["cls"], f=M[k["first"]], t=gid, s=k["s"][24:48],
+            L = [dict(k=k["kw"], e3=k["e"][2], e4=k["e"][3], ea=[round(x) for x in k["e"]], eam=[sum(k["miss"][i * 12:(i + 1) * 12]) for i in range(4)], c=k["cls"], f=M[k["first"]], t=gid, s=k["s"][24:48],
                       y3=None if k["yoy3"] is None else round(k["yoy3"], 3)) for k in mem]
             tkw[gid] = dict(up=sorted([r for r in L if r["e4"] > r["e3"]], key=lambda r: -(r["e4"] - r["e3"])),
                             dn=sorted([r for r in L if r["e4"] < r["e3"]], key=lambda r: r["e4"] - r["e3"]))
@@ -321,10 +322,12 @@ def main():
                 untagged_core=len(core), untagged_core_share=round(sum(k["e"][3] for k in core) / e4all, 4))
     _sn = C.norm_kw(seed)
     seed_s = next((k["s"] for k in KW + LOW + OFF if C.norm_kw(k["kw"]) == _sn), None)   # 탭 1 연도별 월 검색량
+    # 탭 1 연도별 그래프에 표시할 네이버 미수집 달(구글 값만 든 달) · 0/1 48개
+    seed_miss = next(([int(x) for x in k["miss"]] for k in KW + LOW + OFF if C.norm_kw(k["kw"]) == _sn), None)
     # 미분류 검색어 — 테마별 표·캘린더에는 안 나오지만 주요 트렌드 후보(탭 2)와 상승·하락(탭 3)은 전체에서 고른다
-    untk = [dict(k=k["kw"], e3=k["e"][2], e4=k["e"][3], ea=[round(x) for x in k["e"]], c=k["cls"], f=M[k["first"]], t=None, s=k["s"][24:48],
+    untk = [dict(k=k["kw"], e3=k["e"][2], e4=k["e"][3], ea=[round(x) for x in k["e"]], eam=[sum(k["miss"][i * 12:(i + 1) * 12]) for i in range(4)], c=k["cls"], f=M[k["first"]], t=None, s=k["s"][24:48],
                  y3=None if k["yoy3"] is None else round(k["yoy3"], 3)) for k in untag if k["e"][3] != k["e"][2]]
-    D = dict(meta=meta, tot=tot, seed_s=seed_s, untk=untk, eras=eras, mkt=round(MKT, 4), mkt3=round(M3, 4), rows=rows, themes=themes,
+    D = dict(meta=meta, tot=tot, seed_s=seed_s, seed_miss=seed_miss if seed_miss and any(seed_miss) else None, untk=untk, eras=eras, mkt=round(MKT, 4), mkt3=round(M3, 4), rows=rows, themes=themes,
              months={str(m): v for m, v in months.items()}, skw=skw, tkw=tkw, new=new, surge=surge)
     out = Path(a.out_dir)
     (out / "data.json").write_text(json.dumps(D, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

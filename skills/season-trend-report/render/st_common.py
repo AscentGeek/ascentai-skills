@@ -100,6 +100,8 @@ def keyword_records(raw):
             "months": [m["month"] for m in mv],
             "nv": [num(m.get("nv")) for m in mv],
             "gg": [num(m.get("gg")) if split else num(m.get("total")) for m in mv],
+            # 네이버 미수집 달(kr nv_code 1 · total 없음) — nv + gg 는 구글 값만이다. 연도별 화면에 표시한다 (AR-61)
+            "miss": [split and m.get("total") is None and m.get("nv") is None for m in mv],
         })
     return out
 

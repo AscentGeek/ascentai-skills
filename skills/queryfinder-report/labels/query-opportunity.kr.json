@@ -47,5 +47,6 @@
   "country.US": "미국",
   "report.marketLabel.KR": "한국 (네이버 + 구글)",
   "report.marketLabel.JP": "일본 (구글)",
-  "report.marketLabel.US": "미국 (구글)"
+  "report.marketLabel.US": "미국 (구글)",
+  "trend.nvMiss": "빈 점 = 네이버 검색량이 수집되지 않은 달(구글 값만)"
 }
