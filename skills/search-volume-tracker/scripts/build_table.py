@@ -733,7 +733,8 @@ def interp_lines(live, series, ref, eng):
     norep = [r for r in top if r.get("season_pattern") == "반복 없음"]
     if rep:
         out.append("피크: " + ", ".join(f"«{r['keyword']}» {int(r['season_peak_month'])}월({r['season_pattern']} {r['season_repeat']})" for r in rep[:4])
-                   + " — 4개 연도 중 같은 달에 정점이 온 횟수다." + (f" 정점 달이 해마다 다른 키워드 {len(norep)}개." if norep else ""))
+                   + " — 4개 연도 중 같은 달에 정점이 온 횟수다."
+                   + (f" 같은 달 정점이 그보다 적은(«반복 없음») 키워드 {len(norep)}개." if norep else ""))
     elif top and top[0].get("peak_month_12m"):
         out.append(f"피크: 최근 12개월 정점은 «{top[0]['keyword']}» {top[0]['peak_month_12m']} — 4년 동안 같은 달이 반복되지는 않았다.")
     # 구글/네이버 차이
