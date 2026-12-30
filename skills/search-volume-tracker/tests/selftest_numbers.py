@@ -1061,6 +1061,31 @@ def case_K02(tmp):
     return f"네이버 비중 · 3년 전까지 12개월 합 · 순위 2종 · 연도별·48개월·광고 지표 시트 · 해석 {len(lines)}줄 · 결측 빈칸"
 
 
+def case_K03(tmp):
+    """1.1.3 채점에서 찾은 결함 — 지정 기간 상태가 엑셀에 ok·gate·na 영문으로 보임 · 작은 기저의 해마다 증감률(+2483% 등)을 해석·연도별에 씀."""
+    from xlsx_lite import read_xlsx
+    ms = months48()
+    def ser(vals):
+        return [{"month": m, "gg": v, "nv": v, "total": 2 * v} for m, v in zip(ms, vals)]
+    small = [5] * 36 + [200] * 12          # 12개월 합 4,800 vs 전년 120 → 비율은 크지만 기저 부족
+    big = [3000] * 48
+    data = {"data": [{"keyword": "작은말", "monthly_volume": ser(small)}, {"keyword": "큰말", "monthly_volume": ser(big)}],
+            "cost_detail": {"total_cost": 2}}
+    od, t, _ = pipeline(tmp, ["작은말", "큰말"], data, extra_parse=("--from", "2026-03", "--to", "2026-03"), extra_build=("--xlsx",))
+    x = od / "table.xlsx"
+    bad = []
+    for sh in ("요약", "장표용", "전체 지표", "연도별"):
+        for rw in read_xlsx(x, sheet=sh):
+            bad += [(sh, v) for v in rw if v in ("ok", "gate", "na")]
+    need(not bad, f"영문 상태 값이 엑셀에 남음 {bad[:5]}")
+    yr = read_xlsx(x, sheet="연도별")
+    sm = next(rw for rw in yr if rw[0] == "작은말")
+    need("기저 부족" in sm and not any(v.endswith("%") and abs(float(v[:-1])) > 1000 for v in sm if v.endswith("%")), f"연도별 작은 기저 {sm}")
+    summ = [rw[0] for rw in read_xlsx(x, sheet="요약") if rw]
+    need(not any("«작은말»" in v and "%" in v and v.startswith("· 추이") for v in summ), f"해석에 작은 기저 % {[v for v in summ if '작은말' in v]}")
+    return "지정 기간 상태 한국어 · 작은 기저 해마다 증감률은 «기저 부족» · 해석에 % 안 씀"
+
+
 NEW_CASES = [("V01", "검증 모드 차단급 — 결측 부분합·0·비율 경계·주장 조건", case_V01),
              ("P01", "입력 열 판단 — 둘째 열 그룹 오인 수정", case_P01),
              ("M01", "평균·6개월·엔진별 3개월·48개월 계절 피크 손계산", case_M01),
@@ -1073,7 +1098,8 @@ NEW_CASES = [("V01", "검증 모드 차단급 — 결측 부분합·0·비율 �
              ("N01", "같은 기준월 재조회 «새 데이터 없음» · 예약 없는 등록 (재평가 4)", case_N01),
              ("G01", "정기 모드 긴 형식 CSV(선택) (재평가 5)", case_G01),
              ("K01", "한국어 엑셀 — 첫 시트 «요약»·한국어 열 이름·열 설명·월별 추이 차트 (엑셀 비교 후속)", case_K01),
-             ("K02", "고객 질문 근거 컬럼 — 네이버 비중·연도별·순위·계절 반복·해석·광고 지표 (1.1.2)", case_K02)]
+             ("K02", "고객 질문 근거 컬럼 — 네이버 비중·연도별·순위·계절 반복·해석·광고 지표 (1.1.2)", case_K02),
+             ("K03", "채점 결함 — 지정 기간 상태 한국어 · 작은 기저 증감률 (1.1.3)", case_K03)]
 
 
 def main():

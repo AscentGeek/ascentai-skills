@@ -36,6 +36,7 @@ from series_dedup import canon, collapse_identical, dedup_map  # noqa: E402  (�
 from trend_yoy import acc, shift, window  # noqa: E402  (공유 사본 · 계약 T3·T6)
 
 GATE = 3000                 # 계약 T4 — 전년 3개월 합 < 3,000이면 증감 생략
+YEAR_GATE = GATE * 4        # 12개월 창 기저(12,000) — «연도별»·«해석»의 해마다 증감률에도 같은 게이트(1.1.3)
 SIM = 0.8                   # [가정] possible_match 글자 유사도 하한 (difflib, 공백 제거 후)
 TABLE_SCHEMA = "svt-table/v2"   # 표 규격 판 — 예약 지시문 틀의 snapshot 열과 같은 규격(앞 CORE_COLS)
 # snapshot 규격(정기 모드·예약 지시문 공통). table.csv는 이 열로 시작하고 나머지를 덧붙인다.
@@ -372,6 +373,16 @@ COL_KO = {
 VALUE_KO = {"status": {"ok": "정상", "gate": "기저 부족", "na": "계산 불가"},
             "engine": {"total": "합계", "gg": "구글", "nv": "네이버"}}
 VALUE_KO["status_incl_last"] = VALUE_KO["status_gg"] = VALUE_KO["status_nv"] = VALUE_KO["status"]
+VALUE_KO["custom_status"] = VALUE_KO["status"]   # 1.1.3 — 지정 기간 상태도 한국어(«미반영(…)»은 그대로)
+
+
+def cstat(r):
+    """지정 기간 증감 칸 — 값이 있으면 %, 없으면 사유(기저 부족 · 계산 불가 · 미반영)."""
+    v = r.get("custom_yoy", "")
+    if v not in ("", None):
+        return f"{v:+.1%}"
+    st = r.get("custom_status") or ""
+    return VALUE_KO["status"].get(st, st) if st != "ok" else ""
 
 
 def ko(col):
@@ -497,8 +508,7 @@ def summary_sheet(table, series, ref, months, summary, requested, unreturned, gl
         row = [r["keyword"], r["vol_12m"], pv if not pm else "", pct(r.get("yoy_12m", ""), r.get("_status_12m")),
                r.get("sum_3m_ex_last", ""), r.get("sum_3m_ex_last_prev_year", ""), pct(r.get("yoy_3m", ""), r.get("status"))]
         if custom:
-            row += [r.get("custom_sum", ""), r.get("custom_sum_prev_year", ""),
-                    pct(r.get("custom_yoy", ""), "") or (r.get("custom_status") if r.get("custom_status") != "ok" else "")]
+            row += [r.get("custom_sum", ""), r.get("custom_sum_prev_year", ""), cstat(r)]
         rows.append(row)
     ycols, yrows, ywins = year_rows(top, series, ref)
     if yrows:
@@ -616,8 +626,7 @@ def deck_rows(table, ref, groups_on, engines_on, custom):
         cf, ct = custom["months"][0], custom["months"][-1]
         spec += [(f"지정 기간 합 ({short_win(cf, ct)})", lambda r: r.get("custom_sum", "")),
                  (f"전년 같은 기간 ({short_win(shift(cf, 12), shift(ct, 12))})", lambda r: r.get("custom_sum_prev_year", "")),
-                 (f"전년 대비 지정 기간 ({short_win(cf, ct)})",
-                  lambda r: pct(r.get("custom_yoy", ""), "") or (r.get("custom_status") if r.get("custom_status") != "ok" else ""))]
+                 (f"전년 대비 지정 기간 ({short_win(cf, ct)})", cstat)]
     spec.append(("비고", None))
     cols = [c for c, _ in spec]
     out = []
@@ -660,6 +669,7 @@ def year_rows(table, series, ref):
             v, m = acc(s, window(hi, 12))
             sums.append(v if not m else None)
         yoys = [(round(sums[i] / sums[i - 1] - 1, 4) if sums[i] is not None and sums[i - 1] else None) for i in (1, 2, 3)]
+        small = [sums[i - 1] is not None and sums[i - 1] < YEAR_GATE for i in (1, 2, 3)]   # 1.1.3 — 기저 부족 해는 % 대신 사유
         known = [y for y in yoys if y is not None]
         if len(known) < 3:
             trend = "판단 불가(결측 연도)" if any(x is None for x in sums) else ""
@@ -673,8 +683,8 @@ def year_rows(table, series, ref):
                "비고": "결측 달이 든 해는 빈칸(0이 아님)" if any(x is None for x in sums) else ""}
         for (c, v) in zip(cols[2:6], sums):
             row[c] = "" if v is None else v
-        for (c, v) in zip(cols[6:9], yoys):
-            row[c] = "" if v is None else f"{v:+.1%}"
+        for (c, v, sm) in zip(cols[6:9], yoys, small):
+            row[c] = "기저 부족" if sm and v is not None else ("" if v is None else f"{v:+.1%}")
         rows.append(row)
     return cols, rows, wins
 
@@ -710,8 +720,10 @@ def interp_lines(live, series, ref, eng):
         if all(x is not None for x in sums) and all(sums[:3]):
             ys = [sums[i] / sums[i - 1] - 1 for i in (1, 2, 3)]
             trend = "3년 연속 증가" if all(y > 0 for y in ys) else "3년 연속 감소" if all(y < 0 for y in ys) else "등락"
+            # 1.1.3 — 전년 12개월 합이 기저(12,000) 미만이면 증감률을 말하지 않는다(작은 기저의 큰 %를 과장하지 않음)
+            last = f"최근 1년 {ys[-1]:+.1%}" if sums[2] >= YEAR_GATE else "검색량이 작아 증감률은 쓰지 않음"
             out.append(f"추이: «{r['keyword']}» 12개월 합은 4년 동안 " + " → ".join(fmt_n(x) for x in sums)
-                       + f"건({trend}, 최근 1년 {ys[-1]:+.1%}).")
+                       + f"건({trend}, {last}).")
     y12 = [r for r in live if r.get("yoy_12m") not in ("", None)]
     if len(y12) >= 2:
         up = sum(1 for r in y12 if r["yoy_12m"] > 0)
