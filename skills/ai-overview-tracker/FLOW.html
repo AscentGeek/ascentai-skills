@@ -51,13 +51,13 @@ ul{margin:4px 0 4px 18px}li{margin:2px 0}
 </head>
 <body>
 <main>
-<h1>lm-ai-overview-tracker · 구글 AI 개요 월간 점검</h1>
+<h1>lm-ai-overview-tracker · 구글 AI 개요 첫 진단</h1>
 <p class="lead">정해 둔 키워드의 구글 AI 개요에서 자사 <b>언급</b>·자사 사이트 <b>인용</b>·경쟁사·인용 도메인을 <b>근거 문장과 URL</b>까지 표로 내고, 등록한 키워드는 매달 키워드별 직전 저장 화면과만 비교한다.</p>
 <div class="meta">
  <div><b>버전</b>1.0.0 (AR-60)</div>
  <div><b>데이터 출처</b>ListeningMind MCP · ai_overview 1회(첫 진단) · serp 키워드당 1회(기준선·월간)</div>
  <div><b>산출물</b>키워드 표 · 근거 표 · 자사 URL · 도메인 · 변화 · 추세 (CSV · xlsx) + 요약 3~5줄</div>
- <div><b>작성일</b>2026-12-29</div>
+ <div><b>작성일</b>2026-12-29 · 고침 2026-12-30</div>
 </div>
 
 <h2>1. 파이프라인 구조</h2>
@@ -65,15 +65,15 @@ ul{margin:4px 0 4px 18px}li{margin:2px 0}
 <h3>1.1 첫 진단 (대화 한 번)</h3>
 <div class="lane">
  <div class="blk a"><b>① 요청 읽기</b>시드·시장·자사·경쟁사·도메인<br><small>개인정보 → 멈춤 · 시드 없음 → 한 번 묻기</small></div>
- <div class="blk n"><b>② ai_overview</b>limit 30 · 2크레딧<br><small>캐시 먼저 · download_url · sha256</small></div>
+ <div class="blk n"><b>② ai_overview</b>limit 300 · 2크레딧<br><small>캐시 먼저 · download_url · sha256</small></div>
  <div class="blk c"><b>③ 관측 정리</b>aio_parse.py<br><small>띄어쓰기 변형 묶기(D3)</small></div>
- <div class="blk c"><b>④ 사전</b>domain_alias.py<br><small>짧은 별칭 보류(D5) · 승인 도메인만</small></div>
- <div class="blk c"><b>⑤ 계산</b>aio_check.py<br><small>분자/분모 · 도메인 순위 · 근거 ID · AI 개요 전문(자르지 않음)</small></div>
- <div class="blk c"><b>⑥ 고정 문장</b>summary.py<br><small>범위 첫 줄 · 다음 단계 끝 줄</small></div>
+ <div class="blk c"><b>④ 사전</b>domain_alias.py<br><small>짧은 별칭 보류(D5) · 자사는 승인 도메인만 · 경쟁사 공식 도메인 기본값</small></div>
+ <div class="blk c"><b>⑤ 계산</b>aio_check.py<br><small>일반/브랜드 검색어 구분 · 분자/분모 · 도메인 순위(카드 따로) · 근거 ID · AI 개요 전문(자르지 않음)</small></div>
+ <div class="blk c"><b>⑥ 고정 문장</b>summary.py<br><small>범위 첫 줄 · 일반 검색어 줄 · 다음 단계 끝 줄</small></div>
 </div>
-<div class="loop"><b>⑦ 확인 화면 1회</b> <span class="tag ta">LLM</span> 자사 도메인 후보 · 보류 별칭 · 감시 후보 30 · 경쟁사 도메인을 한 덩어리로. 답이 없으면 기본값(확인 안 된 것은 세지 않음 · 상위 30 등록). 답이 오면 사전 새 버전 → ⑤만 다시(새 호출 없음).</div>
-<div class="loop"><b>키워드 목록 모드</b> <span class="tag tn">수집</span> 고객이 키워드 목록을 주면(문장 속 나열·붙여넣기·CSV·엑셀, 상한 50) ②의 <code>ai_overview</code>를 건너뛰고 ⑨처럼 목록 키워드마다 <code>serp</code>를 하나씩 부른다 — 그 실행이 첫 진단 겸 기준선. "목록 N개 중 AI 개요 n개"(AI 개요 없는 키워드도 결과) · 같은 표·근거·전문·확인 화면(감시 칸 = 목록) · 검색량 없음. 목록 + 시드면 시드 <code>ai_overview</code>(+2)는 목록에 없는 새 키워드 제안에만.</div>
-<h3>1.2 월간 등록 → 월간 점검 (매월 첫 주 · 사람 또는 예약)</h3>
+<div class="loop"><b>⑦ 확인 화면 1회</b> <span class="tag ta">LLM</span> 자사 도메인 후보 · 보류 별칭 · 경쟁사 도메인(기본값 · 후보)을 한 덩어리로. 답이 없으면 기본값(확인 안 된 별칭·자사 후보는 세지 않음 · 경쟁사 공식 도메인은 셈). 무인 실행은 질문 대신 '쓴 가정'. 답이 오면 사전 새 버전 → ⑤만 다시(새 호출 없음).</div>
+<div class="loop"><b>키워드 목록 모드</b> <span class="tag tn">수집</span> 고객이 키워드 목록을 주면(문장 속 나열·붙여넣기·CSV·엑셀, 상한 50) ②의 <code>ai_overview</code>를 건너뛰고 ⑨처럼 목록 키워드마다 <code>serp</code>를 하나씩 부른다 — "목록 N개 중 AI 개요 n개"(AI 개요 없는 키워드도 결과) · 같은 표·근거·전문·확인 화면 · 검색량 없음. 목록 + 시드면 시드 <code>ai_overview</code>(+2)는 목록에 없는 새 키워드 제안에만.</div>
+<h3>1.2 시험 기능 — 월간 등록 → 월간 점검 (사용자가 분명히 요청할 때만 · 먼저 권하지 않음)</h3>
 <div class="lane">
  <div class="blk c"><b>⑧ 등록</b>run_state.py register<br><small>감시 30(상한 50) · 저장 D/B/C</small></div>
  <div class="blk n"><b>⑨ serp 하나씩</b>키워드당 0.1<br><small>동시 1개 · 응답을 본 뒤 저장</small></div>
@@ -125,11 +125,11 @@ ul{margin:4px 0 4px 18px}li{margin:2px 0}
 <h3>3.1 비용</h3>
 <table>
 <tr><th>경우</th><th>호출</th><th>크레딧</th></tr>
-<tr><td>첫 진단</td><td>ai_overview 1</td><td>2</td></tr>
-<tr><td>첫 진단 + 기준선 30개</td><td>+ serp 30</td><td>5</td></tr>
-<tr><td>키워드 목록 30개 (첫 진단 = 기준선)</td><td>serp 30</td><td>3</td></tr>
-<tr><td>매달 30개 (새 화면 없는 달도)</td><td>serp 30</td><td>3</td></tr>
-<tr><td>매달 50개 (상한)</td><td>serp 50</td><td>5</td></tr>
+<tr><td>첫 진단 (AI 개요 키워드 최대 300개)</td><td>ai_overview 1</td><td>2</td></tr>
+<tr><td>키워드 목록 30개</td><td>serp 30</td><td>3</td></tr>
+<tr><td>(시험) 시드 첫 진단 + 기준선 30개</td><td>+ serp 30</td><td>5</td></tr>
+<tr><td>(시험) 매달 30개 (새 화면 없는 달도)</td><td>serp 30</td><td>3</td></tr>
+<tr><td>(시험) 매달 50개 (상한)</td><td>serp 50</td><td>5</td></tr>
 </table>
 <p class="lead">범위: 구글 AI 개요 · 모바일 저장 화면 · 키워드당 1장. 실제 노출·클릭, AI 모드, ChatGPT·Gemini 앱, 네이버 AI 브리핑은 재지 않는다.</p>
 </main>

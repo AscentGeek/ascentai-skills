@@ -456,7 +456,7 @@ def cmd_finish(a):
     kw = AC.keyword_rows(records, d, extra_cols=("prev_collected_at", "prev_run"))
     cols = AC.kw_cols(d, extra=("prev_collected_at", "prev_run"))
     files = {"aio_keywords": (cols, kw), "aio_evidence": (EV_COLS, ev), "aio_owned_urls": (URL_COLS, urls),
-             "aio_domains": (["domain", "raw_hosts", "n_keywords", "party"], AC.domain_rows(s)), "aio_changes": (AD.CH_COLS, changes)}
+             "aio_domains": (AC.DOM_COLS, AC.domain_rows(s)), "aio_changes": (AD.CH_COLS, changes)}
     for stem, (c, rr) in files.items():
         p = free_name(store, f"{stem}_{rid}", ".csv")
         write_csv(p, c, rr)

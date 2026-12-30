@@ -1,7 +1,7 @@
 name: ai-overview-tracker
-version: "1.0.0"
+version: "1.1.1"
 slug: ai-overview-tracker
-# 구글 AI 개요 월간 점검 · ai_overview 1회(첫 진단) + serp 키워드당 1회(기준선·월간) (AR-60)
+# 구글 AI 개요 첫 진단 · ai_overview 1회(limit 300) · 키워드 목록은 serp 키워드당 1회 · 월간 모드는 시험 기능 (AR-60 · 2026-12-30 재평가)
 mcp_tools: [ai_overview, serp]
 vendor_chart: false
 report_langs: [kr, jp, us]

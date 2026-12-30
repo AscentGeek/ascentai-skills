@@ -16,13 +16,16 @@ COL = json.loads((HERE / "columns.json").read_text(encoding="utf-8"))
 LANG = {"ko": "ko", "kr": "ko", "ja": "ja", "jp": "ja", "en": "en", "us": "en"}
 SHEETS = {"keywords": "aio_keywords", "evidence": "aio_evidence", "owned urls": "aio_owned_urls", "domains": "aio_domains",
           "changes": "aio_changes", "trend": "aio_trend", "AIO full text": "aio_fulltext", "AIO references": "aio_references"}
-SHEET_LABEL = {"one page": {"ko": "한 장 요약", "ja": "1枚まとめ", "en": "One page"},
+SHEET_LABEL = {"one page": {"ko": "요약", "ja": "要約", "en": "Summary"},
                "keywords": {"ko": "키워드", "ja": "キーワード", "en": "Keywords"}, "evidence": {"ko": "근거", "ja": "根拠", "en": "Evidence"},
                "owned urls": {"ko": "자사 URL", "ja": "自社URL", "en": "Owned URLs"}, "domains": {"ko": "인용 도메인", "ja": "引用ドメイン", "en": "Domains"},
                "changes": {"ko": "변화", "ja": "変化", "en": "Changes"}, "trend": {"ko": "추세", "ja": "推移", "en": "Trend"},
                "AIO full text": {"ko": "AI 개요 전문(표)", "ja": "AI概要 全文(表)", "en": "AIO full text (table)"},
                "AIO references": {"ko": "AI 개요 참조", "ja": "AI概要 参照", "en": "AIO references"}}
-CODE_HEAD = {"ko": ("코드", "뜻"), "ja": ("コード", "意味"), "en": ("Code", "Meaning")}
+CODE_HEAD = {"ko": ("코드", "표시", "뜻"), "ja": ("コード", "表示", "意味"), "en": ("Code", "Shown as", "Meaning")}
+# columns whose values are codes: the xlsx shows the code's short label in the user's language (CSV files keep the codes)
+CODE_COLS = {"state": "state", "freshness": "freshness", "party": "party", "kind": "kind", "link_type": "link_type",
+             "change": "change", "confidence": "confidence", "kw_type": "kw_type", "status": "run_status"}
 GUIDE_HEAD = {"ko": ["파일·시트", "열 코드(CSV)", "열 이름", "뜻", "값 예시", "계산·세는 방법"],
               "ja": ["ファイル・シート", "列コード(CSV)", "列名", "意味", "値の例", "計算・数え方"],
               "en": ["File · sheet", "Column code (CSV)", "Column name", "Meaning", "Example", "How it is counted"]}
@@ -58,6 +61,28 @@ def header(file, codes, lang):
     return [label(file, x, lang) for x in codes]
 
 
+def code_label(group, value, lang):
+    for v in COL["codes"].get(group, []):
+        if v["value"] == value:
+            return (v.get("label") or {}).get(lg(lang), value)
+    return value
+
+
+def localize_rows(codes, rows, lang):
+    """Data rows of a sheet whose header row is `codes`: code values → short labels in the user's language."""
+    idx = [(i, CODE_COLS[c]) for i, c in enumerate(codes) if c in CODE_COLS]
+    if not idx:
+        return rows
+    out = []
+    for r in rows:
+        r = list(r)
+        for i, g in idx:
+            if i < len(r) and isinstance(r[i], str) and r[i]:
+                r[i] = code_label(g, r[i], lang)
+        out.append(r)
+    return out
+
+
 def sheet_name(name, lang):
     return SHEET_LABEL.get(name, {}).get(lg(lang), name)
 
@@ -71,7 +96,7 @@ def guide_rows(lang):
                          (c.get("how") or {}).get(l, "")])
     for k, vals in COL["codes"].items():
         rows += [[], [CODE_TITLE.get(k, k)], list(CODE_HEAD[l])]
-        rows += [[v["value"], v["meaning"][l]] for v in vals]
+        rows += [[v["value"], (v.get("label") or {}).get(l, ""), v["meaning"][l]] for v in vals]
     return rows
 
 
@@ -87,8 +112,8 @@ def md(lang):
             out.append(f"| `{c['code']}` | {cell(c['label'][l])} | {cell(c['meaning'][l])} | {cell(c.get('example', ''))} | {cell((c.get('how') or {}).get(l, ''))} |")
         out.append("")
     for k, vals in COL["codes"].items():
-        out += [f"### {CODE_TITLE.get(k, k)}", "", f"| {CODE_HEAD[l][0]} | {CODE_HEAD[l][1]} |", "|---|---|"]
-        out += [f"| `{v['value']}` | {v['meaning'][l]} |" for v in vals]
+        out += [f"### {CODE_TITLE.get(k, k)}", "", f"| {CODE_HEAD[l][0]} | {CODE_HEAD[l][1]} | {CODE_HEAD[l][2]} |", "|---|---|---|"]
+        out += [f"| `{v['value']}` | {(v.get('label') or {}).get(l, '')} | {v['meaning'][l]} |" for v in vals]
         out.append("")
     out.append("<!-- END GENERATED -->")
     return "\n".join(out)

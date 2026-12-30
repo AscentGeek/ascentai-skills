@@ -26,8 +26,14 @@ T = {
     "ko": {
         "scope": "구글 AI 개요 · {gl} · 모바일 저장 화면 · 저장일 {d0}~{d1} · 실행일 {run} · 키워드당 저장 화면 1장 기준. "
                  "지금 보이는 화면, AI 모드, ChatGPT·Gemini 앱, 네이버 AI 브리핑과 다를 수 있음.",
-        "first_owner": "{owner} 언급 {mn}/{md}({mr}) · 인용(참조) {cn}/{cd}({cr}) · 검색량 가중 언급 {vw}(검색 수요 기준 참고치) · 반환된 AI 개요 {md}개 기준 진단값",
-        "first_owner_nodomain": "{owner} 언급 {mn}/{md}({mr}) · 인용은 자사 도메인 미입력으로 산출 안 함 · 검색량 가중 언급 {vw}(참고치) · 반환된 AI 개요 {md}개 기준 진단값",
+        "first_owner": "{owner} 언급 {mn}/{md}({mr}) · 인용(참조) {cn}/{cd}({cr}) · 검색량 가중 언급 {vw}(검색 수요 가중 참고치 · 실제 노출률 아님) · 반환된 AI 개요 {md}개 기준 진단값",
+        "first_owner_nodomain": "{owner} 언급 {mn}/{md}({mr}) · 인용은 자사 도메인 미입력으로 산출 안 함 · 검색량 가중 언급 {vw}(참고치 · 실제 노출률 아님) · 반환된 AI 개요 {md}개 기준 진단값",
+        "generic": "일반 검색어(브랜드명 없는 키워드) AI 개요 {g}개 기준: {brands} · 브랜드 검색어 {b}개는 따로(표의 kw_type)",
+        "generic_none": "일반 검색어 AI 개요 0개 — 반환된 {b}개가 모두 브랜드 검색어라 일반 검색어 기준 비율은 산출 불가",
+        "generic_short": " · 일반 검색어가 {g}개뿐(30개 미만) — 넓은 진단은 카테고리 시드를 더 주면 같은 2크레딧으로 늘어남",
+        "generic_brand": "{name} 언급 {mn}/{md}",
+        "generic_cite": "·인용 {cn}/{cd}",
+        "assumed": "경쟁사 인용은 공식 도메인 기본값으로 셈(확인 전 · 빼려면 알려 주세요): {doms}",
         "share": "등록 브랜드 언급 구성비(등록한 브랜드끼리, 시장 점유율 아님): {share}",
         "share_na": "등록 브랜드 언급 구성비: 산출 불가(등록 브랜드 언급 0)",
         "category": "카테고리 모드: 도메인 순위와 브랜드 후보만 봅니다(목록 확정 전에는 구성비를 내지 않음) · 반환된 AI 개요 {md}개",
@@ -67,8 +73,14 @@ T = {
     "en": {
         "scope": "Google AI Overviews · {gl} · stored mobile screens · stored {d0}–{d1} · run {run} · one stored screen per keyword. "
                  "May differ from what is shown now, AI Mode, the ChatGPT/Gemini apps and Naver AI Briefing.",
-        "first_owner": "{owner} mentioned {mn}/{md} ({mr}) · cited (references) {cn}/{cd} ({cr}) · volume-weighted mention {vw} (a search-demand reference) · diagnostic values over the {md} AI Overviews returned",
-        "first_owner_nodomain": "{owner} mentioned {mn}/{md} ({mr}) · citation not counted (no owner domain given) · volume-weighted mention {vw} (reference) · diagnostic values over the {md} AI Overviews returned",
+        "first_owner": "{owner} mentioned {mn}/{md} ({mr}) · cited (references) {cn}/{cd} ({cr}) · volume-weighted mention {vw} (a search-demand reference, not the real exposure rate) · diagnostic values over the {md} AI Overviews returned",
+        "first_owner_nodomain": "{owner} mentioned {mn}/{md} ({mr}) · citation not counted (no owner domain given) · volume-weighted mention {vw} (reference, not the real exposure rate) · diagnostic values over the {md} AI Overviews returned",
+        "generic": "Over the {g} AI Overviews of generic keywords (no brand name in the keyword): {brands} · the {b} brand keywords apart (kw_type in the table)",
+        "generic_none": "0 AI Overviews of generic keywords — all {b} returned are brand keywords, so generic rates are not computable",
+        "generic_short": " · only {g} generic keywords (under 30) — more category seeds widen it for the same 2 credits",
+        "generic_brand": "{name} mentioned {mn}/{md}",
+        "generic_cite": ", cited {cn}/{cd}",
+        "assumed": "Competitor citations counted on official domains by default (not yet confirmed · tell me to drop any): {doms}",
         "share": "Registered-brand mention share (among the brands you registered, not market share): {share}",
         "share_na": "Registered-brand mention share: not computable (no registered brand mentioned)",
         "category": "Category mode: domain ranking and brand candidates only (no share until the list is confirmed) · {md} AI Overviews returned",
@@ -108,8 +120,14 @@ T = {
     "ja": {
         "scope": "Google AI による概要 · {gl} · モバイル保存画面 · 保存日 {d0}〜{d1} · 実行日 {run} · キーワードごとに保存画面1枚。"
                  "いま表示される画面、AI モード、ChatGPT・Gemini アプリ、Naver AI ブリーフィングとは異なる場合があります。",
-        "first_owner": "{owner} 言及 {mn}/{md}（{mr}）· 引用（参照）{cn}/{cd}（{cr}）· 検索ボリューム加重の言及 {vw}（検索需要ベースの参考値）· 返された AI 概要 {md} 件での診断値",
-        "first_owner_nodomain": "{owner} 言及 {mn}/{md}（{mr}）· 自社ドメイン未入力のため引用は算出しない · 検索ボリューム加重の言及 {vw}（参考値）· 返された AI 概要 {md} 件での診断値",
+        "first_owner": "{owner} 言及 {mn}/{md}（{mr}）· 引用（参照）{cn}/{cd}（{cr}）· 検索ボリューム加重の言及 {vw}（検索需要ベースの参考値・実際の表示率ではない）· 返された AI 概要 {md} 件での診断値",
+        "first_owner_nodomain": "{owner} 言及 {mn}/{md}（{mr}）· 自社ドメイン未入力のため引用は算出しない · 検索ボリューム加重の言及 {vw}（参考値・実際の表示率ではない）· 返された AI 概要 {md} 件での診断値",
+        "generic": "一般キーワード（ブランド名を含まない）の AI 概要 {g} 件で: {brands} · ブランドキーワード {b} 件は別（表の kw_type）",
+        "generic_none": "一般キーワードの AI 概要 0 件 — 返された {b} 件がすべてブランドキーワードのため一般キーワードの比率は算出不可",
+        "generic_short": " · 一般キーワードは {g} 件のみ（30 件未満）— カテゴリのシードを足せば同じ 2 クレジットで広がる",
+        "generic_brand": "{name} 言及 {mn}/{md}",
+        "generic_cite": "・引用 {cn}/{cd}",
+        "assumed": "競合の引用は公式ドメインを既定値として数えた（未確認・外す場合はお知らせください）: {doms}",
         "share": "登録ブランド言及構成比（登録したブランド同士・市場シェアではない）: {share}",
         "share_na": "登録ブランド言及構成比: 算出不可（登録ブランドの言及 0）",
         "category": "カテゴリモード: ドメイン順位とブランド候補のみ（リスト確定前は構成比を出さない）· 返された AI 概要 {md} 件",
@@ -160,6 +178,48 @@ def scope_line(s, lang):
     return t["scope"].format(gl=GL[lang].get(s.get("gl"), s.get("gl")), d0=d0, d1=d1, run=s.get("run_date"))
 
 
+def generic_line(s, lang):
+    """The lead line of a diagnosis: every registered brand's mention (and citation) over the generic keywords only — brand
+    keywords ("달빛렌터카 장기렌트") name their brand by definition and would inflate it."""
+    t = T[lang]
+    kt = s.get("kw_types") or {}
+    if kt.get("status") != "ok":
+        return None
+    if not kt.get("brand") and s.get("mode") != "diagnose":   # a list with no brand keyword: the owner line already says it
+        return None
+    if not kt.get("generic"):
+        return t["generic_none"].format(b=kt.get("brand", 0))
+    parts = []
+    for n in s["brands"]:
+        b = s["by_brand"][n]
+        m = b.get("mention_generic") or {}
+        x = t["generic_brand"].format(name=n, mn=m.get("n"), md=m.get("d"))
+        c = b.get("cite_generic")
+        if c:
+            x += t["generic_cite"].format(cn=c.get("n"), cd=c.get("d"))
+        parts.append(x)
+    line = t["generic"].format(g=kt["generic"], b=kt.get("brand", 0), brands=" · ".join(parts))
+    if s.get("mode") == "diagnose" and kt["generic"] < 30:
+        line += t["generic_short"].format(g=kt["generic"])
+    return line
+
+
+def assumed_line(s, lang):
+    a = s.get("competitor_domains_assumed") or {}
+    if not a:
+        return None
+    return T[lang]["assumed"].format(doms=" · ".join(f"{n} {', '.join(ds)}" for n, ds in a.items()))
+
+
+def lead_rate(s, n):
+    """Mention rate used to pick the next step: over generic keywords when there are any, else over every AIO."""
+    b = s["by_brand"][n]
+    g = b.get("mention_generic") or {}
+    if (s.get("kw_types") or {}).get("status") == "ok" and g.get("d"):
+        return g.get("rate") or 0
+    return b["mention"]["rate"] or 0
+
+
 def next_step(s, lang, site_task=False, monitoring_state=None):
     t = T[lang]
     if monitoring_state in ("no_new_snapshot", "failed", "partial"):
@@ -172,8 +232,8 @@ def next_step(s, lang, site_task=False, monitoring_state=None):
     b = s["by_brand"][o]
     if b.get("cite", {}).get("status") == "domain_not_given":
         return t["next_ask_domain"], "ask_domain"
-    om = b["mention"]["rate"] or 0
-    top = max([s["by_brand"][n]["mention"]["rate"] or 0 for n in s["brands"] if n != o] or [0])
+    om = lead_rate(s, o)
+    top = max([lead_rate(s, n) for n in s["brands"] if n != o] or [0])
     if om == 0 or om < top:
         return t["next_ai_optimizer"], "ai_optimizer"
     return t["next_search_console"], "search_console"
@@ -215,6 +275,9 @@ def owner_parts(s, lang):
 def first_lines(s, lang, site_task=False):
     t = T[lang]
     lines = [scope_line(s, lang)]
+    gl = generic_line(s, lang)
+    if gl:
+        lines.append(gl)
     if not s.get("owner"):
         lines.append(t["category"].format(md=s["aio_present"]))
     else:
@@ -225,12 +288,15 @@ def first_lines(s, lang, site_task=False):
             lines.append(t["first_owner"].format(owner=o, mn=m["n"], md=m["d"], mr=pct(m["rate"], lang), cn=c.get("n"), cd=c.get("d"),
                                                  cr=pct(c.get("rate"), lang), vw=vw))
         lines.append(share_text(s, lang))
+    al = assumed_line(s, lang)
+    if al:
+        lines.append(al)
     fx = fix_lines(s, lang)
     lines += fx[:2] if fx else ([t["fix_none"]] if s.get("owner") else [])
     if s.get("stale_warning"):
         lines.append(t["stale"].format(n=s["stale_over_90d"], d=s["aio_present"]))
     closing, code = next_step(s, lang, site_task)
-    return lines[:5], closing, code
+    return lines[:8], closing, code
 
 
 def alert_text(alerts, lang):
@@ -313,6 +379,9 @@ def list_lines(s, lang, lines):
     al, av = s.get("aio_rate_list", {}), s.get("aio_rate_valid", {})
     lines.append(t["list_aio"].format(N=al.get("d"), a=al.get("n"), ar=pct(al.get("rate"), lang), v=av.get("d"), vr=pct(av.get("rate"), lang),
                                       nos=s.get("no_snapshot", 0), err=s.get("error", 0)))
+    gl = generic_line(s, lang)
+    if gl:
+        lines.append(gl)
     if s.get("owner"):
         o, b, m, c, vw = owner_parts(s, lang)
         if c.get("status") == "domain_not_given":
@@ -320,9 +389,12 @@ def list_lines(s, lang, lines):
         else:
             lines.append(t["list_owner"].format(owner=o, mn=m["n"], md=m["d"], mr=pct(m["rate"], lang), N=al.get("d"), cn=c.get("n"),
                                                 cd=c.get("d"), cr=pct(c.get("rate"), lang)) + " · " + share_text(s, lang))
+    al = assumed_line(s, lang)
+    if al:
+        lines.append(al)
     lines += fix_lines(s, lang)[:2]
     closing, code = next_step(s, lang)
-    return lines[:5], closing, code
+    return lines[:7], closing, code
 
 
 def emit(lines, closing, code):

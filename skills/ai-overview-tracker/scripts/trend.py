@@ -70,6 +70,7 @@ OP = {"ko": ["구글 AI 개요 월간 점검 · 한 장 요약", "핵심 지표"
               "URL", "Owner / action (fill in)"]}
 
 
+
 def one_page(s, trend_rows, evidence, lines=None, lang="ko"):
     import columns as CL
     w = OP[CL.lg(lang)]
@@ -107,10 +108,17 @@ def write_first_xlsx(path, s, kw_rows, kw_cols, evidence, urls, domains, trend_r
     """xlsx for people: headers and sheet names in the user's language (columns.json), a «column guide» sheet last.
     The CSV files keep the code names; the guide maps each code to its name and meaning."""
     from aio_evidence import EV_COLS, URL_COLS
+    from aio_check import DOM_COLS
     import columns as CL
-    sheets = [("one page", one_page(s, trend_rows or [], evidence, lines, lang)),
+    if s.get("mode") == "diagnose" or (s.get("list_mode") and s.get("run_id") == "baseline"):
+        import report_sheet as RS
+        import summary as SM
+        first = RS.summary_rows(s, kw_rows, evidence, domains, urls, lines, SM.next_step(s, CL.lg(lang))[0], lang)
+    else:
+        first = one_page(s, trend_rows or [], evidence, lines, lang)
+    sheets = [("one page", first),
               ("keywords", table_rows(kw_cols, kw_rows)), ("evidence", table_rows(EV_COLS, evidence)),
-              ("owned urls", table_rows(URL_COLS, urls)), ("domains", table_rows(["domain", "raw_hosts", "n_keywords", "party"], domains))]
+              ("owned urls", table_rows(URL_COLS, urls)), ("domains", table_rows(DOM_COLS, domains))]
     if changes is not None:
         from aio_diff import CH_COLS
         sheets.append(("changes", table_rows(CH_COLS, changes)))
@@ -121,7 +129,7 @@ def write_first_xlsx(path, s, kw_rows, kw_cols, evidence, urls, domains, trend_r
     for name, rows in sheets:
         f = CL.SHEETS.get(name)
         if f and rows:
-            rows = [CL.header(f, rows[0], lang)] + rows[1:]
+            rows = [CL.header(f, rows[0], lang)] + CL.localize_rows(rows[0], rows[1:], lang)
         out.append((CL.sheet_name(name, lang), rows))
     out.append((CL.COL["sheet_name"][CL.lg(lang)], CL.guide_rows(lang)))
     write_xlsx(str(path), out)

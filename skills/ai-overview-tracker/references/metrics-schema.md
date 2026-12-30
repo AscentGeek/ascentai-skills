@@ -21,6 +21,7 @@ Reading the brand columns: mention = the name is in the text; cite = a reference
 | `collected_at` | Stored at | When the Google screen was stored (UTC) — not now | 2026-12-04T10:53:07Z |  |
 | `state` | State | State of the stored screen (see code table) | aio_present |  |
 | `freshness` | Freshness | Monthly: stored time vs the previous valid observation (code table) | refreshed | Only refreshed keywords enter the change comparison |
+| `kw_type` | Keyword type | brand = holds a registered brand's name or alias (held aliases included) · generic = does not · off_topic / other_company = unrelated or another company (left out of rates) · empty = no brand registered | generic | Brand keywords inflate their brand's mention, so the summary's lead rates count generic keywords only (*_generic) |
 | `mention:{brand}` | Mention:{brand} | 1 = the brand name or a confirmed alias is in the AI Overview body (paragraphs, lists, bold, emphasis) · 0 = not · blank = no AI Overview | 1 | NFKC, spaces and case ignored, 2–3 letter Latin as whole words, held aliases not counted. Rate = keywords with 1 / keywords with an AI Overview |
 | `emph:{brand}` | Emphasis:{brand} | 1 = the brand is inside a bold/emphasis phrase (a list heading…). Not a recommendation | 0 |  |
 | `title:{brand}` | Ref title:{brand} | 1 = the brand is in a reference card title (third-party articles, place cards) — not a citation · blank = no references field | 1 |  |
@@ -65,9 +66,11 @@ Reading the brand columns: mention = the name is in the text; cite = a reference
 
 | Column code (CSV) | Column name | Meaning | Example | How it is counted |
 |---|---|---|---|---|
-| `domain` | Domain | Display domain (www./m. merged) or card type | blog.naver.com |  |
+| `rank` | Rank | Rank by keywords citing (real domains only) · empty = a source left out of the ranking (shopping card · maps card · unknown, listed below) | 1 |  |
+| `domain` | Domain | Display domain (www./m. merged) · rows without a rank: the card type | blog.naver.com |  |
 | `raw_hosts` | Raw hosts | Hosts before merging | m.blog.naver.com \| blog.naver.com |  |
 | `n_keywords` | Keywords citing | Keywords whose references cite it (once per keyword) | 19 | Only keywords with an AI Overview |
+| `n_keywords_generic` | Generic keywords citing | Generic keywords (kw_type generic) whose references cite it | 7 | Empty when no brand is registered |
 | `party` | Party | Owned/competitor/third party/unclassified/card (code table) | third_party |  |
 
 ### aio_changes · Change table (monthly)
@@ -177,80 +180,89 @@ Reading the brand columns: mention = the name is in the text; cite = a reference
 
 ### state
 
-| Code | Meaning |
-|---|---|
-| `aio_present` | The stored screen shows an AI Overview |
-| `snapshot_no_aio` | Stored screen without an AI Overview — the only state that counts as disappeared |
-| `no_snapshot` | No stored screen (out of denominators, not disappeared) |
-| `error` | Call failed (out of denominators, retried once) |
-| `not_returned` | Not returned by ai_overview on the first diagnosis |
+| Code | Shown as | Meaning |
+|---|---|---|
+| `aio_present` | AI Overview | The stored screen shows an AI Overview |
+| `snapshot_no_aio` | No AI Overview | Stored screen without an AI Overview — the only state that counts as disappeared |
+| `no_snapshot` | No stored screen | No stored screen (out of denominators, not disappeared) |
+| `error` | Error | Call failed (out of denominators, retried once) |
+| `not_returned` | Not returned | Not returned by ai_overview on the first diagnosis |
 
 ### freshness
 
-| Code | Meaning |
-|---|---|
-| `new_baseline` | First observation (no comparison) |
-| `refreshed` | Newer stored screen — compared |
-| `same` | Same screen — not compared |
-| `regressed` | Earlier stored time — not compared |
-| `no_snapshot` | No stored screen this time |
-| `error` | Call failed this time |
+| Code | Shown as | Meaning |
+|---|---|---|
+| `new_baseline` | First seen | First observation (no comparison) |
+| `refreshed` | Refreshed | Newer stored screen — compared |
+| `same` | Same screen | Same screen — not compared |
+| `regressed` | Earlier | Earlier stored time — not compared |
+| `no_snapshot` | No stored screen | No stored screen this time |
+| `error` | Error | Call failed this time |
 
 ### party
 
-| Code | Meaning |
-|---|---|
-| `owned` | Owner's approved domain |
-| `competitor` | A competitor's approved domain |
-| `third_party` | Other sites (when competitor domains are approved) |
-| `unclassified` | Not classified: no competitor domain approved |
-| `google_shopping_card` | Google Shopping card |
-| `google_maps_card` | Google Maps place card |
-| `unknown` | Host unknown (no URL, Google redirect) |
+| Code | Shown as | Meaning |
+|---|---|---|
+| `owned` | Owned | Owner's approved domain |
+| `competitor` | Competitor | A competitor's approved domain |
+| `third_party` | Third party | Other sites (when competitor domains are approved) |
+| `unclassified` | Unclassified | Not classified: no competitor domain approved |
+| `google_shopping_card` | Google Shopping card | Google Shopping card |
+| `google_maps_card` | Google Maps card | Google Maps place card |
+| `unknown` | Unknown | Host unknown (no URL, Google redirect) |
 
 ### kind
 
-| Code | Meaning |
-|---|---|
-| `mention` | Name in the text |
-| `citation` | A reference URL on an approved domain |
-| `body_link` | A link inside the text on an approved domain |
+| Code | Shown as | Meaning |
+|---|---|---|
+| `mention` | Mention | Name in the text |
+| `citation` | Citation | A reference URL on an approved domain |
+| `body_link` | Body link | A link inside the text on an approved domain |
 
 ### link_type
 
-| Code | Meaning |
-|---|---|
-| `reference` | The sentence points at a reference card |
-| `snippet_link` | A link inside the sentence |
-| `same_screen` | Not tied by the response — a source on the same screen |
+| Code | Shown as | Meaning |
+|---|---|---|
+| `reference` | Reference | The sentence points at a reference card |
+| `snippet_link` | Link in sentence | A link inside the sentence |
+| `same_screen` | Same screen | Not tied by the response — a source on the same screen |
 
 ### change
 
-| Code | Meaning |
-|---|---|
-| `aio_appeared` | AI Overview appeared |
-| `aio_disappeared` | AI Overview disappeared |
-| `mention_gained` | Mention gained |
-| `mention_lost` | Mention lost |
-| `citation_gained` | Citation gained |
-| `citation_lost` | Citation lost |
-| `not_refreshed` | Not compared: no new screen (never counted as absence) |
-| `dict_changed` | Comparison stopped: dictionary changed |
+| Code | Shown as | Meaning |
+|---|---|---|
+| `aio_appeared` | AIO appeared | AI Overview appeared |
+| `aio_disappeared` | AIO disappeared | AI Overview disappeared |
+| `mention_gained` | Mention gained | Mention gained |
+| `mention_lost` | Mention lost | Mention lost |
+| `citation_gained` | Citation gained | Citation gained |
+| `citation_lost` | Citation lost | Citation lost |
+| `not_refreshed` | Not refreshed | Not compared: no new screen (never counted as absence) |
+| `dict_changed` | Dictionary changed | Comparison stopped: dictionary changed |
 
 ### confidence
 
-| Code | Meaning |
-|---|---|
-| `observed` | Seen once |
-| `confirmed` | Held on the next refresh |
+| Code | Shown as | Meaning |
+|---|---|---|
+| `observed` | Observed | Seen once |
+| `confirmed` | Confirmed | Held on the next refresh |
 
 ### status (run_log · aio_trend)
 
-| Code | Meaning |
-|---|---|
-| `ok` | Completed |
-| `no_new_snapshot` | No new stored screen — no snapshot |
-| `partial` | Stopped — resume with the same run ID |
-| `failed` | Every call failed |
+| Code | Shown as | Meaning |
+|---|---|---|
+| `ok` | Done | Completed |
+| `no_new_snapshot` | No new screen | No new stored screen — no snapshot |
+| `partial` | Partial | Stopped — resume with the same run ID |
+| `failed` | Failed | Every call failed |
+
+### kw_type
+
+| Code | Shown as | Meaning |
+|---|---|---|
+| `generic` | Generic | Generic keyword (no registered brand name) |
+| `brand` | Brand | Brand keyword (holds a registered brand name or alias) |
+| `off_topic` | Off-topic (left out) | Unrelated to the question (dictionary off_topic — toys, recipes, restaurant names …) · left out of every rate and ranking |
+| `other_company` | Other company (left out) | A same-name other company or group affiliate (holds a dictionary not_brands phrase) · left out of every rate and ranking |
 
 <!-- END GENERATED -->
