@@ -7,6 +7,7 @@
   watchlist_YYYYMMDD-HHMM.csv   keyword,group — 바뀔 때마다 새 파일. 이름이 가장 늦은 것이 현재 목록
   snapshot_YYYY-MM[_rN].csv     그 기준월의 table.csv 사본. 같은 달 다시 돌리면 _r2, _r3 …
   changes_YYYY-MM[_rN].csv      지난번 대비 표 (접미사 규칙 같음)
+  long_YYYY-MM[_rN].csv         (선택 · register --long-csv) 데이터 창고 적재용 긴 형식 — 등록 × 키워드 × 엔진 × 달 한 줄
   run_log_YYYYMMDD-HHMM[_N].csv 명령마다 그 실행 줄만 새 파일. 읽을 때는 run_log_* 전부를 이름순으로 합친다
   settings_YYYYMMDD-HHMM.csv    등록 정보(key,value) — 시장(gl)·자료형·그룹 종류·변화 임계값·실행 주기. 가장 늦은 것이 현재 설정
                                 (v0.2.0 — 일본 목록이 다음 실행에서 kr로 돌아가던 문제를 막는다)
@@ -16,7 +17,9 @@
     python3 diff_previous.py register --store S --name 봄나물 --table out/table.csv --request request.json
     python3 diff_previous.py request  --store S -o request.json                      # 현재 목록 + 등록 설정(gl·그룹 종류)으로 request.json
     python3 diff_previous.py probe    --store S --name 봄나물 --probe probe.json      # exit 0=새 달 · 10=새 달 없음(종료)
-    python3 diff_previous.py diff     --store S --name 봄나물 --table out/table.csv   # exit 11=공통 기준월이 최신 스냅샷과 같음(저장 안 함)
+    python3 diff_previous.py diff     --store S --name 봄나물 --table out/table.csv [--monthly out/monthly.csv]
+                                      # exit 11=공통 기준월이 최신 스냅샷과 같음(저장 안 함) · --monthly 는 long_ 켰을 때
+    register 에 --no-schedule(예약 없이 · 사람이 부를 때만) · --long-csv(긴 형식 CSV) 를 붙일 수 있다 (1.1.0)
     python3 diff_previous.py settings --store S --th-12m 0.15                         # 임계값 등 설정 바꾸기(새 settings 파일)
     python3 diff_previous.py fail     --store S --name 봄나물 --step "전체 조회" --note "Lima 부족"
     python3 diff_previous.py watchlist --store S --add 쑥,두릅 --remove 참두립   # 또는 --file 새목록.csv
@@ -40,10 +43,14 @@ DEFAULTS = {"th_vol_12m": 0.10,      # 12개월 합 변화율 ±10% 이상
             "th_yoy_3m": 0.20,       # 최근 3개월 전년 대비 변화 ±20%p 이상(두 번 다 기저 통과일 때만)
             "surge_yoy_3m": 0.50,    # 급등 기준: 최근 3개월 전년 대비 +50% 이상(기저 통과)
             "schedule": "주 1회", "runs_per_month": 4}
+NO_SCHEDULE = "예약 없음(사람이 부를 때)"   # 1.1.0 — 예약은 선택. 등록만 하고 «등록 목록 갱신해줘»로 돌린다
 SETF = re.compile(r"^settings_(\d{8}-\d{4})(?:_(\d+))?\.csv$")
 STEPS = ["가져오기", "기준월 확인", "전체 조회", "계산", "저장"]
 SNAP = re.compile(r"^snapshot_(\d{4}-\d{2})(?:_r(\d+))?\.csv$")
 CHG = re.compile(r"^changes_(\d{4}-\d{2})(?:_r(\d+))?\.csv$")
+LONG = re.compile(r"^long_(\d{4}-\d{2})(?:_r(\d+))?\.csv$")   # 1.1.0 — 데이터 창고 적재용 긴 형식(선택)
+# 긴 형식 열: 한 줄 = 등록 × 키워드 × 엔진 × 달. 빅쿼리 같은 창고에 기준월마다 그대로 붙여 넣는 모양(재평가 고칠 점 5)
+LONG_COLS = ["name", "gl", "ref_month", "queried_at", "keyword", "group", "engine", "month", "value", "missing_reason", "label"]
 LOGF = re.compile(r"^run_log(?:_(\d{8}-\d{4}))?(?:_(?:dup)?(\d+))?\.csv$")   # _dupN = 드라이브에 같은 이름이 여러 개라 바꿔 저장한 것
 WLF = re.compile(r"^watchlist(?:_(\d{8}-\d{4})(?:_(\d+))?)?\.csv$")
 
@@ -121,19 +128,24 @@ def latest_by_month(store, rx=SNAP):
 
 def month_file(store, kind, ref):
     """snapshot_/changes_ 새 이름: 그 달 파일이 이미 있으면 _r2, _r3 …"""
-    rx = SNAP if kind == "snapshot" else CHG
+    rx = {"snapshot": SNAP, "changes": CHG, "long": LONG}[kind]
     n = max([r for m, r, _ in snapshots(store, rx) if m == ref], default=0)
     p = store / (f"{kind}_{ref}.csv" if n == 0 else f"{kind}_{ref}_r{n + 1}.csv")
     CREATED.append(p.name)
     return p
 
 
-def cost(n, runs=4):
+def cost(n, runs=4, schedule=None):
     """크레딧 견적(MCP 실측 호출당 2). 실행당: 새 달 없음 2 / 새 달 2 + 2×⌈n/1000⌉. 월간: 기준월 확인 runs회 + 새 달 1회 전체 조회."""
     full = 2 * math.ceil(max(n, 1) / 1000)
+    sch = schedule or DEFAULTS["schedule"]
     return {"keywords": n, "per_run_no_new_month": 2, "per_run_new_month": 2 + full,
             "runs_per_month": runs, "per_month": 2 * runs + full,
-            "text": f"실행당 새 달 없음 2 · 새 달 {2 + full}(기준월 확인 2 + 전체 조회 {full}) / 월간(주 1회 = 월 {runs}회 확인, 그중 새 달 1회) 약 {2 * runs + full}"}
+            "text": f"실행당 새 달 없음 2 · 새 달 {2 + full}(기준월 확인 2 + 전체 조회 {full}) / 월간({sch} = 월 {runs}회 확인, 그중 새 달 1회) 약 {2 * runs + full}"}
+
+
+def st_cost(n, st):
+    return cost(n, int(st.get("runs_per_month") or DEFAULTS["runs_per_month"]), st.get("schedule"))
 
 
 def read_settings(store):
@@ -200,16 +212,19 @@ def cmd_register(a, store, now):
     if not gl:
         print("등록 실패: 시장(gl)을 알 수 없다 — --request를 주거나 v0.2.0 표(gl 열)로 등록할 것"); return 2
     st = {"name": a.name, "gl": gl, "data_type": req.get("data_type", "ads_info"),
-          "schedule": a.schedule or DEFAULTS["schedule"], "runs_per_month": a.runs_per_month or DEFAULTS["runs_per_month"],
+          "schedule": a.schedule or (NO_SCHEDULE if a.no_schedule else DEFAULTS["schedule"]),
+          "runs_per_month": a.runs_per_month or (1 if a.no_schedule else DEFAULTS["runs_per_month"]),
+          "long_csv": "1" if a.long_csv else "0",
           "th_vol_12m": threshold(a, {}, "th_vol_12m"), "th_yoy_3m": threshold(a, {}, "th_yoy_3m"),
           "surge_yoy_3m": threshold(a, {}, "surge_yoy_3m"), "table_schema": rows[0].get("table_schema", "")}
     for g, k in (req.get("group_kinds") or {}).items():
         st[f"group_kind:{g}"] = k
     write_settings(store, now, st)
     n = len(req.get("keywords") or rows)
-    c = cost(n, int(st["runs_per_month"]))
+    c = st_cost(n, st)
     log(store, now, a.name, "등록", "ok", "", ref, a.calls, a.credits, f"첫 스냅샷 {ref} · {len(rows)}행 · gl {gl}")
-    print(f"등록: {snap.name} → {store} · 시장 {gl} · 키워드 {n}개")
+    print(f"등록: {snap.name} → {store} · 시장 {gl} · 키워드 {n}개 · {st['schedule']}"
+          + (" · 긴 형식 CSV(long_) 켬" if st["long_csv"] == "1" else ""))
     print(f"견적: {c['text']}")
     return 0
 
@@ -224,7 +239,8 @@ def cmd_probe(a, store, now):
     ref = json.loads(r.stdout)["data_ref_month"]
     if prev and ref <= prev:
         log(store, now, a.name, "기준월 확인", "새 달 없음", prev, ref, 1, a.credits, "전체 조회 없이 종료 · 저장·알림 없음")
-        print(f"새 달 없음 — 기준월 {ref} = 최신 스냅샷 {prev}. 전체 조회 없이 끝낸다")
+        print(f"새 데이터 없음 — 기준월 {ref} = 최신 스냅샷 {prev}. 전체 조회 없이 끝낸다"
+              " (사람이 부른 실행이면 답 첫 줄에 이 문장을 쓴다 · 예약 실행은 알림 없음)")
         return 10
     log(store, now, a.name, "기준월 확인", "새 달", prev, ref, 1, a.credits, "전체 조회 진행")
     print(f"새 달 — 기준월 {ref} ≠ 최신 스냅샷 {prev or '없음'}. 전체 조회를 진행한다")
@@ -328,6 +344,14 @@ def cmd_diff(a, store, now):
     write_csv(chg_p, CHG_COLS, out)
     snap_p = month_file(store, "snapshot", ref)
     shutil.copyfile(a.table, snap_p)
+    long_p = None
+    if st.get("long_csv") == "1":
+        if not a.monthly:
+            print("⚠️ 긴 형식 CSV가 켜져 있는데 --monthly(out/monthly.csv)를 주지 않았다 — long_ 파일을 만들지 않았다")
+        else:
+            mrows = read_csv(a.monthly)
+            long_p = month_file(store, "long", ref)
+            write_csv(long_p, LONG_COLS, [{**r, "name": a.name or st.get("name", "")} for r in mrows])
     cnt = {}
     for r in out:
         cnt[r["direction"]] = cnt.get(r["direction"], 0) + 1
@@ -338,7 +362,7 @@ def cmd_diff(a, store, now):
     if keep:
         print(f"미반환 지속(2회 이상 연속) {keep}개: " + ", ".join(r["requested"] for r in out if r["direction"] == "미반환 지속")[:300])
     print(f"지난번 {prev_ref}({prev_p.name}) → 이번 {ref} · {note}")
-    print(f"→ {chg_p.name} · {snap_p.name}")
+    print(f"→ {chg_p.name} · {snap_p.name}" + (f" · {long_p.name}" if long_p else ""))
     return 0
 
 
@@ -364,7 +388,7 @@ def cmd_request(a, store, now):
     req = build([(r["keyword"], r.get("group", "")) for r in rows], groups_in, st["gl"], st.get("data_type") == "all",
                 {}, now[:10])
     pathlib.Path(a.out).write_text(json.dumps(req, ensure_ascii=False, indent=1), encoding="utf-8")
-    c = cost(len(req["keywords"]), int(st.get("runs_per_month") or DEFAULTS["runs_per_month"]))
+    c = st_cost(len(req["keywords"]), st)
     print(f"request: {wl.name} · 설정 {sp.name} · 시장 {st['gl']} · 키워드 {len(req['keywords'])}개 · "
           f"그룹 {len(set(req['groups'].values()))}개 · 호출 {req['estimate']['calls']}회")
     print(f"견적: {c['text']}")
@@ -375,7 +399,9 @@ def cmd_request(a, store, now):
 def cmd_settings(a, store, now):
     st, sp = read_settings(store)
     st = dict(st)
-    for k in ("gl", "schedule", "runs_per_month", "th_vol_12m", "th_yoy_3m", "surge_yoy_3m"):
+    if a.no_schedule:
+        st["schedule"], st["runs_per_month"] = NO_SCHEDULE, 1
+    for k in ("gl", "schedule", "runs_per_month", "th_vol_12m", "th_yoy_3m", "surge_yoy_3m", "long_csv"):
         v = getattr(a, k, None)
         if v not in (None, ""):
             st[k] = v
@@ -397,7 +423,7 @@ def cmd_status(a, store, now):
                       "latest_snapshot_file": snaps[-1][1].name if snaps else None,
                       "run_log_files": [p.name for p in stamped(store, LOGF)],
                       "settings": read_settings(store)[0],
-                      "cost": cost(len(read_csv(wl)) if wl else 0, int(read_settings(store)[0].get("runs_per_month") or 4))["text"],
+                      "cost": st_cost(len(read_csv(wl)) if wl else 0, read_settings(store)[0])["text"],
                       "runs": len(rows), "last": last, "resume_from": resume}, ensure_ascii=False, indent=1))
     return 0
 
@@ -440,10 +466,18 @@ def main():
         if name in ("register", "settings"):
             s.add_argument("--schedule", help="실행 주기 설명(기본 주 1회)")
             s.add_argument("--runs-per-month", dest="runs_per_month", type=int, help="한 달 실행 횟수(견적용, 기본 4)")
+            s.add_argument("--no-schedule", dest="no_schedule", action="store_true",
+                           help="예약 없이 등록 — 사람이 «등록 목록 갱신»을 부를 때만 돈다(견적은 월 1회)")
+        if name == "register":
+            s.add_argument("--long-csv", dest="long_csv", action="store_true",
+                           help="새 달마다 데이터 창고 적재용 긴 형식 long_YYYY-MM.csv 도 만든다(diff --monthly 필요)")
+        if name == "settings":
+            s.add_argument("--long-csv", dest="long_csv", choices=("0", "1"), help="긴 형식 CSV 끄기·켜기")
         if name == "settings":
             s.add_argument("--gl", choices=("kr", "jp", "us"))
         if name == "diff":
             s.add_argument("--allow-same-month", action="store_true", help="같은 기준월을 일부러 다시 돌릴 때(_r2로 저장)")
+            s.add_argument("--monthly", help="build_table.py 의 out/monthly.csv — 긴 형식 CSV(long_)가 켜져 있으면 이것으로 만든다")
         if name == "request":
             s.add_argument("-o", "--out", default="request.json")
         if name == "register":

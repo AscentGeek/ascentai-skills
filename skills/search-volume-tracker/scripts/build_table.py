@@ -15,8 +15,12 @@
   matching.csv     요청↔응답 매칭 · requested, response_keyword, match_status, possible_match, similar_to
   groups.csv       그룹·표기 변형 묶음 하한·상한
   same_period.csv  연도별 같은 달 구간 합 (--same-period-years [--same-months 01-08])
-  summary.json     표 머리(기준월/조회일/지연)·매칭 수·알림
-  table.xlsx       위 표를 시트로 (--xlsx)
+  deck.csv         장표용 표 — 입력 행 순서 · 반환 여부 · 조회 표기 · 비교 월을 적은 열 이름 (몇 열만 · 1.1.0)
+  summary.json     표 머리(기준월/조회일/지연)·매칭 수·알림 · 지난번과 같은 기준월인지(--previous)
+  table.xlsx       위 표를 시트로 (--xlsx) · 첫 시트 «장표용» = deck.csv + 머리줄(기준월·출처)
+
+    --previous <지난번 table.csv · summary.json · snapshot_*.csv>
+                   지난번 결과의 기준월과 비교해 같으면 «새 데이터 없음»을 맨 먼저 알린다(summary.new_data=false)
 """
 import argparse, csv, difflib, json, pathlib, subprocess, sys
 from datetime import date
@@ -46,12 +50,17 @@ TABLE_COLS = CORE_COLS + [
     "peak_month_48m", "season_peak_month", "season_peak_by_year", "season_repeat", "season_pattern", "valid_months_48m",
     "last_month_flag", "missing_months_total", "api_volume_total",
     "group_low", "group_high", "possible_match", "similar_to", "period_note", "retry_query",
+    "input_row",   # 1.1.0 — 요청 목록에서 몇 번째 줄인지(1부터). 추가 반환은 빈칸. 표는 이 순서로 놓는다
 ]
 CUSTOM_COLS = ["custom_from", "custom_to", "custom_months", "custom_sum", "custom_avg", "custom_sum_gg", "custom_sum_nv",
                "custom_sum_prev_year", "custom_yoy", "custom_status"]
 MONTHLY_COLS = ["keyword", "engine", "ref_month", "queried_at", "value", "missing_reason",   # 공통 열(방향 문서 순서)
                 "month", "gl", "group", "label"]
 ENGINE_NAME = {"total": "합계", "gg": "구글", "nv": "네이버"}
+# 장표용 표의 «반환 여부» — match_status 를 사람이 읽는 말로 (1.1.0)
+RETURNED = {"요청 일치": "반환", "표기 매칭": "반환(띄어쓰기 다름)", "재조회 매칭": "재조회로 찾음",
+            "재조회 매칭(다른 표기)": "재조회로 찾음(다른 표기 · 같은 대상인지 확인)",
+            "미반환": "미반환(0건이 아님)", "추가 반환": "추가 반환(요청하지 않음)"}
 DEMO = [("f_gender_ratio", "demo_female_pct"), ("m_gender_ratio", "demo_male_pct"),
         ("a0_ratio", "demo_age0_12_pct"), ("a13_ratio", "demo_age13_19_pct"), ("a20_ratio", "demo_age20_24_pct"),
         ("a25_ratio", "demo_age25_29_pct"), ("a30_ratio", "demo_age30s_pct"), ("a40_ratio", "demo_age40s_pct"),
@@ -215,7 +224,7 @@ def row_metrics(d, ref, gate, custom=None):
         # 1.0.0 까지는 마지막 달 제외 창(R−W ~ R−1)이었다. 표에 보이는 12개월 합과 창이 달라 다른 숫자가 나왔다(AR-62).
         cw = window(ref, W); pw = [shift(m, 12) for m in cw]
         c, mc = acc(s, cw); p, mp = acc(s, pw)
-        out[f"yoy_{W}m"] = ratio(c, p, mc + mp, gate * W // 3)[0]
+        out[f"yoy_{W}m"], out[f"_status_{W}m"] = ratio(c, p, mc + mp, gate * W // 3)   # 상태는 장표용 표의 빈칸 사유로만
         used |= set(cw) | set(pw)
     tot = [(m, s[m]["total"]) for m in w12 if m in s and "total" in s[m]]
     best = max((v for _, v in tot), default=None)
@@ -262,6 +271,76 @@ def best_similar(word, pool):
     return "|".join(p for _, p in scored[:3])
 
 
+def previous_ref(path):
+    """지난번 결과 파일의 기준월 — table.csv·snapshot_*.csv(ref_month 열) 또는 summary.json(ref_month)."""
+    p = pathlib.Path(path)
+    if not p.is_file():
+        sys.exit(f"--previous 파일이 없다: {p}")
+    if p.suffix == ".json":
+        return (json.loads(p.read_text(encoding="utf-8")) or {}).get("ref_month") or ""
+    with open(p, encoding="utf-8-sig", newline="") as f:
+        for r in csv.DictReader(f):
+            if r.get("ref_month"):
+                return r["ref_month"]
+    return ""
+
+
+def short_win(lo, hi):
+    """2026-08, 2026-10 → 2026-08~10 (같은 해면 뒤 연도를 줄인다)."""
+    return f"{lo}~{hi[5:]}" if lo[:4] == hi[:4] else f"{lo}~{hi}"
+
+
+def pct(v, st):
+    if v == "" or v is None:
+        return {"gate": "기저 부족", "na": "계산 불가"}.get(st, "")
+    return f"{v:+.1%}"
+
+
+def deck_rows(table, ref, groups_on, engines_on, custom):
+    """장표용 표 — 몇 열만, 열 이름에 실제 기간을 적는다(재평가 고칠 점 2·3).
+    12개월 합 옆에 놓이는 3개월 전년 대비가 왜 마지막 달을 빼는지는 열 이름과 머리줄에 같이 적는다."""
+    w12 = short_win(shift(ref, 11), ref)
+    c3, p3 = short_win(shift(ref, 3), shift(ref, 1)), short_win(shift(ref, 15), shift(ref, 13))
+    cols = ["행", "키워드", "반환 여부", "조회 표기"] + (["그룹"] if groups_on else []) + [
+        f"12개월 합 ({w12})", "월평균 (12개월)"]
+    if engines_on:
+        cols += [f"구글 12개월 ({w12})", f"네이버 12개월 ({w12})"]
+    cols += [f"3개월 합 ({c3})", f"전년 같은 3개월 ({p3})",
+             f"전년 대비 3개월 ({c3} vs {p3} · 마지막 달 {ref} 제외)",
+             f"전년 대비 12개월 ({w12} vs {short_win(shift(ref, 23), shift(ref, 12))})", "정점 월 (12개월)"]
+    if custom:
+        cf, ct = custom["months"][0], custom["months"][-1]
+        cols += [f"지정 기간 합 ({short_win(cf, ct)})", f"전년 같은 기간 ({short_win(shift(cf, 12), shift(ct, 12))})",
+                 f"전년 대비 지정 기간 ({short_win(cf, ct)})"]
+    cols += ["비고"]
+    out = []
+    for r in table:
+        st = r["match_status"]
+        kw = r["requested_as"].split("|")[0] if r.get("requested_as") and st != "추가 반환" else r["keyword"]
+        seen = r.get("retry_query") if st != "미반환" else ""
+        if not seen and st not in ("미반환", "추가 반환") and r["keyword"] != kw:
+            seen = r["keyword"]
+        row = {"행": r.get("input_row", ""), "키워드": kw, "반환 여부": RETURNED.get(st, st),
+               "조회 표기": seen or ("" if st != "미반환" else "시도: " + r["retry_query"].replace("|", ", ") if r.get("retry_query") else ""),
+               "그룹": r.get("group", "")}
+        vals = [r.get("vol_12m", ""), r.get("avg_12m", "")]
+        if engines_on:
+            vals += [r.get("vol_12m_gg", ""), r.get("vol_12m_nv", "")]
+        vals += [r.get("sum_3m_ex_last", ""), r.get("sum_3m_ex_last_prev_year", ""), pct(r.get("yoy_3m", ""), r.get("status")),
+                 pct(r.get("yoy_12m", ""), r.get("_status_12m")), r.get("peak_month_12m", "")]
+        if custom:
+            vals += [r.get("custom_sum", ""), r.get("custom_sum_prev_year", ""),
+                     pct(r.get("custom_yoy", ""), "") or (r.get("custom_status") if r.get("custom_status") != "ok" else "")]
+        vcols = [c for c in cols if c not in row and c != "비고"]
+        row.update(zip(vcols, vals))
+        note = r.get("label", "")
+        if r.get("missing_reason") and st != "미반환":
+            note += " · " + r["missing_reason"]
+        row["비고"] = note
+        out.append(row)
+    return cols, out
+
+
 def write_csv(path, cols, rows):
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
@@ -281,6 +360,7 @@ def main():
     ap.add_argument("--gate", type=int, default=GATE)
     ap.add_argument("--outdir", default="out")
     ap.add_argument("--xlsx", action="store_true")
+    ap.add_argument("--previous", help="지난번 결과(table.csv · summary.json · snapshot_*.csv) — 기준월이 같으면 «새 데이터 없음»")
     a = ap.parse_args()
 
     obj = load(a.merged)
@@ -355,6 +435,9 @@ def main():
                     match[kw] = ("재조회 매칭(다른 표기)", [o]); retry_query[kw] = v
                 break
     hit_req = {r for st, rs in match.values() for r in rs}
+    pos = {}
+    for i, k in enumerate(requested, 1):
+        pos.setdefault(k, i)
     unreturned = [k for k in requested if k not in hit_req]
     returned_req = [k for k in requested if k in hit_req]
     retried_unreturned = [k for k in unreturned if k in retry_vars]
@@ -409,6 +492,7 @@ def main():
             r["label"] = "[실제 데이터]"
         if st.startswith("재조회 매칭"):
             r["label"] += f" · 재조회 «{retry_query[kw]}»로 찾음" + (" — 다른 표기, 같은 대상인지 확인" if "다른 표기" in st else "")
+        r["input_row"] = min((pos[q] for q in reqs if q in pos), default="")
         table.append(r)
     for k in unreturned:
         tried = retry_vars.get(k) or []
@@ -418,7 +502,9 @@ def main():
                       "retry_query": "|".join(tried),
                       "missing_reason": "미반환 — 요청했지만 응답에 없음(0건이 아님)"
                                         + (f" · 재조회 {len(tried)}개 표기에도 없음" if tried else ""),
-                      "label": "[데이터 공백] 미반환"})
+                      "label": "[데이터 공백] 미반환", "input_row": pos[k]})
+    # 표는 입력 행 순서로 놓는다(1.1.0) — 사용자가 준 목록 순서 그대로 읽고 붙일 수 있게. 추가 반환은 뒤에 응답 순서로
+    table.sort(key=lambda r: (r["input_row"] == "", r["input_row"] if r["input_row"] != "" else 0))
 
     # ── 그룹 하한·상한 (계약 T5): 사용자 그룹 + 자동 표기 변형 묶음(같은 canonical, 다른 시계열)
     def summarize(name, gtype, members):
@@ -542,6 +628,14 @@ def main():
         scols = list(same[0].keys())
         write_csv(out / "same_period.csv", scols, same)
 
+    groups_on = any(r.get("group") for r in table)
+    engines_on = any(r.get("vol_12m_nv") not in ("", None) or r.get("vol_12m_gg") not in ("", None)
+                     for r in table if r["match_status"] != "미반환")
+    dcols, deck = deck_rows(table, ref, groups_on, engines_on, custom)
+    write_csv(out / "deck.csv", dcols, deck)
+    prev_ref = previous_ref(a.previous) if a.previous else ""
+    new_data = (ref > prev_ref) if prev_ref else None
+
     spacing = [x for x in matching if x["match_status"] == "표기 매칭"]
     flagged = [r["keyword"] for r in table if r.get("last_month_flag")]
     summary = {
@@ -562,6 +656,10 @@ def main():
         "months_shown": [months[0], months[-1], len(months)] if months else [],
         "unreflected_months": unreflected,
         "period_note": period_note, "yoy_windows": windows, "table_schema": TABLE_SCHEMA,
+        "previous_ref_month": prev_ref or None, "new_data": new_data,
+        "deck_columns": dcols,
+        "deck_note": (f"{'기준월 ' + ref} · 출처 ListeningMind keyword_info [실제 데이터] · 전년 대비 3개월은 마지막 달 {ref}을 뺀 "
+                      f"{short_win(shift(ref, 3), shift(ref, 1))} — 마지막 달은 덜 집계됐을 수 있어서다(12개월 합·12개월 전년 대비에는 들어 있다)"),
         "cost_detail": obj.get("cost_detail"),
         "engines": "구글·네이버 분리" if any(r.get("vol_12m_nv") != "" for r in table if r["match_status"] != "미반환") else "총량만(엔진 열 제공 안 됨)",
     }
@@ -579,7 +677,9 @@ def main():
             s = series[r["keyword"]]
             wide.append({"keyword": r["keyword"], "group": r["group"],
                          **{m: (s[m]["total"] if m in s and "total" in s[m] else "미반영" if m > ref else "") for m in months}})
-        sheets = [("요약표", grid(cols, table)), ("월별", grid(wide_cols, wide)), ("월별_엔진", grid(mcols, monthly)),
+        # 머리줄(기준월·출처·마지막 달을 뺀 이유)은 표 아래 각주로 — 첫 줄은 열 이름이어야 이 파일을 다시 목록으로 넣어도 읽힌다
+        deck_sheet = grid(dcols, deck) + [[""], ["출처: " + summary["header"] + " · " + summary["deck_note"].split(" · ", 1)[1]]]
+        sheets = [("장표용", deck_sheet), ("요약표", grid(cols, table)), ("월별", grid(wide_cols, wide)), ("월별_엔진", grid(mcols, monthly)),
                   ("매칭", grid(MATCH_COLS, matching))]
         if gsum:   # 그룹 입력도 자동 표기 변형 묶음도 없으면 제목 줄만 있는 빈 시트를 만들지 않는다
             sheets.append(("그룹", grid(gcols, gsum)))
@@ -591,10 +691,18 @@ def main():
                                ["12개월 전년 대비", "yoy_12m = 표의 12개월 합과 같은 창 " + windows["yoy_12m"]],
                                ["관측 기간", period_note], ["표 규격", TABLE_SCHEMA],
                                ["미반영 달", ", ".join(unreflected) or "없음"],
-                               ["게이트", f"전년 3개월 합 < {a.gate:,} → 증감 생략"]]))
+                               ["게이트", f"전년 3개월 합 < {a.gate:,} → 증감 생략"],
+                               ["마지막 달을 빼는 이유", f"기준월 {ref}은 덜 집계됐을 수 있어 3개월 전년 대비에서 뺀다(계약 T2). "
+                                                   "12개월 합·12개월 전년 대비는 표에 적은 12개월 그대로다"],
+                               ["장표에 쓸 시트", "«장표용» — 입력 순서 · 반환 여부 · 조회 표기 · 열 이름에 비교 기간. "
+                                             "«요약표»는 계산 열 전부(검토·재계산용)"]]))
         write_xlsx(out / "table.xlsx", sheets)
 
     # ── 화면 출력
+    if new_data is False:
+        print(f"새 데이터 없음 — 기준월 {ref} = 지난번 기준월 {prev_ref}. 숫자는 지난번과 같은 달까지다")
+    elif new_data:
+        print(f"새 데이터 — 기준월 {ref} (지난번 {prev_ref})")
     print(summary["header"])
     print(f"요청 {len(requested)}개 → 응답 {len(raw)}행(고유 {len(rows)}) · 미반환 {len(unreturned)} · 추가 반환 {summary['extra_returned']}"
           f" · 띄어쓰기 매칭 {len(spacing)} · 완전 중복 행 합침 {merged_n} · 같은 검색 중복 {summary['same_series_dups']}행")
@@ -617,7 +725,7 @@ def main():
     for r in top:
         y = r["yoy_3m"]; ytxt = f"{y:+.1%}" if y != "" else {"gate": "기저 부족", "na": "계산 불가"}.get(r["status"], "")
         print(f"  {r['keyword']}: 12개월 {r['vol_12m']:,} · 전년 대비(3개월, 마지막 달 제외) {ytxt} · 정점 {r['peak_month_12m']}")
-    print(f"→ {out}/table.csv" + (" · table.xlsx" if a.xlsx else ""))
+    print(f"→ {out}/table.csv · deck.csv(장표용)" + (" · table.xlsx(첫 시트 «장표용»)" if a.xlsx else ""))
 
 
 if __name__ == "__main__":

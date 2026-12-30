@@ -99,8 +99,22 @@
 | `custom_from` · `custom_to` · `custom_months` · `custom_sum` · `custom_avg` · `custom_sum_gg` · `custom_sum_nv` · `custom_sum_prev_year` · `custom_yoy` · `custom_status` | `--from` ~ `--to` | 지정 기간 합·평균·엔진별 합·전년 같은 창·전년 대비. 기준월 이후 달이 끼면 합은 빈칸, `custom_status=미반영(…)` **v0.2.0** (지정할 때만 열이 생김) |
 | `gl` · `table_schema` · `period_note` | — | 시장 · 표 규격 판(`svt-table/v2`) · 지표별 관측 기간 문장 **v0.2.0** |
 | `match_status` · `requested_as` · `canonical` · `rep_keyword` · `dup_of` · `possible_match` · `similar_to` · `retry_query` | — | 요청 일치·표기 매칭·재조회 매칭·재조회 매칭(다른 표기)·추가 반환·미반환 · 붙은 요청어 · 공백 제거 키 · 같은 시계열 대표 · 후보 · STEP 3.5 재조회에서 찾은 표기(미반환 행은 시도한 표기) |
+| `input_row` | — | 요청 목록의 몇 번째 줄(1부터) · 추가 반환은 빈칸 · 표가 이 순서로 놓인다 **1.1.0** |
 | `last_month_flag` · `missing_months_total` · `missing_reason` · `api_volume_total` · `group_low` · `group_high` · `label` | — | 마지막 달 의심 · 48개월 중 결측 달 수 · 결측·미반환 사유 · 응답 12개월 합 · 그룹 하한·상한 · 출처 라벨 |
 | `demo_*_pct` | 조회 시점 | 성·연령 비중(`all`·한국만) |
+
+### `deck.csv` · xlsx «장표용» (장표용 표, 1.1.0)
+
+`행, 키워드, 반환 여부, 조회 표기, [그룹], 12개월 합 (R−11~R), 월평균 (12개월), [구글 12개월 · 네이버 12개월], 3개월 합 (R−3~R−1),
+전년 같은 3개월, 전년 대비 3개월 (… · 마지막 달 R 제외), 전년 대비 12개월 (… vs …), 정점 월 (12개월), [지정 기간 3열], 비고`
+— 숫자는 `table.csv`와 같다(`vol_12m` · `avg_12m` · `vol_12m_gg/nv` · `sum_3m_ex_last` · `sum_3m_ex_last_prev_year` · `yoy_3m` · `yoy_12m` ·
+`peak_month_12m` · `custom_*`). 사용자 목록 순서이고 **열 이름에 실제 달이 적혀 있다.** 증감은 글자(`+29.9%`, 비면 기저 부족·계산 불가).
+xlsx 시트 맨 아래에 출처 줄 · `summary.json`의 `deck_columns`·`deck_note`.
+
+### `long_YYYY-MM.csv` (정기 모드, 선택 `--long-csv`)
+
+`name, gl, ref_month, queried_at, keyword, group, engine, month, value, missing_reason, label` — `monthly.csv` 행에 등록 이름을 붙인 것.
+키워드 × 엔진 × 달 한 줄이라 데이터 창고에 그대로 적재한다. 결측 달은 빈칸 그대로다.
 
 ### `changes_YYYY-MM.csv` (정기 모드)
 

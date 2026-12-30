@@ -205,7 +205,7 @@ def chk_C03(c, o):
     un = {x["keyword"] for x in t if x["match_status"] == "미반환"}
     need(un == {"씨앗호떡", "호떡반죽", "호떡만들기", "녹차호떡", "수제호떡"}, f"미반환 {un}")
     from xlsx_lite import read_xlsx
-    xr = read_xlsx(o["dir"] / "table.xlsx")
+    xr = read_xlsx(o["dir"] / "table.xlsx", sheet="요약표")
     need(len(xr) == len(t) + 1, "xlsx 행 수")
     with open(o["dir"] / "table.csv", encoding="utf-8-sig", newline="") as f:
         cr = list(csv.reader(f))
@@ -848,6 +848,104 @@ def case_Q01(tmp):
     return "1차 미반환 4 → 재조회 1회(후보 5) → 찾음 2(조회 표기 기록) · 그래도 미반환 2 · 크레딧 2+2 · 다른 표기 라벨"
 
 
+def case_L01(tmp):
+    """재평가 고칠 점 2·3 — 장표용 표(deck.csv · xlsx 첫 시트 «장표용»): 입력 행 순서 · 반환 여부 · 조회 표기 ·
+    열 이름에 실제 비교 월과 마지막 달 제외 · 출처·기준월 각주 · 이 xlsx 를 다시 목록으로 넣으면 요청 키워드가 읽힌다."""
+    from xlsx_lite import read_xlsx
+    raw = json.loads((TS / "fixtures" / "x02_3_download.json").read_text(encoding="utf-8"))
+    kws = ["봄동", "없는말", "냉이", "달래"]
+    od, t, out = pipeline(tmp, kws, raw, extra_build=("--xlsx",))
+    need([r["input_row"] for r in t if r["match_status"] != "추가 반환"] == ["1", "2", "3", "4"]
+         and [r["keyword"] for r in t][:4] == ["봄동", "없는말", "냉이", "달래"], f"표가 입력 순서가 아니다 {[r['keyword'] for r in t]}")
+    with open(od / "deck.csv", encoding="utf-8-sig", newline="") as f:
+        dk = list(csv.DictReader(f))
+    head = list(dk[0].keys())
+    need(head[:4] == ["행", "키워드", "반환 여부", "조회 표기"], f"장표용 앞 열 {head[:4]}")
+    need("12개월 합 (2025-12~2026-11)" in head and "전년 대비 3개월 (2026-08~10 vs 2025-08~10 · 마지막 달 2026-11 제외)" in head
+         and "전년 대비 12개월 (2025-12~2026-11 vs 2024-12~2025-11)" in head, f"열 이름에 비교 월 {head}")
+    need(dk[1]["키워드"] == "없는말" and dk[1]["반환 여부"].startswith("미반환") and dk[1]["12개월 합 (2025-12~2026-11)"] == "",
+         "미반환은 0이 아니라 빈칸 + 반환 여부")
+    for d, r in zip(dk, t):
+        if r["match_status"] == "미반환":
+            continue
+        need(d["12개월 합 (2025-12~2026-11)"] == r["vol_12m"], f"{r['keyword']} 12개월 합 표와 다름")
+        y = r["yoy_12m"]
+        need(d["전년 대비 12개월 (2025-12~2026-11 vs 2024-12~2025-11)"] == (f"{float(y):+.1%}" if y else "기저 부족"),
+             f"{r['keyword']} 12개월 전년 대비 {d}")
+    sheets = sheet_names(od / "table.xlsx")
+    need(sheets[:2] == ["장표용", "요약표"], f"첫 시트 «장표용» {sheets}")
+    xr = read_xlsx(od / "table.xlsx")
+    need(xr[0][:4] == ["행", "키워드", "반환 여부", "조회 표기"] and xr[-1][0].startswith("출처: 기준월 2026-11")
+         and "마지막 달은 덜 집계됐을 수 있어서다" in xr[-1][0], f"장표용 각주 {xr[-1]}")
+    info = dict((r + [""])[:2] for r in read_xlsx(od / "table.xlsx", sheet="정보")[1:])
+    need("장표용" in info.get("장표에 쓸 시트", "") and "덜 집계" in info.get("마지막 달을 빼는 이유", ""), "정보 시트 안내")
+    r = run("parse_input.py", "--file", od / "table.xlsx", "--gl", "kr", "--today", QAT, "-o", tmp / "again.json", cwd=tmp)
+    again = json.loads((tmp / "again.json").read_text(encoding="utf-8"))["keywords"]
+    need(again == kws, f"장표용 xlsx 를 다시 목록으로 넣으면 요청 키워드 {again}")
+    sm = json.loads((od / "summary.json").read_text(encoding="utf-8"))
+    need(sm["deck_columns"] == head and "기준월 2026-11" in sm["deck_note"], "summary.deck_columns·deck_note")
+    return "입력 순서 1~4(미반환 포함) · 열 이름에 비교 월·마지막 달 제외 · 값 = 표 · 첫 시트 «장표용» + 출처 각주 · 다시 넣으면 요청 목록"
+
+
+def case_N01(tmp):
+    """재평가 고칠 점 4 — 같은 기준월로 다시 조회하면 «새 데이터 없음»을 맨 먼저 · 정기 등록은 예약 없이도 된다."""
+    raw = json.loads((TS / "fixtures" / "x02_3_download.json").read_text(encoding="utf-8"))
+    od, t, _ = pipeline(tmp, ["냉이", "달래", "봄동"], raw)
+    _, _, out = pipeline(tmp, ["냉이", "달래", "봄동"], raw, extra_build=("--previous", od / "table.csv"), name="again")
+    need(out.splitlines()[0].startswith("새 데이터 없음 — 기준월 2026-11 = 지난번 기준월 2026-11"), f"첫 줄 {out.splitlines()[0]}")
+    sm = json.loads((tmp / "again" / "summary.json").read_text(encoding="utf-8"))
+    need(sm["new_data"] is False and sm["previous_ref_month"] == "2026-11", f"summary {sm['new_data']} {sm['previous_ref_month']}")
+    write_json(tmp / "old_summary.json", {"ref_month": "2026-10"})
+    _, _, out2 = pipeline(tmp, ["냉이", "달래", "봄동"], raw, extra_build=("--previous", tmp / "old_summary.json"), name="newer")
+    need(out2.splitlines()[0] == "새 데이터 — 기준월 2026-11 (지난번 2026-10)", f"새 달 첫 줄 {out2.splitlines()[0]}")
+    need(json.loads((tmp / "newer" / "summary.json").read_text(encoding="utf-8"))["new_data"] is True, "new_data true")
+    sm0 = json.loads((od / "summary.json").read_text(encoding="utf-8"))
+    need(sm0["new_data"] is None and sm0["previous_ref_month"] is None, "--previous 없으면 판단 안 함")
+    store = tmp / "store"
+    r = run("diff_previous.py", "register", "--store", store, "--name", "봄", "--table", od / "table.csv",
+            "--request", tmp / "out_req.json", "--now", "2026-12-01T09:00:00", "--no-schedule", cwd=tmp)
+    st = json.loads(run("diff_previous.py", "status", "--store", store, cwd=tmp).stdout)["settings"]
+    need(st["schedule"] == "예약 없음(사람이 부를 때)" and st["runs_per_month"] == "1" and st["long_csv"] == "0", f"예약 없음 설정 {st}")
+    need("견적: 실행당 새 달 없음 2 · 새 달 4" in r.stdout and "예약 없음(사람이 부를 때) = 월 1회 확인" in r.stdout and "약 4" in r.stdout,
+         f"예약 없음 견적 {r.stdout[-200:]}")
+    probe = {"data": [d for d in raw["data"] if d["keyword"] == "냉이"]} if isinstance(raw, dict) else [d for d in raw if d["keyword"] == "냉이"]
+    write_json(tmp / "probe.json", probe)
+    r = run("diff_previous.py", "probe", "--store", store, "--name", "봄", "--probe", tmp / "probe.json", cwd=tmp, ok=(10,))
+    need(r.stdout.startswith("새 데이터 없음 — 기준월 2026-11"), f"probe 새 데이터 없음 {r.stdout[:80]}")
+    return "같은 기준월 → 첫 줄 «새 데이터 없음» · 새 달 → «새 데이터» · 예약 없이 등록(월 1회 견적 4) · probe 문구"
+
+
+def case_G01(tmp):
+    """재평가 고칠 점 5 — 정기 모드 긴 형식 CSV(long_YYYY-MM.csv · 선택): 켠 등록만 새 달에 만들고 올릴 파일에 넣는다."""
+    wl = TS / "fixtures" / "watchlist_v1.csv"
+    run("parse_input.py", "--file", wl, "--gl", "kr", "--today", QAT, "-o", tmp / "wreq.json", cwd=tmp)
+    tabs = []
+    for fix, nm in (("fixtures/s04_regular_prev_ref2026-10.json", "a"), ("fixtures/c10.json", "b")):
+        run("merge_responses.py", TS / fix, "--request", tmp / "wreq.json", "-o", tmp / f"w{nm}.json", cwd=tmp)
+        run("build_table.py", tmp / f"w{nm}.json", "--request", tmp / "wreq.json", "--queried-at", QAT, "--outdir", tmp / f"w{nm}", cwd=tmp)
+        tabs.append(tmp / f"w{nm}")
+    res = {}
+    for on in (True, False):
+        store = tmp / f"st_{on}"
+        run("diff_previous.py", "register", "--store", store, "--name", "봄", "--table", tabs[0] / "table.csv",
+            "--request", tmp / "wreq.json", "--now", "2026-11-23T09:00:00", *(("--long-csv",) if on else ()), cwd=tmp)
+        r, new = dp(store, "diff", "--name", "봄", "--table", tabs[1] / "table.csv", "--monthly", tabs[1] / "monthly.csv",
+                    "--now", "2026-12-23T09:00:00", cwd=tmp)
+        res[on] = (r.stdout, new, store)
+    out, new, store = res[True]
+    need("long_2026-11.csv" in new and "long_2026-11.csv" in out.split("올릴 파일:")[-1], f"켠 등록: long 파일·올릴 파일 {new}")
+    lg = rd(store / "long_2026-11.csv")
+    mo = rd(tabs[1] / "monthly.csv")
+    need(list(lg[0].keys()) == ["name", "gl", "ref_month", "queried_at", "keyword", "group", "engine", "month", "value",
+                                "missing_reason", "label"], f"긴 형식 열 {list(lg[0].keys())}")
+    need(len(lg) == len(mo) and all(x["name"] == "봄" and x["ref_month"] == "2026-11" for x in lg)
+         and [(x["keyword"], x["engine"], x["month"], x["value"]) for x in lg] == [(x["keyword"], x["engine"], x["month"], x["value"]) for x in mo],
+         "긴 형식 = monthly.csv 행 + 등록 이름")
+    need(not any(x["value"] == "0" and x["missing_reason"] for x in lg), "결측을 0으로 쓰지 않음")
+    need(not any(n.startswith("long_") for n in res[False][1]), "끈 등록(기본)은 long 파일 없음")
+    return f"켠 등록만 long_2026-11.csv {len(lg)}줄(= monthly.csv + 등록 이름) · 올릴 파일에 포함 · 기본은 만들지 않음"
+
+
 NEW_CASES = [("V01", "검증 모드 차단급 — 결측 부분합·0·비율 경계·주장 조건", case_V01),
              ("P01", "입력 열 판단 — 둘째 열 그룹 오인 수정", case_P01),
              ("M01", "평균·6개월·엔진별 3개월·48개월 계절 피크 손계산", case_M01),
@@ -855,7 +953,10 @@ NEW_CASES = [("V01", "검증 모드 차단급 — 결측 부분합·0·비율 �
              ("E01", "정기 임계값·시장·그룹 종류 유지·비용 견적", case_E01),
              ("R04", "465개 정기 갱신 재현(등록→새 달 없음→새 달→미반환 지속)", case_R04),
              ("Y01", "12·6개월 전년 대비 = 표의 12·6개월 창 (AR-62)", case_Y01),
-             ("Q01", "미반환 재조회 — 표기 후보 1회 · 조회 표기 기록 (AR-62)", case_Q01)]
+             ("Q01", "미반환 재조회 — 표기 후보 1회 · 조회 표기 기록 (AR-62)", case_Q01),
+             ("L01", "장표용 표 — 입력 순서 · 반환 여부 · 열 이름에 비교 월 (재평가 2·3)", case_L01),
+             ("N01", "같은 기준월 재조회 «새 데이터 없음» · 예약 없는 등록 (재평가 4)", case_N01),
+             ("G01", "정기 모드 긴 형식 CSV(선택) (재평가 5)", case_G01)]
 
 
 def main():

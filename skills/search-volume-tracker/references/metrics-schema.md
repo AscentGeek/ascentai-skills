@@ -95,8 +95,22 @@ The regular-mode snapshot and the scheduled-run template (`schedule-prompt-templ
 | `custom_from` · `custom_to` · `custom_months` · `custom_sum` · `custom_avg` · `custom_sum_gg` · `custom_sum_nv` · `custom_sum_prev_year` · `custom_yoy` · `custom_status` | `--from` ~ `--to` | custom-period sum · average · per engine · same window last year · change. A month after the ref month empties the sum and sets `custom_status=미반영(…)` (columns appear only when a period is given) |
 | `gl` · `table_schema` · `period_note` | — | market · table layout edition (`svt-table/v2`) · observation period sentence per metric |
 | `match_status` · `requested_as` · `canonical` · `rep_keyword` · `dup_of` · `possible_match` · `similar_to` · `retry_query` | — | request match · spelling match · retry match (재조회 매칭 · 재조회 매칭(다른 표기)) · extra return · unreturned · requests mapped to the row · space-free key · same-series representative · candidates · spelling that found the row in the STEP 3.5 retry (unreturned rows: spellings tried) |
+| `input_row` | — | line of the request list (1 = first) · empty for extra returns · the table is in this order (1.1.0) |
 | `last_month_flag` · `missing_months_total` · `missing_reason` · `api_volume_total` · `group_low` · `group_high` · `label` | — | suspect last month · missing months in 48 · missing/unreturned cause · response 12-month total · group lower/upper bound · source label |
 | `demo_*_pct` | at query time | gender · age shares (`all` · Korea only) |
+
+### `deck.csv` · xlsx «장표용» (deck table, 1.1.0)
+
+`행, 키워드, 반환 여부, 조회 표기, [그룹], 12개월 합 (R−11~R), 월평균 (12개월), [구글 12개월 · 네이버 12개월], 3개월 합 (R−3~R−1),
+전년 같은 3개월, 전년 대비 3개월 (… · 마지막 달 R 제외), 전년 대비 12개월 (… vs …), 정점 월 (12개월), [지정 기간 3열], 비고`
+— the same numbers as `table.csv` (`vol_12m` · `avg_12m` · `vol_12m_gg/nv` · `sum_3m_ex_last` · `sum_3m_ex_last_prev_year` · `yoy_3m` ·
+`yoy_12m` · `peak_month_12m` · `custom_*`), in the user's list order, with **the actual months in each header**. Changes are text
+(`+29.9%`, or 기저 부족 · 계산 불가 when empty). The xlsx sheet ends with a source line; `summary.json` `deck_columns` · `deck_note`.
+
+### `long_YYYY-MM.csv` (regular mode, optional `--long-csv`)
+
+`name, gl, ref_month, queried_at, keyword, group, engine, month, value, missing_reason, label` — `monthly.csv` rows with the
+registration name, one line per keyword × engine × month, for loading into a data warehouse as is. Missing months stay empty.
 
 ### `changes_YYYY-MM.csv` (regular mode)
 

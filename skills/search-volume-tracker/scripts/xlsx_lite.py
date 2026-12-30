@@ -2,7 +2,7 @@
 """표준 라이브러리만으로 xlsx를 쓰고 읽는다 (openpyxl이 없는 환경 대비).
 
 - 쓰기: 시트 여러 장, 숫자는 숫자 칸·나머지는 글자 칸. 압축 안 시각을 고정해 같은 입력이면 같은 파일(sha256 동일).
-- 읽기: 첫 시트의 칸 값을 글자로 돌려준다(키워드 목록 입력용).
+- 읽기: 첫 시트(또는 이름으로 고른 시트)의 칸 값을 글자로 돌려준다(키워드 목록 입력용).
 
     from xlsx_lite import write_xlsx, read_xlsx
     write_xlsx("out.xlsx", [("요약", [["keyword", "vol_12m"], ["귤", 120000]])])
@@ -99,8 +99,8 @@ def write_xlsx(path, sheets):
             z.writestr(info, body.encode("utf-8"))
 
 
-def read_xlsx(path):
-    """첫 시트를 [[글자, …], …]로 읽는다. 빈 칸은 ''."""
+def read_xlsx(path, sheet=None):
+    """첫 시트(또는 이름이 sheet 인 시트)를 [[글자, …], …]로 읽는다. 빈 칸은 ''."""
     ns = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
     import xml.etree.ElementTree as ET
     with zipfile.ZipFile(path) as z:
@@ -113,6 +113,11 @@ def read_xlsx(path):
         if not sheets:
             return []
         first = "xl/worksheets/sheet1.xml" if "xl/worksheets/sheet1.xml" in sheets else sheets[0]
+        if sheet is not None:   # 시트 이름 → 순서 (이 모듈이 쓴 파일은 sheetN 이 N번째 시트다)
+            names = re.findall(r'<sheet name="([^"]+)"', z.read("xl/workbook.xml").decode("utf-8"))
+            if sheet not in names:
+                raise KeyError(f"시트 없음: {sheet} (있는 시트: {', '.join(names)})")
+            first = f"xl/worksheets/sheet{names.index(sheet) + 1}.xml"
         root = ET.fromstring(z.read(first))
     rows = []
     for row in root.iter(f"{ns}row"):
