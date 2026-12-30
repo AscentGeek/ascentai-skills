@@ -17,6 +17,13 @@ Roles (output column `role`):
     python3 plan_queries.py --brand 하늘사이다 --event 광고 --category 사이다 --competitor 바다사이다 \
         --base 2026-08 --gl kr --today 2026-12-28 -o plan.json
     python3 plan_queries.py --keyword 히비스커스차 --mode spike --month 2026-08 --gl kr -o plan.json
+    python3 plan_queries.py --brand 하늘사이다 --event 팝업 --base 2026-08-17 --base-basis web_found \
+        --base-source https://example.com/news --extra-event 2026-09-05:exhibition -o plan.json
+
+The event month (the month of --base) is never part of the post window unless the event started on the 1st
+(--base YYYY-MM-01): a month given without a day, or a day after the 1st, is reported on its own as the event month and the
+post window starts the month after. If the first post month cannot be in the data yet (data is monthly and about one month
+behind), the script prints `decision: not_judgeable` and exits 5 — answer "this data cannot judge it yet" and make no call.
 
 Writes plan.json and params_kw.json (next to plan.json). Messages are English codes; translate them in the reply.
 """
@@ -26,6 +33,8 @@ ISSUE_INDEX_START = dt.date(2025, 5, 26)   # trend_finder daily index starts her
 MAX_PERIOD_DAYS = 365                      # trend_finder period_days maximum
 TF_PAGES_MAX = 3                           # trend_finder calls per question (date-ascending pages)
 UNIT_COST = 2                              # Lima per call, measured 2026-12-28 (keyword_info · trend_finder)
+RETRY_CALLS = 1                            # unreturned keywords are asked once more with other spellings (retry_variants.py)
+DATA_LAG = 1                               # keyword_info's last month is about one month before today  [assumption]
 
 
 def canon(s):
@@ -72,6 +81,23 @@ def issue_window(month, today):
     return status, (today - start).days + 1
 
 
+def post_start(base, base_day):
+    """First post month: the event month itself only when the event started on the 1st, else the month after."""
+    if not base:
+        return None
+    return base if base_day == 1 else shift(base, 1)
+
+
+def parse_marks(values):
+    """--extra-event YYYY-MM[-DD][:label] → [{"month", "day", "label"}] (other dates of the same event)."""
+    out = []
+    for v in values:
+        d, _, label = v.partition(":")
+        m, day = month_of(d)
+        out.append({"month": m, "day": day, "label": label.strip() or "event"})
+    return out
+
+
 def seed_of(brand):
     """trend_finder seed: Hangul/Kana brands with the spaces removed (a spaced seed matches any one word)."""
     if re.search(r"[぀-ヿ가-힣]", brand):
@@ -93,6 +119,14 @@ def main():
     ap.add_argument("--gl", default="kr", choices=("kr", "jp", "us"))
     ap.add_argument("--mode", choices=("base", "no_base", "spike"), help="default: base if --base, else no_base")
     ap.add_argument("--base", help="event start: YYYY-MM or YYYY-MM-DD")
+    ap.add_argument("--base-basis", choices=("input", "web_found", "user_confirmed"), default=None,
+                    help="where the date came from: the user (input) · a web page found by search (web_found) · the user's answer")
+    ap.add_argument("--base-source", default="", help="web_found: the page the date was read from")
+    ap.add_argument("--extra-event", action="append", default=[],
+                    help="other dates of the same event (open · preview · exhibition · pop-up): YYYY-MM[-DD][:label]")
+    ap.add_argument("--non-interactive", action="store_true",
+                    help="nobody can answer a question (scheduled or batch run): with no date, the month is estimated from "
+                         "the data and marked estimated instead of asking")
     ap.add_argument("--campaign-end", help="YYYY-MM or YYYY-MM-DD")
     ap.add_argument("--month", help="spike mode: the month asked about (YYYY-MM)")
     ap.add_argument("--today", help="YYYY-MM-DD (default: system date)")
@@ -108,6 +142,15 @@ def main():
         sys.exit("missing_base: mode base needs --base")
     if not a.brand and not a.keyword:
         sys.exit("missing_input: give --brand or --keyword (ask the user once, then stop)")
+    marks = parse_marks(a.extra_event)
+    if base and marks:
+        # several dates for one event: the earliest public date is the event start; the others are marks
+        firsts = sorted([(base, base_day or 0)] + [(m["month"], m["day"] or 0) for m in marks])
+        if firsts[0] != (base, base_day or 0):
+            sys.exit(f"base_not_earliest: --base {a.base} is later than an --extra-event date — give the earliest public date as --base")
+    p0 = post_start(base, base_day) if mode == "base" else None
+    expected_ref = shift(f"{today.year}-{today.month:02d}", -DATA_LAG)
+    judgeable = not (p0 and p0 > expected_ref)
 
     items, seen = [], set()
 
@@ -146,34 +189,51 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     params = {"keywords": [x["keyword"] for x in items], "gl": a.gl, "data_type": "ads_info"}
     (out_dir / "params_kw.json").write_text(json.dumps(params, ensure_ascii=False, sort_keys=True), encoding="utf-8")
-    lima_lo, lima_hi = UNIT_COST * (kw_calls + tf_min), UNIT_COST * (kw_calls + tf_max)
+    lima_lo, lima_hi = UNIT_COST * (kw_calls + tf_min), UNIT_COST * (kw_calls + tf_max + RETRY_CALLS)
     plan = {
         "schema": "cba-plan/v1",
         "mode": mode, "gl": a.gl, "today": today.isoformat(),
         "brand": a.brand, "aliases": a.alias, "events": a.event, "products": a.product, "launch": a.launch,
         "categories": a.category, "category_suggested": a.category_suggested, "competitors": a.competitor,
         "base_month": base, "base_day": base_day, "base_straddle": bool(base_day and base_day > 1),
+        "base_basis": a.base_basis or ("input" if base else ""), "base_source": a.base_source,
+        "post_start": p0, "event_month_separate": bool(p0 and p0 != base),
+        "event_marks": marks, "interactive": not a.non_interactive,
+        "expected_ref_month": expected_ref, "judgeable": judgeable,
         "campaign_end": end, "month": month,
         "keywords": items,
         "batches": [[x["keyword"] for x in items]], "data_type": "ads_info",
         "issue": {"seed": seed, "target_month": target, "status": status, "first_period_days": period,
                   "sort": "date", "order": "asc", "limit": 100, "pages_max": TF_PAGES_MAX},
         "estimate": {"keyword_info_calls": kw_calls, "trend_finder_calls": [tf_min, tf_max],
+                     "retry_calls_max": RETRY_CALLS,
                      "lima": [lima_lo, lima_hi], "unit_cost": UNIT_COST,
-                     "per_keyword_billing_lima_max": n + UNIT_COST * tf_max,
+                     "per_keyword_billing_lima_max": n + UNIT_COST * (tf_max + RETRY_CALLS),
                      "small_run": kw_calls == 1 and tf_max <= TF_PAGES_MAX},
     }
     pathlib.Path(a.out).write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
+    if not judgeable:
+        print(f"decision: not_judgeable · event {base} · first post month {p0} · data reaches about {expected_ref} "
+              f"(monthly, about {DATA_LAG} month behind) — answer that this data cannot judge it yet; make no call")
+        print(f"→ {a.out}")
+        return 5
     roles = {}
     for x in items:
         roles[x["role"]] = roles.get(x["role"], 0) + 1
     print(f"mode {mode} · keywords {n} · " + " · ".join(f"{k} {v}" for k, v in roles.items()))
     for x in items:
         print(f"  {x['role']:<15}{x['keyword']}")
+    if p0:
+        print(f"windows: pre {shift(base, -3)}~{shift(base, -1)} · event month {base}"
+              + (" (in post: started on the 1st)" if p0 == base else " (reported on its own)")
+              + f" · post from {p0}")
+    for m in marks:
+        print(f"  event_mark {m['month']}{'-%02d' % m['day'] if m['day'] else ''} · {m['label']}")
     print(f"issue_window {status}" + (f" · seed '{seed}' · period_days {period}" if period else ""))
     rng = f"{lima_lo}" if lima_lo == lima_hi else f"{lima_lo}-{lima_hi}"
-    print(f"estimate: keyword_info {kw_calls} call + trend_finder {tf_min}-{tf_max} calls = about {rng} Lima "
-          f"({UNIT_COST} per call, measured) · if the account bills keyword_info per keyword: up to {n + UNIT_COST * tf_max} Lima")
+    print(f"estimate: keyword_info {kw_calls} call (+{RETRY_CALLS} retry if a keyword comes back unreturned) + trend_finder "
+          f"{tf_min}-{tf_max} calls = about {rng} Lima ({UNIT_COST} per call, measured) · if the account bills keyword_info per "
+          f"keyword: up to {n + UNIT_COST * (tf_max + RETRY_CALLS)} Lima")
     print(f"→ {a.out} · params_kw.json")
     return 0
 

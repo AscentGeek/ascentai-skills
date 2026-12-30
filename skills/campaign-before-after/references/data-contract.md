@@ -1,7 +1,7 @@
 ---
 contract: lm-data-contract
 version: 1.6 (keyword_info and trend_finder parts, MCP edition)
-updated: 2026-12-28
+updated: 2026-12-30
 scope: lm-campaign-before-after
 ---
 
@@ -9,7 +9,7 @@ scope: lm-campaign-before-after
 
 This is the part of the shared ListeningMind data contract (v1.6) that this skill depends on, rewritten for the MCP connector.
 The skill may extend it but never overturns it. Sections about other tools and the data-API price list are left out — this skill
-calls only `keyword_info` and `trend_finder` through MCP. §7 (trend_finder) is this skill's addition.
+calls only `keyword_info` and `trend_finder` through MCP. §7 (trend_finder) and §8 (reading before/after data) are this skill's additions.
 
 It covers **connector behaviour and data traps** only. Question framing and output format belong to the skill.
 
@@ -158,3 +158,38 @@ A missing label is a reason to reject. Every sentence that quotes a number belon
 - A spaced seed can match any one of its words — the skill sends Hangul and Kana brands with spaces removed.
 - `total` can be far larger than what is returned; the returned items are only the first page of that order.
 - The index is Google-based: events seen mostly on Naver can be missing. Say so in the limits line.
+
+---
+
+## 8. Reading before/after data (campaign rules of the data-reading guide · moved here in 1.1.0)
+
+These come from the data-reading guide's campaign rules and its trend_finder field notes (the guide was folded; its campaign
+rules live here). They cover how the numbers are read and written, not how they are computed.
+
+**Months, not days.** The data is monthly. Convert every event date to its month first and write "launch month (September)",
+never "the effect after September 22". A month that is not in the data yet is "judgement on hold", not zero and not a trend.
+
+**Put three things side by side**: the 3 months before, the event month and the months after, and the same months a year (two
+years) earlier. Seasonality is seen as the same months of past years against the same baseline — that is `lift_vs_past_pp`.
+
+**Split what is seen from what is read into it**: open with confirmed changes / changes that cannot be judged yet / sentences
+usable in a report; keep "what this data cannot tell" as its own lines.
+
+**Several events overlapping**: do not split the contribution of a single event (another launch, another ad, a pop-up in the
+same months). Name them and say the months mix them.
+
+**Say first what is not in this data**: daily or weekly values, the first two weeks of a campaign, social mentions. Then give
+what the monthly data can.
+
+**Careful is not thin**: do the lookups the answer needs (the retry of an unreturned product, the issue pages) — caution is
+about how numbers are read, not a reason to look up less.
+
+**trend_finder fields** — how to read them:
+
+| Wrong reading | Say instead |
+|---|---|
+| "the event happened on `index_date`" | "it was first caught as a rising query that day" (`recorded_at` is when it was listed) |
+| "the summary is why searches rose" | "AI's condensation of that query's search results" — there is no step that looks for why it rose |
+| "N issues = N events" | "N queries" — one event can give several queries; the same query is not recorded again for about a month |
+| "a high `issue_score` means big buzz or volume" | the score holds no search volume; use it only for order within the same date |
+| "`total` is large, so the brand has many issues" | the number of issues where any one seed word matched |

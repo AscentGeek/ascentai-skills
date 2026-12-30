@@ -1,7 +1,7 @@
 name: campaign-before-after
-version: "1.0.0"
+version: "1.1.0"
 slug: campaign-before-after
-# 캠페인 전후 비교 · keyword_info 1회 + trend_finder 0~3회 (AR-59)
+# 캠페인 전후 비교 · keyword_info 1회 (+ 미반환 재조회 최대 1회) + trend_finder 0~3회 (AR-59)
 mcp_tools: [keyword_info, trend_finder]
 vendor_chart: false
 report_langs: [kr, jp, us]

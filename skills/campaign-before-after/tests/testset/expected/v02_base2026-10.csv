@@ -1,5 +1,5 @@
-keyword,ref_month,base_month,pre_sum,pre_months,pre_missing,post_sum,post_months,post_missing,pre_avg,post_avg,lift,lift_status,post_yoy,yoy_status,excess_vs_category_pp,excess_yoy_vs_category_pp,first_seen
-하늘사이다,2026-11,2026-10,153600,3,0,60000,2,0,51200.0,30000.0,-0.4141,ok,0.0,ok,-22.5,0.0,
-하늘사이다 모델,2026-11,2026-10,3500,3,0,1500,2,0,1166.7,750.0,-0.3571,ok,,gate,-16.8,,2026-03
-하늘사이다 광고,2026-11,2026-10,9200,3,0,1800,2,0,3066.7,900.0,-0.7065,ok,,gate,-51.7,,
-사이다,2026-11,2026-10,444000,3,0,240000,2,0,148000.0,120000.0,-0.1892,ok,0.0,ok,,,
+keyword,ref_month,base_month,pre_sum,pre_months,pre_missing,post_sum,post_months,post_missing,pre_avg,post_avg,lift,lift_status,post_yoy,yoy_status,prev_year_lift,prev2_year_lift,lift_vs_past_pp,post_from,event_month_value,excess_vs_category_pp,excess_yoy_vs_category_pp,first_seen
+하늘사이다,2026-11,2026-10,153600,3,0,30000,1,0,51200.0,30000.0,-0.4141,ok,0.0,ok,-0.3182,-0.3182,-9.6,2026-11,30000,-22.5,0.0,
+하늘사이다 모델,2026-11,2026-10,3500,3,0,700,1,0,1166.7,700.0,-0.4,ok,,gate,,,,2026-11,800,-21.1,,2026-03
+하늘사이다 광고,2026-11,2026-10,9200,3,0,900,1,0,3066.7,900.0,-0.7065,ok,,gate,,,,2026-11,900,-51.7,,
+사이다,2026-11,2026-10,444000,3,0,120000,1,0,148000.0,120000.0,-0.1892,ok,0.0,ok,-0.1892,-0.1892,0.0,2026-11,120000,,,

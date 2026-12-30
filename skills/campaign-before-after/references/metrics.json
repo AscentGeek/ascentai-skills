@@ -1,52 +1,203 @@
 {
  "schema": "lm-metrics/v1",
  "skill": "lm-campaign-before-after",
- "note": "Source and arithmetic of every number in the output. B = base month, ref = ref_month (the last month every row has). Thresholds marked assumption are this skill's choice.",
+ "note": "Source and arithmetic of every number in the output. B = the event month, P = the first post month (B when the event started on the 1st or in a spike check, else B+1), ref = ref_month (the last month every row has). Thresholds marked assumption are this skill's choice.",
  "metrics": [
-  {"id": "vol_month", "name": "monthly volume", "kind": "raw", "source": "keyword_info → data[].monthly_volume[].total",
-   "formula": "as returned (Korea: Google + Naver). A month with nv_code:1 has no total → missing, never 0", "unit": "searches"},
-  {"id": "vol_month_engine", "name": "monthly volume per engine", "kind": "raw", "source": "keyword_info → monthly_volume[].gg · nv",
-   "formula": "as returned · empty where the market has no engine split", "unit": "searches"},
-  {"id": "pre_sum", "name": "pre window sum", "kind": "aggregate", "source": "monthly_volume.total",
-   "formula": "sum of B-3, B-2, B-1 · pre_missing counts months without total", "unit": "searches"},
-  {"id": "post_sum", "name": "post window sum", "kind": "aggregate", "source": "monthly_volume.total",
-   "formula": "sum of B, B+1, B+2 that are ≤ ref · post_months = months counted", "unit": "searches"},
-  {"id": "pre_avg", "name": "pre average", "kind": "aggregate", "formula": "pre_sum ÷ pre_months (1 decimal)", "unit": "searches/month"},
-  {"id": "post_avg", "name": "post average", "kind": "aggregate", "formula": "post_sum ÷ post_months (1 decimal)", "unit": "searches/month"},
-  {"id": "delta_lift_pp", "name": "change of lift since the last follow-up run", "kind": "difference", "source": "changes_YYYY-MM.csv",
-   "formula": "(lift − prev_lift) × 100 · |Δ| ≥ 20 or a sign flip → change big_change / sign_flip", "unit": "percentage points",
-   "assumption": "20%p threshold"},
-  {"id": "post_months_filled", "name": "post months filled", "kind": "count", "source": "campaign.json",
-   "formula": "months of B…B+2 that are ≤ ref · 3 → status complete", "unit": "months"},
-  {"id": "lift", "name": "before/after change", "kind": "ratio",
+  {
+   "id": "vol_month",
+   "name": "monthly volume",
+   "kind": "raw",
+   "source": "keyword_info → data[].monthly_volume[].total",
+   "formula": "as returned (Korea: Google + Naver). A month with nv_code:1 has no total → missing, never 0",
+   "unit": "searches"
+  },
+  {
+   "id": "vol_month_engine",
+   "name": "monthly volume per engine",
+   "kind": "raw",
+   "source": "keyword_info → monthly_volume[].gg · nv",
+   "formula": "as returned · empty where the market has no engine split",
+   "unit": "searches"
+  },
+  {
+   "id": "pre_sum",
+   "name": "pre window sum",
+   "kind": "aggregate",
+   "source": "monthly_volume.total",
+   "formula": "sum of B-3, B-2, B-1 · pre_missing counts months without total",
+   "unit": "searches"
+  },
+  {
+   "id": "post_sum",
+   "name": "post window sum",
+   "kind": "aggregate",
+   "source": "monthly_volume.total",
+   "formula": "sum of P, P+1, P+2 that are ≤ ref · post_months = months counted · B is in post only when the event started on the 1st",
+   "unit": "searches"
+  },
+  {
+   "id": "pre_avg",
+   "name": "pre average",
+   "kind": "aggregate",
+   "formula": "pre_sum ÷ pre_months (1 decimal)",
+   "unit": "searches/month"
+  },
+  {
+   "id": "post_avg",
+   "name": "post average",
+   "kind": "aggregate",
+   "formula": "post_sum ÷ post_months (1 decimal)",
+   "unit": "searches/month"
+  },
+  {
+   "id": "event_month_value",
+   "name": "event month value",
+   "kind": "raw",
+   "source": "monthly_volume.total",
+   "formula": "value of B when it is reported on its own (P = B+1) · empty when B is in post",
+   "unit": "searches"
+  },
+  {
+   "id": "lift",
+   "name": "before/after change",
+   "kind": "ratio",
    "formula": "post_avg ÷ pre_avg − 1 (4 decimals) · any missing month in either window → na · pre_sum 0 and post_sum > 0 → new_entry · pre_sum < 3,000 → low_base",
-   "unit": "ratio", "assumption": "gate 3,000 (contract T4)"},
-  {"id": "post_yoy", "name": "post window vs same months last year", "kind": "ratio",
-   "formula": "post_sum ÷ sum of the same months 12 months earlier − 1 · missing → na · last-year sum < 3,000 → low_base", "unit": "ratio"},
-  {"id": "excess_vs_category_pp", "name": "excess change vs category", "kind": "difference",
-   "formula": "(lift − category lift) × 100 · only when both are ok · the category is the first category keyword returned", "unit": "%p"},
-  {"id": "excess_yoy_vs_category_pp", "name": "excess year-on-year vs category", "kind": "difference",
-   "formula": "(post_yoy − category post_yoy) × 100 · only when both are ok", "unit": "%p"},
-  {"id": "prev_year_lift", "name": "same lift one year earlier", "kind": "ratio", "formula": "lift with base B-12 (empty unless ok)", "unit": "ratio"},
-  {"id": "seasonal_flag", "name": "season warning", "kind": "rule",
-   "formula": "category_peak_in_pre: the category's highest month in B-9…min(B+2, ref) lies in B-3…B-1 · category_shift: |category lift| > 0.30 · own_last_year_shift: |prev_year_lift| > 0.30",
-   "assumption": "30%"},
-  {"id": "judge_basis", "name": "number to lead with", "kind": "rule",
-   "formula": "post_yoy if a seasonal flag is set and yoy_status ok · else lift if ok · else post_yoy if ok · else absolute"},
-  {"id": "first_seen", "name": "first appearance", "kind": "rule", "formula": "first month > 0 after at least one month that is 0 or missing"},
-  {"id": "entry_month", "name": "entry month (dates the event)", "kind": "rule",
+   "unit": "ratio",
+   "assumption": "gate 3,000 (contract T4)"
+  },
+  {
+   "id": "post_yoy",
+   "name": "post window vs same months last year",
+   "kind": "ratio",
+   "formula": "post_sum ÷ sum of the same months 12 months earlier (P-12…) − 1 · missing → na · last-year sum < 3,000 → low_base",
+   "unit": "ratio"
+  },
+  {
+   "id": "excess_vs_category_pp",
+   "name": "excess change vs category",
+   "kind": "difference",
+   "formula": "(lift − category lift) × 100 · only when both are ok · the category is the first category keyword returned",
+   "unit": "%p"
+  },
+  {
+   "id": "excess_yoy_vs_category_pp",
+   "name": "excess year-on-year vs category",
+   "kind": "difference",
+   "formula": "(post_yoy − category post_yoy) × 100 · only when both are ok",
+   "unit": "%p"
+  },
+  {
+   "id": "prev_year_lift",
+   "name": "same lift one year earlier",
+   "kind": "ratio",
+   "formula": "lift of the same windows 12 months earlier (pre B-15…B-13, post P-12…P-10) · empty unless ok",
+   "unit": "ratio"
+  },
+  {
+   "id": "prev2_year_lift",
+   "name": "same lift two years earlier",
+   "kind": "ratio",
+   "formula": "lift of the same windows 24 months earlier · empty unless ok",
+   "unit": "ratio"
+  },
+  {
+   "id": "lift_vs_past_pp",
+   "name": "change beyond the usual season",
+   "kind": "difference",
+   "formula": "(lift − mean of prev_year_lift and prev2_year_lift that exist) × 100 · only when lift is ok and at least one past lift exists",
+   "unit": "%p"
+  },
+  {
+   "id": "seasonal_flag",
+   "name": "season warning",
+   "kind": "rule",
+   "formula": "category_peak_in_pre: the category's highest month in B-9…min(P+2, ref) lies in B-3…B-1 · category_shift: |category lift| > 0.30 · own_last_year_shift: |prev_year_lift| > 0.30 · own_two_years_shift: |prev2_year_lift| > 0.30 · own_past_years_shift: |mean of the past lifts that are ok| ≥ 0.10",
+   "assumption": "30% · 10%"
+  },
+  {
+   "id": "judge_basis",
+   "name": "number to lead with",
+   "kind": "rule",
+   "formula": "lift_vs_past_years if a seasonal flag is set and lift_vs_past_pp exists · else post_yoy if a flag is set and yoy_status ok · else lift if ok · else post_yoy if ok · else absolute"
+  },
+  {
+   "id": "first_seen",
+   "name": "first appearance",
+   "kind": "rule",
+   "formula": "first month > 0 after at least one month that is 0 or missing"
+  },
+  {
+   "id": "entry_month",
+   "name": "entry month (dates the event)",
+   "kind": "rule",
    "formula": "first month ≥ 1,000 from first_seen on, else first_seen · used for combo keywords (and products with --launch), only within the last 24 months",
-   "assumption": "1,000 = the monthly level that passes the 3,000 gate"},
-  {"id": "spike", "name": "spike month", "kind": "rule",
+   "assumption": "1,000 = the monthly level that passes the 3,000 gate"
+  },
+  {
+   "id": "spike",
+   "name": "spike month",
+   "kind": "rule",
    "formula": "value ÷ median of the previous 12 months ≥ 1.8 and value ≥ 3,000 · needs 12 previous months with values · top 5 per keyword by ratio",
-   "assumption": "1.8× and 3,000"},
-  {"id": "pattern", "name": "after the spike", "kind": "rule", "formula": "next month ÷ the same median < 1.8 → one_month_spike, else sustained"},
-  {"id": "vs_prev3", "name": "month vs previous 3-month average", "kind": "ratio", "formula": "value(M) ÷ mean(M-1, M-2, M-3) − 1 · any missing → empty"},
-  {"id": "vs_last_year", "name": "month vs same month last year", "kind": "ratio", "formula": "value(M) ÷ value(M-12) − 1 · missing or 0 → empty"},
-  {"id": "issue_relevance", "name": "issue relevance", "kind": "rule",
+   "assumption": "1.8× and 3,000"
+  },
+  {
+   "id": "pattern",
+   "name": "after the spike",
+   "kind": "rule",
+   "formula": "next month ÷ the same median < 1.8 → one_month_spike, else sustained"
+  },
+  {
+   "id": "vs_prev3",
+   "name": "month vs previous 3-month average",
+   "kind": "ratio",
+   "formula": "value(M) ÷ mean(M-1, M-2, M-3) − 1 · any missing → empty"
+  },
+  {
+   "id": "vs_last_year",
+   "name": "month vs same month last year",
+   "kind": "ratio",
+   "formula": "value(M) ÷ value(M-12) − 1 · missing or 0 → empty"
+  },
+  {
+   "id": "issue_relevance",
+   "name": "issue relevance",
+   "kind": "rule",
    "source": "trend_finder → keyword · key_phrase[] · summary[] · category",
    "formula": "brand_related: brand as a whole word in keyword/key_phrase AND a context word (plan category · event · product or a business word) in keyword/key_phrase, or a company category · mention_only: brand as a whole word without context, or only in the summary · partial_match: brand only inside a longer word · unrelated",
-   "label": "estimate"},
-  {"id": "issue_timing", "name": "issue timing", "kind": "rule", "formula": "recorded_at between the first day of B-1 and the last day of B+1 → in_window"}
+   "label": "estimate"
+  },
+  {
+   "id": "issue_timing",
+   "name": "issue timing",
+   "kind": "rule",
+   "formula": "recorded_at between the first day of B-1 and the last day of B+1 → in_window"
+  },
+  {
+   "id": "post_start",
+   "name": "first post month",
+   "kind": "rule",
+   "formula": "P = B when the event started on the 1st (or in a spike check, where the month is the subject) · else B+1 — a month half before and half after the event is reported on its own"
+  },
+  {
+   "id": "not_judgeable",
+   "name": "too early to judge",
+   "kind": "rule",
+   "formula": "P > the data's last month (plan: P > today's month − 1) → no call, no table",
+   "assumption": "data lag 1 month"
+  },
+  {
+   "id": "confirm_month",
+   "name": "when the final numbers come",
+   "kind": "rule",
+   "formula": "the post window is full once P+2 is in the data · the same question gives the final numbers from P+3 on (confirm_line)",
+   "assumption": "data lag 1 month"
+  },
+  {
+   "id": "retry",
+   "name": "retry of unreturned keywords",
+   "kind": "rule",
+   "source": "retry_variants.py",
+   "formula": "once per question · ≤ 3 other spellings of the same thing per unreturned brand/combo/product keyword · a row found → retry_match with retry_query"
+  }
  ]
 }

@@ -1,5 +1,5 @@
-keyword,ref_month,base_month,pre_sum,pre_months,pre_missing,post_sum,post_months,post_missing,pre_avg,post_avg,lift,lift_status,post_yoy,yoy_status,excess_vs_category_pp,excess_yoy_vs_category_pp,first_seen
-가상세무,2026-11,2026-07,87660,3,0,26437,3,0,29220.0,8812.3,-0.6984,ok,0.3804,ok,12.1,38.0,
-가상세무 환급,2026-11,2026-07,46800,3,0,14400,3,0,15600.0,4800.0,-0.6923,ok,0.6,ok,12.7,60.0,
-다른세무,2026-11,2026-07,291000,3,0,60000,3,0,97000.0,20000.0,-0.7938,ok,0.0,ok,2.6,0.0,
-세금 환급,2026-11,2026-07,249750,3,0,45000,3,0,83250.0,15000.0,-0.8198,ok,0.0,ok,,,
+keyword,ref_month,base_month,pre_sum,pre_months,pre_missing,post_sum,post_months,post_missing,pre_avg,post_avg,lift,lift_status,post_yoy,yoy_status,prev_year_lift,prev2_year_lift,lift_vs_past_pp,post_from,event_month_value,excess_vs_category_pp,excess_yoy_vs_category_pp,first_seen
+가상세무,2026-11,2026-07,87660,3,0,26486,3,0,29220.0,8828.7,-0.6979,ok,0.3803,ok,-0.7761,-0.7761,7.8,2026-08,8796,12.2,38.0,
+가상세무 환급,2026-11,2026-07,46800,3,0,12600,3,0,15600.0,4200.0,-0.7308,ok,0.4,ok,-0.8077,-0.8077,7.7,2026-08,4800,8.9,40.0,
+다른세무,2026-11,2026-07,291000,3,0,60000,3,0,97000.0,20000.0,-0.7938,ok,0.0,ok,-0.7938,-0.7938,0.0,2026-08,20000,2.6,0.0,
+세금 환급,2026-11,2026-07,249750,3,0,45000,3,0,83250.0,15000.0,-0.8198,ok,0.0,ok,-0.8198,-0.8198,0.0,2026-08,15000,,,

@@ -6,7 +6,8 @@ Every brand, event and number here is invented. The responses only copy the *sha
 
     python3 make_fixtures.py            # writes fixtures/*.json, then run oracle.py for expected/
 
-Fictional brands: 하늘사이다 (soda) · 가상세무 (tax app) · 숲속면도 (razor) · 달빛크림 (cosmetics) · moonpeak (us).
+Fictional brands: 하늘사이다 (soda) · 가상세무 (tax app) · 숲속면도 (razor) · 달빛크림 (cosmetics) · 별빛라면 (ramen) · moonpeak (us).
+They stay fictional on purpose: the numbers are invented, so a real brand name on them would read as real data.
 """
 import json, pathlib
 
@@ -148,18 +149,14 @@ def main():
         row("하늘사이다", lambda m: 25000 * (3.2 if m == "2026-08" else (1.6 if m == "2026-09" else 1.0))),
         row("하늘사이다 광고", lambda m: 600 * (9 if m == "2026-08" else 1)),
     ], ["하늘사이다", "하늘사이다 광고"]))
-    # F01 · follow-up tracking: a ramen brand's TV ad starts 2026-09. The same keywords are fetched three times, as the
-    #        data grows (ref month 2026-09 → 10 → 11), so the post window fills 1/3 → 2/3 → 3/3 and the lift settles.
-    #        F02 · the probe keyword at ref month 2026-10 (no new month after the 2/3 run).
-    winter = {"12": 0.3, "01": 0.4, "02": 0.2}
-    ad = {"2026-09": 3.0, "2026-10": 2.1, "2026-11": 1.6}
-    f01 = [("별빛라면", lambda m: season(winter, 22000, 1.0)(m) * ad.get(m, 1.0) * (1.0 + 0.001 * (int(m[:4]) * 12 + int(m[5:]) - 24288))),
-           ("별빛라면 광고", lambda m: 400 + {"2026-09": 7000, "2026-10": 3200, "2026-11": 1400}.get(m, 0)),
-           ("라면", season(winter, 300000, 0.4))]
-    for ref in ("2026-09", "2026-10", "2026-11"):
-        ms = months(48, ref)
-        write(f"f01_ref{ref}.json", env([row(k, f, ms=ms) for k, f in f01], [k for k, _ in f01]))
-    write("f02_probe_ref2026-10.json", env([row(f01[0][0], f01[0][1], ms=months(48, "2026-10"))], [f01[0][0]]))
+    # V11 · first call leaves the product unreturned (the request used another spelling); the retry call returns it under
+    #        the spelling given with --add · event started on the 1st (2026-06-01) → the event month is in the post window
+    cup = lambda m: 0 if m < "2026-06" else {"2026-06": 5200, "2026-07": 4100, "2026-08": 3600}.get(m, 3000)
+    write("v11_kw.json", env([
+        row("별빛라면", lambda m: 18000 * (1.5 if "2026-06" <= m <= "2026-08" else 1.0)),
+        row("라면", lambda m: 300000 * (1.3 if m[5:] in ("12", "01", "02") else 1.0)),
+    ], ["별빛라면", "별빛라면 매운컵", "라면"]))
+    write("v11_retry.json", env([row("별빛 매운컵", cup)], ["별빛 매운컵", "별빛라면매운컵"]))
     print("fixtures written:", ", ".join(sorted(p.name for p in FX.glob("*.json"))))
 
 

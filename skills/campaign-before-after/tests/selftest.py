@@ -9,14 +9,15 @@ What it checks
   1. SKILL.md (English and kr/) exists, has no template holes, and the protocol fields are in every call example
   2. every virtual case: plan_queries → before_after → numbers equal the independent oracle (expected/*.csv)
      · integers exactly, ratios to 4 decimals · status codes mapped (oracle new/gate → new_entry/low_base)
-  3. decisions: proceed · ask_user · spike_check, estimated base month and basis, provisional post window
+  3. decisions: proceed · ask_user (no date, someone can answer — never dated from the data) · estimated month only when
+     nobody can answer · spike_check · not_judgeable (no post month in the data yet — the plan stops before any call)
+     · the event month outside the post window unless it started on the 1st · provisional post window · reply lines
+     (first_line · table_title · confirm_line · multi_event_line) · retry of an unreturned product with another spelling
   4. trend_finder paging (sort date asc, window from base-1, next page from the last recorded day) and relevance counts
   5. output values are English codes (no Hangul outside keyword/summary columns)
   6. same input → same bytes (csv and xlsx)
   7. fixtures carry no data-API host or source field (repository pre-commit blocks the host string)
-  8. follow-up tracking (F cases): 1/3 → 2/3 → 3/3 with the numbers of each step equal to the oracle, the conclusion change
-     per keyword, the issue window of a regular run (new months only), a new state file per run (none edited), stop at 3/3;
-     no new month → one probe call, no state, one run_log line
+  8. the customer table (report.csv) carries no internal values: no English codes, no decimal ratios, no gate
 """
 import argparse, csv, hashlib, json, os, pathlib, re, shutil, subprocess, sys
 
@@ -111,6 +112,8 @@ def check_codes(outdir, case_id):
 
 def static_checks():
     print("▶ documents")
+    for gone in ("scripts/follow_up.py", "references/schedule-prompt-template.md", "references/platform-schedules.md"):
+        ok(not (SKILL / gone).exists(), f"{gone}: follow-up tracking was removed in 1.1.0")
     for md in (SKILL / "SKILL.md", SKILL / "kr" / "SKILL.md"):
         ok(md.exists(), f"{md} missing")
         if not md.exists():
@@ -142,34 +145,65 @@ def run_cases(ts: pathlib.Path, work: pathlib.Path, virtual: bool):
         d = work / c["id"]
         shutil.rmtree(d, ignore_errors=True)
         d.mkdir(parents=True)
-        if "plan" not in c or c.get("mode") == "follow_up":
+        if "plan" not in c:
             continue
         print(f"▶ {c['id']} · {c.get('title', '')}")
-        pq = run("plan_queries.py", *c["plan"], "--today", today, "-o", d / "plan.json")
-        plan = json.loads((d / "plan.json").read_text(encoding="utf-8"))
         ck = c.get("checks", {})
+        pe = c.get("plan_exit", 0)
+        pq = run("plan_queries.py", *c["plan"], "--today", today, "-o", d / "plan.json", expect=(pe,))
+        if pe:
+            ok(f"decision: {ck.get('plan_decision')}" in pq.stdout and "estimate:" not in pq.stdout,
+               f"{c['id']}: the plan must stop with {ck.get('plan_decision')} before any estimate or call")
+            continue
+        plan = json.loads((d / "plan.json").read_text(encoding="utf-8"))
         if "issue_window" in ck:
             ok(plan["issue"]["status"] == ck["issue_window"], f"{c['id']}: issue_window {plan['issue']['status']} ≠ {ck['issue_window']}")
         ok("estimate:" in pq.stdout, f"{c['id']}: no estimate line")
-        args = [ts / c["fixture"], "--plan", d / "plan.json", "--queried-at", today, "--outdir", d / "out", "--xlsx"]
-        run("before_after.py", *args)
+        fixture = ts / c["fixture"]
+        if c.get("retry"):
+            # STEP 3.5: first run → unreturned → retry plan (one call) → merge with the retry part last → rerun
+            r1 = run("before_after.py", fixture, "--plan", d / "plan.json", "--queried-at", today, "--outdir", d / "out1")
+            ok("retry_needed" in r1.stdout, f"{c['id']}: an unreturned product must ask for the retry step")
+            rv = run("retry_variants.py", "plan", "--plan", d / "plan.json", "--matching", d / "out1" / "matching.csv",
+                     "--add", json.dumps(c["retry"]["add"], ensure_ascii=False))
+            pr = json.loads((d / "params_r1.json").read_text(encoding="utf-8"))
+            want = [v for vs in c["retry"]["add"].values() for v in vs]
+            ok(all(w in pr["keywords"] for w in want) and len(pr["keywords"]) <= 3 * len(c["retry"]["add"]),
+               f"{c['id']}: retry batch {pr['keywords']}")
+            again = run("retry_variants.py", "plan", "--plan", d / "plan.json", "--matching", d / "out1" / "matching.csv")
+            ok("already retried" in again.stdout, f"{c['id']}: a second retry must be refused (one per question)")
+            run("merge_responses.py", fixture, ts / c["retry"]["fixture"], "--request", d / "plan.json", "-o", d / "merged.json")
+            fixture = d / "merged.json"
+            plan = json.loads((d / "plan.json").read_text(encoding="utf-8"))
+        args = [fixture, "--plan", d / "plan.json", "--queried-at", today, "--outdir", d / "out", "--xlsx"]
+        ba_run = run("before_after.py", *args)
         summ = json.loads((d / "out" / "summary.json").read_text(encoding="utf-8"))
-        for k in ("decision", "base_month", "base_basis", "post_status"):
+        for k in ("decision", "base_month", "base_basis", "post_status", "base_estimated", "marks_in_post"):
             if k in ck:
                 ok(summ.get(k) == ck[k], f"{c['id']}: {k} {summ.get(k)} ≠ {ck[k]}")
+        for k, v in ck.get("reply", {}).items():
+            ok((summ.get("reply") or {}).get(k) == v and f"{k}: {v}" in ba_run.stdout, f"{c['id']}: reply {k} {(summ.get('reply') or {}).get(k)!r}")
+        if summ.get("decision") in ("proceed", "spike_check"):
+            ok("first_line: " in ba_run.stdout and "reply_files: " in ba_run.stdout, f"{c['id']}: first_line / reply_files missing")
+            ok("closing_line" not in ba_run.stdout and "예약" not in ba_run.stdout, f"{c['id']}: no follow-up offer any more")
+            rf = next(l.split(": ", 1)[1] for l in ba_run.stdout.splitlines() if l.startswith("reply_files: ")).split(" | ")
+            ok(all(pathlib.Path(x).is_absolute() for x in rf), f"{c['id']}: reply_files must be full paths")
+            if summ.get("post_status", "").startswith("provisional"):
+                ok("confirm_line: " in ba_run.stdout and "table_header_mark: " in ba_run.stdout, f"{c['id']}: provisional needs confirm_line and table_header_mark")
+            check_report(d / "out", c["id"])
         # oracle tables · the expected base month may differ from the decision (e.g. V03 asks first)
         for e in c.get("expected", []):
             ep = ts / e
             m = re.search(r"_base(\d{4}-\d{2})", ep.name)
             outd = d / "out"
-            if m and m.group(1) != summ.get("base_month"):
+            if m and (m.group(1) != summ.get("base_month") or summ.get("decision") == "ask_user"):
                 outd = d / f"out_{m.group(1)}"
-                run("before_after.py", ts / c["fixture"], "--plan", d / "plan.json", "--base", m.group(1),
+                run("before_after.py", fixture, "--plan", d / "plan.json", "--base", m.group(1),
                     "--base-basis", "user_confirmed", "--queried-at", today, "--outdir", outd)
             mm = re.search(r"_month(\d{4}-\d{2})", ep.name)
             if mm and summ.get("month_check") != mm.group(1):
                 outd = d / f"out_m{mm.group(1)}"
-                run("before_after.py", ts / c["fixture"], "--plan", d / "plan.json", "--month", mm.group(1),
+                run("before_after.py", fixture, "--plan", d / "plan.json", "--month", mm.group(1),
                     "--queried-at", today, "--outdir", outd)
             total += compare(c["id"], ep, outd)
         ba = {r["keyword"]: r for r in read(d / "out" / "before_after.csv")}
@@ -213,137 +247,20 @@ def run_cases(ts: pathlib.Path, work: pathlib.Path, virtual: bool):
     return total
 
 
-ROLE_KO = {"브랜드": "--brand", "조합어": "--event", "카테고리": "--category", "경쟁": "--competitor", "제품": "--product"}
-
-
-def plan_args(ts, c):
-    """A follow-up case's plan: its own `plan`, or (local test sets) the keywords of an older campaign file."""
-    if c.get("plan"):
-        return list(c["plan"])
-    inp = c.get("input") or {}
-    camp = json.loads((ts / inp["campaign_file"].split(" ")[0]).read_text(encoding="utf-8"))
-    args = []
-    for k in camp.get("keywords", []):
-        args += [ROLE_KO.get(k["role"], k["role"] if k["role"].startswith("--") else "--keyword"), k["keyword"]]
-    for cat in camp.get("category") or []:
-        args += ["--category", cat]
-    return args + ["--base", inp.get("base") or camp["base_month"], "--gl", inp.get("gl") or camp.get("gl", "kr")]
-
-
-def store_files(store):
-    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in store.iterdir()}
-
-
-def follow_up_cases(ts: pathlib.Path, work: pathlib.Path):
-    """F cases: init on the first fixture, update on each later one (numbers vs expected), stop at 3/3; a probe-only case
-    reuses the previous case's state at the same ref month and must make no state, no table, one run_log line."""
-    spec = json.loads((ts / "cases.json").read_text(encoding="utf-8"))
-    today = spec.get("today", "2026-12-28")
-    total, states = 0, {}
-    for c in spec["cases"]:
-        if c.get("mode") != "follow_up":
-            continue
-        print(f"▶ {c['id']} · {c.get('title', '')}")
-        d = work / c["id"]
-        shutil.rmtree(d, ignore_errors=True)
-        store = d / "store"
-        store.mkdir(parents=True)
-        steps = c.get("steps", [])
-        if steps and ("probe" in steps[0] or "expected" not in steps[0]):
-            st = steps[0]
-            probe = ts / (st.get("probe") or st["fixture"])
-            pm = json.loads(probe.read_text(encoding="utf-8"))
-            rows = pm if isinstance(pm, list) else pm.get("data", [])
-            ref = max(r["month"][:7] for x in rows for r in x.get("monthly_volume", []) if r.get("total") is not None)
-            src = states.get(ref)
-            ok(src is not None, f"{c['id']}: no earlier follow-up state at ref month {ref}")
-            if not src:
-                continue
-            shutil.rmtree(store)
-            shutil.copytree(src, store)
-            before = store_files(store)
-            r = run("follow_up.py", "status", "--store", store, "--now", "2026-12-28 10:00")
-            run("follow_up.py", "probe-params", "--store", store, "-o", d / "params_probe.json")
-            pp = json.loads((d / "params_probe.json").read_text(encoding="utf-8"))
-            ok(len(pp["keywords"]) == 1, f"{c['id']}: the probe must be one keyword, got {pp['keywords']}")
-            r = run("follow_up.py", "probe", "--store", store, "--probe", probe, "--credits", 2, "--now", "2026-12-28 10:01",
-                    expect=(10,))
-            after = store_files(store)
-            new = sorted(set(after) - set(before))
-            ok(r.returncode == 10 and "no_new_month" in r.stdout, f"{c['id']}: probe must stop with no_new_month (exit 10)")
-            ok(all(after[k] == v for k, v in before.items()), f"{c['id']}: an existing file changed")
-            ok(len(new) == 1 and new[0].startswith("run_log_"), f"{c['id']}: only one new run_log file expected, got {new}")
-            if new:
-                lg = read(store / new[0])
-                ok(lg[0]["result"] == "no_new_month" and lg[0]["calls"] == "1", f"{c['id']}: run_log {lg}")
-            continue
-        args = plan_args(ts, c)
-        run("plan_queries.py", *args, "--today", today, "-o", d / "plan.json")
-        prev_ref = ""
-        for i, st in enumerate(steps):
-            sd = d / f"step{i + 1}"
-            sd.mkdir()
-            planf = d / "plan.json"
-            if i:
-                run("follow_up.py", "plan", "--store", store, "--today", today, "-o", sd / "plan.json")
-                planf = sd / "plan.json"
-                if "issue_period_days" in st:
-                    run("issue_filter.py", "page", "--plan", planf, "-o", sd / "params_tf_1.json")
-                    tf = json.loads((sd / "params_tf_1.json").read_text(encoding="utf-8"))
-                    ok(tf["period_days"] == st["issue_period_days"] and tf["sort"] == "date",
-                       f"{c['id']} step {i + 1}: issue window period_days {tf['period_days']} ≠ {st['issue_period_days']} (new months only)")
-            run("before_after.py", ts / st["fixture"], "--plan", planf, "--queried-at", today, "--outdir", sd / "out")
-            summ = json.loads((sd / "out" / "summary.json").read_text(encoding="utf-8"))
-            if "post_status" in st:
-                ok(summ["post_status"] == st["post_status"], f"{c['id']} step {i + 1}: post_status {summ['post_status']} ≠ {st['post_status']}")
-            if st.get("expected"):
-                total += compare(f"{c['id']} step {i + 1}", ts / st["expected"], sd / "out")
-            now = f"2026-12-28 1{i}:00"
-            if i == 0:
-                r = run("follow_up.py", "init", "--store", store, "--plan", planf, "--outdir", sd / "out", "--name", c["id"],
-                        "--calls", 2, "--credits", 4, "--now", now)
-                ok("upload: campaign.json" in r.stdout, f"{c['id']}: init must list campaign.json to upload")
-                # the reply's closing line comes from the script, not from the model (owner test 2026-12-28: the offer was dropped)
-                lines = dict(l.split(": ", 1) for l in r.stdout.splitlines() if l.startswith(("closing_line:", "table_header_mark:", "reply_files:")))
-                n_post = int(summ["post_status"][12]) if summ["post_status"].startswith("provisional_") else 3
-                if n_post < 3:
-                    want = ("후 구간 3개월 중 {n}개월만 차서 결론이 더 바뀔 수 있어요. 새 달이 들어올 때마다 이 표를 다시 계산하고 "
-                            "3/3이 되면 스스로 끝나는 월 1회 예약을 만들어 드릴까요?").format(n=n_post)
-                    ok(lines.get("closing_line") == want, f"{c['id']}: closing_line {lines.get('closing_line')!r}")
-                    ok(lines.get("table_header_mark") == f"잠정 ({n_post}/3개월)", f"{c['id']}: table_header_mark {lines.get('table_header_mark')!r}")
-                    ok((store / "closing_line.txt").read_text(encoding="utf-8").strip() == want, f"{c['id']}: closing_line.txt")
-                else:
-                    ok(lines.get("closing_line", "").startswith("(none"), f"{c['id']}: no offer at 3/3, got {lines.get('closing_line')!r}")
-                rf = (lines.get("reply_files") or "").split(" | ")
-                ok(all(pathlib.Path(x).is_absolute() and pathlib.Path(x).exists() for x in rf) and any(x.endswith("campaign.json") for x in rf),
-                   f"{c['id']}: reply_files must be existing full paths incl. campaign.json: {rf}")
-            else:
-                r = run("follow_up.py", "update", "--store", store, "--outdir", sd / "out", "--calls", 3, "--credits", 6, "--now", now)
-            state = json.loads(sorted(store.glob("campaign*.json"), key=lambda p: (len(p.name), p.name))[-1].read_text(encoding="utf-8"))
-            ok(state["post_months_filled"] == i + 1 + (3 - len(steps)) or "status" not in st,
-               f"{c['id']} step {i + 1}: post_months_filled {state['post_months_filled']}")
-            if "status" in st:
-                ok(state["status"] == st["status"], f"{c['id']} step {i + 1}: status {state['status']} ≠ {st['status']}")
-            if i:
-                ch = {x["keyword"]: x for x in read(store / f"changes_{summ['ref_month']}.csv")}
-                for kw, code in (st.get("change") or {}).items():
-                    ok(ch.get(kw, {}).get("change") == code, f"{c['id']} step {i + 1}: {kw} change {ch.get(kw, {}).get('change')} ≠ {code}")
-                for x in ch.values():
-                    ok(x["prev_ref_month"] == prev_ref, f"{c['id']} step {i + 1}: prev_ref_month {x['prev_ref_month']} ≠ {prev_ref}")
-                    print(f"    {x['keyword']}: lift {x['prev_lift'] or '—'} → {x['lift'] or '—'} ({x['change']})")
-            prev_ref = summ["ref_month"]
-            snap = d / f"state_{prev_ref}"
-            shutil.copytree(store, snap)
-            states[prev_ref] = snap
-            check_codes(sd / "out", c["id"])
-        if steps and state["status"] == "complete":
-            r = run("follow_up.py", "status", "--store", store, expect=(12,))
-            ok(r.returncode == 12, f"{c['id']}: a complete campaign must stop before any call (status exit 12)")
-        n_state = len(list(store.glob("campaign*.json")))
-        ok(n_state == len(steps), f"{c['id']}: {n_state} state files for {len(steps)} runs (one new file per run, none edited)")
-        logs = sorted(store.glob("run_log_*.csv"))
-        ok(len(logs) == len(steps), f"{c['id']}: {len(logs)} run_log files for {len(steps)} runs")
-    return total
+def check_report(outdir, case_id):
+    """The customer table: the user's words, whole numbers and percentages — no codes, no 4-decimal ratios, no gate."""
+    p = outdir / "report.csv"
+    ok(p.exists(), f"{case_id}: report.csv missing")
+    if not p.exists():
+        return
+    with open(p, encoding="utf-8-sig") as f:
+        rows = list(csv.reader(f))
+    ok(rows and rows[0][0] == "키워드", f"{case_id}: report.csv header must be in the user's language")
+    body = " ".join(" ".join(r) for r in rows[1:])
+    for bad in ("low_base", "new_entry", "judge_basis", "gate", "seasonal_flag", "brand_category", "actual_data", "provisional_"):
+        ok(bad not in body, f"{case_id}: report.csv shows the internal value '{bad}'")
+    ok(not re.search(r"(?<![\d.])-?0\.\d{3,}", body), f"{case_id}: report.csv shows a decimal ratio")
+    ok("효과" not in " ".join(rows[0]), f"{case_id}: the table must not be titled as an effect")
 
 
 def misc(work):
@@ -355,7 +272,16 @@ def misc(work):
     run("plan_queries.py", "--brand", "하늘사이다", "--base", "2026-08-17", "--today", "2026-12-28", "-o", d / "p.json")
     p = json.loads((d / "p.json").read_text(encoding="utf-8"))
     ok(p["base_month"] == "2026-08" and p["base_straddle"] is True, "a mid-month date must mark base_straddle")
-    ok(p["estimate"]["lima"] == [4, 8], f"estimate lima {p['estimate']['lima']} ≠ [4, 8]")
+    ok(p["estimate"]["lima"] == [4, 10], f"estimate lima {p['estimate']['lima']} ≠ [4, 10] (retry included in the upper bound)")
+    ok(p["post_start"] == "2026-09" and p["event_month_separate"] is True, "a mid-month start must keep the event month out of post")
+    run("plan_queries.py", "--brand", "하늘사이다", "--base", "2026-08-01", "--today", "2026-12-28", "-o", d / "p1.json")
+    p1 = json.loads((d / "p1.json").read_text(encoding="utf-8"))
+    ok(p1["post_start"] == "2026-08" and p1["event_month_separate"] is False, "a start on the 1st puts the event month in post")
+    r = run("plan_queries.py", "--brand", "하늘사이다", "--base", "2026-11-20", "--today", "2026-12-28", "-o", d / "p5.json", expect=(5,))
+    ok(r.returncode == 5 and "not_judgeable" in r.stdout, "post month 2026-12 with data to 2026-11 must stop as not_judgeable")
+    r = run("plan_queries.py", "--brand", "하늘사이다", "--base", "2026-06-20", "--extra-event", "2026-06-01:preview",
+            "--today", "2026-12-28", "-o", d / "p6.json", expect=(1,))
+    ok(r.returncode == 1 and "base_not_earliest" in (r.stderr + r.stdout), "--base must be the earliest of several event dates")
     ok(json.loads((d / "params_kw.json").read_text(encoding="utf-8")) == {"data_type": "ads_info", "gl": "kr", "keywords": ["하늘사이다"]},
        "params_kw.json must hold keywords · gl · data_type only")
     # a busy seed: 100 issues on one day → page 2 must not repeat page 1; it jumps to the base month's first day
@@ -385,20 +311,17 @@ def misc(work):
         codes.append(subprocess.run([sys.executable, str(SCRIPTS / "tf_cache.py"), *map(str, args)], capture_output=True,
                                     text=True, env=env).returncode)
     ok(codes == [2, 0, 0] and (d / "tfo.json").read_bytes() == pg.read_bytes(), f"tf_cache miss/store/hit {codes}")
-    # closing_line in English (V07 provisional 2/3) and none at 3/3 (V01) — init on the outputs the cases left in the work folder
-    for cid, lang, want in (("V07", "en", "Only 2 of the 3 post months are in, so this may still move. Want a monthly scheduled run "
-                                           "that redoes this table as each month arrives and stops by itself at 3/3?"),
-                            ("V01", "ko", None)):
-        cd = work / cid
-        st = d / f"store_{cid}"
-        r = run("follow_up.py", "init", "--store", st, "--plan", cd / "plan.json", "--outdir", cd / "out", "--name", cid,
-                "--lang", lang, "--now", "2026-12-28 09:00")
-        got = next((l.split(": ", 1)[1] for l in r.stdout.splitlines() if l.startswith("closing_line:")), None)
-        ok(got == want if want else (got or "").startswith("(none"), f"{cid}: closing_line ({lang}) {got!r}")
-        if want:
-            ok("table_header_mark: provisional (2/3 months)" in r.stdout, f"{cid}: English table_header_mark")
+    # reply lines in English and Japanese (V07: provisional 1/3) from the outputs the cases left in the work folder
+    for lang, want in (("en", "provisional (1/3 months)"), ("ja", "暫定（1/3か月）")):
+        r = run("before_after.py", TESTS / "testset" / "fixtures" / "v02_soda.json", "--plan", work / "V07" / "plan.json",
+                "--queried-at", "2026-12-28", "--outdir", d / f"v07_{lang}", "--lang", lang)
+        ok(f"table_header_mark: {want}" in r.stdout and "confirm_line: " in r.stdout, f"V07 {lang}: reply lines")
+    # runtime not_judgeable: a confirmed date whose first post month is past the data
+    r = run("before_after.py", TESTS / "testset" / "fixtures" / "v02_soda.json", "--plan", work / "V07" / "plan.json",
+            "--base", "2026-11-05", "--base-basis", "user_confirmed", "--outdir", d / "nj")
+    ok("decision: not_judgeable" in r.stdout and "not_judgeable_line: " in r.stdout, "post window with no month in the data → not_judgeable")
     # work folder: $WORKDIR wins (cloud hosts without it fall back to their outputs folder, else the current folder)
-    r = subprocess.run([sys.executable, str(SCRIPTS / "follow_up.py"), "workdir", "--stamp", "20261228-0900"], capture_output=True,
+    r = subprocess.run([sys.executable, str(SCRIPTS / "workdir.py"), "--stamp", "20261228-0900"], capture_output=True,
                        text=True, env=dict(ENV, WORKDIR=str(d / "wd")))
     ok(r.stdout.strip() == str((d / "wd" / "cba_work" / "20261228-0900").resolve()) and (d / "wd" / "cba_work" / "20261228-0900").is_dir(),
        f"workdir under $WORKDIR: {r.stdout.strip()!r}")
@@ -418,11 +341,9 @@ def main():
     try:
         if a.testset:
             n = run_cases(pathlib.Path(a.testset), work, virtual=False)
-            n += follow_up_cases(pathlib.Path(a.testset), work)
         else:
             static_checks()
             n = run_cases(TESTS / "testset", work, virtual=True)
-            n += follow_up_cases(TESTS / "testset", work)
             misc(work)
     finally:
         if not a.work:

@@ -10,10 +10,11 @@ O fixtures/v02_soda.json --detect -o expected/v02_detect.csv
 O fixtures/v03_razor.json --detect -o expected/v03_detect.csv
 O fixtures/v04_kw.json --detect -o expected/v04_detect.csv
 O fixtures/v04_kw.json --base 2026-08 -o expected/v04_base2026-08.csv
+O fixtures/v04_kw.json --base 2026-08 --spike -o expected/v04_spike2026-08.csv
 O fixtures/v05_old.json --base 2024-03 -o expected/v05_base2024-03.csv
 O fixtures/v06_messy.json --base 2026-06 -o expected/v06_base2026-06.csv
 O fixtures/v08_month.json --month 2026-08 -o expected/v08_month2026-08.csv
 O fixtures/v09_us.json --detect -o expected/v09_detect.csv
 O fixtures/v09_us.json --base 2026-04 --category "toner pads" -o expected/v09_base2026-04.csv
-for r in 2026-09 2026-10 2026-11; do O fixtures/f01_ref$r.json --base 2026-09 --category 라면 -o expected/f01_ref$r.csv; done
+O fixtures/v11_kw.json --extra fixtures/v11_retry.json --base 2026-06 --day 1 --category 라면 -o expected/v11_base2026-06.csv
 echo "expected: $(ls expected | wc -l | tr -d ' ') files"
